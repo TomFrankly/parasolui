@@ -11,7 +11,9 @@ beforeEach(() => {
 	frames = []
 	now = 0
 	vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
-	vi.stubGlobal('cancelAnimationFrame', (n: number) => void (frames[n - 1] = () => {}))
+	vi.stubGlobal('cancelAnimationFrame', (n: number) => {
+		frames[n - 1] = () => {}
+	})
 	vi.stubGlobal('ResizeObserver', class {
 		constructor(f: () => void) {
 			resized = f
