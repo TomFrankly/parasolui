@@ -21,7 +21,7 @@ import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
 import { onceRows } from './once-rows'
 import { onceIn, rowsOf } from './group-places'
 import { grewTo, groupRows, startsWith } from './grouping'
-import { isAt, notePlaces, placeOf, sameList } from './places'
+import { isAt, notePlaces, placeOf } from './places'
 
 export { placeOf }
 
@@ -512,9 +512,10 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	}
 	const compare = () => (sorts.length ? comparing(source, sorts, dict) : null)
 	const arranged = (k: Kept): Shown => {
-		// The view's list is anyone's to sort or change: one that was is made again.
-		if (!isAt(k.rows, ids, k.idx)) k.rows = listOf(k.idx)
-		else if (last && last !== k.rows && sameList(last, k.rows)) k.rows = last
+		// The view's list is anyone's to sort or change: one that was is made again. So is one that isn't the
+		// last shown or made from it, which costs less than going over it.
+		const near = last && (k.rows === last || (!!steadyVersion(last) && steadyVersion(k.rows)?.from === steadyVersion(last)))
+		if (!near || !isAt(k.rows, ids, k.idx)) k.rows = listOf(k.idx)
 		return { idx: k.idx, rows: k.rows, counts: k.counts, stage: k.stage }
 	}
 	const steady = rules !== null && order !== null
