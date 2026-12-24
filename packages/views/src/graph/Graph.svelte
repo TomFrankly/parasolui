@@ -71,12 +71,12 @@
 	/** The card being dragged, and where it is now (saved when it's let go): apart, so a move wakes that card alone. */
 	let movingId = $state<string | null>(null)
 	let movingAt = $state.raw<Point>({ x: 0, y: 0 })
-	/** The dragged places, as plain points: every card looks for its own. */
-	const saved = $derived<Record<string, Point>>($state.snapshot(g.positions))
 	let points: ReadonlyMap<string, Point> | undefined
 	/** Every card's place but the dragged one's, which counts as placed by hand. */
 	const placed = $derived.by(() => {
 		void measured
+		// As plain points, since every card looks for its own, and read each time: the view may be a plain object.
+		const saved: Record<string, Point> = $state.snapshot(g.positions)
 		const p = placeAll(rows, edges, { card, colGap: 96, gap: 16, heightOf: (id) => heights.get(id) ?? 96, saved: movingId === null ? saved : { ...saved, [movingId]: { x: 0, y: 0 } }, depth, was: points })
 		points = p.at
 		return p
