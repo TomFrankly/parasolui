@@ -1,0 +1,183 @@
+/**
+ * What an app may change in place, with nothing told: lists it was handed, a property's settings, and
+ * its rows, plain or its own Svelte state. What's kept between one answer and the next (./kept, ./columns,
+ * ./nest) has to come out as a source made afresh from the same rows says it, after random steps.
+ */
+import { flushSync } from 'svelte'
+import { describe, expect, it } from 'vitest'
+import { MemorySource, type MemoryRow } from '../sources/memory.svelte'
+import { ViewModel } from '../view-model.svelte'
+import { runQuery } from './query'
+import { summaryValue } from './summary'
+import { makeView, type ViewConfig } from './view'
+import { isState } from './is-state.svelte'
+import type { Field } from './model'
+
+const FIELDS: Field[] = [
+	{ id: 'name', name: 'Name', type: 'text', primary: true },
+	{ id: 'n', name: 'N', type: 'number' },
+	{ id: 'kind', name: 'Kind', type: 'choice', options: ['a', 'b', 'c'].map((id) => ({ id, label: `Kind ${id}` })) },
+	{ id: 'tags', name: 'Tags', type: 'multi', options: ['x', 'y', 'z'].map((id) => ({ id, label: `Tag ${id}` })) },
+	{ id: 'up', name: 'Parent', type: 'ref', refKinds: ['row'] },
+	{ id: 'both', name: 'Both', type: 'text', formula: '{Kind}, {N}' },
+]
+let seed = 0
+const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
+const pick = <T>(of: readonly T[]): T => of[rnd(of.length)]
+const values = (): MemoryRow['values'] => ({ name: `R${rnd(40)}`, n: rnd(30), kind: pick(['a', 'b', 'c', null]), tags: ['x', 'y', 'z'].filter(() => rnd(2)), up: rnd(3) ? null : `r${rnd(30)}` })
+const views = (): ViewConfig[] => [
+	{},
+	{ sorts: [{ field: 'n', dir: 'desc' }, { field: 'name', dir: 'asc' }] },
+	{ sorts: [{ field: 'both', dir: 'asc' }], filters: [{ id: 'f', field: 'n', op: '>', value: 5 }] },
+	{ group: { field: 'kind', collapsed: [] }, sorts: [{ field: 'name', dir: 'asc' }] },
+	{ group: { field: 'tags', collapsed: ['x'] }, subgroup: { field: 'kind', collapsed: [] } },
+	{ search: '1' },
+	{ sorts: [{ field: 'n', dir: 'asc' }], subitems: { field: 'up', open: ['r1', 'r2', 'r3', 'r4'] } },
+].map((v) => makeView(FIELDS, v as Partial<ViewConfig>))
+
+const plain = (r: MemoryRow): MemoryRow => JSON.parse(JSON.stringify(r)) as MemoryRow
+const afresh = (s: MemorySource) => new MemorySource(JSON.parse(JSON.stringify(s.fields)) as Field[], s.data.map(plain))
+const SUMS: [string, string][] = [['n', 'sum'], ['both', 'unique'], ['kind', 'filled'], ['tags', 'unique']]
+const says = (s: MemorySource, views: ViewConfig[]) => ({
+	rows: [...s.rows],
+	columns: s.fields.map((f) => [...s.column(f.id)]),
+	sums: SUMS.map(([f, of]) => summaryValue(s, s.rows, s.fields.find((x) => x.id === f)!, of)),
+	views: views.map((v) => JSON.parse(JSON.stringify(runQuery(s, v))) as unknown),
+	cells: s.rows.slice(0, 5).map((id) => s.fields.map((f) => s.cell(id, f.id).value)),
+})
+/** One thing done through the source, which wakes and tells what a person's edit would. */
+const step = (s: MemorySource) => {
+	const row = () => pick(s.data).id
+	return pick([
+		() => ((field) => s.write([{ row: row(), field, value: values()[field] ?? null }]))(pick(['name', 'kind', 'tags', 'up'])),
+		() => s.write([{ row: row(), field: 'n', value: rnd(30) }]),
+		() => s.write([{ row: row(), field: 'kind', value: pick(['a', 'b', 'c']) }]),
+		() => void s.addRow(rnd(s.data.length)),
+		() => s.data.length > 20 && s.removeRows([row()]),
+		() => s.moveRows([row()], rnd(s.data.length)),
+		() => s.undo(),
+	])()
+}
+
+describe('what an app changes in place', () => {
+	it('a list it was handed is its own: the source’s and the view’s next ones are right', () => {
+		seed = 71
+		for (let round = 0; round < 2; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, values: values() })))
+			const all = views()
+			for (let k = 0; k < 20; k++) {
+				const v = pick(all)
+				const r = runQuery(s, v)
+				const lists = [s.rows, r.rows, ...(r.groups ?? []).flatMap((g) => [g.rows, g.all ?? []]), ...(r.subgroups ?? []).flatMap((g) => [g.rows, ...g.groups.map((x) => x.rows)])]
+				const list = pick(lists)
+				pick([() => list.sort(), () => list.reverse(), () => list.pop(), () => list.push('gone'), () => list.splice(rnd(5), 2)])()
+				// The row an edit names is the one written, wherever the app's list has it now.
+				const { id, values: was } = pick(s.data)
+				s.write([{ row: id, field: 'n', value: Number(was.n ?? 0) + 1 }])
+				expect(s.data.find((x) => x.id === id)!.values.n).toBe(Number(was.n ?? 0) + 1)
+				// The source's own list stays the app's until the rows are others.
+				if (list === lists[0]) s.moveRows([s.data[0].id], s.data.length)
+				else if (rnd(2)) step(s)
+				expect(says(s, all), `${round}.${k}`).toEqual(says(afresh(s), all))
+			}
+		}
+	})
+
+	it('rows selected in one go stay the ones selected, however the list they came from is changed since', () => {
+		seed = 74
+		for (let round = 0; round < 12; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, values: values() })))
+			const view = $state(makeView(FIELDS, { sorts: [{ field: 'n', dir: 'asc' }] }))
+			const vm = new ViewModel(s, view)
+			const order = [...vm.rows]
+			const [a, b] = [rnd(40), rnd(40)].sort((x, y) => x - y)
+			vm.sel.pickRow(order[a])
+			vm.sel.pickRow(order[b], 'extend')
+			let want = order.slice(a, b + 1)
+			for (let k = 0; k < 6; k++) {
+				const list = vm.rows
+				pick([() => list.sort(), () => list.reverse(), () => list.splice(rnd(20), 3), () => {}])()
+				const one = pick(order)
+				if (rnd(2)) {
+					vm.sel.pickRow(one, 'toggle')
+					want = want.includes(one) ? want.filter((id) => id !== one) : [...want, one]
+				}
+				expect(order.filter((id) => vm.sel.isRow(id))).toEqual(order.filter((id) => want.includes(id)))
+				if (rnd(2) && s.data.length > 20) s.removeRows([pick(s.data).id])
+				view.sorts = [{ field: 'n', dir: pick(['asc', 'desc'] as const) }]
+				flushSync()
+				vm.sel.prune()
+				const there = new Set(s.data.map((r) => r.id))
+				want = want.filter((id) => there.has(id))
+				expect([...vm.sel.rows].sort(), `${round}.${k}`).toEqual([...want].sort())
+				expect(vm.sel.among(vm.rows)).toEqual(vm.rows.filter((id) => want.includes(id)))
+			}
+		}
+	})
+
+	it('a property’s settings show in what reads them, from the next change on', () => {
+		seed = 72
+		for (let round = 0; round < 2; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, values: values() })))
+			const all = views()
+			for (let k = 0; k < 12; k++) {
+				if (rnd(2)) says(s, [pick(all)])
+				pick([
+					() => (pick(s.fields[2].options!).label = `Kind ${rnd(100)}`),
+					() => (s.fields[1].decimals = rnd(4)),
+					() => s.fields[2].options!.reverse(),
+				])()
+				s.write([{ row: pick(s.data).id, field: 'n', value: 100 + k }])
+				if (rnd(2)) step(s)
+				expect(says(s, all), `${round}.${k}`).toEqual(says(afresh(s), all))
+			}
+		}
+	})
+
+	it.each(['state', 'some of them state', 'plain'])('rows changed with nothing told (%s) show what they hold once the rows are others, and in a calculation at once', (kind) => {
+		seed = 73
+		const given = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, values: values() }))
+		const list = $state(given)
+		const s = new MemorySource(structuredClone(FIELDS), kind === 'state' ? list : list.map((r, i) => (kind === 'plain' || i % 3 ? plain(r) : r)))
+		const all = views()
+		for (let k = 0; k < 24; k++) {
+			says(s, [pick(all)])
+			const [a, b, other] = [...s.data].sort(() => rnd(2) - 0.5)
+			for (const r of [a, b]) {
+				pick([
+					() => (r.values.n = rnd(30)),
+					() => (r.values.kind = pick(['a', 'b', 'c'])),
+					() => Array.isArray(r.values.tags) && r.values.tags.push('z'),
+					() => delete r.values.name,
+					() => (r.values.both = `typed ${k}`),
+					() => delete r.values.both,
+				])()
+				expect(s.cell(r.id, 'n').value).toBe(r.values.n ?? null)
+			}
+			expect(says(s, []).sums, `${k}`).toEqual(says(afresh(s), []).sums)
+			if (!rnd(3)) a.id = `i${k}`
+			pick([() => s.addRow(rnd(s.data.length)), () => s.removeRows([other.id]), () => s.moveRows([other.id], s.data[0] === other ? s.data.length : 0)])()
+			expect(says(s, all), `${k}`).toEqual(says(afresh(s), all))
+		}
+	})
+
+	it('a column only a formula or a calculation has read says what the rows do when it is first asked for, in a step too', () => {
+		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { n: i, kind: 'a' } })))
+		void s.column('both')
+		void summaryValue(s, s.rows, s.fields[2], 'filled')
+		s.data[1].values.n = 50
+		s.data[2].values.kind = 'b'
+		expect([s.column('n')[1], s.column('kind')[2]]).toEqual([50, 'b'])
+		s.data[3].values.n = 60
+		s.transact('Several', () => {
+			s.write([{ row: 'r0', field: 'n', value: 70 }])
+			expect(s.column('n')).toEqual([70, 50, 2, 60, 4, 5])
+		})
+	})
+
+	it('knows Svelte state from a plain object', () => {
+		const list = $state([{ id: 'a', values: { tags: ['x'] } }])
+		expect([list, list[0], list[0].values, list[0].values.tags].map(isState)).toEqual([true, true, true, true])
+		expect([[], {}, null, undefined, 'a', 1, new Date(), $state.snapshot(list)].map(isState)).toEqual(Array(8).fill(false))
+	})
+})

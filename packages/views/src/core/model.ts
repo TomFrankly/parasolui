@@ -329,14 +329,6 @@ export type FormulaRunner = {
 	 * undefined, the type stays.
 	 */
 	resultType?(formula: string, field: Field, fields: readonly Field[]): FieldType | undefined
-	/**
-	 * The ids of the fields `field`'s formula reads, when nothing else can change its value but the day:
-	 * a sort, a filter or a calculation on it then works it out again only in the rows where one of them
-	 * was written. Null when it reads anything else (the time of day, chance, another row, another
-	 * source, the name of what a relation points at). Left out, or null, a write to any value has it
-	 * worked out in every row.
-	 */
-	reads?(field: Field, fields: readonly Field[]): readonly string[] | null
 }
 
 /** A change to one value: a new typed value, or `revert` to drop the typed one (back to the formula). */
@@ -684,10 +676,6 @@ export interface DataSource {
 	 */
 	loadValues?(cells: CellRef[]): Promise<void> | undefined
 }
-
-/** Adds `count` empty rows from `at` (else last), in one call where the source has `addRows`; their ids, in order. */
-export const addRowsTo = (s: DataSource, count: number, at?: number): string[] =>
-	s.addRows ? s.addRows(count, at) : Array.from({ length: count }, (_, k) => s.addRow!(at === undefined ? undefined : at + k))
 
 /** Whether a source is positional: it gives its rows by position (`total`, `rowAt`, `positionOf`) rather than all in `rows`. */
 export const isPositional = (s: DataSource | null | undefined): s is DataSource & Required<Pick<DataSource, 'rowAt' | 'positionOf'>> & { readonly total: number | null } =>

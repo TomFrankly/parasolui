@@ -139,14 +139,18 @@ describe('MemorySource load', () => {
 		}
 	})
 
-	it('of the same rows leaves every column as it was, and of one other changes only its value', () => {
+	it('of the same rows leaves every column but one of lists as it was, and of one other changes only its value', () => {
 		const rows = Array.from({ length: 1000 }, (_, i) => row(`r${i}`))
 		const s = new MemorySource(FIELDS, rows)
 		const before = FIELDS.map((f) => s.column(f.id))
 		const ids = s.rows
-		s.load(rows.map(copy))
+		const same = rows.map(copy)
+		s.load(same)
 		expect(s.rows).toBe(ids)
-		expect(FIELDS.map((f, i) => s.column(f.id) === before[i])).toEqual([true, true, true, true])
+		expect(FIELDS.filter((f, i) => s.column(f.id) !== before[i]).map((f) => f.id)).toEqual(['tags'])
+		// The app's own lists are the ones in use: what it does to one later shows.
+		const tags = s.column('tags')
+		expect(same.every((r, i) => !r.values.tags || r.values.tags === tags[i])).toBe(true)
 		const next = rows.map(copy)
 		next[3].values.n = 99
 		s.load(next)

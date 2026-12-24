@@ -14,7 +14,7 @@
  */
 import { orderAt, orderSlice, type CellRef, type RowOrder } from './core/model'
 import { isPendingRow, pendingRowAt } from './core/paged'
-import { FEW_ASKED, isIn, placeIn as placeOfRow, placesIn } from './core/places'
+import { asGiven, asItWas, FEW_ASKED, isIn, placeIn as placeOfRow, placesIn, type Given } from './core/places'
 import { changeSince, steadyVersion, type Change } from './core/changes'
 import { untrack } from 'svelte'
 
@@ -26,19 +26,18 @@ const placeIn = (o: RowOrder, id: string): number => (Array.isArray(o) ? placeOf
 /**
  * Selected rows that are a run of a view's order (select all, Shift, a drag down the gutter), less
  * some of them and with some more: whether a row is one is told from its place, without a set of
- * them all.
+ * them all. It goes by the order as it was given: the list is anyone's to sort or change.
  */
-type Run = { order: readonly string[]; from: number; to: number; less: ReadonlySet<string>; more: ReadonlySet<string> }
+type Run = { order: readonly string[]; given: Given; from: number; to: number; less: ReadonlySet<string>; more: ReadonlySet<string> }
 const NONE: ReadonlySet<string> = new Set()
 /** A run told of the order as it is now, a few rows on: the same rows, less those that left it. */
-function moved(run: Run, order: readonly string[], { gone, came }: Change): Run {
-	const was = run.order
+function moved(run: Run, order: readonly string[], given: Given, { gone, came }: Change): Run {
 	const less = new Set(run.less)
 	const more = new Set(run.more)
 	/** The rows taken out that were selected: those put in elsewhere still are. */
 	const picked = new Set<string>()
 	for (const i of gone) {
-		const id = was[i]
+		const id = run.given.at(i)
 		if (more.delete(id) || (i >= run.from && i < run.to && !less.has(id))) picked.add(id)
 		less.delete(id)
 	}
@@ -52,12 +51,12 @@ function moved(run: Run, order: readonly string[], { gone, came }: Change): Run 
 	const from = after(run.from)
 	const to = after(run.to)
 	for (const i of came) {
-		const id = order[i]
+		const id = given.at(i)
 		const inside = i >= from && i < to
 		if (inside && !picked.has(id)) less.add(id)
 		if (!inside && picked.has(id)) more.add(id)
 	}
-	return { order, from, to, less, more }
+	return { order, given, from, to, less, more }
 }
 
 export type Rect = { r0: number; r1: number; c0: number; c1: number }
@@ -80,8 +79,9 @@ export class Selection {
 	/** What the selected rows are a run of, when that's how they came. */
 	#runs = new WeakMap<readonly string[], Run>()
 	/** Selects rows known to be a run. */
-	#take(rows: string[], run: Run) {
-		if (placesIn(run.order)) this.#runs.set(rows, run)
+	#take(rows: string[], run: Omit<Run, 'given'>) {
+		const given = asGiven(run.order)
+		if (given) this.#runs.set(rows, { ...run, given })
 		this.rows = rows
 	}
 	/**
@@ -137,19 +137,19 @@ export class Selection {
 	#toggle(id: string): void {
 		const rows = this.#rows
 		const run = this.#runs.get(rows)
-		const place = run && placesIn(run.order)
-		if (!run || !place) return void (this.rows = this.isRow(id) ? rows.filter((r) => r !== id) : [...rows, id])
+		if (!run) return void (this.rows = this.isRow(id) ? rows.filter((r) => r !== id) : [...rows, id])
 		const on = this.isRow(id)
 		const next = on ? rows.slice() : [...rows, id]
 		// A run holds each row once.
 		if (on) next.splice(next.indexOf(id), 1)
 		const less = new Set(run.less)
 		const more = new Set(run.more)
-		const i = place(id)
+		const i = run.given.place(id)
 		if (i >= run.from && i < run.to) on ? less.add(id) : less.delete(id)
 		else if (!on) more.add(id)
 		if (on) more.delete(id)
-		this.#take(next, { ...run, less, more })
+		this.#runs.set(next, { ...run, less, more })
+		this.rows = next
 	}
 
 	/** A drag over the rows: selects from the anchor to the row under the pointer, plus `base` (rows ⌘ kept). */
@@ -176,9 +176,9 @@ export class Selection {
 		const rows = this.#rows
 		return this.#runs.has(rows) ? { has: (id) => this.#inRun(this.#runs.get(rows)!, id) } : new Set(rows)
 	})
-	#inRun({ order, from, to, less, more }: Run, id: string): boolean {
+	#inRun({ given, from, to, less, more }: Run, id: string): boolean {
 		if (more.has(id)) return true
-		const i = placeIn(order, id)
+		const i = given.place(id)
 		return i >= from && i < to && !less.has(id)
 	}
 	isRow = (id: string) => (this.all ? !this.except.has(id) && !isPendingRow(id) : this.#picked.has(id))
@@ -215,7 +215,7 @@ export class Selection {
 		const run = this.all ? undefined : this.#runs.get(picked)
 		/** Their places in `rows`, in order, each once. */
 		const at = (ids: Iterable<string>) => [...new Set(Array.from(ids, place!))].filter((i) => i >= 0).sort((a, b) => a - b)
-		if (place && run?.order === rows) {
+		if (place && run?.order === rows && asItWas(rows, run.given)) {
 			const { from, to, less, more } = run
 			const out: string[] = []
 			const added = at(more)
@@ -428,21 +428,24 @@ export class Selection {
 
 	isEditing = (row: string, field: string) => this.editing?.row === row && this.editing?.field === field
 
-	/** The selected rows as last pruned, and the order they were all in then. */
-	#pruned: { rows: readonly string[]; order: readonly string[] } | null = null
+	/** The selected rows as last pruned, and the order they were all in then, as it was given. */
+	#pruned: { rows: readonly string[]; order: readonly string[]; given: Given } | null = null
 	/** Drops the selected rows that aren't in the order any more. Of the rows that were all in it last time, only one that left it can be. */
 	#pruneRows(order: readonly string[], has: (id: string) => boolean) {
 		const rows = this.#rows
 		const run = this.#runs.get(rows)
-		const before = this.#pruned?.rows === rows ? this.#pruned.order : run && !run.more.size ? run.order : undefined
-		if (before !== order || (run && run.order !== order)) {
-			const [was, now] = [before && steadyVersion(before), steadyVersion(order)]
-			const change = was && now && changeSince(was, now)
-			const lost = before && change ? change.gone.some((i) => !has(before[i]) && this.isRow(before[i])) : rows.some((r) => !has(r))
-			if (lost) this.#rows = rows.filter(has)
-			if (run && change && run.order === before) this.#runs.set(this.#rows, moved(run, order, change))
+		const before = this.#pruned?.rows === rows ? this.#pruned : run && !run.more.size ? run : null
+		// Nothing to look over again for a few rows, or an order its caller has changed since it was given.
+		const now = rows.length > FEW_ASKED ? asGiven(order) : null
+		const given = now && asItWas(order, now) ? now : null
+		if (!given || before?.order !== order || (run && run.order !== order)) {
+			const [from, to] = [before && steadyVersion(before.order), steadyVersion(order)]
+			const change = given && from && to ? changeSince(from, to) : null
+			const gone = change?.gone.map(before!.given.at)
+			if (gone ? gone.some((id) => !has(id) && this.isRow(id)) : rows.some((r) => !has(r))) this.#rows = rows.filter(has)
+			if (run && change && run.order === before!.order) this.#runs.set(this.#rows, moved(run, order, given!, change))
 		}
-		this.#pruned = this.#rows.length > FEW_ASKED ? { rows: this.#rows, order } : null
+		this.#pruned = given ? { rows: this.#rows, order, given } : null
 	}
 
 	/**

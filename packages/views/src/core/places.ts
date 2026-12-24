@@ -3,7 +3,8 @@
  * the list, and to read a column for the list's rows, without a map of their ids. Inside the
  * package only, but for `placeOf` (core/query exports it).
  */
-import { positionsOf } from './columns'
+import type { DataSource, Field, Value } from './model'
+import { idsOf, ownList, positionsOf, SURE, type Sure } from './columns'
 import { steadyVersion } from './changes'
 import { idsBehind, placeInList, placesBehind } from './group-places'
 
@@ -57,8 +58,35 @@ export function placesIn(rows: readonly string[]): ((id: string) => number) | nu
 	const of = p?.ids ?? idsBehind(rows) ?? rows
 	if (!steadyVersion(of) || !positionsOf(of).once) return null
 	let kept = lookups.get(rows)
-	if (!kept || kept.of !== of || kept.idx !== p?.idx) lookups.set(rows, (kept = { of, idx: p?.idx, at: placeOf(rows) }))
+	if (!kept || kept.of !== of || kept.idx !== p?.idx) {
+		const place = placeOf(rows)
+		const n = p ? p.idx.length : (steadyVersion(rows)?.length ?? rows.length)
+		// A list its caller has changed since is searched, as any other.
+		const at = (id: string) => {
+			const i = place(id)
+			return (i < 0 ? rows.length === n : rows[i] === id) ? i : rows.indexOf(id)
+		}
+		lookups.set(rows, (kept = { of, idx: p?.idx, at }))
+	}
 	return kept.at
+}
+
+/** A list a view shows as it was handed out: the row at a place, and a row's place (-1 for none). */
+export type Given = { at: (i: number) => string; place: (id: string) => number }
+/** A list as it was handed out, whatever its caller has done to it since; null where `placesIn` is. */
+export function asGiven(rows: readonly string[]): Given | null {
+	if (!placesIn(rows)) return null
+	const p = picked.get(rows)
+	const behind = p ? undefined : idsBehind(rows)
+	const ids = ownList(p?.ids ?? behind ?? rows)
+	const at = p ? p.idx : behind && placesBehind(rows)
+	return { at: at ? (i) => ids[at[i]] : (i) => ids[i], place: placeOf(rows) }
+}
+/** Whether a list is as it was handed out. */
+export function asItWas(rows: readonly string[], { at }: Given): boolean {
+	if (rows.length !== (picked.get(rows)?.idx.length ?? steadyVersion(rows)?.length ?? rows.length)) return false
+	for (let i = 0; i < rows.length; i++) if (rows[i] !== at(i)) return false
+	return true
 }
 
 /** Up to this many ids are searched for in a list that can't be looked up in, rather than a set made of it. */
@@ -84,4 +112,35 @@ export function placesOfRows(rows: readonly string[], ids: readonly string[]): A
 	const p = picked.get(rows)
 	if (p) return p.ids === ids ? p.idx : undefined
 	return idsBehind(rows) === ids ? placesBehind(rows) : undefined
+}
+
+/**
+ * Whether a list still says the rows of `ids` at `places`, in order. A list that was handed out can have been
+ * sorted or changed by whoever got it, so it's looked over before it's given again or gone on from.
+ */
+export function isAt(rows: readonly string[], ids: readonly string[], places: ArrayLike<number>): boolean {
+	if (rows.length !== places.length) return false
+	for (let k = 0; k < places.length; k++) if (rows[k] !== ids[places[k]]) return false
+	return true
+}
+/** Whether two lists say the same, in order. */
+export function sameList(a: readonly string[], b: readonly string[]): boolean {
+	if (a.length !== b.length) return false
+	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
+	return true
+}
+
+/** A field's column and where some rows are in it (null: they're all of them, in order), when it says what each one's `cell` does. */
+export function sureOf(s: DataSource & Sure, rows: string[], f: Field): { col: readonly Value[]; places: ArrayLike<number> | null } | null {
+	const ids = idsOf(s)
+	const places = !s[SURE] ? undefined : rows === s.rows ? null : placesOfRows(rows, ids)
+	// A list handed out can have been changed since. And two rows of one id read as one row by it.
+	if (places === undefined || !(places ? isAt(rows, ids, places) : sameList(rows, ids)) || !positionsOf(ids).once) return null
+	const col = s[SURE]!(f, places)
+	return col?.length === ids.length ? { col, places } : null
+}
+/** Some rows' values of a field, as each `cell` says them: from its column when that surely says the same. */
+export function valuesOf(s: DataSource, rows: string[], f: Field): Value[] {
+	const sure = sureOf(s, rows, f)
+	return sure ? (sure.places ? Array.from(sure.places, (i) => sure.col[i]) : sure.col.slice()) : rows.map((r) => s.cell(r, f.id).value)
 }

@@ -19,8 +19,6 @@ const size = (c: Change) => c.gone.length + c.came.length
 export class Version {
 	from: Version | null = null
 	change: Change = NONE
-	/** For a formula's column: the day and time zone its values were worked out on (relative-dates clockKey). */
-	day?: string
 	constructor(readonly length: number) {}
 }
 /** A list of rows, or of their places. */
@@ -44,7 +42,6 @@ export const steadyVersion = (list: List): Version | undefined => versions.get(l
 export function changed<T extends List>(before: T, after: T, change: Change | null): T {
 	if (after === before) return after
 	const v = new Version(after.length)
-	v.day = versions.get(before)?.day
 	versions.set(after, v)
 	const most = Math.max(64, after.length / FEW)
 	if (!change || size(change) > most) return after
@@ -55,6 +52,13 @@ export function changed<T extends List>(before: T, after: T, change: Change | nu
 	let steps = 0
 	for (let at: Version | null = v; at?.from; at = at.from) if (++steps > STEPS || (n += size(at.change)) > most) at.from = null
 	return after
+}
+
+/** Says that `copy` holds what `of` does, in a list of its own: the same version. Returns `copy`. */
+export function copied<T extends List>(copy: T, of: T): T {
+	const v = versions.get(of)
+	if (v) versions.set(copy, v)
+	return copy
 }
 
 /** What changed from one version to another made from it; null when that isn't known. */

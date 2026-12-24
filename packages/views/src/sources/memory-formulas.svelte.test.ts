@@ -53,51 +53,6 @@ describe('MemorySource formulas', () => {
 	})
 })
 
-describe('FormulaRunner reads', () => {
-	const FIELDS: Field[] = [
-		{ id: 'n', name: 'N', type: 'number', primary: true },
-		{ id: 'm', name: 'M', type: 'number' },
-		{ id: 'other', name: 'Other', type: 'number' },
-		...['n', 'm', 'double', 'late'].map((of, i): Field => ({ id: ['double', 'triple', 'four', 'loose'][i], name: of, type: 'number', readOnly: true, formula: of })),
-	]
-	const outside = { late: 1 }
-	/** Each formula is the name of what it doubles; `late` also reads something outside, and says so. */
-	const runner = (ran: { n: number }, says = true): FormulaRunner => ({
-		run: (f, _fields, read) => (ran.n++, { value: f.formula === 'late' ? Number(read('n')) * outside.late : Number(read(f.formula!)) * 2 }),
-		...(says ? { reads: (f) => (f.formula === 'late' ? null : [f.formula!]) } : {}),
-	})
-
-	it('has a write work out only the rows and formulas it can change', () => {
-		const rows = Array.from({ length: 500 }, (_, i) => ({ id: `r${i}`, values: { n: i, m: 1, other: 0 } }))
-		for (const says of [true, false]) {
-			const ran = { n: 0 }
-			const s = new MemorySource(FIELDS, rows, { formulas: runner(ran, says) })
-			const columns = () => ['double', 'triple', 'four', 'loose'].map((f) => s.column(f))
-			const cost = (write: () => void) => {
-				columns()
-				ran.n = 0
-				write()
-				const now = columns()
-				const n = ran.n
-				const plain = new MemorySource(FIELDS, s.data.map((r) => ({ id: r.id, values: { ...r.values } })), { formulas: runner({ n: 0 }) })
-				expect(now).toEqual(['double', 'triple', 'four', 'loose'].map((f) => plain.column(f)))
-				return n
-			}
-			const whole = 500 + 500 + 1000 + 500
-			// `double` in one row, `four` (which reads it) in one, `loose` in every row.
-			expect(cost(() => s.write([{ row: 'r3', field: 'n', value: 7 }]))).toBe(says ? 1 + 2 + 500 : whole)
-			expect(cost(() => s.write([{ row: 'r3', field: 'other', value: 7 }]))).toBe(says ? 500 : whole)
-			expect(cost(() => s.removeRows(['r9']))).toBeLessThanOrEqual(whole)
-			expect(cost(() => (s.undo(), s.undo()))).toBeLessThanOrEqual(whole)
-			// Another runner in its place: what the first one said no longer counts.
-			outside.late = 5
-			s.formulas = runner(ran, says)
-			expect(cost(() => s.write([{ row: 'r4', field: 'n', value: 1 }]))).toBe(whole)
-			outside.late = 1
-		}
-	})
-})
-
 describe('CellValue error', () => {
 	it('draws a formula error in place of the value', () => {
 		const { getByTestId } = render(CellValue, { field: fields()[2], value: null, error: 'Not a number.' })

@@ -77,12 +77,6 @@ export function relativeDay(name: unknown, now: Date): string | undefined {
 	return months ? addMonths(today, months) : addDays(today, days)
 }
 
-/** What a date's text and a test against today depend on beside the date: the local day, and the clock's offset from UTC now, in winter and in summer. */
-export function clockKey(now = new Date()): string {
-	const y = now.getFullYear()
-	return `${dayKey(now)} ${now.getTimezoneOffset()} ${new Date(y, 0, 1).getTimezoneOffset()} ${new Date(y, 6, 1).getTimezoneOffset()}`
-}
-
 export type DateUnit = 'day' | 'week' | 'month' | 'year'
 export type RelativeSpan = { dir: 'past' | 'next'; count: number; unit: DateUnit } | { dir: 'this'; unit: DateUnit }
 type Span = RelativeSpan

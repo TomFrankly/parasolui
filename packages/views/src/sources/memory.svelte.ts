@@ -17,10 +17,13 @@ import type { FieldKinds } from '../core/kinds'
 import { isRich, joinRich, plainText, richText } from '../core/rich'
 import { newId } from '../core/view'
 import { isPicture, type PictureValue } from '../core/picture'
-import { grown, grownFrom, positionsOf, type Places } from '../core/columns'
-import { carryList, changeBetween, changed, changeSince, runs, steadyVersion, versionOf, placesAfter, type Change } from '../core/changes'
-import { clockKey } from '../core/relative-dates'
-import { keepSettings, settingsCopy } from '../core/settings.svelte'
+import { grown, grownFrom, handOut, objectsStand, positionsOf, SURE, type Places } from '../core/columns'
+import { heldIn, holdsStill, type Held } from '../core/held'
+import { isState } from '../core/is-state.svelte'
+import { sameList } from '../core/places'
+import { carryList, changeBetween, changed, changeSince, runs, steadyVersion, versionOf, placesAfter, type Change, type Version } from '../core/changes'
+import { clockKey } from '../core/clock'
+import { keepSettings, settingsCopy, settingsText } from '../core/settings.svelte'
 import { rowsBetween, RowsThen, type RowsChange } from './rows-then'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
@@ -59,24 +62,27 @@ type Column = {
 	clock: string
 	/** Rows written since the values were read, to be read again when the column is next asked for: most writes are to columns nothing asks for. Null when none was. */
 	late: Set<string> | null
-	/** For a formula that depends on nothing else: the fields it reads. */
-	reads: ReadonlySet<string> | null
-	/** What the formula was worked out by. */
-	runner: FormulaRunner | undefined
+	/** For a formula that depends on nothing else: what it was worked out from. */
+	from: Inputs | null
+	/** Whether a view or an app has asked for it, not only a formula or a calculation here. */
+	asked: boolean
 }
+/** What a formula's column was worked out from: the fields it reads, those that hold what's typed in them as their columns were, every field's settings (a name it reads by, an option's label), and the rows with a value typed over it. */
+type Inputs = { reads: ReadonlySet<string>; cols: [string, Version][]; settings: readonly string[]; typed: ReadonlySet<string> }
+
+const NO_ROWS: ReadonlySet<string> = new Set()
 
 /** How many rows `cell` keeps its answers for, twice over: more than any view draws at once. */
-const TOLD = 1000
+const TOLD = 500
 /** How many answers it looks up in one turn: a view draws fewer. */
 const BULK = 4000
 /** An answer `cell` gave, and what the lists and objects in it held then: one changed in place since isn't the same. */
-type Told = { cell: CellData; field: Field; clock: string; held: string | undefined; formula: string | undefined }
-const heldIn = (v: Value | undefined): string | undefined => (v === null || typeof v !== 'object' ? undefined : JSON.stringify(v))
+type Told = { cell: CellData; field: Field; clock: string; held: Held; formula: Held }
 /** Whether an answer still says `d` (a list with nothing in it is made anew each time, and is the same). */
 function sameAnswer({ cell, field, held, formula }: Told, d: CellData, f: Field): boolean {
 	if (field !== f || cell.origin !== d.origin || cell.error !== d.error || !Object.is(cell.formula, d.formula)) return false
-	if (!Object.is(cell.value, d.value) && !(d.origin === 'none' && held === '[]')) return false
-	return held === heldIn(d.value) && held === heldIn(cell.value) && formula === heldIn(d.formula)
+	if (Object.is(cell.value, d.value)) return holdsStill(d.value, held) && holdsStill(d.formula, formula)
+	return d.origin === 'none' && Array.isArray(d.value) && !d.value.length && Array.isArray(cell.value) && !cell.value.length
 }
 
 /** What undo goes back to: every field and row, or (a move) only the rows' order, which is far cheaper. */
@@ -179,7 +185,16 @@ export class MemorySource implements DataSource {
 		this.#list = carryList(was, change, was.length + added.length, () => added[k++].row)
 		this.#ownArray = true
 		this.#places = null
-		if (this.#lastRows && this.#lastRowsOf === was && !this.#repeats && positionsOf(this.#lastRows).once) this.#carryIds(this.#lastRows, this.#list, change)
+		if (this.#ids && this.#idsFrom === was && !this.#repeats && positionsOf(this.#ids).once) this.#carryIds(this.#ids, this.#list, change)
+	}
+	/**
+	 * Whether nothing changes a row, or the list of them, in place: raw rows, unless some are the app's own
+	 * Svelte state, which can change at any time. Only then is anything kept from what the rows say.
+	 */
+	#still = true
+	/** Notes rows given from outside, and the list they came in. */
+	#meet(rows: readonly MemoryRow[], list: unknown = rows) {
+		if (this.#still && (!this.raw || isState(list) || rows.some((r) => isState(r) || isState(r.values)))) this.#still = false
 	}
 	/** Raw: whether `#list` is an array of the source's own, so #settle may put a row in place in it rather than copy it. */
 	#ownArray = false
@@ -208,8 +223,10 @@ export class MemorySource implements DataSource {
 	set data(rows: MemoryRow[]) {
 		this.#forget()
 		// Rows of the caller's own: read afresh, whatever the ones before were.
-		this.#lastRowsOf = null
+		this.#idsFrom = null
 		this.#repeats = false
+		this.#still = this.raw
+		untrack(() => this.#meet(rows))
 		this.#data = rows
 		this.#ownArray = false
 		this.#snapCache.clear()
@@ -250,7 +267,7 @@ export class MemorySource implements DataSource {
 	 * that put the same rows back), so what reads it (every view's query) wakes only when rows are
 	 * added, removed or moved.
 	 */
-	rows = $derived.by(() => this.#idsOf(this.#data))
+	rows = $derived.by(() => this.#given(this.#idsOf(this.#data)))
 	/** Whether there's a row of this id (DataSource.has), without going over them all. */
 	has(id: string): boolean {
 		void this.rows
@@ -271,44 +288,56 @@ export class MemorySource implements DataSource {
 	/** Bumps as a row that `row` was asked for comes or goes. */
 	#there = $state<Record<string, number>>({})
 	#watched = new Set<string>()
+	/** Raw: the ids as last handed out, and what they're a copy of: one somebody sorted or changed is made again. */
+	#out: { ids: string[]; list: string[] } | null = null
+	#given(ids: string[]): string[] {
+		if (!this.raw) return ids
+		const was = this.#out
+		if (was?.ids === ids && sameList(was.list, ids)) return was.list
+		return (this.#out = { ids, list: handOut(ids, was ?? undefined) }).list
+	}
 	/** The rows' ids. A few rows added, removed or moved since they were last read cost a look at each row, not every id again. */
 	#idsOf(data: MemoryRow[]): string[] {
-		const was = this.#lastRows
-		const of = this.#lastRowsOf
-		if (this.raw && was && of === data) return was
+		const was = this.#ids
+		const of = this.#idsFrom
+		if (this.#still && was && of === data) return was
 		// Rows added at the end (`put`): the ids before and the new ones, costing the new ones.
 		const base = grownFrom(data)
 		if (was && base && base === of) {
 			const ids = was.slice()
 			for (let i = base.length; i < data.length; i++) ids.push(data[i].id)
-			this.#lastRowsOf = data
-			this.#lastRows = grown(was, ids) as string[]
-			this.#steady(this.#lastRows)
-			return this.#lastRows
+			this.#idsFrom = data
+			this.#ids = grown(was, ids) as string[]
+			this.#steady(this.#ids)
+			return this.#ids
 		}
 		// Two rows of one id can't be told apart by it: then the rows are read afresh.
-		if (this.raw && was && of && !positionsOf(was).once) this.#repeats = true
-		const change = this.raw && was && of && !this.#repeats ? changeBetween(of, data, sameRow) : null
+		if (this.#still && was && of && !positionsOf(was).once) this.#repeats = true
+		const change = this.#still && was && of && !this.#repeats ? changeBetween(of, data, sameRow) : null
 		if (was && change) return this.#carryIds(was, data, change)
 		const ids = data.map((r) => r.id)
-		this.#lastRowsOf = data
+		this.#idsFrom = data
 		if (was && was.length === ids.length && ids.every((id, i) => id === was[i])) return was
-		return (this.#lastRows = this.#steady(ids))
+		return (this.#ids = this.#steady(ids))
 	}
 	/** The rows' ids after a change to `was`: the same list when no row was added, removed or moved. */
 	#carryIds(was: string[], data: MemoryRow[], change: Change): string[] {
-		this.#lastRowsOf = data
+		this.#idsFrom = data
 		if (!change.gone.length && !change.came.length) return was
-		return (this.#lastRows = changed(was, carryList(was, change, data.length, (i) => data[i].id), change))
+		const ids = carryList(was, change, data.length, (i) => data[i].id)
+		// An id changed in place shows once the rows are others.
+		const right = data.every((r, i) => r.id === ids[i])
+		return (this.#ids = right ? changed(was, ids, change) : this.#steady(data.map((r) => r.id)))
 	}
 	/** Raw: says nothing changes this list in place, so what the views work out from it can be kept (core/changes). Deep rows can change with no new list. */
 	#steady<T extends readonly unknown[]>(list: T): T {
-		if (this.raw) versionOf(list)
+		if (this.#still) versionOf(list)
 		return list
 	}
-	#lastRows: string[] | null = null
-	/** The data `#lastRows` was read from. */
-	#lastRowsOf: MemoryRow[] | null = null
+	/** Raw: the source's own list of ids, which nobody else has (`rows` is a copy). */
+	#ids: string[] | null = null
+	/** The data `#ids` was read from. */
+	#idsFrom: MemoryRow[] | null = null
 	/** Raw: each row's place by its id, made (or carried over from the rows before) when it's next asked for. */
 	#places: Places | null = null
 	/** Raw: whether two rows have had one id since the rows were last set. Then nothing is worked out from what changed. */
@@ -492,7 +521,7 @@ export class MemorySource implements DataSource {
 		const was = this.#now
 		if (!this.#ownArray) {
 			// The same ids in the same places, in an array that can be written to.
-			this.#list = this.#lastRowsOf = was.slice()
+			this.#list = this.#idsFrom = was.slice()
 			this.#flat++
 			this.#ownArray = true
 			this.#places = places
@@ -519,12 +548,6 @@ export class MemorySource implements DataSource {
 		if (this.#fieldsChanged) full.fields = true
 		if (this.#moved) full.order = true
 		this.#patchColumns(changes, this.#fieldsChanged)
-		for (const [field, { ids }] of this.#typed)
-			for (const { row } of changes) {
-				const r = untrack(() => this.#row(row))
-				if (r && Object.hasOwn(r.values, field)) ids.add(row)
-				else ids.delete(row)
-			}
 		if (this.#watched.size) for (const { row, kind } of changes) if (kind !== 'update' && this.#watched.has(row)) this.#there[row] = (untrack(() => this.#there[row]) ?? 0) + 1
 		this.#pending.clear()
 		this.#fieldsChanged = this.#moved = false
@@ -537,7 +560,7 @@ export class MemorySource implements DataSource {
 	 */
 	load(rows: MemoryRow[], fields?: Field[]) {
 		const before = untrack(() => this.#data)
-		const ids = this.raw && this.#placesNow().once && !this.#repeats && !this.#copies.size ? this.#idsOf(before) : null
+		const ids = this.#still && this.#placesNow().once && !this.#repeats && !this.#copies.size ? this.#idsOf(before) : null
 		const found = ids && changeBetween(before, rows, sameRow)
 		// Not when two of the new rows have one id: at least one of them is among those that came.
 		const left = new Set(found?.gone.map((i) => before[i].id))
@@ -546,20 +569,31 @@ export class MemorySource implements DataSource {
 		this.#noteRows(before, rows, change)
 		/** The rows that may say something else than before. One given again as the same object may have been changed in place. */
 		const other: string[] = []
+		const given = new Map<string, string[]>()
 		for (const r of rows) {
 			const old = this.#row(r.id)
-			if (!old || (change && old !== r && alike(old, r))) continue
+			if (!old) continue
+			if (change && old !== r && alike(old, r)) {
+				// It says the same, in lists and objects of its own: those are the ones in use now.
+				for (const k in r.values) {
+					const v = r.values[k]
+					if (typeof v === 'object' && v !== null && v !== old.values[k]) (given.get(k) ?? given.set(k, []).get(k)!).push(r.id)
+				}
+				continue
+			}
 			other.push(r.id)
 			if (old === r) continue
 			for (const k of new Set([...Object.keys(old.values), ...Object.keys(r.values)]))
 				if (Object.hasOwn(old.values, k) !== Object.hasOwn(r.values, k) || !same(old.values[k], r.values[k])) this.#touch(r.id, 'update', k)
 		}
 		const epoch = untrack(() => this.#epoch)
+		// The columns that say what the rows before hold, for the rows that are the same.
+		const sure = new Set(change && !fields ? [...this.#columns.keys()].filter((id) => untrack(() => this[SURE](this.#fieldById.get(id)!, null))) : [])
 		if (fields) this.fields = fields
 		this.data = rows
-		if (change) {
+		if (change && this.#still) {
 			this.#carryIds(ids!, rows, change)
-			if (!fields) this.#carryColumns(epoch, other)
+			if (!fields) this.#carryColumns(epoch, other, given, sure)
 		}
 		this.#forget()
 		this.#emit({ outside: true, fields: !!fields })
@@ -585,6 +619,7 @@ export class MemorySource implements DataSource {
 		if (placed && !other.length && now.length === before.length) return
 		if (!placed || now.length > before.length) {
 			this.#noteRows(before, now, this.raw ? changeBetween(before, now, sameRow) : null)
+			untrack(() => this.#meet(now, null))
 			this.#data = now
 			const was = new Set(before.map((r) => r.id))
 			const gone = before.filter((r) => !ids.has(r.id))
@@ -636,6 +671,7 @@ export class MemorySource implements DataSource {
 		}
 		if (added.length) {
 			const fresh = added.map((r) => adding.get(r.id)!)
+			untrack(() => this.#meet(fresh))
 			for (const r of fresh) {
 				this.#snapCache.delete(r.id)
 				// New to the source: an add with the fields it was given (what #touch would note, a row at a time).
@@ -679,7 +715,7 @@ export class MemorySource implements DataSource {
 		// Read without tracking, so an effect that calls this doesn't run again for it.
 		untrack((): void => {
 			// Deep rows have no signal of their own, and a step under way keeps no columns.
-			if (!this.raw || (!fields && !rows) || this.#copies.size) {
+			if (!this.#still || (!fields && !rows) || this.#copies.size) {
 				this.#epoch++
 				return
 			}
@@ -689,7 +725,7 @@ export class MemorySource implements DataSource {
 			for (const f of this.fields) {
 				const c = this.#columns.get(f.id)
 				if (!f.formula && f.kind === undefined && f.type !== 'ref') continue
-				const hit = !fields || fields.includes(f.id) || (!!f.formula && (!c?.reads || fields.some((id) => c.reads!.has(id))))
+				const hit = !fields || fields.includes(f.id) || (!!f.formula && (!c?.from || fields.some((id) => c.from!.reads.has(id))))
 				const ver = f.formula ? any : (this.#colVer[f.id] ?? 0) + (hit ? 1 : 0)
 				if (c && c.ver === (this.#colVer[f.formula ? '\u0000' : f.id] ?? 0)) {
 					if (!hit) c.ver = ver
@@ -781,15 +817,15 @@ export class MemorySource implements DataSource {
 	#rowsThen(): RowsThen<MemoryRow> {
 		const was = this.#then
 		const now = this.#now
-		if (was?.of === now && was.rows.length === now.length) return was.rows
-		const change = was && was.of !== now ? changeBetween(was.of, now, (a, b) => a === b) : null
+		if (this.#still && was?.of === now && was.rows.length === now.length) return was.rows
+		const change = this.#still && was && was.of !== now ? changeBetween(was.of, now, (a, b) => a === b) : null
 		const rows = change ? was!.rows.with(change, now) : RowsThen.of(now)
 		this.#then = { of: now, rows }
 		return rows
 	}
 	/** Raw: what changed between two states of the rows, when it's little and each row has an id of its own. */
 	#between(before: RowsThen<MemoryRow>, after: RowsThen<MemoryRow>): RowsChange | null {
-		return !this.#placesNow().once || this.#repeats ? null : rowsBetween(before, after)
+		return !this.#still || !this.#placesNow().once || this.#repeats ? null : rowsBetween(before, after)
 	}
 	/** Raw: a step's rows in full. One the app made itself has only its list. */
 	#thenOf = (s: Snapshot): RowsThen<MemoryRow> => s.then ?? RowsThen.of('order' in s ? [] : s.rows)
@@ -895,7 +931,7 @@ export class MemorySource implements DataSource {
 	/** `d`, or the last answer for the value when `d` says the same. */
 	#answer(row: string, f: Field, d: CellData): CellData {
 		// A ref's names and a kind's text can change with the value the same: those are drawn again, as ever.
-		if (!this.raw || this.#asked > BULK || f.type === 'ref' || f.kind !== undefined || this.#copies.size || !$effect.tracking()) return d
+		if (!this.#still || this.#asked > BULK || f.type === 'ref' || f.kind !== undefined || this.#copies.size || !$effect.tracking()) return d
 		if (!this.#asked++) {
 			this.#clock = clockKey()
 			queueMicrotask(() => (this.#asked = 0))
@@ -923,6 +959,9 @@ export class MemorySource implements DataSource {
 	#colAll = $state(0)
 
 	column(field: string): readonly Value[] {
+		return this.#columnOf(field, true)
+	}
+	#columnOf(field: string, asked = false): readonly Value[] {
 		const rows = this.rows
 		const epoch = this.#epoch
 		const all = this.#colAll
@@ -935,30 +974,37 @@ export class MemorySource implements DataSource {
 		return untrack((): readonly Value[] => {
 			const c = this.#columns.get(field)
 			const kept = c && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver
-			const same = kept && c.rows === rows && !(c.late && formula && c.clock !== clockKey())
+			const same = kept && c.rows === rows
 			// While a step is under way what it wrote is noted nowhere yet (and raw rows are copies elsewhere): read those, keep nothing.
 			if (this.#copies.size || (same && this.#pending.size)) {
-				if (!same || formula) return rows.map((id) => this.cell(id, field).value)
-				const values = this.#caughtUp(c, f).slice()
+				const was = same && !formula && this.#caughtUp(c, f)
+				if (!was || (this.raw && !this.#holds(was, f, null))) return rows.map((id) => this.cell(id, field).value)
+				const values = was.slice()
 				for (const id of this.#pending.keys()) {
 					const i = this.#placeOf(id)
 					if (i !== undefined) values[i] = this.cell(id, field).value
 				}
 				return values
 			}
-			if (same) return this.#caughtUp(c, f)
+			// The first time it's asked for it reads the rows, as they are by now.
+			if (same && (!formula || !c.late) && (c.asked || !asked || this.#says(c, f, null))) {
+				c.asked ||= asked
+				return this.#caughtUp(c, f)
+			}
 			const data = this.#data
 			const valueOf = this.#valuesOf(f)
 			const clock = formula ? clockKey() : ''
-			const reads = formula ? (c && kept ? c.reads : this.#readsOf(f)) : null
-			const keep = (values: Value[]) => {
-				if (formula && this.raw) versionOf(values).day = clock
-				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, reads, runner: this.formulas })
+			const adds = kept && grownFrom(rows) === c.rows
+			// A formula's after a write, or of other rows: only if it was worked out from what the rows hold now. One that can't say has rows to read again from `recalculate` alone, which names them all.
+			const from = kept && formula && c.from && (c.late || !adds) ? this.#fromNow(c, f) : null
+			const stands = kept && c.clock === clock && (!formula || !!from || !c.from || (adds && !c.late))
+			const keep = (values: Value[], from = formula ? this.#fromOf(f, values) : null) => {
+				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, from, asked })
 				return values
 			}
 			// Rows added at the end: the column before, and the new rows' values.
-			if (kept && grownFrom(rows) === c.rows && c.clock === clock) {
-				const was = c.late ? this.#caughtUp(c, f) : c.values
+			if (stands && adds) {
+				const was = this.#caughtUp(c, f)
 				const added: Value[] = new Array(data.length - c.rows.length)
 				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = valueOf(data[i])
 				// One copy of the column, not a copy and then the array grown again as the values go on.
@@ -966,35 +1012,41 @@ export class MemorySource implements DataSource {
 				grown(was, values)
 				return keep(this.#steady(values))
 			}
-			const moved = kept ? this.#withRows(c, rows, f, clock) : null
-			if (moved) return keep(moved)
+			const change = stands && (from || !formula || same) ? this.#changeOf(c.rows, rows) : null
+			if (change) {
+				const again = new Set(c.late)
+				for (const i of change.came) again.add(rows[i])
+				const carried = same ? c.values : changed(c.values, carryList(c.values, change, rows.length, (i) => valueOf(data[i])), change)
+				const values = c.late ? this.#readAgain(carried, c.late, f) : carried
+				if (!formula) {
+					if (this.#holds(values, f, null)) return keep(this.#asRead(values))
+				} else if (!c.from) return keep(values, null)
+				else {
+					const typed = this.#typedNow(values, f, c.from.typed, again)
+					if (typed) return keep(values, { ...from!, typed })
+				}
+			}
 			const values: Value[] = new Array(data.length)
 			for (let i = 0; i < data.length; i++) values[i] = valueOf(data[i])
 			return keep(this.#steady(values))
 		})
 	}
+	/** What changed between two lists of the source's rows, when nothing changes them in place and it isn't too much. */
+	#changeOf(before: string[], after: string[]): Change | null {
+		const from = steadyVersion(before)
+		const to = steadyVersion(after)
+		return this.#still && from && to ? changeSince(from, to) : null
+	}
 
-	/** Raw: the rows with a value typed over a formula, by its field, kept while rows are written. */
-	#typed = new Map<string, { epoch: number; all: number; ids: Set<string> }>()
 	/** How many rows have a value typed over a field's formula (DataSource.typedIn): a look at what's stored, no formula worked out. */
 	typedIn(field: string): number {
 		const data = this.#data
-		const epoch = this.#epoch
-		const all = this.#colAll
+		void this.#epoch
 		if (!this.#fieldById.get(field)?.formula) return 0
-		const typed = (r: MemoryRow) => Object.hasOwn((this.raw && this.#copies.get(r.id) || r).values, field)
-		if (!this.raw) return data.filter(typed).length
-		void this.#colVer[field]
-		return untrack(() => {
-			if (this.#copies.size || !this.#placesNow().once) return data.filter(typed).length
-			let t = this.#typed.get(field)
-			if (!t || t.epoch !== epoch || t.all !== all) {
-				t = { epoch, all, ids: new Set() }
-				for (const r of data) if (typed(r)) t.ids.add(r.id)
-				this.#typed.set(field, t)
-			}
-			return t.ids.size
-		})
+		if (this.raw) void this.#colVer[field]
+		let n = 0
+		for (const r of data) if (Object.hasOwn((this.raw && this.#copies.size && this.#copies.get(r.id) || r).values, field)) n++
+		return n
 	}
 
 	/** Reads a field's value in a row, typed or worked out. The field's own settings are state, read once here and not for each row. */
@@ -1004,20 +1056,9 @@ export class MemorySource implements DataSource {
 		return (r) => (Object.hasOwn(r.values, id) ? r.values[id] : formula ? this.#run(r, f, 0) : none === null || none === false ? none : emptyOf(f))
 	}
 
-	/** Raw: a column's values for `rows`, when they're the rows it has with a few added, removed or moved: only the new rows' are read. */
-	#withRows(c: Column, rows: string[], f: Field, clock: string): Value[] | null {
-		const from = steadyVersion(c.rows)
-		const to = steadyVersion(rows)
-		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !this.#tells(c)))) return null
-		const change = changeSince(from, to)
-		if (!change) return null
-		const valueOf = this.#valuesOf(f)
-		const values = changed(c.values, carryList(c.values, change, rows.length, (i) => valueOf(this.#now[i])), change)
-		return c.late ? this.#readAgain(values, c.late, f) : values
-	}
 	/** A column up to date with what was written since it was read. */
 	#caughtUp(c: Column, f: Field): Value[] {
-		if (c.late?.size) c.values = this.#readAgain(c.values, c.late, f)
+		if (c.late?.size) c.values = this.#asRead(this.#readAgain(c.values, c.late, f))
 		c.late = null
 		return c.values
 	}
@@ -1034,37 +1075,118 @@ export class MemorySource implements DataSource {
 		at.sort((a, b) => a - b)
 		const values = was.slice()
 		for (const i of at) values[i] = valueOf(data[i])
-		return this.raw ? changed(was, values, { gone: at, came: at }) : values
+		return this.#still ? changed(was, values, { gone: at, came: at }) : values
 	}
 
 	/**
-	 * The fields a formula's value depends on, its own row's and nothing else but the day: a template over
-	 * fields that say what they hold themselves, or what an app's formula runner says (`reads`). Null for
-	 * any other: a ref's name, a kind's text and a runner that doesn't say can change with nothing here
-	 * changing, so those are worked out again on every change.
+	 * The fields a formula's value depends on, its own row's and nothing else but the day and the fields'
+	 * settings: a template over fields that say what they hold themselves. Null for any other: a ref's
+	 * name, a kind's text and an app's formula runner can change with nothing here changing, so those are
+	 * worked out again on every change.
 	 */
 	#readsOf(f: Field, reads: Set<string> = new Set()): Set<string> | null {
-		const runner = this.formulas
-		if (!this.raw || (!runner && (f.type === 'ref' || f.kind !== undefined))) return null
-		const read = !f.formula ? [] : runner ? (runner.reads?.(f, this.fields) ?? null) : [...f.formula.matchAll(/\{([^}]+)\}/g)].map((m) => this.#fieldByName.get(m[1].trim().toLowerCase())?.id)
-		if (!read) return null
-		for (const id of read) {
-			const g = id === undefined ? undefined : this.#fieldById.get(id)
+		if (!this.#still || this.formulas || f.type === 'ref' || f.kind !== undefined) return null
+		for (const m of (f.formula ?? '').matchAll(/\{([^}]+)\}/g)) {
+			const g = this.#fieldByName.get(m[1].trim().toLowerCase())
 			if (!g || reads.has(g.id)) continue
 			reads.add(g.id)
 			if (!this.#readsOf(g, reads)) return null
 		}
 		return reads
 	}
-	/** Whether a formula's column can say which writes change it. */
-	#tells = (c: Column): boolean => !!c.reads && c.runner === this.formulas
+	/** What a formula's column was just worked out from; null when that isn't all it depends on. */
+	#fromOf(f: Field, values: readonly Value[]): Inputs | null {
+		const reads = this.#readsOf(f)
+		if (!reads) return null
+		const cols: Inputs['cols'] = []
+		for (const id of reads) {
+			// Typed over a formula it reads: that's in no column of its own.
+			if (this.#fieldById.get(id)!.formula) {
+				if (this.typedIn(id)) return null
+				continue
+			}
+			const col = this.#columnOf(id)
+			const v = steadyVersion(col)
+			// A list or a rich text changed in place is still the same one.
+			if (!v || col.some((x) => typeof x === 'object' && x !== null)) return null
+			cols.push([id, v])
+		}
+		return { reads, cols, settings: this.fields.map(settingsText), typed: this.#typedNow(values, f, null, NO_ROWS)! }
+	}
+	/** The same as the source is now, when the column still says what the rows hold, but for those written since; else null. */
+	#fromNow(c: Column, f: Field, places: ArrayLike<number> | null = null): Inputs | null {
+		const { from } = c
+		if (!from || this.formulas || c.clock !== clockKey() || from.settings.length !== this.fields.length) return null
+		if (this.fields.some((g, i) => settingsText(g) !== from.settings[i])) return null
+		for (const id of from.reads) if (id !== f.id && this.#fieldById.get(id)!.formula && this.typedIn(id)) return null
+		const cols: Inputs['cols'] = []
+		for (const [id, was] of from.cols) {
+			const values = this.#columnOf(id)
+			const now = steadyVersion(values)
+			if (!now || (now !== was && !changeSince(was, now)) || !this.#holds(values, this.#fieldById.get(id)!, places)) return null
+			cols.push([id, now])
+		}
+		return { ...from, cols }
+	}
+	/** The rows with a value typed over a formula. Null when one that wasn't just read again has had one put in, taken out or changed in place since they were `was`. */
+	#typedNow(values: readonly Value[], f: Field, was: ReadonlySet<string> | null, again: ReadonlySet<string>): Set<string> | null {
+		const typed = new Set<string>()
+		const data = this.#data
+		for (let i = 0; i < data.length; i++) {
+			const own = Object.hasOwn(data[i].values, f.id)
+			if (own) typed.add(data[i].id)
+			else if (!was?.size) continue
+			if (was && !again.has(data[i].id) && (own !== was.has(data[i].id) || (own && !Object.is(values[i], data[i].values[f.id])))) return null
+		}
+		return typed
+	}
+	/**
+	 * Whether the rows (at these places, null for all) hold what a column read of them. A raw row isn't to
+	 * be changed in place (`data`), but one that was has always shown wherever the rows are read again:
+	 * when they are other rows, for a formula after any write, and in a calculation. So what's kept
+	 * is looked over there, which costs a read of each row's value and none of what's worked out from it.
+	 */
+	#holds(values: readonly Value[], f: Field, places: ArrayLike<number> | null): boolean {
+		const data = this.#data
+		const { id } = f
+		const none = emptyOf(f)
+		const n = places ? places.length : data.length
+		for (let k = 0; k < n; k++) {
+			const i = places ? places[k] : k
+			const has = data[i].values
+			const v = has[id]
+			const x = values[i]
+			if (v === x && v !== 0 && v !== undefined) continue
+			if (Object.hasOwn(has, id) ? !Object.is(v, x) : x !== none && !(Array.isArray(x) && !x.length && Array.isArray(none))) return false
+		}
+		return true
+	}
+	/** A column's values, as made afresh when a list among them has been changed in place: what was worked out from it is of no more use. */
+	#asRead(values: Value[]): Value[] {
+		return !this.#still || objectsStand(values, null) ? values : this.#steady(values.slice())
+	}
+	[SURE](f: Field, places: ArrayLike<number> | null): readonly Value[] | null {
+		if (!this.#still || (f.formula && !this.#readsOf(f))) return null
+		const values = this.#columnOf(f.id)
+		return untrack(() => {
+			const c = this.#columns.get(f.id)
+			return c?.values === values && this.#says(c, f, places) ? values : null
+		})
+	}
+	/** Whether a column says what the rows (at these places, null for all) hold now, or would work out to. */
+	#says(c: Column, f: Field, places: ArrayLike<number> | null): boolean {
+		if (c.late && f.formula) return false
+		const values = this.#caughtUp(c, f)
+		if (!f.formula) return this.#holds(values, f, places) && (!this.#still || objectsStand(values, places))
+		return !!this.#fromNow(c, f, places) && !!this.#typedNow(values, f, c.from!.typed, NO_ROWS)
+	}
 
-	/** Raw, new rows from outside: the columns read before them (`epoch`) stay, with the rows that say something else (`other`) to read again. */
-	#carryColumns(epoch: number, other: string[]): void {
+	/** Raw, new rows from outside: the columns read before them (`epoch`) stay, with the rows that say something else (`other`), or say it in another object (`given`), to read again. */
+	#carryColumns(epoch: number, other: string[], given: ReadonlyMap<string, string[]>, sure: ReadonlySet<string>): void {
 		for (const [field, c] of this.#columns) {
-			const keep = c.epoch === epoch && (!c.formula || this.#tells(c))
+			const keep = c.epoch === epoch && sure.has(field)
 			c.epoch = untrack(() => this.#epoch)
-			this.#noteLate(field, c, keep, other, c.ver)
+			this.#noteLate(field, c, keep, c.formula ? other : other.concat(given.get(field) ?? []), c.ver)
 		}
 	}
 	/** After a step: the written fields' columns note the rows to read again, and their versions bump. */
@@ -1098,8 +1220,8 @@ export class MemorySource implements DataSource {
 			for (const [field, c] of this.#columns) {
 				if (!c.formula) continue
 				// Typed over in place of the formula, its own field too.
-				const rows = [...byField].flatMap(([f, ids]) => (f === field || c.reads?.has(f) ? ids : []))
-				this.#noteLate(field, c, c.ver === any - 1 && this.#tells(c), rows, any)
+				const rows = [...byField].flatMap(([f, ids]) => (f === field || c.from?.reads.has(f) ? ids : []))
+				this.#noteLate(field, c, c.ver === any - 1 && !!c.from && !this.formulas, rows, any)
 			}
 			this.#colVer['\u0000'] = any
 		})

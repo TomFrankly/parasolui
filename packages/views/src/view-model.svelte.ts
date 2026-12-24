@@ -5,12 +5,13 @@
  */
 import type { EdgeFade } from '@parasolui/ui/list'
 import type { Abilities, CellRef, DataSource, Edit, Field, RowOrder, SourceChange, Value } from './core/model'
-import { addRowsTo, fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
+import { addRowsTo } from './core/add-rows'
+import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, placeOf, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
-import { columnOf, isGrown } from './core/columns'
-import { isIn, placeIn, placesIn } from './core/places'
+import { isGrown } from './core/columns'
+import { isIn, placeIn, placesIn, valuesOf } from './core/places'
 import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, pendingRowAt, pendingRowId, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
 import { queryOfView, groupKeysOf } from './core/remote-query'
@@ -1393,21 +1394,21 @@ export class ViewModel {
 		// More lines than rows below: rows are added for the rest, as Sheets and Notion do, in the
 		// same undo step. Not in a grouped view, where a new row's group would be a guess.
 		const lines = parseTSV(text).length
-		const short = isBlock(text) ? order.rows.indexOf(at.rows[0]) + lines - order.rows.length : 0
+		const short = isBlock(text) ? placeIn(order.rows, at.rows[0]) + lines - order.rows.length : 0
 		let done: Pasted
 		if (short > 0 && s.addRow && s.transact && !this.result.groups && order.rows.length) {
 			s.transact(`Paste ${lines} ${this.words.rows}`, () => {
-				const after = s.rows.indexOf(order.rows.at(-1)!) + 1
+				const after = placeIn(s.rows, order.rows.at(-1)!) + 1
 				// Every row, and then what's in them: a source can put rows added one after another in at once.
 				const added = addRowsTo(s, short, after)
-				this.fillNew(...added)
+				this.fillNew(added)
 				done = pasteBlock(s, text, at, { rows: [...order.rows, ...added], fields: order.fields }, cells)
 			})
 		} else done = pasteBlock(s, text, at, order, cells)
 		// A block pasted at one value selects what it filled, as spreadsheets do.
 		if (isBlock(text) && this.sel.size === 1 && this.sel.anchor) {
 			const lines = parseTSV(text)
-			const r = this.order.indexOf(this.sel.anchor.row)
+			const r = this.position(this.sel.anchor.row)
 			const c = this.fieldIds.indexOf(this.sel.anchor.field)
 			const width = Math.max(...lines.map((l) => l.length))
 			const end = {
@@ -1768,8 +1769,8 @@ export class ViewModel {
 	 * scope fixes (a project's tasks: its Project), as Notion does for a linked view, so the row
 	 * shows in the view it was added to. Called inside the step that adds the row.
 	 */
-	fillNew(...ids: string[]) {
-		const edits = ids.flatMap((row) => newRowValues(this.view, this.source.fields, this.source.kinds).map((v): Edit => ({ row, field: v.field, value: v.value })))
+	fillNew(ids: string | readonly string[]) {
+		const edits = (typeof ids === 'string' ? [ids] : ids).flatMap((row) => newRowValues(this.view, this.source.fields, this.source.kinds).map((v): Edit => ({ row, field: v.field, value: v.value })))
 		if (edits.length) this.source.write(edits)
 	}
 
@@ -2021,7 +2022,7 @@ export class ViewModel {
 			})
 		else
 			for (const id of ids) {
-				const copy = s.addRow!(s.rows.indexOf(id) + 1)
+				const copy = s.addRow!(placeIn(s.rows, id) + 1)
 				made.push(copy)
 				const edits = stored(id).map((v): Edit => ({ row: copy, ...v }))
 				if (edits.length) s.write(edits)
@@ -2265,7 +2266,7 @@ export class ViewModel {
 		if (!line) return false
 		const first = placeIn(home?.rows ?? this.rows, ids[0])
 		// Where the first of them sits among the others; up puts them one place before, down one after.
-		const at = (home?.rows ?? this.rows).slice(0, first).filter((r) => !ids.includes(r)).length
+		const at = (home?.rows ?? this.rows).slice(0, first).filter((r) => !moving.has(r)).length
 		const to = dir === 'up' ? at - 1 : at + 1
 		if (to < 0 || to > line.length) return false
 		const g = home ? { from: home.key, to: home.key } : undefined
@@ -2423,9 +2424,8 @@ export class ViewModel {
 	#parents(field: string): (string | null)[] {
 		const { rows } = this.source
 		const known = isIn(rows, rows.length)
-		// By id, as `parentOf`: a column goes by place, which says something else for an id that's there twice.
-		const values = placesIn(rows) ? columnOf(this.source, field) : rows.map((r) => this.source.cell(r, field).value)
-		return values.map((v, i) => {
+		const f = this.field(field)
+		return (f ? valuesOf(this.source, rows, f) : rows.map((): Value => null)).map((v, i) => {
 			const p = parentId(v, known)
 			return p === rows[i] ? null : p
 		})
@@ -2641,8 +2641,9 @@ export class ViewModel {
 		/** The last row where the drop lands (a group, or a sub-group's part of it), for a drop at its end. */
 		const lastOf = () => {
 			const r = this.result
+			const own = new Set(ids)
 			const groups = subgroup && r.subgroups ? r.subgroups.find((x) => x.key === subgroup.to)?.groups : r.groups
-			return group && groups?.find((x) => x.key === group.to)?.rows.findLast((row) => !ids.includes(row))
+			return group && groups?.find((x) => x.key === group.to)?.rows.findLast((row) => !own.has(row))
 		}
 		/** Where the drop lands, among the rows that stay, and whether that's where the moved rows are. */
 		const place = () => {
@@ -2670,7 +2671,7 @@ export class ViewModel {
 				if (last) to = among(last) + 1
 			}
 			if (to < 0) to = rest ? rest.length : rows.length - out.length
-			const still = rest ? rest.toSpliced(to, 0, ...moving).every((r, i) => r === rows[i]) : out.length === moving.length && moving.every((r, k) => rows[to + k] === r)
+			const still = rest ? [...rest.slice(0, to), ...moving, ...rest.slice(to)].every((r, i) => r === rows[i]) : out.length === moving.length && moving.every((r, k) => rows[to + k] === r)
 			return { to, still }
 		}
 		// A drop that changes nothing (back where it was) is no undo step.

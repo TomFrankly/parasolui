@@ -3,6 +3,7 @@
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from './memory.svelte'
+import { changeSince, steadyVersion } from '../core/changes'
 import { summaryValue } from '../core/summary'
 import type { Field, FormulaRunner } from '../core/model'
 
@@ -85,7 +86,7 @@ describe('MemorySource columns', () => {
 
 	it('and totals of a formula go by today, as its cells do', () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 2, 4, 12) })
-		const left: FormulaRunner = { run: (_f, _all, read) => ({ value: Math.round((Date.parse(`${read('due')}T12:00`) - Date.now()) / 864e5) }), reads: () => ['due'] }
+		const left: FormulaRunner = { run: (_f, _all, read) => ({ value: Math.round((Date.parse(`${read('due')}T12:00`) - Date.now()) / 864e5) }) }
 		const s = new MemorySource([...structuredClone(FIELDS.slice(0, 3)), { id: 'left', name: 'Days left', type: 'number', formula: 'left' }], ['2026-03-09', '2026-03-08'].map((due, i) => ({ id: `r${i}`, values: { due, n: i } })), { formulas: left })
 		const total = () => summaryValue(s, s.rows, s.fields[3], 'sum')
 		expect(total()).toBe(9)
@@ -113,7 +114,7 @@ describe('MemorySource columns', () => {
 		expect(s.column('name')).toBe(before.name)
 	})
 
-	it('of a formula: only the written rows’, and the same list when it doesn’t read the field written', () => {
+	it('of a formula: worked out for the written rows alone, a look at what the others hold, and the same list when it doesn’t read the field written', () => {
 		const { rows, read } = counted(3000)
 		const s = new MemorySource(FIELDS, rows)
 		const [label, when] = [s.column('label'), s.column('when')]
@@ -122,7 +123,10 @@ describe('MemorySource columns', () => {
 		read.length = 0
 		expect(s.column('label')[7]).toBe('R7: 10')
 		expect(label[7]).toBe('R7: 70')
-		expect(read.filter((x) => !x.startsWith('r7.'))).toEqual([])
+		// An app may have changed one in place: each value it was worked out from is looked at, once.
+		const others = read.filter((x) => !x.startsWith('r7.'))
+		expect([others.length, new Set(others).size]).toEqual([2 * 2999, 2 * 2999])
+		expect(changeSince(steadyVersion(label)!, steadyVersion(s.column('label'))!)).toEqual({ gone: [7], came: [7] })
 		expect(s.column('when')).toBe(when)
 	})
 

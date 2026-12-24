@@ -11,14 +11,14 @@ import { summariesFor, summarize, summaryValue } from './summary'
 import { nested } from './nest'
 import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
-import { columnOf, dictOf, grown, grownFrom, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
 import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
 import { onceRows } from './once-rows'
 import { onceIn, rowsOf } from './group-places'
 import { grewTo, groupRows, startsWith } from './grouping'
-import { notePlaces, placeOf } from './places'
+import { isAt, notePlaces, placeOf, sameList } from './places'
 
 export { placeOf }
 
@@ -117,7 +117,7 @@ export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOption
 		if (display !== 'flattened') {
 			const parentsShow = !r.groups && (view.kind === 'table' || view.kind === 'list')
 			const open = opts.open ?? (() => false)
-			r = nested(source, sub.field, r, { display, open, idx: a.idx, stage: a.stage, parents: parentsShow, keepEmpty: a.keepsEmpty, repeats: a.repeats }) ?? nestById(source, sub.field, r, { display, open, matched: a.matched, inView: source.rows.filter((_, i) => !a.stage || a.stage[i] & VIEW), parents: parentsShow, keepEmpty: a.keepsEmpty })
+			r = nested(source, sub.field, r, { display, open, idx: a.idx, stage: a.stage, parents: parentsShow, keepEmpty: a.keepsEmpty, repeats: a.repeats }) ?? nestById(source, sub.field, r, { display, open, matched: a.matched, inView: idsOf(source).filter((_, i) => !a.stage || a.stage[i] & VIEW), parents: parentsShow, keepEmpty: a.keepsEmpty })
 		}
 	}
 	// A board's sub-groups split each column's cards (unset, or another layout: nothing changes).
@@ -155,7 +155,7 @@ export function rowComparator(source: DataSource, rules: SortRule[]): (a: string
 	let ranked: { at: Map<string, number>; keys: SortKey[] } | null = null
 	return (a, b) => {
 		if (!ranked) {
-			const rows = source.rows
+			const rows = idsOf(source)
 			ranked = { at: new Map(rows.map((r, i) => [r, i])), keys: sortKeys(source, rows, sorts) }
 		}
 		const i = ranked.at.get(a)
@@ -183,7 +183,7 @@ type SortKey = { rank: Int32Array; empty: Uint8Array; dir: number }
  * type's `compare` runs only between distinct values: a multi-choice or a date column has a few
  * hundred of those however many rows there are, so a sort of 10,000 rows compares integers.
  */
-function sortKeys(source: DataSource, rows: string[], sorts: { f: Field; dir: number }[]): SortKey[] {
+function sortKeys(source: DataSource, rows: readonly string[], sorts: { f: Field; dir: number }[]): SortKey[] {
 	const n = rows.length
 	return sorts.map(({ f, dir }) => {
 		const t = typeOf(f, source.kinds)
@@ -401,7 +401,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const about = withThisPage(thisPageRules(asked), asked.page)
 	const view = viewForPage(asked)
 	const byId = new Map(source.fields.map((f) => [f.id, f]))
-	const ids = source.rows
+	const ids = idsOf(source)
 	const cols = new Map<string, Dict>()
 	/** A field's distinct values and each row's, read once per run. */
 	const dict = (field: string): Dict => {
@@ -496,14 +496,16 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	const last = lastRows.get(source)
 	/** The rows' ids: the last list again when it's the same rows in the same order. */
 	const listOf = (idx: Int32Array) => {
-		if (last && sameIds(last, ids, idx)) return last
+		if (last && isAt(last, ids, idx)) return last
 		const out = new Array<string>(idx.length)
 		for (let k = 0; k < idx.length; k++) out[k] = ids[idx[k]]
 		return out
 	}
 	const compare = () => (sorts.length ? comparing(source, sorts, dict) : null)
 	const arranged = (k: Kept): Shown => {
-		if (last && last !== k.rows && sameList(last, k.rows)) k.rows = last
+		// The view's list is anyone's to sort or change: one that was is made again.
+		if (!isAt(k.rows, ids, k.idx)) k.rows = listOf(k.idx)
+		else if (last && last !== k.rows && sameList(last, k.rows)) k.rows = last
 		return { idx: k.idx, rows: k.rows, counts: k.counts, stage: k.stage }
 	}
 	const steady = rules !== null && order !== null
@@ -548,7 +550,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		// Every row of a source filling in parts (its list `grown` from the one before), in its order:
 		// the source's own list, so what's kept for it (each row's place, carried over part to part)
 		// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
-		if (idx === all && !sorts.length && isGrown(ids)) return { idx, rows: ids as string[], counts, stage }
+		if (idx === all && !sorts.length && isGrown(ids)) return { idx, rows: source.rows, counts, stage }
 	}
 	let loose = false
 	if (!inOrder && sorts.length) ({ idx, loose } = sortIdx(source, idx, sorts, dict))
@@ -562,7 +564,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		}
 		if (k.cols.length === read.size) keep(source, k)
 	}
-	return arranged(k)
+	return { idx, rows: k.rows, counts, stage }
 }
 /** The places a stage marks, in the source's order. */
 function placesAt(stage: Uint8Array, how: number): Int32Array {
@@ -608,17 +610,6 @@ const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts
  * Checked id by id, so a source that reorders its rows in place still gets a new list.
  */
 const lastRows = new WeakMap<DataSource, string[]>()
-/** Whether `shown` is `idx`'s rows' ids, in order. */
-const sameIds = (shown: string[], ids: readonly string[], idx: Int32Array) => {
-	if (shown.length !== idx.length) return false
-	for (let k = 0; k < idx.length; k++) if (shown[k] !== ids[idx[k]]) return false
-	return true
-}
-const sameList = (a: readonly string[], b: readonly string[]) => {
-	if (a.length !== b.length) return false
-	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
-	return true
-}
 const sameIdx = (a: Int32Array, b: Int32Array) => {
 	if (a === b) return true
 	if (a.length !== b.length) return false
@@ -905,7 +896,9 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	}
 	// keepEmpty offers the "No …" group as well, empty or not, where a row can be without a value (a checkbox never is).
 	if (keeps && rule.keepEmpty && !fixed && !groups.has(NO_GROUP) && !t.groups(null, gf).length) groups.set(NO_GROUP, { key: NO_GROUP, label: `No ${gf.name}`, rows: [], collapsed: collapsed.has(NO_GROUP) })
-	const rank = (k: string) => (k === NO_GROUP ? Infinity : order ? order.indexOf(k) : 0)
+	/** Each key's place in the type's order (the first, should one repeat), before all of them when it has none. */
+	const ranks = order && new Map(order.map((k, i) => [k, i] as const).reverse())
+	const rank = (k: string) => (k === NO_GROUP ? Infinity : (ranks?.get(k) ?? -1))
 	let list = [...groups.values()]
 	if (order) list.sort((a, b) => rank(a.key) - rank(b.key))
 	else {

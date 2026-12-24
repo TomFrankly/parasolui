@@ -7,10 +7,11 @@
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field } from './model'
 import { NO_GROUP, typeOf, type GroupKey } from './types'
-import { clockKey } from './relative-dates'
+import { clockKey } from './clock'
 import { dictGrewFrom, grown, grownFrom, isGrown, settingsKey, type Dict } from './columns'
 import { carryList, changeSince, inPlace, placesAfter, steadyVersion } from './changes'
 import { GroupNotes } from './group-places'
+import { isAt } from './places'
 
 export type Grouping = {
 	ids: readonly string[]
@@ -140,11 +141,6 @@ function sorted(prev: Grouping | undefined, a: Asked): Grouping {
 	})
 	return { ...a, notes, keysOf, groups, repeats: many.size > 0 }
 }
-const isAt = (rows: readonly string[], ids: readonly string[], places: Int32Array) => {
-	if (rows.length !== places.length) return false
-	for (let k = 0; k < places.length; k++) if (rows[k] !== ids[places[k]]) return false
-	return true
-}
 function idsAt(ids: readonly string[], places: Int32Array): string[] {
 	const out = new Array<string>(places.length)
 	for (let k = 0; k < places.length; k++) out[k] = ids[places[k]]
@@ -161,6 +157,8 @@ const FEW = 64
  */
 function regrouped(prev: Grouping, a: Asked): Grouping | null {
 	const { ids, idx, d } = a
+	// Its groups' lists are anyone's to sort or change: then they are all made again.
+	for (const g of prev.groups.values()) if (!isAt(g.rows, prev.ids, prev.notes.places[g.g])) return null
 	// The names can have changed (a ref's): all are read again, unless nothing at all did.
 	if (prev.ids === ids && prev.idx === idx && prev.d === d && prev.gf === a.gf && prev.t === a.t && prev.settings === a.settings) return prev
 	if (!holds(prev, a) || !prev.d.version || !d.version) return null

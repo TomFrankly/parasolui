@@ -11,14 +11,23 @@
  */
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
-import { clockKey } from './relative-dates'
+import { clockKey } from './clock'
 import { settingsText } from './settings.svelte'
-import { carryInts, changeSince, placesAfter, steadyVersion, type Change, type Version } from './changes'
+import { isState } from './is-state.svelte'
+import { heldIn, holdsStill, type Held } from './held'
+import { carryInts, changeSince, copied, placesAfter, steadyVersion, type Change, type Version } from './changes'
 
 /** Every row's value of a field, in `source.rows`' order. */
 export function columnOf(source: DataSource, field: string): readonly Value[] {
-	return source.column?.(field) ?? source.rows.map((r) => source.cell(r, field).value)
+	return source.column?.(field) ?? idsOf(source).map((r) => source.cell(r, field).value)
 }
+
+/**
+ * Asks a source for a field's column if it says what each `cell` of these rows would now (by their
+ * places, null for every row); null when it doesn't, or the source can't tell. Inside the package only.
+ */
+export const SURE = Symbol('sure')
+export type Sure = { [SURE]?(f: Field, places: ArrayLike<number> | null): readonly Value[] | null }
 
 /**
  * Arrays made by adding to the end of another (`grown`): the new one, and the one it grew from,
@@ -162,8 +171,24 @@ export class Places {
 		return !this.#repeats
 	}
 }
+/** Lists handed out, and the one of its owner's each is a copy of. */
+const owned = new WeakMap<readonly string[], readonly string[]>()
+/**
+ * A copy of a source's own list of ids to hand out: what's kept for the list serves the copy, and
+ * someone sorting or changing the copy leaves the source's as it is. `was`: the copy before it.
+ */
+export function handOut(ids: readonly string[], was?: { ids: readonly string[]; list: string[] }): string[] {
+	const list = copied(ids.slice(), ids)
+	owned.set(list, ids)
+	return was && grownFrom(ids) === was.ids ? (grown(was.list, list) as string[]) : (list as string[])
+}
+/** A source's ids as they are, whatever became of the list it handed out. Not to be handed on. */
+export const idsOf = (source: DataSource): readonly string[] => ownList(source.rows)
+/** The list one handed out is a copy of, or the list itself. */
+export const ownList = (rows: readonly string[]): readonly string[] => owned.get(rows) ?? rows
 /** Each id's place in `rows` (the first, should one repeat), made once per array. */
 export function positionsOf(rows: readonly string[]): Places {
+	rows = owned.get(rows) ?? rows
 	let at = positions.get(rows)
 	if (at) return at
 	const from = grewFrom(rows, positions)
@@ -182,6 +207,7 @@ export function positionsOf(rows: readonly string[]): Places {
 }
 /** Each id's place in `rows`, each there once, when it costs little to know: made already, or for the version before. */
 export function placesKnown(rows: readonly string[]): Places | undefined {
+	rows = owned.get(rows) ?? rows
 	for (let v = steadyVersion(rows)?.from; v && !positions.has(rows); v = v.from) if (placesAt.has(v)) break; else if (!v.from) return undefined
 	if (!positions.has(rows) && !steadyVersion(rows)?.from) return undefined
 	const at = positionsOf(rows)
@@ -212,13 +238,15 @@ export type Vocab = {
 	distinct: Value[]
 	prim: Map<unknown, number>
 	obj: Map<unknown, number>
+	/** What each list or object among them held as it was read, by slot. */
+	held: Held[]
 	/** How many values it was made with. */
 	born: number
 	/** The day and time zone it was read under: a date's text and place in an order can depend on them. */
 	clock: string
 	/** The newest version of the column that reads it, the only one another version is made from. */
 	last: Dict | null
-	/** Two values read as one here that aren't quite (0 and -0): which one a slot holds then depends on which came first, so nothing is carried over. */
+	/** Two values read as one here that aren't quite (0 and -0): which one a slot holds then depends on which came first. Or one is the app's Svelte state, which can change at any time. Nothing is carried over. */
 	odd: boolean
 	/** The distinct values as a search reads them, for one state of the field's settings. */
 	text?: { key: string; text: string[] }
@@ -253,6 +281,8 @@ const dictBases = new WeakMap<Dict, WeakRef<Dict>>()
  */
 export const dictGrewFrom = (d: Dict): Dict | undefined => dictBases.get(d)?.deref()
 
+/** The most parts of a value kept beside its key, which costs less to compare: a list of tags, not a page of text. */
+const SHORT = 24
 /** A value's slot in a vocab, a new one when it's new there. */
 function slotOf(o: Vocab, v: Value): number {
 	const object = v !== null && typeof v === 'object'
@@ -261,11 +291,13 @@ function slotOf(o: Vocab, v: Value): number {
 	let s = map.get(k)
 	if (s === undefined) {
 		map.set(k, (s = o.distinct.push(v) - 1))
+		if (object) o.held[s] = heldIn(v, SHORT)
 		if (Object.is(v, -0) || (object && Array.isArray(v) && v.some((x) => typeof x === 'string' && x.includes('\u0000')))) o.odd = true
 	} else if (Object.is(v, -0) || (object && Array.isArray(v) && v.length !== (o.distinct[s] as unknown[]).length)) o.odd = true
+	if (object && isState(v)) o.odd = true
 	return s
 }
-const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), born: 0, clock: clockKey(), last: null, odd: false, kept: new Map() })
+const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), held: [], born: 0, clock: clockKey(), last: null, odd: false, kept: new Map() })
 
 /** The column's distinct values, made once per column array (one made from another adds its new values to the ones there). */
 export function dictOf(values: readonly Value[]): Dict {
@@ -343,6 +375,30 @@ function changedDict(values: readonly Value[], version: Version): Dict | null {
 }
 
 /**
+ * Whether the lists and objects at these places (null: all) still say what they did when the column's
+ * distinct values were read: one can have been changed in place. True when they weren't read.
+ */
+export function objectsStand(values: readonly Value[], places: ArrayLike<number> | null): boolean {
+	let vocab = dicts.get(values)?.vocab
+	for (let v = steadyVersion(values); v && !vocab; v = v.from ?? undefined) vocab = vocabAt.get(v)
+	if (!vocab?.obj.size) return true
+	const { slot, distinct, vocab: now } = dictOf(values)
+	const stands = (v: Value, s: number) => holdsStill(v, now.held[s]) || now.obj.get(valueKey(v)) === s
+	const seen = new Uint8Array(distinct.length)
+	const n = places ? places.length : values.length
+	for (let k = 0; k < n; k++) {
+		const i = places ? places[k] : k
+		const v = values[i]
+		if (v === null || typeof v !== 'object') continue
+		const s = slot[i]
+		// Rows that say the same share the first one's list or object, which can have been changed for all of them.
+		if (!seen[s] && ((seen[s] = 1), !stands(distinct[s], s))) return false
+		if (v !== distinct[s] && !stands(v, s)) return false
+	}
+	return true
+}
+
+/**
  * What a field's values read as and sort by depends on, besides the values: its settings (options,
  * formats, unit), as one string. Null for a ref, whose text is the names a resolver gives, and an
  * app's kind, whose format is its own: neither can be kept with the column.
@@ -369,15 +425,4 @@ export function lowerTextOf(d: Dict, f: Field, source: DataSource): (s: number) 
 		if (t === undefined) out[s] = t = formatValue(d.distinct[s], f, source.kinds).toLowerCase()
 		return t
 	}
-}
-
-/** Several rows' values of a field (for a summary of a group): from the column when the source has one. */
-export function valuesFor(source: DataSource, rows: readonly string[], field: string): Value[] {
-	if (!source.column) return rows.map((r) => source.cell(r, field).value)
-	const col = source.column(field)
-	const at = positionsOf(source.rows)
-	return rows.map((r) => {
-		const i = at.get(r)
-		return i === undefined ? source.cell(r, field).value : col[i]
-	})
 }

@@ -8,9 +8,9 @@
 import type { DataSource, Value } from './model'
 import type { QueryResult, RowGroup } from './query'
 import { parentId, type SubitemCount, type SubitemDisplay } from './subitems'
-import { columnOf, isGrown, positionsOf } from './columns'
+import { idsOf, columnOf, isGrown, positionsOf } from './columns'
 import { changeSince, inPlace, placesAfter, runs, steadyVersion, union, type Version } from './changes'
-import { notePlaces, placesOfRows } from './places'
+import { isAt, notePlaces, placesOfRows, sameList } from './places'
 import { onceRows } from './once-rows'
 import { VIEW } from './kept'
 
@@ -46,8 +46,9 @@ function parentsOf(source: DataSource, field: string, ids: readonly string[]): I
 	let all = parentsBySource.get(source)
 	if (!all) parentsBySource.set(source, (all = new Map()))
 	const was = all.get(field)
-	if (was?.ids === iv && was.col === cv) return was.at
-	let at = was && carried(was, iv, cv, ids, col, read)
+	let at = was?.ids === iv && was.col === cv ? was.at : was && carried(was, iv, cv, ids, col, read)
+	// A list of parents can have been changed in place, and reads as it does now.
+	if (at) for (let i = 0; at && i < at.length; i++) if (typeof col[i] === 'object' && col[i] && read(i) !== at[i]) at = null
 	if (!at) {
 		at = new Int32Array(ids.length)
 		for (let i = 0; i < at.length; i++) at[i] = read(i)
@@ -290,7 +291,7 @@ function sameNumbers(was: readonly string[], ids: readonly string[], before: Int
 
 /** `r` with its rows (and each group's) nested or with sub-items left out, as nestResult gives it; null when that can't be told by the rows' places. */
 export function nested(source: DataSource, field: string, r: QueryResult, asked: Asked): QueryResult | null {
-	const ids = source.rows
+	const ids = idsOf(source)
 	if (!source.column || !steadyVersion(ids) || isGrown(ids) || !positionsOf(ids).once) return null
 	const { open, idx, stage, keepEmpty } = asked
 	const parents = parentsOf(source, field, ids)
@@ -359,7 +360,7 @@ export function nested(source: DataSource, field: string, r: QueryResult, asked:
 		})
 		const places = m < held ? at.slice(0, m) : at
 		const all = sameFrom ? before!.all : null
-		if (before && sameInts(before.idx, places) && before.rows.every((id, k) => id === ids[places[k]])) {
+		if (before && sameInts(before.idx, places) && isAt(before.rows, ids, places)) {
 			notePlaces(before.rows, ids, before.idx)
 			return { ...before, count: held, all }
 		}
@@ -367,7 +368,9 @@ export function nested(source: DataSource, field: string, r: QueryResult, asked:
 	}
 	/** Every one of them but the greyed parents: kept, as what's open doesn't change it. */
 	const everyRow = (list: List, tops: ArrayLike<number> | null, count: number): string[] => {
-		if (list.all) return list.all
+		const had = list.all && placesOfRows(list.all, ids)
+		// Handed out before, so anyone's to sort or change: one that was is made again.
+		if (had && isAt(list.all!, ids, had)) return list.all!
 		const at: number[] = []
 		runsOf(tops, count, (from, to) => {
 			for (let k = from; k < to; k++) if (!dim?.[order[k]]) at.push(order[k])
@@ -393,8 +396,9 @@ export function nested(source: DataSource, field: string, r: QueryResult, asked:
 		const rows = groups.flatMap((g) => g.rows)
 		if (!asked.repeats) onceRows.add(rows)
 		const shut = groups.some((g) => g.all)
-		if (shut && !all) {
-			all = groups.flatMap((g) => g.all ?? g.rows)
+		if (shut) {
+			const every = groups.flatMap((g) => g.all ?? g.rows)
+			if (!all || !sameList(all, every)) all = every
 			if (!asked.repeats) onceRows.add(all)
 		}
 		out = { ...r, groups, rows, ...(shut ? { all: all! } : {}) }

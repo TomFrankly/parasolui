@@ -5,6 +5,7 @@
  * Only over a source that says how its arrays were made from one another (core/changes).
  */
 import type { DataSource } from './model'
+import { idsOf } from './columns'
 import { carryBytes, carryInts, carryList, changed, changeSince, inPlace, runs, steadyVersion, union, type Change, type Version } from './changes'
 
 /** How far a row got: let in by the view's scope, by its This Page rules, hidden by hand, there before the filters, and shown. */
@@ -28,7 +29,7 @@ export type Kept = {
 	/** The source's rows it was worked out from, and the columns it read. */
 	ids: Version
 	cols: [string, Version][]
-	/** The rows that show, in order: their places in the source's rows, and their ids. */
+	/** The rows that show, in order: their places in the source's rows, and their ids as last handed out (look before giving them again). */
 	idx: Int32Array
 	rows: string[]
 	/** How far each of the source's rows got, by its place; null when nothing is left out. */
@@ -64,11 +65,11 @@ export function keep(source: DataSource, k: Kept): void {
 	all.delete(key)
 	all.set(key, k)
 	let held = 0
-	for (const x of all.values()) held += x.rows.length
+	for (const x of all.values()) held += x.idx.length
 	for (const [old, x] of all) {
 		if (old === key || (all.size <= MOST && held <= ROWS * k.ids.length + 1024)) break
 		all.delete(old)
-		held -= x.rows.length
+		held -= x.idx.length
 	}
 }
 
@@ -95,7 +96,7 @@ export function wider(source: DataSource, asked: { rules: string; order: string 
 	for (const k of bySource.get(source)?.values() ?? []) {
 		if (asked.order !== null ? k.order !== asked.order : !k.stage) continue
 		if (k.stage && (k.rules !== asked.rules || (k.q !== '' && (!asked.q.includes(k.q) || !asked.texts.every((t) => k.texts.includes(t)))))) continue
-		if ((!best || k.rows.length < best.rows.length) && current(source, k)) best = k
+		if ((!best || k.idx.length < best.idx.length) && current(source, k)) best = k
 	}
 	return best
 }
@@ -194,7 +195,7 @@ function upToDate(source: DataSource, k: Kept, asked: Asked): Kept | null {
 	}
 	// Values the type can't put in order: every row is sorted again, as they first show in the column.
 	if (unsure) return null
-	const rows = source.rows
+	const rows = idsOf(source)
 	const c: Change = { gone: out, came: into }
 	const still = inPlace(c)
 	const sameRows = still && out.every((p, m) => k.rows[p] === rows[add[m]])
@@ -208,7 +209,7 @@ function upToDate(source: DataSource, k: Kept, asked: Asked): Kept | null {
 	}
 	let m = 0
 	// The view's list says how it was made too, for what goes by it (the selection).
-	const list = sameRows ? k.rows : changed(k.rows, carryList(k.rows, c, stayed + add.length, () => rows[add[m++]]), c)
+	const list = sameRows || k.rows.length !== k.idx.length ? k.rows : changed(k.rows, carryList(k.rows, c, stayed + add.length, () => rows[add[m++]]), c)
 	return { ...k, ids, cols, idx, rows: list, stage, counts }
 }
 /** Whether any row that stayed has another place after a change. */

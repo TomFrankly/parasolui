@@ -219,7 +219,7 @@ describe('a change that says what it is', () => {
 			trashed: () => [] as { id: string; deleted: number; values: Record<string, Value> }[],
 			write() {},
 			writeText() {},
-			subscribe: (l: (c: SourceChange) => void) => (listeners.add(l), () => void listeners.delete(l)),
+			subscribe: (l: (c: SourceChange) => void) => (listeners.add(l), (): void => void listeners.delete(l)),
 		}
 		const source = (column ? Object.assign(plain, { column: (f: string): Value[] => plain.rows.map((r) => plain.cell(r, f).value) }) : plain) as typeof plain & DataSource
 		return { source, values, listeners, tell: (c: SourceChange) => listeners.forEach((l) => l(c)) }
