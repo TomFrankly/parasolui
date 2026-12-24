@@ -19,6 +19,8 @@ const size = (c: Change) => c.gone.length + c.came.length
 export class Version {
 	from: Version | null = null
 	change: Change = NONE
+	/** For a formula's column: the day and time zone its values were worked out on (relative-dates clockKey). */
+	day?: string
 	constructor(readonly length: number) {}
 }
 /** A list of rows, or of their places. */
@@ -42,6 +44,7 @@ export const steadyVersion = (list: List): Version | undefined => versions.get(l
 export function changed<T extends List>(before: T, after: T, change: Change | null): T {
 	if (after === before) return after
 	const v = new Version(after.length)
+	v.day = versions.get(before)?.day
 	versions.set(after, v)
 	const most = Math.max(64, after.length / FEW)
 	if (!change || size(change) > most) return after

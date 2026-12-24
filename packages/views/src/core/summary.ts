@@ -8,6 +8,7 @@ import { formatValue, isEmpty, typeOf } from './types'
 import { dictOf, positionsOf, valuesFor, type Dict } from './columns'
 import { steadyVersion } from './changes'
 import { placesOfRows } from './places'
+import { clockKey } from './relative-dates'
 
 export type SummaryKind = {
 	id: string
@@ -79,13 +80,18 @@ export function summarize(s: DataSource, rows: string[], f: Field, kind: string)
 	return k.run(valuesOf(s, rows, f), f, s.kinds)
 }
 
+/** Whether a column says what its cells do: nothing changes it in place, and a formula's was worked out today. */
+function holds(col: readonly Value[]): boolean {
+	const v = steadyVersion(col)
+	return !!v && (v.day === undefined || v.day === clockKey())
+}
 /**
  * Some rows' values of a field: from its column when nothing can change that in place (deep rows
  * can, and reading each `cell` wakes for it), else a `cell` each.
  */
 function valuesOf(s: DataSource, rows: string[], f: Field): Value[] {
 	const col = s.column?.(f.id)
-	return col && steadyVersion(col) && positionsOf(s.rows).once ? valuesFor(s, rows, f.id) : rows.map((r) => s.cell(r, f.id).value)
+	return col && holds(col) && positionsOf(s.rows).once ? valuesFor(s, rows, f.id) : rows.map((r) => s.cell(r, f.id).value)
 }
 
 /** What a column's distinct values are, for every calculation on it: kept with them, and added to as they are. */
@@ -211,7 +217,7 @@ const tallies = new WeakMap<readonly string[], Map<string, Tally>>()
 /** The rows' values of a field, counted; null when it isn't known where the rows are in the column, or the column can change in place. */
 function tallyOf(s: DataSource, rows: string[], f: Field): Tally | null {
 	const col = s.column?.(f.id)
-	if (!col || !steadyVersion(col)) return null
+	if (!col || !holds(col)) return null
 	const places = placesOfRows(rows, s.rows)
 	// Two rows of one id read as one row by it.
 	if (places === undefined || col.length !== s.rows.length || !positionsOf(s.rows).once) return null

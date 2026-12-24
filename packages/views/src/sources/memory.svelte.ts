@@ -61,6 +61,8 @@ type Column = {
 	late: Set<string> | null
 	/** For a formula that depends on nothing else: the fields it reads. */
 	reads: ReadonlySet<string> | null
+	/** What the formula was worked out by. */
+	runner: FormulaRunner | undefined
 }
 
 /** How many rows `cell` keeps its answers for, twice over: more than any view draws at once. */
@@ -945,11 +947,12 @@ export class MemorySource implements DataSource {
 			const clock = formula ? clockKey() : ''
 			const reads = formula ? (c && kept ? c.reads : this.#readsOf(f)) : null
 			const keep = (values: Value[]) => {
-				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, reads })
+				if (formula && this.raw) versionOf(values).day = clock
+				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, reads, runner: this.formulas })
 				return values
 			}
 			// Rows added at the end: the column before, and the new rows' values.
-			if (kept && grownFrom(rows) === c.rows && !(c.late && c.clock !== clock)) {
+			if (kept && grownFrom(rows) === c.rows && c.clock === clock) {
 				const was = c.late ? this.#caughtUp(c, f) : c.values
 				const added: Value[] = new Array(data.length - c.rows.length)
 				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = valueOf(data[i])
@@ -1000,7 +1003,7 @@ export class MemorySource implements DataSource {
 	#withRows(c: Column, rows: string[], f: Field, clock: string): Value[] | null {
 		const from = steadyVersion(c.rows)
 		const to = steadyVersion(rows)
-		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !c.reads || this.formulas))) return null
+		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !this.#tells(c)))) return null
 		const change = changeSince(from, to)
 		if (!change) return null
 		const valueOf = this.#valuesOf(f)
@@ -1017,6 +1020,7 @@ export class MemorySource implements DataSource {
 	#readAgain(was: Value[], ids: ReadonlySet<string>, f: Field): Value[] {
 		if (!ids.size) return was
 		const data = this.#data
+		const valueOf = this.#valuesOf(f)
 		const at: number[] = []
 		for (const id of ids) {
 			const i = this.#placeOf(id)
@@ -1024,31 +1028,36 @@ export class MemorySource implements DataSource {
 		}
 		at.sort((a, b) => a - b)
 		const values = was.slice()
-		const valueOf = this.#valuesOf(f)
 		for (const i of at) values[i] = valueOf(data[i])
 		return this.raw ? changed(was, values, { gone: at, came: at }) : values
 	}
 
 	/**
 	 * The fields a formula's value depends on, its own row's and nothing else but the day: a template over
-	 * fields that say what they hold themselves. Null for any other: a ref's name, a kind's text and an
-	 * app's formula runner can change with nothing here changing, so those are worked out again on every change.
+	 * fields that say what they hold themselves, or what an app's formula runner says (`reads`). Null for
+	 * any other: a ref's name, a kind's text and a runner that doesn't say can change with nothing here
+	 * changing, so those are worked out again on every change.
 	 */
 	#readsOf(f: Field, reads: Set<string> = new Set()): Set<string> | null {
-		if (!this.raw || this.formulas || f.type === 'ref' || f.kind !== undefined) return null
-		for (const m of (f.formula ?? '').matchAll(/\{([^}]+)\}/g)) {
-			const g = this.#fieldByName.get(m[1].trim().toLowerCase())
+		const runner = this.formulas
+		if (!this.raw || (!runner && (f.type === 'ref' || f.kind !== undefined))) return null
+		const read = !f.formula ? [] : runner ? (runner.reads?.(f, this.fields) ?? null) : [...f.formula.matchAll(/\{([^}]+)\}/g)].map((m) => this.#fieldByName.get(m[1].trim().toLowerCase())?.id)
+		if (!read) return null
+		for (const id of read) {
+			const g = id === undefined ? undefined : this.#fieldById.get(id)
 			if (!g || reads.has(g.id)) continue
 			reads.add(g.id)
 			if (!this.#readsOf(g, reads)) return null
 		}
 		return reads
 	}
+	/** Whether a formula's column can say which writes change it. */
+	#tells = (c: Column): boolean => !!c.reads && c.runner === this.formulas
 
 	/** Raw, new rows from outside: the columns read before them (`epoch`) stay, with the rows that say something else (`other`) to read again. */
 	#carryColumns(epoch: number, other: string[]): void {
 		for (const [field, c] of this.#columns) {
-			const keep = c.epoch === epoch && (!c.formula || (!!c.reads && !this.formulas))
+			const keep = c.epoch === epoch && (!c.formula || this.#tells(c))
 			c.epoch = untrack(() => this.#epoch)
 			this.#noteLate(field, c, keep, other, c.ver)
 		}
@@ -1060,6 +1069,8 @@ export class MemorySource implements DataSource {
 			this.#colAll = untrack(() => this.#colAll) + 1
 			return
 		}
+		// A change names a row by its id: with two of one id, which one it was isn't told.
+		if (this.raw && this.#columns.size && !this.#placesNow().once) this.#columns.clear()
 		const byField = new Map<string, string[]>()
 		for (const c of changes) {
 			if (c.kind !== 'update') continue
@@ -1083,7 +1094,7 @@ export class MemorySource implements DataSource {
 				if (!c.formula) continue
 				// Typed over in place of the formula, its own field too.
 				const rows = [...byField].flatMap(([f, ids]) => (f === field || c.reads?.has(f) ? ids : []))
-				this.#noteLate(field, c, c.ver === any - 1 && !!c.reads && !this.formulas, rows, any)
+				this.#noteLate(field, c, c.ver === any - 1 && this.#tells(c), rows, any)
 			}
 			this.#colVer['\u0000'] = any
 		})

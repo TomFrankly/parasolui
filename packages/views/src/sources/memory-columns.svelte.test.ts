@@ -3,7 +3,8 @@
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from './memory.svelte'
-import type { Field } from '../core/model'
+import { summaryValue } from '../core/summary'
+import type { Field, FormulaRunner } from '../core/model'
 
 let seed = 11
 const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
@@ -61,6 +62,38 @@ describe('MemorySource columns', () => {
 			})
 			says()
 		}
+	})
+
+	it('are read whole after a write when an id is there twice, whose rows can say different things', () => {
+		for (let round = 0; round < 6; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), ['a', 'b', 'c', 'd', 'a'].map((id, i) => ({ id, values: { name: `R${i}`, n: i } })))
+			for (let k = 0; k < 40; k++) {
+				const any = () => s.rows[rnd(s.rows.length)]
+				const step = [
+					() => s.write([{ row: any(), field: ['name', 'n'][rnd(2)], value: k }]),
+					() => s.transact('Several', () => { s.write([{ row: 'a', field: 'name', value: `A${k}` }]); s.addRow(rnd(4)); s.write([{ row: 'a', field: 'n', value: k }]) }),
+					() => s.moveRows([any()], rnd(3)),
+					() => s.undo(),
+					() => s.redo(),
+				][rnd(5)]
+				step()
+				const plain = new MemorySource(structuredClone(FIELDS), s.data.map((r) => ({ id: r.id, values: { ...r.values } })))
+				for (const f of FIELDS) if (rnd(3)) expect(s.column(f.id), `${f.id} at ${round}.${k} ${step}`).toEqual(plain.column(f.id))
+			}
+		}
+	})
+
+	it('and totals of a formula go by today, as its cells do', () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 2, 4, 12) })
+		const left: FormulaRunner = { run: (_f, _all, read) => ({ value: Math.round((Date.parse(`${read('due')}T12:00`) - Date.now()) / 864e5) }), reads: () => ['due'] }
+		const s = new MemorySource([...structuredClone(FIELDS.slice(0, 3)), { id: 'left', name: 'Days left', type: 'number', formula: 'left' }], ['2026-03-09', '2026-03-08'].map((due, i) => ({ id: `r${i}`, values: { due, n: i } })), { formulas: left })
+		const total = () => summaryValue(s, s.rows, s.fields[3], 'sum')
+		expect(total()).toBe(9)
+		vi.setSystemTime(new Date(2026, 2, 5, 12))
+		expect(total()).toBe(7)
+		s.write([{ row: 'r0', field: 'n', value: 7 }])
+		expect(s.column('left')).toEqual([4, 3])
+		expect(total()).toBe(7)
 	})
 
 	it('read only the rows written since they were last asked for, and nothing when nobody asks', () => {
