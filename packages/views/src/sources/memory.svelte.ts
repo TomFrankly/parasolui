@@ -320,14 +320,17 @@ export class MemorySource implements DataSource {
 			this.#repeats = true
 			this.#pos = new Map(this.#now.map((r, i) => [r.id, i]))
 		}
+		this.#unique = at.once
 		return (this.#places = at)
 	}
 	/** Where a row is in the data (the last, should two have its id). */
 	#placeOf(id: string): number | undefined {
 		if (!this.raw) return (this.#byId(), this.#pos.get(id))
-		const at = this.#placesNow()
-		return at.once ? at.get(id) : this.#pos.get(id)
+		const at = this.#places ?? this.#placesNow()
+		return this.#unique ? at.get(id) : this.#pos.get(id)
 	}
+	/** Raw: whether each id is there once, by `#places`. */
+	#unique = true
 	/** The row with this id. */
 	#row(id: string): MemoryRow | undefined {
 		if (!this.raw) return this.#byId().get(id)
@@ -364,6 +367,8 @@ export class MemorySource implements DataSource {
 		}
 		return this.#index
 	}
+	/** Whether any property's values can change with no value written (a formula's, a relation's names, a kind's text): what `recalculate` names. */
+	#outside = $derived(this.fields.some((f) => f.formula !== undefined || f.type === 'ref' || f.kind !== undefined))
 	#fieldByName = $derived(new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
 	#fieldById = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
 
@@ -865,11 +870,11 @@ export class MemorySource implements DataSource {
 	cell(row: string, field: string): CellData {
 		// The index changes on every move; a value only cares about its own row (and #epoch).
 		void this.#epoch
-		const r = (this.raw ? this.#copies.get(row) : undefined) ?? this.#row(row)
+		const r = (this.#copies.size && this.raw ? this.#copies.get(row) : undefined) ?? this.#row(row)
 		const f = this.#fieldById.get(field)
 		// Raw: the value is read again when its row is replaced, not on every other change.
 		if (this.raw) void this.#versions[row]
-		if (f && (f.formula || f.type === 'ref' || f.kind !== undefined)) void this.#again[field]
+		if (this.#outside) void this.#again[field]
 		if (!r || !f) return { value: null, origin: 'none' }
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
