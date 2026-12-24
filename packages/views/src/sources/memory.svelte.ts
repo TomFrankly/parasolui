@@ -920,7 +920,7 @@ export class MemorySource implements DataSource {
 		const f = this.#fieldById.get(field)
 		// Raw: the value is read again when its row is replaced, not on every other change.
 		if (this.raw) void this.#versions[row]
-		if (this.#outside) void this.#again[field]
+		if ($effect.tracking() && this.#outside) void this.#again[field]
 		if (!r || !f) return { value: null, origin: 'none' }
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
@@ -941,7 +941,7 @@ export class MemorySource implements DataSource {
 	/** `d`, or the last answer for the value when `d` says the same. */
 	#answer(row: string, f: Field, d: CellData): CellData {
 		// A ref's names and a kind's text can change with the value the same: those are drawn again, as ever.
-		if (!this.#still || this.#asked > BULK || f.type === 'ref' || f.kind !== undefined || this.#copies.size || !$effect.tracking()) return d
+		if (!$effect.tracking() || !this.#still || this.#asked > BULK || f.type === 'ref' || f.kind !== undefined || this.#copies.size) return d
 		if (!this.#asked++) {
 			this.#clock = clockKey()
 			queueMicrotask(() => (this.#asked = 0))
