@@ -474,7 +474,7 @@ export class RowWindow<T extends { key: string }> {
 	range = $derived.by((): Span => this.#draws.range)
 
 	/** The items near the screen, [start, end): `range` without the pins outside it. */
-	get near(): { start: number; end: number } {
+	get near(): Readonly<{ start: number; end: number }> {
 		return this.#draws
 	}
 
@@ -486,7 +486,7 @@ export class RowWindow<T extends { key: string }> {
 	 * An item made again with the same fields (each `===`: a list worked out again for a row added
 	 * elsewhere) keeps the part it was drawn by, so its row isn't drawn again.
 	 */
-	drawn = $derived.by((): Part<T>[] => {
+	drawn = $derived.by((): readonly Part<T>[] => {
 		const { start, end, pins, lead } = this.#draws
 		const out: Part<T>[] = []
 		if (!pins.length) for (let i = start; i < end; i++) out.push(this.#again(this.at(i)))
@@ -514,7 +514,7 @@ export class RowWindow<T extends { key: string }> {
 		for (const p of out) if ('item' in p) this.#lately.set(p.key, p)
 		return (this.#drawn = out)
 	})
-	#drawn: Part<T>[] | null = null
+	#drawn: readonly Part<T>[] | null = null
 	/** The items `drawn` last gave, by key. */
 	#lately = new Map<string, { key: string; item: T }>()
 	/** The part an item is drawn by: the last one, while the item says the same. */
@@ -908,7 +908,7 @@ function sameFields(a: object, b: object): boolean {
 }
 
 /** Whether two lists of parts draw the same: the same items, the same gaps. */
-const sameParts = <T>(a: Part<T>[], b: Part<T>[]) =>
+const sameParts = <T>(a: readonly Part<T>[], b: readonly Part<T>[]) =>
 	a.length === b.length &&
 	b.every((p, i) => {
 		const q = a[i]
