@@ -20,6 +20,8 @@ export function keepSame<T>(was: readonly T[], now: readonly T[], idOf: (item: T
 	return all ? was : out
 }
 
+export const sameList = <T>(a: readonly T[], b: readonly T[]) => a === b || (a.length === b.length && a.every((x, i) => x === b[i]))
+
 const ms = (d: Date | null | undefined) => d?.getTime()
 
 export const keepEvents = (was: readonly CalEvent[], now: readonly CalEvent[]) =>

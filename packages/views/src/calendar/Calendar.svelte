@@ -40,7 +40,7 @@
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
 	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
-	import { keepBars, keepEvents, perPlace } from './keep'
+	import { keepBars, keepEvents, keepSame, perPlace, sameList } from './keep'
 	import { KeptDates, KeptEvents } from './kept-dates'
 	import TimeGrid from './TimeGrid.svelte'
 
@@ -396,6 +396,7 @@
 
 	// --- The sidebar: every row by day, then the rows with no date.
 	const setSidebar = (open: boolean) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined })
+	let listedWas: readonly { day: string; events: readonly CalEvent[] }[] = []
 	const listed = $derived.by(() => {
 		const sorted = [...allEvents].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
 		const groups: { day: string; events: CalEvent[] }[] = []
@@ -404,14 +405,17 @@
 			if (g?.day === e.start) g.events.push(e)
 			else groups.push({ day: e.start, events: [e] })
 		}
-		return groups
+		// A day with the events it had is the one from before, so the list of every row draws only the days that changed.
+		return (listedWas = keepSame(listedWas, groups, (g) => g.day, (a, b) => sameList(a.events, b.events)))
 	})
 	/** The first day from today with rows. */
 	const ahead = $derived(listed.find((g) => g.day >= today)?.day)
+	let undatedWas: readonly string[] = []
 	const undated = $derived.by(() => {
 		if (!values) return []
 		const { rows, start } = values
-		return rows.filter((_, i) => !dates.read(start[i]).day)
+		const now = rows.filter((_, i) => !dates.read(start[i]).day)
+		return sameList(undatedWas, now) ? undatedWas : (undatedWas = now)
 	})
 	const shown = $derived(new Set(weeks.flat()))
 	const DAY_NAME = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
