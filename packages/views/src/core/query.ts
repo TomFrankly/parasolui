@@ -11,6 +11,7 @@ import { summariesFor, summarize, summaryValue } from './summary'
 import { nested } from './nest'
 import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
+import { plainField } from './settings.svelte'
 import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
@@ -871,10 +872,11 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
  * emptied. `fixes`: the values the view's scope fixes (scopeFixes), which leave no other group to offer.
  */
 
-function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; hidden: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
+function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Array, ids: readonly string[], d: Dict, of: Field, rule: GroupRule, narrowed: boolean, fixes: { field: string; value: Value }[]): { groups: RowGroup[]; hidden: RowGroup[]; keepsEmpty: boolean; repeats: boolean } {
+	const gf = plainField(of)
 	const t = typeOf(gf, source.kinds)
 	const collapsed = new Set(rule.collapsed)
-	const made = groupRows(source, idx, ids, d, gf, t)
+	const made = groupRows(source, idx, ids, d, gf, t, of)
 	const repeats = made.repeats
 	const groups = new Map<string, RowGroup>()
 	for (const g of made.groups.values()) groups.set(g.key, { key: g.key, label: g.label, hue: g.hue, rows: g.rows, collapsed: collapsed.has(g.key) })

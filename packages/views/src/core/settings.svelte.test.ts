@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { MemorySource } from '../sources/memory.svelte'
 import { settingsKey } from './columns'
+import { heard, plainField, settingsCopies } from './settings.svelte'
 import type { Field } from './model'
 
 const make = (more: object = {}) =>
@@ -71,5 +72,74 @@ describe('settingsKey', () => {
 		word = 'two'
 		expect(settingsKey(s.fields[1])).toBe(JSON.stringify(s.fields[1]))
 		expect(settingsKey(s.fields[1])).toMatch(/EUR.*two/)
+	})
+
+	it('isn’t kept for a getter, whose answer can change', () => {
+		let word = 'one'
+		const s = make({ get label() { return word } })
+		s.cell('r', 'kind')
+		expect(settingsKey(s.fields[1])).toContain('one')
+		word = 'two'
+		expect(settingsKey(s.fields[1])).toContain('two')
+	})
+
+	it('takes an object $state leaves as it is for one that can change', () => {
+		const bare = Object.assign(Object.create(null) as object, { rate: 1 })
+		const s = make({ bare })
+		s.cell('r', 'kind')
+		expect(settingsKey(s.fields[1])).toContain('"rate":1')
+		Object.assign(bare, { rate: 2 })
+		expect(settingsKey(s.fields[1])).toContain('"rate":2')
+	})
+})
+
+describe('settingsCopies', () => {
+	it('is one list while no property changes, and copies only the one that did', () => {
+		const s = make()
+		s.cell('r', 'kind')
+		const was = settingsCopies(s.fields)
+		s.write([{ row: 'r', field: 'name', value: 'A' }])
+		expect(settingsCopies(s.fields)).toBe(was)
+		s.fields[1].options![0].label = 'Ay'
+		const now = settingsCopies(s.fields)
+		expect(now).toEqual($state.snapshot(s.fields))
+		expect(now[0]).toBe(was[0])
+		expect(was[1].options![0].label).toBe('A')
+		s.fields.push({ id: 'n', name: 'N', type: 'number' })
+		s.cell('r', 'n')
+		expect(settingsCopies(s.fields)).toEqual($state.snapshot(s.fields))
+	})
+})
+
+describe('plainField', () => {
+	it('is what the property says now, with no signals, but for a kind or a relation', () => {
+		const s = make()
+		s.cell('r', 'kind')
+		const f = s.fields[1]
+		expect(plainField(f)).not.toBe(f)
+		f.options![1].label = 'Bee'
+		expect(plainField(f)).toEqual($state.snapshot(f))
+		expect(settingsKey(plainField(f))).toBe(settingsKey(f))
+		s.fields.push({ id: 'm', name: 'M', type: 'number', kind: 'money' }, { id: 't', name: 'T', type: 'ref' })
+		s.cell('r', 'm')
+		for (const g of s.fields.slice(2)) expect(plainField(g)).toBe(g)
+	})
+})
+
+describe('heard', () => {
+	it('listens from the first ask on, so a value nothing else reads is marked by a change', async () => {
+		let made = 0
+		let word = $state('one')
+		const value = $derived.by(() => (made++, word))
+		const ask = heard(() => value)
+		expect(ask()).toBe('one')
+		await Promise.resolve()
+		flushSync()
+		made = 0
+		word = 'two'
+		flushSync()
+		expect(made).toBe(1)
+		expect(ask()).toBe('two')
+		expect(made).toBe(1)
 	})
 })

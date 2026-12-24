@@ -23,7 +23,7 @@ import { isState } from '../core/is-state.svelte'
 import { sameList } from '../core/places'
 import { carryList, changeBetween, changed, changeSince, runs, steadyVersion, versionOf, placesAfter, type Change, type Version } from '../core/changes'
 import { clockKey } from '../core/clock'
-import { keepSettings, settingsCopy, settingsText } from '../core/settings.svelte'
+import { heard, keepSettings, settingsCopies, settingsText } from '../core/settings.svelte'
 import { rowsBetween, RowsThen, type RowsChange } from './rows-then'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
@@ -398,8 +398,17 @@ export class MemorySource implements DataSource {
 	}
 	/** Whether any property's values can change with no value written (a formula's, a relation's names, a kind's text): what `recalculate` names. */
 	#outside = $derived(this.fields.some((f) => f.formula !== undefined || f.type === 'ref' || f.kind !== undefined))
-	#fieldByName = $derived(new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
-	#fieldById = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
+	#fieldsByName = $derived(new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
+	#fieldsById = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
+	// Asked for with every value, by a loop over every row too, which no effect need be reading.
+	#byFieldName = heard(() => this.#fieldsByName)
+	#byFieldId = heard(() => this.#fieldsById)
+	get #fieldByName(): Map<string, Field> {
+		return this.#byFieldName()
+	}
+	get #fieldById(): Map<string, Field> {
+		return this.#byFieldId()
+	}
 
 	/**
 	 * The app's field kinds (core/kinds): what each `Field.kind` does differently from its stored
@@ -445,7 +454,8 @@ export class MemorySource implements DataSource {
 		return values
 	}
 	/** The Last edited time and by properties, stamped when a row's other values change. */
-	#editStamps = $derived(this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
+	#stamped = $derived(this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
+	#editStamps = heard(() => this.#stamped)
 
 	/** The app's formula language (MemorySourceOptions.formulas); undefined: `{Field name}` templates. */
 	formulas?: FormulaRunner
@@ -486,10 +496,10 @@ export class MemorySource implements DataSource {
 	}
 	/** Stamps a row's Last edited time and by: one of its values, or its page, changed. */
 	#stampEdit(r: MemoryRow) {
-		if (!this.#editStamps.length) return
+		if (!this.#editStamps().length) return
 		const own = this.#own(r)
 		const at = new Date().toISOString()
-		for (const f of this.#editStamps) {
+		for (const f of this.#editStamps()) {
 			const v = f.auto === 'edited' ? at : this.user
 			if (v === undefined) continue
 			own.values[f.id] = v
@@ -666,7 +676,7 @@ export class MemorySource implements DataSource {
 			}
 			for (const k of Object.keys(old.values)) if (!Object.hasOwn(r.values, k)) this.#unset(old, k)
 			// One that says when or by whom it was last edited keeps that, as a new row does.
-			const stamp = !this.#editStamps.some((f) => Object.hasOwn(r.values, f.id))
+			const stamp = !this.#editStamps().some((f) => Object.hasOwn(r.values, f.id))
 			for (const [k, v] of Object.entries(r.values)) this.#set(old, k, v, stamp)
 		}
 		if (added.length) {
@@ -1331,7 +1341,7 @@ export class MemorySource implements DataSource {
 	}
 	/** A copy of the properties, each the last one while nothing in it changed. */
 	#fieldsThen(): Field[] {
-		return untrack(() => (this.#fieldById, this.fields.map(settingsCopy)))
+		return untrack(() => (this.#fieldById, settingsCopies(this.fields)))
 	}
 
 	#depth = 0
@@ -1422,7 +1432,7 @@ export class MemorySource implements DataSource {
 		}
 		// Fields keep their objects too when the step didn't change them (most steps don't).
 		const fields = this.#fieldsThen()
-		if (!(fields.length === s.fields.length && fields.every((f, i) => f === s.fields[i])) && JSON.stringify(fields) !== JSON.stringify(s.fields)) {
+		if (fields !== s.fields && !(fields.length === s.fields.length && fields.every((f, i) => f === s.fields[i])) && JSON.stringify(fields) !== JSON.stringify(s.fields)) {
 			this.fields = s.fields
 			this.#fieldsChanged = true
 		}
@@ -1547,7 +1557,7 @@ export class MemorySource implements DataSource {
 	write(edits: Edit[], label = 'Edit', merge?: string) {
 		if (!edits.length) return
 		// A row given its Last edited time or by (an import) keeps what it's given.
-		const dated = new Set(edits.filter((e) => !e.revert && this.#editStamps.some((f) => f.id === e.field)).map((e) => e.row))
+		const dated = new Set(edits.filter((e) => !e.revert && this.#editStamps().some((f) => f.id === e.field)).map((e) => e.row))
 		this.#commit(label, () => {
 			for (const e of edits) {
 				const r = this.#row(e.row)

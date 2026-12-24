@@ -18,6 +18,8 @@ export type Grouping = {
 	idx: Int32Array
 	d: Dict
 	gf: Field
+	/** The property itself, where `gf` is a plain copy of it (./settings plainField). */
+	of: Field
 	t: unknown
 	/** The field's settings, which its groups' names come from; null when they can change with nothing here changing. */
 	settings: string | null
@@ -56,19 +58,22 @@ function idsGrewTo(before: readonly string[], after: readonly string[]): boolean
 	return false
 }
 
-type Asked = { ids: readonly string[]; idx: Int32Array; d: Dict; gf: Field; t: ReturnType<typeof typeOf>; settings: string | null; clock: string }
+type Asked = { ids: readonly string[]; idx: Int32Array; d: Dict; gf: Field; of: Field; t: ReturnType<typeof typeOf>; settings: string | null; clock: string }
 
 /** The rows of `idx` in their groups, in `idx`'s order. */
-export function groupRows(source: DataSource, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, t: ReturnType<typeof typeOf>): Grouping {
+export function groupRows(source: DataSource, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, t: ReturnType<typeof typeOf>, of = gf): Grouping {
 	let byField = groupings.get(source)
 	if (!byField) groupings.set(source, (byField = new Map()))
 	const last = byField.get(gf.id) ?? []
-	const asked = { ids, idx, d, gf, t, settings: settingsKey(gf), clock: gf.type === 'date' ? clockKey() : '' }
+	const asked = { ids, idx, d, gf, of, t, settings: settingsKey(gf), clock: gf.type === 'date' ? clockKey() : '' }
 	if (!steadyVersion(ids) || !d.version || isGrown(ids)) {
 		const made = inParts(last[0], asked)
 		byField.set(gf.id, [made])
 		return made
 	}
+	// An option renamed in place, and no row changed: the groups are as they were, names and all, until one does.
+	const as = last.find((g) => g.settings !== asked.settings && g.of === of && g.t === t && g.d === d && g.ids === ids && g.idx.length === idx.length && startsWith(idx, g.idx))
+	if (as) return as
 	for (const [k, prev] of last.entries()) {
 		const made = regrouped(prev, asked)
 		if (!made) continue
@@ -262,8 +267,8 @@ function asTheyShow(groups: Grouping['groups'], idx: Int32Array, d: Dict, keys: 
  * group worked out again.
  */
 function inParts(prev: Grouping | undefined, asked: Asked): Grouping {
-	const { ids, idx, d, gf, t } = asked
-	const adds = !!prev && prev.gf === gf && prev.t === t && grewTo(prev.d, d) && idsGrewTo(prev.ids, ids) && startsWith(idx, prev.idx)
+	const { ids, idx, d, gf, of, t } = asked
+	const adds = !!prev && prev.of === of && prev.t === t && grewTo(prev.d, d) && idsGrewTo(prev.ids, ids) && startsWith(idx, prev.idx)
 	if (adds && idx.length === prev!.idx.length) return prev!
 	const notes = adds ? prev!.notes : new GroupNotes(ids)
 	if (adds) notes.grow(ids)
