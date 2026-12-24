@@ -14,7 +14,6 @@
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
 	import { windowWhileFilling } from '../parts/hold-top.svelte'
-	import { keptItems } from '../parts/kept-items'
 
 	let {
 		vm,
@@ -50,35 +49,22 @@
 	 * card and a place for every row of the column.
 	 */
 	const placed = $derived(vm.filling || isGrown(vm.source.rows))
-	let made = new Map<string, { key: string }>()
-	function cardAt(i: number) {
-		const id = group.rows[i]
-		let it = made.get(id)
-		if (!it) {
-			// Only ever the cards drawn lately.
-			if (made.size > 4000) made = new Map()
-			made.set(id, (it = { key: id }))
-		}
-		return it
-	}
+	/** The column's cards by place, so a card added to a long column costs what's drawn, not every card. */
+	const list = $derived({ count: group.rows.length, at: (i: number) => ({ key: group.rows[i] }), indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 })
 	// While the rows come in parts, a column draws the cards near its screen however few it holds:
 	// a part would otherwise draw every card of a short column again.
 	const whileFilling = windowWhileFilling(() => vm, () => win)
-	const cards = keptItems((it: { key: string }) => it.key, (key) => ({ key }))
 	const win = new RowWindow(
-		() => cards()(group.rows),
-		() => 120,
+		() => [],
+		() => 0,
 		{
 			threshold: 60,
 			windowed: whileFilling.windowed,
 			overscanNow: whileFilling.overscan,
 			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
 			pins: () => [vm.renaming],
-			places: () => {
-				const rows = group.rows
-				return (key) => placeInGroup(rows, key)
-			},
-			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
+			positional: () => (placed ? list : null),
+			whole: () => list,
 		},
 	)
 

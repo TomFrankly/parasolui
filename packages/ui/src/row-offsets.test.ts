@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RowOffsets, type Above, type Settled } from './row-offsets'
+import { listed, mostly, RowOffsets, type Above, type Settled } from './row-offsets'
 
 /** Where each item starts, added up one by one: each measured height, else what its estimate settled at. */
 function plain(est: number[], keys: string[], heights: Map<string, number>, settled: Settled, above: Above | null) {
@@ -30,7 +30,7 @@ describe('RowOffsets', () => {
 	it('places items where adding every height up does, through measures, holds and other lists', () => {
 		let seed = 3
 		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
-		for (let run = 0; run < 60; run++) {
+		for (let run = 0; run < 120; run++) {
 			// Lists either side of a block's end, of rows and headings; whole heights, sixty-fourths of a pixel, or any.
 			const height = [() => 20 + rnd(40), () => 20 + rnd(4000) / 64, () => 20 + rnd(1000) / 7][run % 3]
 			const all = Array.from({ length: [0, 1, 255, 256, 257, 700, 1500][rnd(7)] }, (_, i) => `k${i}`)
@@ -41,13 +41,15 @@ describe('RowOffsets', () => {
 			let keys = all
 			let above: Above | null = null
 			let est = keys.map(estOf)
-			const make = () => new RowOffsets(Float64Array.from(est), (i) => keys[i], (k) => keys.indexOf(k), heights, mine, above)
+			// The same heights said two ways: one an item, or the few that differ.
+			const said = () => (run % 2 ? listed(Float64Array.from(est)) : mostly(est.length, 34, est.flatMap((e, i): [number, number][] => (e === 34 ? [] : [[i, e]]))))
+			const make = () => new RowOffsets(said(), (i) => keys[i], (k) => keys.indexOf(k), heights, mine, above)
 			let at = make()
 			for (let step = 0; step < 12; step++) {
-				const changed = new Map<string, number | undefined>()
+				const changed = new Set<string>()
 				const from = rnd(all.length || 1)
 				for (const k of rnd(6) ? all.slice(from, from + rnd(60)) : []) {
-					if (!changed.has(k)) changed.set(k, heights.get(k))
+					changed.add(k)
 					heights.set(k, height())
 				}
 				const what = rnd(6)
@@ -76,12 +78,33 @@ describe('RowOffsets', () => {
 		const n = 100_000
 		let asked = 0
 		const heights = new Map<string, number>()
-		const at = new RowOffsets(new Float64Array(n).fill(34), (i) => (asked++, `k${i}`), (k) => Number(k.slice(1)), heights, new Map([[34, { avg: 34, count: 1 }]]), null)
+		const even = mostly(n, 34)
+		const at = new RowOffsets({ ...even, of: (i) => (asked++, even.of(i)) }, (i) => `k${i}`, (k) => Number(k.slice(1)), heights, new Map([[34, { avg: 34, count: 1 }]]), null)
+		// Laying the list out asks once a block, not once a row.
+		expect(asked).toBe(Math.ceil(n / 256))
 		heights.set('k5000', 60)
 		asked = 0
-		at.update(new Map([['k5000', undefined]]), null)
+		at.update(['k5000'], null)
 		expect(at.off(5000)).toBe(5000 * 34)
 		expect(at.off(n)).toBe(n * 34 + 26)
-		expect(asked).toBe(256)
+		expect(asked).toBeLessThan(5)
+	})
+
+	it('says where a run of one height ends, however the heights are said', () => {
+		let seed = 11
+		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+		for (let run = 0; run < 400; run++) {
+			const est = Array.from({ length: rnd(40) }, () => [34, 34, 34, 40, 50][rnd(5)])
+			// The odd ones may say the ordinary height, or be past the end.
+			const odd = [...est.flatMap((e, i): [number, number][] => (e === 34 && rnd(4) ? [] : [[i, e]])), [est.length + rnd(3), 40] as [number, number]]
+			const ways = [listed(Float64Array.from(est)), mostly(est.length, 34, odd)]
+			for (let i = 0; i < est.length; i++) {
+				const after = est.findIndex((e, j) => j > i && e !== est[i])
+				for (const way of ways) {
+					expect(way.of(i)).toBe(est[i])
+					expect(way.next(i), `run ${run} item ${i}`).toBe(after < 0 ? est.length : after)
+				}
+			}
+		}
 	})
 })

@@ -58,11 +58,11 @@
  * scroll anchoring is off on the scroller, as there is nothing above the screen for it to hold.
  */
 import { tick, untrack } from 'svelte'
-import { RowOffsets } from './row-offsets'
+import { listed, mostly, RowOffsets, type Estimates } from './row-offsets'
 
 export type Span = { start: number; end: number; top: number; bottom: number }
 
-/** A positional list (RowWindow's `positional`): read in a derived, so it can change as data comes. */
+/** A list said by place (RowWindow's `positional` and `whole`): read in a derived, so it can change as data comes. */
 export type Positional<T> = {
 	/** How many items there are. */
 	count: number
@@ -124,6 +124,16 @@ function marked(n: number, base: (i: number) => number, count: number, at: Array
 	}
 }
 
+/** A layout of fixed heights: every item `h` tall but the `odd` ones. */
+function even(n: number, h: number, odd: readonly (readonly [index: number, height: number])[]): Geo {
+	// The first index whose offset is past y.
+	if (!odd.length) return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
+	const other = odd.filter(([i, m]) => i < n && m !== h)
+	const pre = [0]
+	for (const [, m] of other) pre.push(pre[pre.length - 1] + (m - h))
+	return marked(n, (i) => i * h, other.length, other.map(([i]) => i), pre)
+}
+
 /** What a window draws: the items near the screen [start, end), the pinned ones outside them, by place, how much of the shift the gap after the first pin takes, and the whole of it. */
 type Draws = { start: number; end: number; pins: readonly number[]; lead: number; range: Span }
 const NO_PINS: readonly number[] = []
@@ -136,7 +146,7 @@ export class RowWindow<T extends { key: string }> {
 	#items: () => T[] = () => []
 	#estimate: (item: T) => number = () => 0
 	#pins: () => (string | null | undefined)[] = () => []
-	#places: () => ((key: string) => number) | null = () => null
+	#wholeNow: () => Positional<T> | null = () => null
 	#positional: (() => Positional<T> | null) | null = null
 	#anchor = false
 	#fixed: () => boolean = () => false
@@ -173,14 +183,14 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** Says where an item is by its key (-1 when it isn't listed), while it gives a function: a list that can say so at once spares the window a map of every item each time it changes. */ places?: () => ((key: string) => number) | null; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** The whole list by place, while it gives one: `items` and `estimate` are then not read, and the window is the one they'd make, without a pass over every item each time the list changes. */ whole?: () => Positional<T> | null; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
 		this.threshold = opts.threshold ?? 150
 		this.overscan = opts.overscan ?? 600
 		this.#pins = opts.pins ?? (() => [])
-		this.#places = opts.places ?? (() => null)
+		this.#wholeNow = opts.whole ?? (() => null)
 		this.#positional = opts.positional ?? null
 		this.#anchor = opts.anchor ?? false
 		this.#fixed = opts.fixed ?? (() => false)
@@ -197,35 +207,44 @@ export class RowWindow<T extends { key: string }> {
 	get positional(): boolean {
 		return this.#pos !== null
 	}
-	items = $derived.by(() => (this.#pos ? [] : this.#items()))
+	/** The whole list by place, when the layout gives it so. */
+	#whole = $derived.by(() => (this.#pos ? null : this.#wholeNow()))
+	items = $derived.by((): T[] => {
+		if (this.#pos) return []
+		const whole = this.#whole
+		return whole ? Array.from({ length: whole.count }, (_, i) => whole.at(i)) : this.#items()
+	})
 	index = $derived(new Map(this.items.map((it, i) => [it.key, i])))
 	/** How many items there are, in either mode. */
 	get count(): number {
-		return this.#pos ? this.#pos.count : this.items.length
+		return this.#pos?.count ?? this.#whole?.count ?? this.items.length
 	}
 	/** The item at position i (0 ≤ i < count), in either mode. */
 	at(i: number): T {
-		return this.#pos ? this.#pos.at(i) : this.items[i]
+		const list = this.#pos ?? this.#whole
+		return list ? list.at(i) : this.items[i]
 	}
 	/** Where an item is by its key, -1 when unknown. */
 	keyIndex(key: string): number {
 		return this.#pos ? this.#pos.indexOf(key) : this.#find(key)
 	}
 	#find = $derived.by((): ((key: string) => number) => {
-		const places = this.#places()
-		if (places) return places
+		const whole = this.#whole
+		if (whole) return (key) => whole.indexOf(key)
 		const index = this.index
 		return (key) => index.get(key) ?? -1
 	})
 	on = $derived(this.count > this.threshold || this.#windowed())
 
 	/** Each item's estimate, worked out again only when the items (or what the estimate reads) change. */
-	#est = $derived.by(() => {
-		if (this.#pos) return new Float64Array(0)
+	#est = $derived.by((): Estimates => {
+		if (this.#pos) return mostly(0, 0)
+		const whole = this.#whole
+		if (whole) return mostly(whole.count, whole.estimate, whole.odd)
 		const list = this.items
 		const est = new Float64Array(list.length)
 		for (let i = 0; i < list.length; i++) est[i] = this.#estimate(list[i])
-		return est
+		return listed(est)
 	})
 
 	/**
@@ -239,19 +258,19 @@ export class RowWindow<T extends { key: string }> {
 	#settled = new Map<number, { avg: number; count: number }>()
 
 	/** Where each item starts as measured so far, kept from one measure to the next while the items are the same. */
-	#laid: { list: T[]; est: Float64Array; at: RowOffsets } | null = null
-	/** The keys measured since `#laid` took heights in, each with its height before. */
-	#changed = new Map<string, number | undefined>()
+	#laid: { est: Estimates; at: RowOffsets } | null = null
+	/** The keys measured since `#laid` took heights in. */
+	#changed = new Set<string>()
 	#lay(): RowOffsets {
-		const list = this.items
+		// Made again with the items.
 		const est = this.#est
 		void this.#version
 		const above = this.#hold
 		const was = this.#laid
 		const changed = this.#changed
-		this.#changed = new Map()
-		if (was && was.list === list && was.est === est) was.at.update(changed, above)
-		else this.#laid = { list, est, at: new RowOffsets(est, (i) => list[i].key, this.#find, this.#heights, this.#settled, above) }
+		this.#changed = new Set()
+		if (was?.est === est) was.at.update(changed, above)
+		else this.#laid = { est, at: new RowOffsets(est, (i) => this.at(i).key, this.#find, this.#heights, this.#settled, above) }
 		return this.#laid!.at
 	}
 
@@ -298,13 +317,7 @@ export class RowWindow<T extends { key: string }> {
 		const odd = pos.odd ?? []
 		if (this.fixed) {
 			this.#forget()
-			const h = pos.estimate
-			// The first index whose offset is past y.
-			if (!odd.length) return { n, total: n * h, off: (i) => i * h, find: (y) => Math.min(n + 1, Math.max(0, Math.floor(y / h) + 1)) }
-			const other = odd.filter(([i, m]) => i < n && m !== h)
-			const pre = [0]
-			for (const [, m] of other) pre.push(pre[pre.length - 1] + (m - h))
-			return marked(n, (i) => i * h, other.length, other.map(([i]) => i), pre)
+			return even(n, pos.estimate, odd)
 		}
 		const { at, height, sum, count } = this.#known!
 		const was = this.#settled.get(pos.estimate)
@@ -345,11 +358,18 @@ export class RowWindow<T extends { key: string }> {
 		if (pg) g = pg
 		else if (fixed) {
 			this.#forget()
-			const est = this.#est
-			const n = est.length
-			const off = new Float64Array(n + 1)
-			for (let i = 0; i < n; i++) off[i + 1] = off[i] + est[i]
-			g = { n, total: off[n], off: (i) => off[i], find: (y) => upper(off, y) }
+			const whole = this.#whole
+			if (whole) {
+				const { off, ...rest } = even(whole.count, whole.estimate, whole.odd ?? [])
+				// NaN past the end, as from the items' own offsets.
+				g = { ...rest, off: (i) => (i <= whole.count ? off(i) : NaN) }
+			} else {
+				const est = this.#est
+				const n = est.n
+				const off = new Float64Array(n + 1)
+				for (let i = 0; i < n; i++) off[i + 1] = off[i] + est.of(i)
+				g = { n, total: off[n], off: (i) => off[i], find: (y) => upper(off, y) }
+			}
 		} else {
 			const at = this.#lay()
 			g = { n: at.n, total: at.off(at.n), off: at.off, find: at.find }
@@ -490,7 +510,8 @@ export class RowWindow<T extends { key: string }> {
 		// The same list while the same is drawn: heights just measured move the gaps around it, not the rows.
 		const was = this.#drawn
 		if (was && sameParts(was, out)) return was
-		this.#lately = new Map(out.flatMap((p) => ('item' in p ? [[p.key, p]] : [])))
+		this.#lately = new Map()
+		for (const p of out) if ('item' in p) this.#lately.set(p.key, p)
 		return (this.#drawn = out)
 	})
 	#drawn: Part<T>[] | null = null
@@ -504,9 +525,9 @@ export class RowWindow<T extends { key: string }> {
 
 	visible = $derived.by((): T[] => {
 		const { start, end } = this.range
-		if (!this.#pos) return this.items.slice(start, end)
+		if (!this.#pos && !this.#whole) return this.items.slice(start, end)
 		const out: T[] = []
-		for (let i = start; i < end; i++) out.push(this.#pos.at(i))
+		for (let i = start; i < end; i++) out.push(this.at(i))
 		// The same list while the same items are drawn (a window arriving elsewhere wakes nothing here).
 		const was = this.#visible
 		if (was && was.length === out.length && out.every((it, k) => it === was[k])) return was
@@ -586,7 +607,7 @@ export class RowWindow<T extends { key: string }> {
 			return this.#pos.odd?.find((o) => o[0] === i)?.[1] ?? this.#pos.estimate
 		}
 		const i = this.keyIndex(key)
-		return i < 0 ? undefined : this.#est[i]
+		return i < 0 ? undefined : this.#est.of(i)
 	}
 
 	/** The element that scrolls, once attached. */
@@ -766,9 +787,8 @@ export class RowWindow<T extends { key: string }> {
 				if (!box) continue
 				const h = box + m.extra
 				if (Math.abs((this.#heights.get(k) ?? -1) - h) > 0.5) {
-					const was = this.#heights.get(k)
-					if (was === undefined) this.#fresh.add(k)
-					if (!this.#changed.has(k)) this.#changed.set(k, was)
+					if (!this.#heights.has(k)) this.#fresh.add(k)
+					this.#changed.add(k)
 					this.#heights.set(k, h)
 					changed = true
 				}
@@ -878,8 +898,13 @@ export class RowWindow<T extends { key: string }> {
 function sameFields(a: object, b: object): boolean {
 	const x = a as Record<string, unknown>
 	const y = b as Record<string, unknown>
-	const names = Object.keys(x)
-	return names.length === Object.keys(y).length && names.every((n) => x[n] === y[n] && (x[n] !== undefined || n in y))
+	let extra = 0
+	for (const n in x) {
+		if (x[n] !== y[n] || (x[n] === undefined && !(n in y))) return false
+		extra--
+	}
+	for (const _ in y) extra++
+	return !extra
 }
 
 /** Whether two lists of parts draw the same: the same items, the same gaps. */

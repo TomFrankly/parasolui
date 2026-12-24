@@ -9,13 +9,14 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from './Card.svelte'
 	import { pressItem } from '../parts/items'
-	import { keptItems } from '../parts/kept-items'
 	import { RowWindow } from '@parasolui/ui/list'
 
 	let {
 		vm,
 		group,
 		ids,
+		at,
+		cols,
 		placeOf,
 		scroller,
 		root,
@@ -24,9 +25,12 @@
 	}: {
 		vm: ViewModel
 		group: string
-		/** This column's rows, top to bottom. */
-		ids: string[]
-		/** Where a card is in it, -1 when it isn't: from the group's order, not a map of the column's own. */
+		/** The group's rows, in order. */
+		ids: readonly string[]
+		/** Which of `cols` columns this is: every `cols`th row from here is its card. */
+		at: number
+		cols: number
+		/** Where a row is in `ids`, -1 when it isn't. */
 		placeOf: (id: string) => number
 		/** The gallery's scroll. */
 		scroller: HTMLElement | undefined
@@ -43,11 +47,22 @@
 		if (el) gap = parseFloat(getComputedStyle(el).rowGap) || 0
 	})
 
-	const cards = keptItems((it: { key: string }) => it.key, (key) => ({ key }))
 	const win = new RowWindow(
-		() => cards()(ids),
-		() => (vm.view.gallery.cover || vm.view.gallery.preview ? 300 : 120),
-		{ threshold: 30, places: () => placeOf },
+		() => [],
+		() => 0,
+		{
+			threshold: 30,
+			// By place, so a row added to a long gallery costs a column what it draws, not a deal of every row.
+			whole: () => ({
+				count: Math.max(0, Math.ceil((ids.length - at) / cols)),
+				at: (i) => ({ key: ids[at + i * cols] }),
+				indexOf: (id) => {
+					const i = placeOf(id)
+					return i >= 0 && i % cols === at ? Math.floor(i / cols) : -1
+				},
+				estimate: vm.view.gallery.cover || vm.view.gallery.preview ? 300 : 120,
+			}),
+		},
 	)
 	$effect(() => (scroller ? win.scroller(scroller) : undefined))
 
@@ -65,7 +80,7 @@
 <div bind:this={el} class="dv-col" role="rowgroup">
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it (it.key)}
+	{#each win.drawn as it (it.key)}
 		<div role="row" {@attach win.on && win.measure(it.key, gap)}>
 			<Card {vm} id={it.key} {group} fields={vm.fields} {width} onpick={(e) => pressItem(e, vm, it.key, root, 'masonry')} />
 		</div>
