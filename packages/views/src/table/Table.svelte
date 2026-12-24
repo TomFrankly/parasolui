@@ -97,16 +97,24 @@
 	$effect(() => {
 		if (!scroller) return
 		const el = scroller
-		const ro = new ResizeObserver(() => (measured = el.clientWidth))
+		const ro = new ResizeObserver(() => {
+			measured = el.clientWidth
+			// Here rather than in the effect below, which finds nothing left to do: a value set in an
+			// effect has Svelte run every block of every row under it, changed or not.
+			if (!paneEasing.on || !room) fitTo(measured)
+		})
 		ro.observe(el)
 		return () => ro.disconnect()
 	})
 	$effect(() => {
 		const w = measured
 		if (paneEasing.on && room) return
-		const peeking = untrack(() => (!!vm.opened && vm.openAs === 'side' && vm.rowIn === 'pane') || (vm.rowIn === 'app' && vm.beside))
-		room = peeking && room ? Math.max(room, w) : w
+		untrack(() => fitTo(w))
 	})
+	function fitTo(w: number) {
+		const peeking = (!!vm.opened && vm.openAs === 'side' && vm.rowIn === 'pane') || (vm.rowIn === 'app' && vm.beside)
+		room = peeking && room ? Math.max(room, w) : w
+	}
 	/** The row gutter holds the row numbers or the checkboxes (ViewHost's `rowNumbers`, `checkboxes`); with neither it's a bare margin (a read-only table's). */
 	const gutterOn = $derived(vm.rowNumbers || vm.checkboxes)
 	const gutter = $derived(gutterOn ? GUTTER : BARE_GUTTER)
@@ -945,7 +953,8 @@
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
-	{@const at = inRange(i)}
+	<!-- With nothing selected a value doesn't ask its row's place, so rows sorted or added elsewhere don't have every value checked. -->
+	{@const at = rect ? inRange(i) : 0}
 	{@const onField = focusRow === id ? focusField : null}
 	{@const typing = editRow === id ? editField : null}
 	<!-- The slot on its own: a signal isn't followed by the derived that made it, only by one that reads it after. -->
