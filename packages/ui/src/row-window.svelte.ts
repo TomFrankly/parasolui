@@ -457,7 +457,7 @@ export class RowWindow<T extends { key: string }> {
 		const top = from === 0 ? 0 : Math.max(0, g.off(from) + shift)
 		// Scaled, the gap below fills the rest of MAX_SCROLL.
 		const bottom = this.scale !== 1 ? Math.max(0, MAX_SCROLL - top - (g.off(to) - g.off(from))) : g.total - g.off(to)
-		// What a gap at the top of the list can't hold of `shift`, the gap after the first pin does.
+		// What a gap at the top of the list can't hold of `shift`, the gaps after the pins do.
 		const lead = pins.length ? g.off(from) + shift - top : 0
 		// The same objects while nothing drawn changes, so a scroll inside the drawn rows wakes
 		// nothing that reads them (`drawn`, `visible`, `span`, a layout's effects).
@@ -496,8 +496,10 @@ export class RowWindow<T extends { key: string }> {
 			let shift = lead
 			const put = (i: number) => {
 				if (next >= 0 && i > next) {
-					out.push({ key: `gap:${this.at(i).key}`, gap: Math.max(0, g.off(i) - g.off(next) + shift) })
-					shift = 0
+					// What a short gap (two pins close together) can't hold of the shift, the next one does.
+					const gap = g.off(i) - g.off(next) + shift
+					out.push({ key: `gap:${this.at(i).key}`, gap: Math.max(0, gap) })
+					shift = Math.min(0, gap)
 				}
 				out.push(this.#again(this.at(i)))
 				next = i + 1
