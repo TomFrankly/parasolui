@@ -112,6 +112,44 @@
 				}
 			}
 		},
+		"chat-box": {
+			"$value": [
+				{
+					"color": {
+						"colorSpace": "srgb",
+						"components": [
+							0,
+							0,
+							0
+						],
+						"alpha": 0
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 0,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 0,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			],
+			"$type": "shadow",
+			"$description": "Round a chat box: a soft shadow on every side in a light theme. None in a dark one, where its lighter fill lifts it.",
+			"$extensions": {
+				"com.parasolui": {
+					"css": "--parasol-elevation-chat-box"
+				}
+			}
+		},
 		"fab": {
 			"$value": [
 				{

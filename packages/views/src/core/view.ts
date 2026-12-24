@@ -287,7 +287,11 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  * - `picture`: the picture property (`gallery.cover`) at the row's start, square like an avatar, or
  *   at its end (the default).
  * - `aside`: a property shown at the end of the title line, right-aligned (a date or time, as in Mail).
+ *   `asideDate: 'age'` writes a date there as how long ago it was (`shortAge`: "10m", "1d").
  *   `asidePlace: 'above'` puts it on a line of its own above the title, at the start (Evernote's date).
+ * - `headline`: a property the row leads with, as a mail list leads with the sender: it's on the first
+ *   line, the shown properties right after it, and the title goes on the line under them. The row is
+ *   those two lines, whatever `lines` says.
  * - `titleLines`: the most lines a title takes before it ends in "…". With `lines` unset (Auto) it's
  *   Title lines: 1, 2 or 3, and unset lets a title wrap as far as it needs. With `lines` set, 2 or more
  *   lets a title wrap to a second line (Wrap titles); a one-line row keeps it to one.
@@ -315,11 +319,15 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  *   as Unchecked and one that counts as Checked (ChoiceGroup.counts, `canCheck`). A click ticks it
  *   or unticks it; on an in-between box (a dash), Option/Alt-click or a long press it opens the choices. Checked rows are struck through, and the
  *   property isn't shown again among the row's values.
+ * - `column`: the rows in a centered column of a readable width (`--parasol-list-column`), as
+ *   Todoist's list, instead of the width of the view.
  */
 export type ListRows = {
 	picture?: 'start' | 'end'
 	aside?: string | null
 	asidePlace?: 'end' | 'above'
+	asideDate?: 'short' | 'age'
+	headline?: string | null
 	titleLines?: 1 | 2 | 3
 	lines?: 1 | 2 | 3
 	previewLines?: 1 | 2 | 3
@@ -330,6 +338,7 @@ export type ListRows = {
 	empty?: PlaceholderShow | null
 	placeholders?: Record<string, Placeholder>
 	check?: string | null
+	column?: boolean
 }
 /**
  * How a placeholder reads: the property's icon (its own `Field.icon`, else its type's), its name,
@@ -367,6 +376,9 @@ export const listRows = (view: ViewConfig) => ({
 	// Only when set: a list that doesn't ask for it reads exactly as before.
 	...(view.list?.inline ? { inline: true as const } : {}),
 	...(view.list?.check ? { check: view.list.check } : {}),
+	...(view.list?.asideDate ? { asideDate: view.list.asideDate } : {}),
+	...(view.list?.headline ? { headline: view.list.headline } : {}),
+	...(view.list?.column ? { column: true as const } : {}),
 })
 /**
  * A list row is a card (ListRows.previewLines, .titleLines): three lines with a preview, and either
@@ -375,12 +387,12 @@ export const listRows = (view: ViewConfig) => ({
  */
 export const listCard = (view: ViewConfig): boolean => {
 	const r = view.list
-	return r?.lines === 3 && !!r.preview && ((r.previewLines ?? 1) > 1 || (r.titleLines ?? 1) > 1)
+	return !r?.headline && r?.lines === 3 && !!r.preview && ((r.previewLines ?? 1) > 1 || (r.titleLines ?? 1) > 1)
 }
-/** The properties a list row draws on its own (the title-line one, the preview, the unread mark, the checkbox), so its property line leaves them out. */
+/** The properties a list row draws on its own (the title-line one, the headline, the preview, the unread mark, the checkbox), so its property line leaves them out. */
 export const listOwnFields = (view: ViewConfig): Set<string> => {
 	const r = view.list
-	return new Set([r?.aside, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread, r?.check].filter((x): x is string => !!x))
+	return new Set([r?.aside, r?.headline, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread, r?.check].filter((x): x is string => !!x))
 }
 /** The letter a row with no picture shows in its place: the text's first letter or digit, upper case (an emoji or a mark before it is skipped). None: ''. */
 export function initialOf(text: string | null | undefined): string {
@@ -401,6 +413,27 @@ export function shortWhen(v: Value, now = new Date()): string | undefined {
 	if (y === now.getFullYear()) return at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 	return at.toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' })
 }
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+/**
+ * How long ago a date was, as short as a mail list can say it: "now", "10m", "3h", "1d", and past a
+ * week (or for a time to come) the date itself, as `shortWhen` writes it. Not a date: undefined.
+ */
+export function shortAge(v: Value, now = new Date()): string | undefined {
+	const day = dayOf(v)
+	if (!day) return undefined
+	const days = Math.round((startOfDay(now).getTime() - startOfDay(new Date(`${day}T00:00`)).getTime()) / DAY)
+	if (!hasTime(v)) return days === 0 ? 'today' : days > 0 && days < 7 ? `${days}d` : shortWhen(v, now)
+	const ago = now.getTime() - new Date(v as string).getTime()
+	if (ago < 0 || ago >= 7 * DAY) return shortWhen(v, now)
+	if (ago < MINUTE) return 'now'
+	if (ago < HOUR) return `${Math.floor(ago / MINUTE)}m`
+	if (ago < DAY) return `${Math.floor(ago / HOUR)}h`
+	return `${Math.floor(ago / DAY)}d`
+}
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 
 export type OpenIn = 'side' | 'center' | 'page'
 export const OPEN_IN: { value: OpenIn; label: string }[] = [

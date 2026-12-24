@@ -80,6 +80,14 @@
 			"description": "The toolbar's button that shows a hidden sidebar; false when the app has its own."
 		},
 		{
+			"name": "rule",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The line under the toolbar."
+		},
+		{
 			"name": "busy",
 			"kind": "prop",
 			"type": "boolean",

@@ -505,7 +505,7 @@
 			"$value": "#0e1d0e"
 		},
 		"raised-1": {
-			"$value": "#101b10",
+			"$value": "#141e14",
 			"$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page."
 		},
 		"field-bg": { "$value": "color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)", "$description": "A bounded text field's fill (Input, Textarea, Number, Time): a step above the surface it sits on. Dark themes lift with a faint wash of the text color, so it reads raised on any panel, menu or page." },
@@ -1195,8 +1195,8 @@
 			}
 		},
 		"bg": {
-			"$value": "{surface.bg-0}",
-			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it; a near-black page (OKLCH L < 0.2) keeps the page color and shows the block by code.edge.",
+			"$value": "{surface.raised-1}",
+			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-code-bg"
@@ -1213,7 +1213,7 @@
 			}
 		},
 		"edge": {
-			"$value": "#173017",
+			"$value": "#1c391c",
 			"$description": "Code block border in dark, where the fill is too close to the page. Light has no border.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1719,8 +1719,8 @@
 			}
 		},
 		"bubble": {
-			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 10%, transparent)",
-			"$description": "A chat message's bubble: the hover surface at 55%, so it sits a step off whatever it is on. Hacker and Terminal Amber use a 10% wash of the glow: their hover surface is a hair off the page and the bubble vanished.",
+			"$value": "color-mix(in srgb, var(--color-parasol-text-1) 13%, transparent)",
+			"$description": "A chat message's bubble: the hover surface at 55%, so it sits a step off whatever it is on. Hacker and Terminal Amber use a 13% wash of the glow: their hover surface is a hair off the page and the bubble vanished.",
 			"$extensions": { "com.parasolui": { "css": "--parasol-ai-bubble" } }
 		}
 	},

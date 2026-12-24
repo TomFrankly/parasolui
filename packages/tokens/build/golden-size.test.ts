@@ -378,6 +378,8 @@ describe('t023 size, space, radius, type and shadow tokens', () => {
 				if (t.path.startsWith('font.floor.')) continue
 				// The frozen-edge shade and the scrollbar sizes are new in 2026-11: nothing to compare with.
 				if (t.path === 'elevation.edge.shade' || t.path.startsWith('size.scrollbar.')) continue
+				// The chat box's shadow has no stylesheet value to compare with.
+				if (t.path === 'elevation.chat-box') continue
 				// The footer height (--parasol-footer-h: a table's summary row and a page's status bar) is new in 2026-12: nothing to compare with.
 				if (t.path === 'size.footer') continue
 				// The touch target (--parasol-touch-target: a finger's hit size on a coarse pointer) has no stylesheet value to compare with.

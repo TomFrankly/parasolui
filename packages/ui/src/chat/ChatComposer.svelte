@@ -608,9 +608,11 @@
 		padding: calc(var(--spacing) * 2 - 1px) 6px calc(var(--spacing) * 2 - 1px) 12px;
 		border: 1px solid var(--input);
 		border-radius: var(--radius-lg);
-		/* Opaque (it floats over the log's foot), in the page colour: on the page it matches, and on a
-		   sunk or tinted area (a dark app's main surface, --color-parasol-view-bg) it reads one step up. */
-		background: var(--color-parasol-bg-0, var(--background));
+		/* A text field's fill over the surface it sits on: opaque, since it floats over the log's foot, and
+		   a step lighter in a dark theme. A light theme lifts it with a soft shadow on every side. */
+		--chat-field-bg: linear-gradient(var(--color-parasol-field-bg) 0 0), var(--background);
+		background: var(--chat-field-bg);
+		box-shadow: var(--parasol-elevation-chat-box);
 		transition:
 			border-color var(--parasol-duration-fast) var(--parasol-ease-standard),
 			box-shadow var(--parasol-duration-fast) var(--parasol-ease-standard);
@@ -620,21 +622,19 @@
 			border-color: var(--input-hover);
 		}
 	}
-	/* Active: a stronger border and a soft shadow under it, after a click too.
-	   It isn't a focus ring: the ring (the halo below) still follows the keyboard only (rule 24). */
+	/* Active: a stronger border, after a click too. It isn't a focus ring: the ring (the halo below) still follows the keyboard only (rule 24). */
 	.chat-field[data-active] {
 		border-color: color-mix(in srgb, var(--input-focus) 55%, var(--input-hover));
-		box-shadow: var(--parasol-shadow-part-float-bar);
 	}
 	/* The field's focus border and halo follow the keyboard, not the caret (rule 24): after a click the caret is the mark. */
 	:global(:root[data-focus-source='keyboard']) .chat-field:focus-within {
 		border-color: var(--input-focus);
-		box-shadow: 0 0 0 var(--parasol-focus-ring-field-width) var(--parasol-focus-field-ring), var(--parasol-shadow-part-float-bar);
+		box-shadow: 0 0 0 var(--parasol-focus-ring-field-width) var(--parasol-focus-field-ring), var(--parasol-elevation-chat-box);
 	}
 	/* Files dragged over the composer: the field shows where they'll land. */
 	.chat-field[data-dropping] {
 		border-color: var(--input-focus);
-		background: color-mix(in srgb, var(--input-focus) 6%, var(--color-parasol-bg-0, var(--background)));
+		background: linear-gradient(color-mix(in srgb, var(--input-focus) 6%, transparent) 0 0), var(--chat-field-bg);
 	}
 	.chat-field[data-disabled] {
 		opacity: 0.5;

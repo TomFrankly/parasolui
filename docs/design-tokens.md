@@ -136,20 +136,18 @@ default Dark theme always did (#262626 on #1f1f1f). The step is `surface.raised-
 for Dark, Hacker and Terminal Amber. Light themes raise with a shadow rather than a lighter
 fill, so their `raised-1` is the page itself. *(2026-10-25.)*
 
-**Near-black pages are the exception.** When the page's OKLCH lightness is under 0.2
-(`NEAR_BLACK_L`; Dark's page is 0.239), a lighter step barely reads, so the block keeps the
-page color and shows by its edge (`--parasol-code-edge`). Today that is High Contrast Dark (0.145),
-Hacker (0.178) and Terminal Amber (0.180); Yin's page (#040404) is near-black too, but its
-seed sets its own code colors. The next darkest, Neo-Brutal Dark (0.218) and Synthwave (0.221),
-take the step.
+**A near-black page takes a bigger step.** When the page's OKLCH lightness is under 0.2
+(`NEAR_BLACK_L`; Dark's page is 0.239), 0.029 barely reads, so `raised-1` is 0.045 over the page
+(`RAISED_1_NEAR_BLACK_DL`). Today that is Warm Studio Dark, Yin, High Contrast Dark, Hacker and
+Terminal Amber. Inline code is too small for the fill alone to show there, so it keeps an edge.
 
-| Token | Use | Light themes | Dark themes | Near-black |
-|---|---|---|---|---|
-| `--parasol-code-bg` | a code block (the content editor, chat answers, Learn examples) | `bg-1` (Light, Sepia: `#f6f8fa`) | `--color-parasol-raised-1` | the page |
-| `--parasol-code-edge` | the block's hairline border | `tone.edge` | `border.1` | `border.1` |
-| `--parasol-code-well` | code inside running text: Reader's blocks and inline code, chat inline code | `bg-1` | `--parasol-code-bg` | the page |
-| `--parasol-code-well-edge` | the border of a Reader code block | `tone.edge` | `--parasol-code-edge` | `--parasol-code-edge` |
-| `--parasol-code-inline-edge` | a 1px inset ring round inline code and a plain Reader `pre` (`box-shadow: inset 0 0 0 1px …`) | transparent | transparent | `--parasol-code-edge` |
+| Token | Use | Light themes | Dark themes |
+|---|---|---|---|
+| `--parasol-code-bg` | a code block (the content editor, chat answers, Learn examples) | `bg-1` (Light, Sepia: `#f6f8fa`) | `--color-parasol-raised-1` |
+| `--parasol-code-edge` | the block's hairline border | `tone.edge` | `border.1` |
+| `--parasol-code-well` | code inside running text: Reader's blocks and inline code, chat inline code | `bg-1` | `--parasol-code-bg` |
+| `--parasol-code-well-edge` | the border of a Reader code block | `tone.edge` | `--parasol-code-edge` |
+| `--parasol-code-inline-edge` | a 1px inset ring round inline code and a plain Reader `pre` (`box-shadow: inset 0 0 0 1px …`) | transparent | transparent, or `--parasol-code-edge` on a near-black page |
 
 Code text (`--parasol-code-fg`, the syntax colors and the comment gray) keeps 4.5:1 (its contrast
 level's floor) on `--parasol-code-bg`: the generator solves a color that would miss it.
@@ -318,6 +316,8 @@ in `packages/tokens/tokens/semantic/elevation.{light,dark}.json`, light and dark
 - `--parasol-elevation-card`: the ambient + key shadow. The page popup and the launcher get it as
   drop-shadows on their iframe from the content script (`card-elevation.ts`),
   so it paints outside the frame without taking the page's clicks; keep the two in step.
+- `--parasol-elevation-chat-box`: round a chat box, a soft shadow on every side in a light theme and none in a
+  dark one, where the box's fill is a step lighter instead (`--color-parasol-field-bg`).
 - `--parasol-elevation-fab`: the same layers at the minimized button's size.
 
 Surfaces inside the card get the same edge with a smaller shadow:
