@@ -51,8 +51,11 @@ export function syncWrites<S extends MemorySource>(source: S, { sync, save }: Sy
 	/** Where each row was, last it was looked for; and whether that's since the last change. */
 	let places = new Map<string, number>()
 	let fresh = false
+	/** The list they are places in: another one may have an id twice, and the later of the two is the row that's shown. */
+	let list: MemoryRow[] | undefined
 	const rowOf = (id: string): MemoryRow | undefined => {
 		const data = source.data
+		if (data !== list) [list, places, fresh] = [data, new Map(), false]
 		for (;;) {
 			const at = places.get(id)
 			const r = at === undefined ? undefined : data[at]
@@ -81,6 +84,8 @@ export function syncWrites<S extends MemorySource>(source: S, { sync, save }: Sy
 	}
 	const stop = source.subscribe((change) => {
 		fresh = false
+		// (Undo puts in a list of its own, with the same ids.)
+		if (change.step === 'undo' || change.step === 'redo') list = source.data
 		if (reverting) return
 		if (change.outside) {
 			keep(change.rows ? change.rows.map(rowOf).filter((r) => !!r) : source.data)

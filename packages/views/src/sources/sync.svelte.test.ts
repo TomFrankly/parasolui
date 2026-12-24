@@ -155,6 +155,46 @@ describe('syncWrites', () => {
 		}
 	})
 
+	it('sends what’s shown when rows were loaded with one twice, and takes back an edit in a row the app moved', async () => {
+		for (const raw of [true, false]) {
+			const rows = (...ids: string[]) => ids.map((id, i) => ({ id, values: { name: id, effort: i } }))
+			const sync = new SyncTracker({ online: () => true })
+			let down = false
+			const save = vi.fn(async (_: Edit[]) => {
+				if (down) throw new Error('nope')
+			})
+			const { source } = syncWrites(new MemorySource(structuredClone(FIELDS), rows('a', 'b'), { raw }), { sync, save })
+			source.write([{ row: 'a', field: 'effort', value: 2 }])
+			await settle()
+			source.load(rows('a', 'b', 'a'))
+			source.write([{ row: 'a', field: 'effort', value: 5 }])
+			await settle()
+			expect(source.cell('a', 'effort').value).toBe(5)
+			expect(save).toHaveBeenLastCalledWith([{ row: 'a', field: 'effort', value: 5 }])
+			source.load(rows('a', 'b'))
+			down = true
+			source.write([{ row: 'b', field: 'effort', value: 9 }])
+			await vi.waitFor(() => expect(sync.failed).toBe(1))
+			source.data.unshift(...rows('c'))
+			sync.revert()
+			expect(source.data.find((r) => r.id === 'b')!.values.effort).toBe(1)
+			sync.destroy()
+		}
+	})
+
+	it('takes a list back as it was saved, though the app changed the list itself', async () => {
+		const sync = new SyncTracker({ online: () => true })
+		const fields: Field[] = [...structuredClone(FIELDS), { id: 'tags', name: 'Tags', type: 'multi', options: [] }]
+		const { source } = syncWrites(new MemorySource(fields, [{ id: 'a', values: { name: 'A', tags: ['x'] } }], { raw: true }), { sync, save: () => Promise.reject(new Error('nope')) })
+		const tags = source.data[0].values.tags as string[]
+		tags.push('y')
+		source.write([{ row: 'a', field: 'tags', value: [...tags, 'z'] }])
+		await vi.waitFor(() => expect(sync.failed).toBe(1))
+		sync.revert()
+		expect(source.cell('a', 'tags').value).toEqual(['x'])
+		sync.destroy()
+	})
+
 	it('counts a row the app changed by itself as saved at the next change from outside', async () => {
 		for (const raw of [true, false]) {
 			const sync = new SyncTracker({ online: () => true })
