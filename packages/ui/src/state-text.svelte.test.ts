@@ -39,7 +39,7 @@ function made(r: () => number, deep = 0): unknown {
 const item = (r: () => number, i: number) => ({ id: `i${i}`, name: 'w'.repeat(r() * 200), more: made(r, 2) })
 
 /** One change somewhere in `at`. */
-function change(r: () => number, at: any) {
+function change(r: () => number, at: any): void {
 	for (let i = 0; i < 5 && r() < 0.8; i++) {
 		const inner = Object.keys(at).filter((k) => at[k] && typeof at[k] === 'object' && !Object.isFrozen(at[k]) && !(at[k] instanceof Date))
 		if (!inner.length) break
