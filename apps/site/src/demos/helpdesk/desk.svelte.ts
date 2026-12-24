@@ -34,7 +34,7 @@ const TAG_HUES = ['teal', 'violet', 'rose', 'sky', 'indigo', 'cyan', 'lime', 'pu
 export const FIELDS: Field[] = [
 	{ id: 'subject', name: 'Subject', type: 'text', primary: true },
 	{ id: 'customer', name: 'Customer', type: 'text', readOnly: true },
-	{ id: 'picture', name: 'Picture', type: 'image', readOnly: true },
+	{ id: 'picture', name: 'Image', type: 'image', readOnly: true },
 	{ id: 'email', name: 'Email', type: 'text', readOnly: true },
 	{ id: 'plan', name: 'Plan', type: 'text', readOnly: true },
 	// The newest message's opening words, for a search and a view that shows them.

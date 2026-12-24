@@ -243,6 +243,7 @@
 				{#if assistant.tab === 'customer'}
 					<TabPanel tabs="hd-side" value="customer" class="hd-customer parasol-scroll-inset">
 						<div class="hd-who">
+							<!-- img-ok: a small bundled avatar beside its own name, with no loading or failed state to show. -->
 							<img class="hd-picture" src={avatarOf(customer)} alt="" />
 							<div class="min-w-0">
 								<h2 class="hd-name truncate">{customer}</h2>
