@@ -1,7 +1,7 @@
 // The calendar view's placement: the weeks a month shows, rows as events on their days, lanes and
 // "+N more", and moving a date by whole days.
 import { describe, expect, it } from 'vitest'
-import { atMinutes, atRow, calendarArrow, DateReads, eventsIn, eventsNear, eventsOf, fitLanes, LANE_GAP, laneTops, layDay, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, weekStartOf, type CalEvent, type CalSpan } from './place'
+import { atMinutes, atRow, calendarArrow, DateReads, eventsIn, eventsNear, eventsOf, fitLanes, LANE_GAP, lanesThatCould, laneTops, layDay, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, weekStartOf, type Bar, type CalEvent, type CalSpan } from './place'
 import { calendarOf, makeView } from '../core/view'
 import type { Field } from '../core/model'
 
@@ -66,6 +66,28 @@ describe('calendar placement', () => {
 		expect(fitLanes(even, 80, 24)).toEqual({ lanes: Math.floor(80 / 24), keep: Math.floor((80 - 24) / 24) })
 		// Unmeasured, two lanes and one kept.
 		expect(fitLanes(tops, -32, 24)).toEqual({ lanes: 2, keep: 1 })
+	})
+
+	it('fits the same lanes when only those that could fit are measured, the rest guessed', () => {
+		let seed = 7
+		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+		for (let run = 0; run < 3000; run++) {
+			const heights = Array.from({ length: rnd(14) }, () => 16 + rnd(80))
+			const [room, line, guess] = [rnd(400) - 40, 24, 16 + rnd(40)]
+			const topsBy = (height: (lane: number) => number) => laneTops(heights.map((_, lane) => ({ lane }) as Bar), (b) => height(b.lane))
+			const real = topsBy((l) => heights[l])
+			// Lanes drawn are measured; each round of heights can let more start in the room.
+			const known = new Set<number>()
+			let tops = topsBy(() => guess)
+			for (let n = lanesThatCould(tops, room); n > known.size && known.size < heights.length; n = lanesThatCould(tops, room)) {
+				for (let l = 0; l < Math.min(n, heights.length); l++) known.add(l)
+				tops = topsBy((l) => (known.has(l) ? heights[l] : guess))
+			}
+			const { lanes, keep } = fitLanes(real, room, line)
+			expect(fitLanes(tops, room, line), `run ${run}`).toEqual({ lanes, keep })
+			// Where each lane that shows starts and ends, and the "+N more" line under them.
+			expect(tops.slice(0, lanes + 1)).toEqual(real.slice(0, lanes + 1))
+		}
 	})
 
 	it('keeps the last lane for "+N more" when a day overflows', () => {

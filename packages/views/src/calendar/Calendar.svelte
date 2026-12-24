@@ -39,7 +39,7 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import { keepBars, keepEvents, perPlace } from './keep'
 	import TimeGrid from './TimeGrid.svelte'
 
@@ -112,11 +112,25 @@
 	/** Every event of each week in its lane, as if all fit: the lanes the room is measured against. */
 	const fullWas = perPlace<ReturnType<typeof layWeek>>()
 	const full = $derived(weeks.map((w, i) => fullWas(i, [w, byWeek[i]], (was) => keepBars(was, layWeek(w, byWeek[i], byWeek[i].length)))))
+	const topsOf = $derived(weeks.map((_, i) => laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)))
+	// On Auto: how many of each week's lanes are drawn unseen to be measured. Before a week is measured
+	// its room is its share of the window; a lane once measured stays so while the week shows.
+	const lanesWas = new Map<string, number>()
+	const toMeasure = $derived.by(() => {
+		if (!auto) return []
+		const now = weeks.map((w, i) => {
+			const room = (weekHs[i] || window.innerHeight / weeks.length) - HEAD - 4
+			return [w[0], Math.max(lanesThatCould(topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
+		})
+		lanesWas.clear()
+		for (const [day, n] of now) lanesWas.set(day, n)
+		return now.map(([, n]) => n)
+	})
 	type Laid = ReturnType<typeof layWeek> & { days: string[]; tops: number[]; need: number }
 	const laidWas = perPlace<Laid>()
 	const laid = $derived(
 		weeks.map((w, i) => {
-			const tops = laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)
+			const tops = topsOf[i]
 			const { lanes, keep } = fitLanes(tops, (weekHs[i] ?? 0) - HEAD - 4, MORE)
 			// The room a week needs: its day's number and two lanes, however tall they are.
 			return laidWas(i, [w, byWeek[i], lanes, keep, ...tops], (was) => keepBars(was, { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }))
@@ -479,13 +493,13 @@
 				</div>
 				<div class="dv-cal-weeks">
 					{#if auto}
-						<!-- Every bar of each week at its width, unseen, for its height (`barHs`). -->
+						<!-- The bars of each week that could fit, at their width, unseen, for their height (`barHs`). -->
 						<div class="dv-cal-measure" aria-hidden="true" inert>
 							{#each full as wk, wi (weeks[wi][0])}
 								<div class="dv-cal-measure-week">
 									{#each weeks[wi] as day, c (day)}
 										<div class="dv-cal-measure-day">
-											{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}{@render measured(b, wi)}{/each}
+											{#each wk.bars.filter((b) => b.col === c && b.lane < toMeasure[wi]) as b (b.ev.id)}{@render measured(b, wi)}{/each}
 										</div>
 									{/each}
 								</div>

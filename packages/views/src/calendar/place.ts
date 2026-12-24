@@ -483,3 +483,14 @@ export function fitLanes(tops: readonly number[], room: number, more: number): {
 	lanes = Math.max(2, lanes)
 	return { lanes, keep: Math.max(1, Math.min(lanes, keep)) }
 }
+
+/**
+ * How many of a week's lanes need their bars' real heights for fitLanes to say what fits in `room`:
+ * the two a week always has, and those that start in the room. A lane that starts past it doesn't
+ * fit however tall it is, nor any after it, so a day of a thousand events measures the few that could show.
+ */
+export function lanesThatCould(tops: readonly number[], room: number): number {
+	let n = 0
+	while (n < tops.length - 1 && tops[n] <= room) n++
+	return Math.max(2, n)
+}
