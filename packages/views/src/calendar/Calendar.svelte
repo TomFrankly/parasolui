@@ -223,7 +223,9 @@
 				ghost?.move(m)
 				const over = dayAt(m.clientX, m.clientY)?.dataset.day
 				by = over ? daysBetween(grabbed, over) : 0
-				drop = over ? { from: addDays(ev.start, by), to: addDays(ev.end, by) } : null
+				const from = over ? addDays(ev.start, by) : null
+				// The same days while the pointer stays on one: every day drawn asks whether it's among them.
+				if (from !== (drop?.from ?? null)) drop = from ? { from, to: addDays(ev.end, by) } : null
 			},
 			end: (dragged, _, cancelled) => {
 				for (const el of root?.querySelectorAll(`.${LIFTED}`) ?? []) el.classList.remove(LIFTED)
