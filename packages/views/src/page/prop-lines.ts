@@ -39,7 +39,9 @@ const drawnFrom = (vm: ViewModel, f: Field, { value, origin, formula, error }: C
 	untrack(() => {
 		if (!OWN.has(f.type) || vm.kind(f) || !plain(value) || !plain(formula)) return null
 		const option = f.type === 'choice' && typeof value === 'string' ? optionOf(f, value) : undefined
-		return [value, origin, formula, error, option?.label, option?.hue, ...Object.entries(f).flat()]
+		const uses: unknown[] = [value, origin, formula, error, option?.label, option?.hue]
+		for (const k of Object.keys(f) as (keyof Field)[]) uses.push(k, f[k])
+		return uses
 	})
 const alike = (a: unknown[] | null, b: unknown[] | null) => !!a && !!b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]))
 

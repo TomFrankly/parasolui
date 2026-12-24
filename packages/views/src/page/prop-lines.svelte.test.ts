@@ -110,7 +110,7 @@ class PlainStore implements DataSource {
 	writeText() {}
 	subscribe(l: (c: SourceChange) => void) {
 		this.#listeners.add(l)
-		return () => void this.#listeners.delete(l)
+		return (): void => void this.#listeners.delete(l)
 	}
 	changed() {
 		for (const l of this.#listeners) l({ outside: true })
