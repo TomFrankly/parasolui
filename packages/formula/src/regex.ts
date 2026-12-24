@@ -6,6 +6,7 @@
  */
 import type { FormulaCallContext, FormulaMatcher, FormulaPattern, FormulaRegexEngine, FormulaValue } from './types'
 
+import { Kept } from './kept'
 import { sliceRuns } from './marked'
 import { FORMULA_LIMITS, makeBoolean, makeList, makeRichText, makeText, textOf, textRuns } from './values'
 
@@ -16,7 +17,12 @@ export function setDefaultRegexEngine(engine: FormulaRegexEngine | null): void {
 	fallback = engine
 }
 
-const compiled = new WeakMap<FormulaRegexEngine, Map<string, FormulaPattern>>()
+/** Each engine's patterns: a formula's own are few, but a pattern can come from a row's text. Text is why it's refused. */
+const compiled = new WeakMap<FormulaRegexEngine, Kept<FormulaPattern | string>>()
+
+/** Engines whose no is final. An app's own may be loading still, so it's asked again in the next row. */
+const settled = new WeakSet<FormulaRegexEngine>()
+export const refusesForGood = (engine: FormulaRegexEngine): void => void settled.add(engine)
 
 export function compileFormulaPattern(
 	pattern: string,
@@ -28,16 +34,22 @@ export function compileFormulaPattern(
 	const engine = ctx.regex ?? fallback
 	if (!engine) ctx.fail("Pattern matching isn't available here.")
 	let cache = compiled.get(engine)
-	if (!cache) compiled.set(engine, (cache = new Map()))
-	const cached = cache.get(pattern)
-	if (cached) return cached
+	if (!cache) compiled.set(engine, (cache = new Kept(1000)))
+	let made: FormulaPattern | string
 	try {
-		const expression = engine.compile(pattern)
-		cache.set(pattern, expression)
-		return expression
+		made = cache.get(pattern, (p) => {
+			try {
+				return engine.compile(p)
+			} catch (error) {
+				if (settled.has(engine)) return plainPatternError(p, error)
+				throw error
+			}
+		})
 	} catch (error) {
 		ctx.fail(plainPatternError(pattern, error))
 	}
+	if (typeof made === 'string') ctx.fail(made)
+	return made
 }
 
 function plainPatternError(pattern: string, error: unknown): string {
