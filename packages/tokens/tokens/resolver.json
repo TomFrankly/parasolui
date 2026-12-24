@@ -22,7 +22,8 @@
 				{ "$ref": "semantic/shape.json" },
 				{ "$ref": "semantic/tact.json" },
 				{ "$ref": "semantic/glass.json" },
-				{ "$ref": "semantic/look.json" }
+				{ "$ref": "semantic/look.json" },
+				{ "$ref": "semantic/chip.json" }
 			]
 		},
 		"component": {
@@ -44,8 +45,8 @@
 		"theme": {
 			"default": "light",
 			"contexts": {
-				"light": [{ "$ref": "semantic/color.light.json" }, { "$ref": "semantic/elevation.light.json" }],
-				"dark": [{ "$ref": "semantic/color.dark.json" }, { "$ref": "semantic/elevation.dark.json" }],
+				"light": [{ "$ref": "semantic/color.light.json" }, { "$ref": "semantic/elevation.light.json" }, { "$ref": "semantic/chip.light.json" }],
+				"dark": [{ "$ref": "semantic/color.dark.json" }, { "$ref": "semantic/elevation.dark.json" }, { "$ref": "semantic/chip.dark.json" }],
 				"sepia": [{ "$ref": "semantic/color.sepia.json" }, { "$ref": "semantic/elevation.sepia.json" }],
 				"warmStudioLight": [{ "$ref": "semantic/color.warmStudioLight.json" }, { "$ref": "semantic/elevation.warmStudioLight.json" }],
 				"warmStudioDark": [{ "$ref": "semantic/color.warmStudioDark.json" }, { "$ref": "semantic/elevation.warmStudioDark.json" }],

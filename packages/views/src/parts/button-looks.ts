@@ -20,4 +20,4 @@ export const pick = 'dvp-pick min-w-0 shrink justify-start gap-1.5 px-2 font-nor
 export const panelField = 'h-8 px-2'
 
 /** A chip in the filter bar (the sort chip, a group's, a rule's): a ghost `size="xs"` Button as a pill filled with the theme's primary tint (the colors are panel.css's --dv-chip-*). */
-export const chip = 'dv-chip-group h-7 gap-1.5 px-2.5 font-medium rounded-full bg-(--dv-chip-fill) text-primary-text hover:bg-(--dv-chip-fill-hover) hover:text-primary-text aria-expanded:bg-(--dv-chip-fill-open) aria-expanded:text-primary-text'
+export const chip = 'dv-chip-group h-7 gap-1.5 px-2.5 font-medium rounded-full bg-(--dv-chip-fill) text-(--dv-chip-text) hover:bg-(--dv-chip-fill-hover) hover:text-(--dv-chip-text-on) aria-expanded:bg-(--dv-chip-fill-open) aria-expanded:text-(--dv-chip-text-on)'

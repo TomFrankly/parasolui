@@ -680,6 +680,7 @@
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--primary-text);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -1022,6 +1023,7 @@
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--primary-text);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -1365,6 +1367,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(70 45 15 / 0.05), 0px 2px 4px 0px rgb(70 45 15 / 0.05), 0px 4px 8px -2px rgb(70 45 15 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(70 45 15 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(70 45 15 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -1707,6 +1710,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -2049,6 +2053,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -2391,6 +2396,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -2733,6 +2739,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -3075,6 +3082,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -3417,6 +3425,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -3759,6 +3768,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -4101,6 +4111,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -4443,6 +4454,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -4785,6 +4797,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -5127,6 +5140,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -5469,6 +5483,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -5811,6 +5826,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -6153,6 +6169,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -6495,6 +6512,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -6837,6 +6855,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -7179,6 +7198,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -7521,6 +7541,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -7863,6 +7884,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -8205,6 +8227,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -8547,6 +8570,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -8889,6 +8913,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -9231,6 +9256,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -9573,6 +9599,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -9915,6 +9942,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -10257,6 +10285,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -10599,6 +10628,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -10941,6 +10971,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -11283,6 +11314,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -11625,6 +11657,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -11967,6 +12000,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.05), 0px 2px 4px 0px rgb(0 0 0 / 0.05), 0px 4px 8px -2px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.07);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.07);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }
@@ -12309,6 +12343,7 @@ html.reader-sepia {
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
+	--parasol-chip-ink: var(--foreground);
 	--parasol-icon-stroke: var(--parasol-shape-icon-stroke);
 	--parasol-resize-handle: var(--control-border);
 }

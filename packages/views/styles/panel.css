@@ -132,8 +132,11 @@
 .dv-chips {
 	--dv-chip-fill: color-mix(in srgb, var(--primary-text) 16%, transparent);
 	--dv-chip-fill-hover: color-mix(in srgb, var(--primary-text) 22%, transparent);
-	--dv-chip-fill-open: color-mix(in srgb, var(--primary-text) 28%, transparent);
-	--dv-chip-quiet: color-mix(in srgb, var(--primary-text) 72%, transparent);
+	--dv-chip-fill-open: color-mix(in srgb, var(--primary-text) 26%, transparent);
+	/* Its text reads on those at 4.5:1 (chip-text.test.ts). The ink is the theme's text color, and the primary's own
+	   color in Light and Dark. */
+	--dv-chip-text: color-mix(in srgb, var(--parasol-chip-ink) 40%, var(--primary-text));
+	--dv-chip-text-on: var(--parasol-chip-ink);
 }
 /* A chip's editor (FilterRuleCard `editor`, in FilterChip's popover): the property and the test
    on one line with the rule's menu at its end, the value below. */
