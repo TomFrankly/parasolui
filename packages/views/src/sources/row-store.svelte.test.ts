@@ -113,6 +113,36 @@ describe('rowStore', () => {
 		await store.saveChanges('k', [{ type: 'row', id: 'a', values: { n: 2 }, unset: [] }])
 		expect(((await store.load('k')) as Stored).rows[0].values).toEqual({ name: 'a', n: 2 })
 	})
+	it('leaves what a database handed over as it is, in case the save fails', async () => {
+		// One that keeps objects, not text, and hands out its own.
+		let all = new Map<string, unknown>()
+		let full = false
+		const store = rowStore({
+			async transact(work) {
+				const next = new Map(all)
+				const put = (k: string, v: unknown) => {
+					if (full) throw new Error('full')
+					next.set(k, v)
+				}
+				const out = await work({ get: (k) => next.get(k), list: (p) => [...next].filter(([k]) => k.startsWith(p)), put, delete: (k) => next.delete(k) })
+				all = next
+				return out
+			},
+		})
+		await store.save('k', { ...first(), settings: {} } as Stored)
+		const was = structuredClone(all)
+		full = true
+		for (const change of [
+			{ type: 'settings', settings: { name: { width: 90 } } },
+			{ type: 'row', id: 'a', values: { n: 1 }, unset: ['name'], body: page('b') },
+			{ type: 'remove', id: 'b' },
+			{ type: 'order', order: ['b', 'a'] },
+			{ type: 'trash', trash: [] },
+		] as SavedChange[]) {
+			await expect(store.saveChanges('k', [change])).rejects.toThrow('full')
+			expect(all, change.type).toEqual(was)
+		}
+	})
 	it('saves over the version it was told of and no other', async () => {
 		const store = rowStore(table())
 		const one = await store.saveOver('k', first(), null)

@@ -87,6 +87,8 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 		const log: Logged[] = []
 		/** Gone from the rows or the trash: its page is too, unless it's in the other. */
 		const gone = new Set<string>()
+		// (What a store handed over stays as it is: the save may still fail.)
+		let { rest } = was
 		for (const c of changes) {
 			if (c.type === 'row') {
 				const values = new Map(Object.entries(((await e.get(to.rows + c.id)) ?? {}) as Record<string, Value>))
@@ -110,7 +112,7 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 				for (const t of ((await e.get(to.trash)) ?? []) as TrashItem[]) gone.add(t.row.id)
 				await e.put(to.trash, c.trash)
 				log.push({ type: 'trash' })
-			} else was.rest.settings = c.settings
+			} else rest = { ...rest, settings: c.settings }
 		}
 		if (gone.size) {
 			for (const t of ((await e.get(to.trash)) ?? []) as TrashItem[]) gone.delete(t.row.id)
@@ -126,7 +128,7 @@ export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions)
 		if (told) await e.put(to.log + save, log)
 		const from = told ? Math.max(was.from, save - SAVES) : save
 		for (let n = Math.max(was.from + 1, from - SAVES); n <= from; n++) await e.delete(to.log + n)
-		const now: About = { ...was, save, from, at: Math.max(when, was.at), by }
+		const now: About = { ...was, rest, save, from, at: Math.max(when, was.at), by }
 		await e.put(to.about, now)
 		return now
 	}
