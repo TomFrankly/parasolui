@@ -546,6 +546,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const own = <T>(v: T): T => (copy ? copyOf(v) : v)
 		return { data, live, copies: copy ? new Map([...live].map(([i, r]) => [i, own(r)])) : live, fields: fieldsNow(), ...(moves.from ? { rows: [...data] } : {}), ...(trash ? { trash: own(source.trash) } : {}) }
 	}
+	/** Whether the source has rows of `was` itself, as after it's read: what the app changed in place in one of them is in both, and can't be told. */
+	const shares = (was: Held) => !was.own && was.of.rows.some((r, i) => sharesValues(r, was.rows[i]))
 	/** `was` sharing nothing with the source: a version that was put in it has its values, and what the app changes in place in one of them would look saved. */
 	const apart = (was: Held): Held => {
 		if (was.own) return was
@@ -888,8 +890,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			const { v, at, by, seen: had = {}, over, part, version: as } = said
 			// This tab has it already, from the store.
 			if ((seen[by] ?? 0) >= at) continue
-			// (What's confirmed here is what the store has only where it reads back the same.)
-			if (v !== version || nothing || over.at !== last.at || over.by !== last.by || held?.of !== confirmed || !allReadsBack(held)) return false
+			// (What's confirmed here is what the store has only where it reads back the same, and the app didn't change it in place.)
+			if (v !== version || nothing || over.at !== last.at || over.by !== last.by || held?.of !== confirmed || !allReadsBack(held) || shares(held)) return false
 			state = putPart(state ?? { ...confirmed, rows: confirmed.rows.slice(), bodies: { ...confirmed.bodies } }, part)
 			if (state.rows.some((r) => !r)) return false
 			last = { at, by, seen: had, version: as }
@@ -1140,8 +1142,12 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			const next = confirmPart({ ...was, own: false, rows: [...was.rows], places: new Map(was.places) }, part, now)
 			const pages = next.of.bodies!
 			const ids = Object.keys(source.bodies)
-			if (ids.length === Object.keys(pages).length && ids.every((id) => Object.hasOwn(pages, id)))
-				return deliverWhole({ rows: rowsNow(true), fields: copyOf(now.fields), bodies: copyPages(pages, ids), trash: copyOf(source.trash) }, next, over && partTold(was, part, now), over)
+			if (ids.length === Object.keys(pages).length && ids.every((id) => Object.hasOwn(pages, id))) {
+				const state = { rows: rowsNow(true), fields: copyOf(now.fields), bodies: copyPages(pages, ids), trash: copyOf(source.trash) }
+				// (What the app changed in place goes along here without being told: then the others read it.)
+				const told = over && !shares(held!) && sameValue(state.rows, next.of.rows) && sameValue(state.trash, next.of.trash ?? [])
+				return deliverWhole(state, next, told ? partTold(was, part, now) : null, over)
+			}
 		}
 		const state = whole(true)
 		if (justSettings && settingText(state.settings) === sentSettings) return void (unsaved = false)

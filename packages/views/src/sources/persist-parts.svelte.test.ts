@@ -730,6 +730,11 @@ describe('a tab told what another saved', () => {
 		mine.source.setBody('r0', page('first'))
 		await vi.runAllTimersAsync()
 		const other = await tab([])
+		// The first time it asks: its rows are the ones it read, so it can't tell whether the app changed one in place.
+		mine.source.write([{ row: 'r1', field: 'n', value: 6 }])
+		s.loads = 0
+		await vi.runAllTimersAsync()
+		expect(s.loads).toBe(2)
 		const acts: Record<string, () => unknown> = {
 			'a number': () => mine.source.write([{ row: 'r1', field: 'n', value: 7 }]),
 			'a page': () => mine.source.setBody('r0', page('second')),
@@ -769,6 +774,7 @@ describe('a tab told what another saved', () => {
 		}
 		await type(1)
 		const other = await tab([])
+		expect(await type(1)).toBe(2)
 		expect(await type(2)).toBe(1)
 		lost = true
 		await type(3, 'r2')
@@ -785,12 +791,38 @@ describe('a tab told what another saved', () => {
 		expect(await type(NaN)).toBe(2)
 		expect(other.source.cell('r1', 'n').value).toBe(null)
 	})
+	it('has what was changed in place too, with no event, and doesn’t save over it', async () => {
+		for (const when of ['since it was opened', 'after a save', 'after another tab’s save']) {
+			const { it: s, tab } = setUp()
+			const first = await tab(rows(4))
+			first.source.write([{ row: 'r0', field: 'n', value: 1 }])
+			await vi.runAllTimersAsync()
+			const [mine, other] = [await tab([]), await tab([])]
+			const from = when === 'after a save' ? mine : other
+			if (when !== 'since it was opened') from.source.write([{ row: 'r0', field: 'n', value: 2 }])
+			await vi.runAllTimersAsync()
+			mine.source.data[2].values.name = 'mine'
+			mine.source.write([{ row: 'r0', field: 'n', value: 3 }])
+			await vi.advanceTimersByTimeAsync(400)
+			other.source.write([{ row: 'r1', field: 'n', value: 4 }])
+			await vi.runAllTimersAsync()
+			expect(s.kept!.rows[2].values.name, when).toBe('mine')
+			for (const t of [first, mine, other]) expect(shows(t), when).toEqual(has(s.kept!))
+			for (const p of open.splice(0)) p.stop()
+			localStorage.clear()
+		}
+	})
 	it('loses nothing three tabs type, when messages are lost, late and out of turn', async () => {
 		for (let seed = 1; seed <= 25; seed++) {
 			const r = random(seed)
 			let calm = false
 			const { it: s, tab } = setUp(() => (calm ? 0 : r() < 0.25 ? null : Math.floor(r() * 900)))
 			const tabs = [await tab(rows(6)), await tab(rows(6)), await tab(rows(6))]
+			// (A row that was read and not saved again since is what a change is told by, so one made in it doesn't show.)
+			for (const { source } of tabs) {
+				source.write([{ row: 'r2', field: 'n', value: 0 }])
+				await vi.runAllTimersAsync()
+			}
 			const typed: Record<string, Value> = {}
 			const pages: Record<string, unknown> = {}
 			for (let n = 0; n < 25; n++) {
@@ -803,6 +835,12 @@ describe('a tab told what another saved', () => {
 					const row = `r${Math.floor(r() * 6)}`
 					source.write([{ row, field, value: n }])
 					typed[`${row} ${field}`] = n
+				} else if (act < 0.6) {
+					// In place, with the change of another row that has it saved.
+					source.data.find((x) => x.id === 'r2')!.values[`mark ${n}`] = n
+					typed[`r2 mark ${n}`] = n
+					source.write([{ row: 'r4', field, value: n }])
+					typed[`r4 ${field}`] = n
 				} else if (act < 0.7) source.setBody(`r${who}`, (pages[`r${who}`] = page(`${who} ${n}`)))
 				else if (act < 0.8) {
 					source.put([{ id: `new ${n}`, values: { [field]: n } }])
@@ -818,7 +856,7 @@ describe('a tab told what another saved', () => {
 			const saved = new Map(s.kept!.rows.map((x) => [x.id, x.values]))
 			const why = `seed ${seed}`
 			for (const [at, value] of Object.entries(typed)) {
-				const [row, field] = [at.slice(0, at.lastIndexOf(' ')), at.slice(at.lastIndexOf(' ') + 1)]
+				const [, row, field] = /^(new \d+|r\d) (.*)$/.exec(at)!
 				expect(saved.get(row)?.[field], `${why}: ${at}`).toEqual(value)
 			}
 			for (const [row, body] of Object.entries(pages)) expect(s.kept!.bodies?.[row], why).toEqual(body)
