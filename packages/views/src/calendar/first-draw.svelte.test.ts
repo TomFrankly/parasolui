@@ -1,5 +1,5 @@
-// Title lines on Auto: a month draws the lanes that fit with every bar as tall as its title makes it,
-// measuring only the bars that could show, each once.
+// What a month measures and draws first. On Auto title lines it draws the lanes that fit with every bar
+// as tall as its title makes it, measuring only the bars that could show, each once.
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
@@ -14,6 +14,7 @@ beforeAll(loadAll)
 afterEach(() => {
 	cleanup()
 	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
 })
 
 const FIELDS: Field[] = [
@@ -24,6 +25,8 @@ const WEEK = 600
 const heightOf = (row: number) => 20 + ((row * 13) % 60)
 
 it('fits a full day’s lanes by the heights of the bars that could show, each measured once', async () => {
+	// Six weeks share the window's height, the bars over them taking a little of it.
+	vi.stubGlobal('innerHeight', 6 * WEEK + 200)
 	const read = new Map<string, number>()
 	vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
 		if (this.classList.contains('dv-cal-week')) return WEEK
@@ -62,3 +65,28 @@ it('fits a full day’s lanes by the heights of the bars that could show, each m
 	check()
 	expect(read.size).toBeLessThan(4)
 })
+
+for (const titleLines of [2, 'auto'] as const)
+	it(`draws each event once, the page's own heights known before any is drawn (${titleLines})`, () => {
+		vi.stubGlobal('innerHeight', 1000)
+		vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+			// An event taller than the guess, so fewer fit than would by it.
+			return this.classList.contains('dv-cal-week') ? 160 : this.classList.contains('dv-cal-probe') || this.closest('.dv-cal-measure') ? 42 : 0
+		})
+		// Every event's slot made, whether or not it reached the page.
+		const slots = new Set<Element>()
+		const { set } = Object.getOwnPropertyDescriptor(Element.prototype, 'className')!
+		vi.spyOn(Element.prototype, 'className', 'set').mockImplementation(function (this: Element, value) {
+			if (/\bdv-cal-slot\b/.test(value)) slots.add(this)
+			set!.call(this, value)
+		})
+		const today = todayKey()
+		const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, when: addDays(today, i % 5) } })))
+		const view = $state(makeView(source.fields, { kind: 'calendar' }))
+		view.calendar = { field: 'when', span: 'month', titleLines } as typeof view.calendar
+		render(ViewHost, { source, view })
+		flushSync()
+		const shown = document.querySelectorAll('.dv-cal-week .dv-cal-slot').length
+		expect(shown).toBeGreaterThan(5)
+		expect([...slots].filter((el) => !el.querySelector('.dv-cal-measure-text'))).toHaveLength(shown)
+	})

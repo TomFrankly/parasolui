@@ -108,15 +108,35 @@
 	const MORE = 24
 	const auto = $derived(cal.titleLines === 'auto')
 	let barH = $state(0)
+	let probe = $state.raw<HTMLElement>()
 	const BAR = $derived(barH || 22)
 	const LANE = $derived(BAR + LANE_GAP)
-	/** Each week's height, by week. */
-	let weekHs = $state<number[]>([])
+	/** Each week's height, by week. Read together: each one set alone would draw its week before the next is read. */
+	let weekHs = $state.raw<readonly number[]>([])
+	function takeWeeks(box: Element) {
+		const now = [...box.children].filter((el) => el.classList.contains('dv-cal-week')).map((el) => el.clientHeight)
+		// An event's height with them: a week that knew only its own would draw as many as fit at the guess first.
+		if (probe) barH = probe.clientHeight
+		takeNew()
+		if (now.length !== weekHs.length || now.some((h, i) => h !== weekHs[i])) weekHs = now
+	}
+	let weekSizes: ResizeObserver | undefined
+	const measureWeek = (el: Element) => {
+		untrack(() => takeWeeks(el.parentElement!))
+		weekSizes ??= new ResizeObserver((entries) => {
+			const box = entries.find((e) => e.target.isConnected)?.target.parentElement
+			if (box) takeWeeks(box)
+		})
+		weekSizes.observe(el)
+		return () => weekSizes!.unobserve(el)
+	}
 	/** On Auto: each measured bar's height, by week and row. Taken together: every one set works the weeks out again. */
 	let barHs = $state.raw<ReadonlyMap<string, number>>(new Map())
 	const barKey = (week: number, id: string) => `${week}\u0000${id}`
 	const barKeys = new Map<Element, string>()
 	const barsNew = new Set<Element>()
+	/** A new object for each bar drawn, for the effect that takes them. */
+	let barAdded = $state.raw({})
 	let barSizes: ResizeObserver | undefined
 	function takeHeights(bars: Iterable<Element>) {
 		const next = new Map(barHs)
@@ -132,6 +152,7 @@
 	const measureBar = (key: string) => (el: Element) => {
 		barKeys.set(el, key)
 		barsNew.add(el)
+		barAdded = {}
 		barSizes ??= new ResizeObserver((entries) => takeHeights(entries.map((e) => e.target)))
 		barSizes.observe(el)
 		return () => {
@@ -140,13 +161,15 @@
 			barsNew.delete(el)
 		}
 	}
-	// The bars just drawn, once they all are.
-	$effect(() => {
-		void full
-		void toMeasure
+	/** Takes the bars drawn since the last time: once they all are, and before a week first knows its height and draws what fits. */
+	function takeNew() {
 		if (!barsNew.size) return
 		untrack(() => takeHeights(barsNew))
 		barsNew.clear()
+	}
+	$effect(() => {
+		void barAdded
+		takeNew()
 	})
 	const weekWas = perPlace<readonly CalEvent[]>()
 	const byWeek = $derived(eventsByWeek(weeks, events).map((evs, i) => weekWas(i, evs, () => evs)))
@@ -476,7 +499,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 <div bind:this={root} class="dv-cal" class:hours class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
-	<div class="dv-cal-probe" aria-hidden="true" bind:clientHeight={barH}></div>
+	<div class="dv-cal-probe" aria-hidden="true" bind:this={probe} bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
 			<Button variant="ghost" size="icon-sm" aria-label={cal.sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={cal.sidebar} onclick={() => setSidebar(!cal.sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: cal.sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
@@ -554,7 +577,7 @@
 						</div>
 					{/if}
 					{#each laid as wk, wi (wk.days[0])}
-						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} bind:clientHeight={() => weekHs[wi] ?? 0, (h) => (weekHs[wi] = h)}>
+						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} {@attach measureWeek}>
 							{#each wk.days as day, c (day)}
 								<div
 									class="dv-cal-day"
