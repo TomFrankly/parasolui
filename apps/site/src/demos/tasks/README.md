@@ -6,8 +6,9 @@ starts over.
 
 - **Sidebar:** Inbox (tasks with no project, list or date), Today (due today or before, or ticked
   My Day), Upcoming (due after today), then Projects: All projects and each active project.
-- **A project:** its tasks in four views as tabs: To do (a list with sub-tasks nested), Board (by
-  Status), Calendar (by Due) and All tasks (a table).
+- **A project:** its tasks in five views as tabs: To do (a list with sub-tasks nested), Cards (a list
+  with each task's notes), Board (by Status), Calendar (by Due) and All tasks (a table). The lists
+  are centered columns, as the smart lists are, and a task opens in a center peek.
 - **All projects:** a table of the projects with Progress and Summary worked out from their tasks.
   Opening a project goes to its tasks.
 - **Repeating tasks:** a task with Repeat every and Repeat unit moves on to its next due date and

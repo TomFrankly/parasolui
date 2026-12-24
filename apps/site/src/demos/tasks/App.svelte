@@ -1,9 +1,9 @@
 <!--
   Tasks: a task manager built on the kit. The sidebar has the smart lists (Inbox, Today, Upcoming)
   with their counts, then Projects: the projects list itself, and each active project under it.
-  A list is ViewHost's List layout over every task; a project shows its tasks in four views as
-  tabs (To do, Board, Calendar, All tasks); Projects is a table of the projects with their
-  progress. A task opens in the side pane; a project opens its tasks. Checking a repeating task
+  A list is ViewHost's List layout over every task; a project shows its tasks in five views as
+  tabs (To do, Cards, Board, Calendar, All tasks); Projects is a table of the projects with their
+  progress. A task opens in a center peek; a project opens its tasks. Checking a repeating task
   Done moves it to its next due date (store.svelte.ts). Its commands (commands.ts) run from the
   command palette (⌘K, or Search at the sidebar's foot, beside Settings and Theme, as every demo's). On a phone the shell is a stack: home is the
   sidebar, and a list or project is pushed over it.

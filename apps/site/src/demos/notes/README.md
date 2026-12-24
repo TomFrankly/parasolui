@@ -8,7 +8,8 @@ opens a command bar with every command, every folder and every note. Its content
 - **Folders.** Pointing at a folder that holds others swaps its icon for a chevron that opens or
   closes it; → and ← do the same from the keys, and ← on a closed folder goes up to the one it's in.
   Right-click a folder (or its ⋯) for Rename, Change Icon, New Subfolder and Delete. New Folder is
-  the button beside the Folders heading. Deleting a folder deletes the folders inside it and their
+  the + at the end of the Folders heading, there while the heading is pointed at. The Folders and
+  Tags headings fold their rows away, kept in the browser. Deleting a folder deletes the folders inside it and their
   notes too, as Apple Notes does; Undo puts everything back.
 - **Icons.** Change Icon, or a click on the folder's icon at the top of the notes column, opens the
   kit's icon picker; its Color sets the icon's color, drawn on a tile of that color in the sidebar

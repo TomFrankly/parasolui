@@ -310,7 +310,7 @@ const subtasks = { field: 'parent' }
  * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
  */
 const placeholders = { empty: 'icon-name' as const, check: 'status' }
-/** A smart list is a centered column under its title (App.svelte's `heading`). */
+/** Every list is a centered column; a smart list's is under its title (App.svelte's `heading`). */
 const column = { ...placeholders, column: true }
 
 /** The smart lists at the top of the sidebar: one list view each, over every project. */
@@ -370,12 +370,12 @@ export function projectViews(project: string): ViewConfig[] {
 		id: `${project}-cards`,
 		name: 'Cards',
 		kind: 'list',
-		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status' },
+		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status', column: true },
 		scope: [...scope, notDone],
 		sorts: byDue,
 	})
 	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
-	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: placeholders, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
+	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: column, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
 	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
 	return [list, cards, board, calendar, table]

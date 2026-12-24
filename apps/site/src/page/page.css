@@ -14,7 +14,10 @@
  *
  * The page's text is its own font, two static weights (fonts/, OFL), under a name of its own:
  * `optional` never swaps a font in after the text has painted, and index.html preloads both files,
- * so they are there for the first paint on any ordinary connection. The demos keep the kit's font.
+ * so they are there for the first paint on any ordinary connection.
+ *
+ * The demos and live sections use the same font with its Medium too ('Parasol Page Apps', below):
+ * the kit sets its labels, tabs and sidebar in 500, which without that file draws as Book.
  */
 @font-face {
 	font-family: 'Parasol Page';
@@ -36,6 +39,37 @@
 	font-style: normal;
 	font-weight: 700;
 	font-display: optional;
+	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
+}
+/* The live apps' font: the page's own files and Medium, a family of its own so nothing in the page's
+   first paint waits for Medium. It's fetched when the first app mounts, and until it's in, the text
+   it's for shows in 'Parasol Page', next in the list. */
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Book.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Medium.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Semibold.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
 	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
 }
 
@@ -91,8 +125,16 @@ body {
 	margin: 0;
 	background: var(--lp-bg);
 	color: var(--lp-ink);
-	font-family: 'Parasol Page', system-ui, sans-serif;
+	/* The apps' menus and dialogs open here, outside the page. */
+	font-family: 'Parasol Page Apps', 'Parasol Page', system-ui, sans-serif;
 	-webkit-font-smoothing: antialiased;
+}
+.lp {
+	font-family: 'Parasol Page', system-ui, sans-serif;
+}
+.lp-live,
+.lp-media {
+	font-family: 'Parasol Page Apps', 'Parasol Page', system-ui, sans-serif;
 }
 .lp,
 .lp *,
