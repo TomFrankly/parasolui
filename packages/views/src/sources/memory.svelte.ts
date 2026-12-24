@@ -20,6 +20,7 @@ import { isPicture, type PictureValue } from '../core/picture'
 import { grown, grownFrom, positionsOf, type Places } from '../core/columns'
 import { carryList, changeBetween, changed, changeSince, runs, steadyVersion, versionOf, type Change } from '../core/changes'
 import { clockKey } from '../core/relative-dates'
+import { keepSettings } from '../core/settings.svelte'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
 /** A deleted row: where it was, and when it was deleted (ms). */
@@ -256,7 +257,7 @@ export class MemorySource implements DataSource {
 		return this.#index
 	}
 	#fieldByName = $derived(new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
-	#fieldById = $derived(new Map(this.fields.map((f) => [f.id, f])))
+	#fieldById = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
 
 	/**
 	 * The app's field kinds (core/kinds): what each `Field.kind` does differently from its stored

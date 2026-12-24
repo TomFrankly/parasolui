@@ -11,6 +11,7 @@
  */
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
+import { settingsText } from './settings.svelte'
 import { carryInts, changeSince, placesAfter, steadyVersion, type Change, type Version } from './changes'
 
 /** Every row's value of a field, in `source.rows`' order. */
@@ -344,7 +345,7 @@ function changedDict(values: readonly Value[], version: Version): Dict | null {
  * app's kind, whose format is its own: neither can be kept with the column.
  */
 export function settingsKey(f: Field): string | null {
-	return f.type === 'ref' || f.kind !== undefined ? null : JSON.stringify(f)
+	return f.type === 'ref' || f.kind !== undefined ? null : settingsText(f)
 }
 
 /**
