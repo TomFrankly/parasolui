@@ -418,12 +418,13 @@ describe('what an app changes in place, with no event', () => {
 		expect(save).toHaveBeenCalledTimes(2)
 	})
 	it('that takes a row or page out of the source isn’t left as its deletion', async () => {
-		for (const act of [
-			(s: MemorySource) => (s.data = s.data.filter((r) => r.id !== 'r1')),
-			(s: MemorySource) => ((s.data = s.data.filter((r) => r.id !== 'r1')), (s.bodies = {})),
-			(s: MemorySource) => (s.bodies = { r9: page('nobody’s') }),
-			(s: MemorySource) => (s.trash = []),
-		]) {
+		const gone: ((s: MemorySource) => unknown)[] = [
+			(s) => (s.data = s.data.filter((r) => r.id !== 'r1')),
+			(s) => ((s.data = s.data.filter((r) => r.id !== 'r1')), (s.bodies = {})),
+			(s) => (s.bodies = { r9: page('nobody’s') }),
+			(s) => (s.trash = []),
+		]
+		for (const act of gone) {
 			localStorage.clear()
 			const { store } = changes()
 			const { p } = await opened({ store }, act, (s) => s.removeRows(['r3']))
