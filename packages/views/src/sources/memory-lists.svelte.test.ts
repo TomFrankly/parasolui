@@ -1,5 +1,6 @@
 // Rows added in one step go into the list together, and rows loaded again keep what they don't
 // change. Each is checked against a plain list, and what listeners are told against going over every row.
+import { flushSync } from 'svelte'
 import { describe, expect, it } from 'vitest'
 import type { Field, RowChange, Value } from '../core/model'
 import { runQuery } from '../core/query'
@@ -17,6 +18,25 @@ const FIELDS: Field[] = [
 ]
 const row = (id: string): MemoryRow => ({ id, values: { name: `R${rnd(9)}`, ...(rnd(4) ? { n: rnd(5) } : {}), ...(rnd(2) ? { tags: rnd(2) ? ['a'] : ['a', 'b'] } : {}) } })
 const copy = (r: MemoryRow): MemoryRow => structuredClone(r)
+
+describe('MemorySource has', () => {
+	it('wakes when the row comes or goes', () => {
+		const s = new MemorySource(FIELDS, [row('a'), row('b')])
+		const seen: boolean[] = []
+		const stop = $effect.root(() => {
+			$effect(() => void seen.push(s.has('a')))
+		})
+		flushSync()
+		s.removeRows(['a'])
+		flushSync()
+		s.undo()
+		flushSync()
+		s.data = [row('b')]
+		flushSync()
+		stop()
+		expect(seen).toEqual([true, false, true, false])
+	})
+})
 
 describe('MemorySource load', () => {
 	/** What listeners are told, by going over every row. */

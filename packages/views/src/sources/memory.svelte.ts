@@ -208,6 +208,11 @@ export class MemorySource implements DataSource {
 	 * added, removed or moved.
 	 */
 	rows = $derived.by(() => this.#idsOf(this.#data))
+	/** Whether there's a row of this id (DataSource.has), without going over them all. */
+	has(id: string): boolean {
+		void this.rows
+		return untrack(() => this.#row(id)) !== undefined
+	}
 	/** The rows' ids. A few rows added, removed or moved since they were last read cost a look at each row, not every id again. */
 	#idsOf(data: MemoryRow[]): string[] {
 		const was = this.#lastRows
