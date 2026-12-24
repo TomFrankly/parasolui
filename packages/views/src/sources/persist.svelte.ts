@@ -942,7 +942,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (!unlooked) return true
 		if (look?.of !== confirmed) {
 			const by = held?.of === confirmed ? { held, but: null } : lookBy?.held.of === confirmed ? lookBy : null
-			let was: Parameters<typeof changedInPlace>[1] | null = by && by.held
+			// (Nothing is held while a save of everything is on its way: a page that goes then leaves what differs from the last one there.)
+			let was: Parameters<typeof changedInPlace>[1] | null = by ? by.held : store && sending && !read ? { of: confirmed, rows: confirmed.rows } : null
 			const now: SavedSource = { rows: source.data, bodies: source.bodies, trash: source.trash }
 			// (With `only` there's little enough of it to read again.)
 			if (only) {
@@ -956,7 +957,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			// Null: the next save goes through everything.
 			if (!was) return !(unlooked = false)
 			// Lists that are others than those saved are for the next save to go over, whenever that is.
-			const [data, bodies] = only ? [keptSent?.data, keptSent?.bodies] : [by!.held.data, by!.held.bodies]
+			const [data, bodies] = only ? [keptSent?.data, keptSent?.bodies] : by ? [by.held.data, by.held.bodies] : [source.data, source.bodies]
 			const here = source.data === data ? null : new Set(source.data)
 			const other = new Set(here && was.rows.flatMap((r) => (only || !here.has(r) ? [r.id] : [])))
 			look = {
@@ -1029,6 +1030,11 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	/** Looks at all that's left now: what's found is saved with what's unsaved. True where there's any. */
 	const lookNow = (read?: SavedSource): boolean => {
 		clearTimeout(lookTimer)
+		// (A save to come leaves the same out, and so did one on its way.)
+		if (source.raw && !justSettings && (held || !read) && (unsaved || sending)) {
+			unlooked = true
+			look = null
+		}
 		const before = everything
 		looked(Infinity, read)
 		return everything !== before

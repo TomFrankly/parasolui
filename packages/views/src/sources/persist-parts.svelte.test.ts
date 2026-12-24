@@ -360,6 +360,40 @@ describe('what an app changes in place, with no event', () => {
 			await persist(next, { store: { load: store.load, save: () => {} } }).ready
 			expect(JSON.stringify([next.data, next.bodies])).toContain('mine')
 		})
+		it(`${what} is in what’s left where the page goes with a save to come, or on its way`, async () => {
+			// (The tabs before go first: they leave something too.)
+			const none = () => {
+				for (const p of open.splice(0)) p.stop()
+				localStorage.clear()
+			}
+			for (const wait of [100, 300])
+				for (const go of [() => window.dispatchEvent(new Event('pagehide')), (p: { stop(): void }) => p.stop()]) {
+					none()
+					const { store } = changes()
+					const { p } = await opened({ store, saveAfter: 200 }, act)
+					store.saveChanges = store.save = () => new Promise(() => {})
+					await vi.advanceTimersByTimeAsync(wait)
+					go(p)
+					const next = new MemorySource(structuredClone(FIELDS), [])
+					await persist(next, { store: { load: store.load, save: () => {} } }).ready
+					expect(JSON.stringify([next.data, next.bodies]), `${wait} ${go}`).toContain('mine')
+				}
+			// And where that's a save of everything.
+			none()
+			const { store } = changes()
+			const { p, source } = await opened({ store }, () => {})
+			await vi.advanceTimersByTimeAsync(2000)
+			store.saveChanges = store.save = () => new Promise(() => {})
+			source.write([{ row: 'r0', field: 'n', value: 3 }])
+			p.save()
+			await vi.advanceTimersByTimeAsync(10)
+			act(source)
+			source.write([{ row: 'r0', field: 'n', value: 4 }])
+			window.dispatchEvent(new Event('pagehide'))
+			const next = new MemorySource(structuredClone(FIELDS), [])
+			await persist(next, { store: { load: store.load, save: () => {} } }).ready
+			expect(JSON.stringify([next.data, next.bodies])).toContain('mine')
+		})
 	}
 
 	it('stays when another tab’s save comes in first', async () => {
