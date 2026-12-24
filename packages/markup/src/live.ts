@@ -3,12 +3,15 @@
  * opens again brings back the old words; the marks are the truth, and this puts them back. It
  * also remembers which node each mark sits on, for the numbered pins.
  */
-import { getAttr, isCopyText, isOwnUi, quoteOf, readField, setAttr, SHELL_TIP, writeField } from './fields';
+import { getAttr, isCopyText, isOwnUi, OWN_UI, quoteOf, readField, setAttr, SHELL_TIP, writeField } from './fields';
 import { loadFont } from './fonts';
-import { sourceOf } from './source';
+import { ownAt, sourceOf } from './source';
+import { startOfText } from './words';
 import { COPY_ATTR, type Mark } from './state.svelte';
 
 const TIP_ATTRS = [SHELL_TIP, 'data-tip', 'title'];
+/** What makes a part Markup's own (OWN_UI). */
+const OWN_ATTRS = ['data-markup-ui', 'data-markup-popover'];
 
 type Live = {
 	/** Where each mark sits now (its first node still on the page). */
@@ -29,18 +32,66 @@ const elOf = (node: Node) => (node instanceof Element ? node : node.parentElemen
 /** The first family a `font-family` value names, to load it from Google Fonts. */
 export const familyOf = (value: string) => value.match(/^\s*['"]?([^'",]+)/)?.[1].trim() ?? '';
 
+/** What a style mark puts on each of its parts: its values, and the properties it had set and no longer does. */
+type Look = { values: [prop: string, to: string][]; dropped: string[] };
+
 /** Puts a style mark's values on `el`, over its classes; drops the ones it no longer sets. */
-function applyStyle(el: Element, styles: Record<string, { to: string }>, had: string[]) {
+function applyStyle(el: Element, { values, dropped }: Look) {
 	if (!(el instanceof HTMLElement || el instanceof SVGElement)) return;
-	for (const prop of had) if (!(prop in styles)) el.style.removeProperty(prop);
-	for (const [prop, { to }] of Object.entries(styles)) {
-		if (el.style.getPropertyValue(prop) !== to) el.style.setProperty(prop, to, 'important');
+	const { style } = el;
+	for (const prop of dropped) style.removeProperty(prop);
+	for (const [prop, to] of values) {
+		if (style.getPropertyValue(prop) !== to) style.setProperty(prop, to, 'important');
 		if (prop === 'font-family' && familyOf(to)) void loadFont(familyOf(to), [100, 200, 300, 400, 500, 600, 700, 800, 900]);
 	}
 }
 
 /** Whether a node is in a copy Duplicate made: the app's own marks leave it alone. */
 export const inCopy = (node: Node) => !!elOf(node)?.closest(`[${COPY_ATTR}]`);
+
+/** A part of the page that says where it is in the source: `copied`, in a copy Duplicate made. */
+type Placed = { node: Text | Element; at: string; copied: boolean };
+
+/** Every part at or under `root` whose source is one of `wanted`, in page order: never Markup's own, nor words that aren't for reading. */
+function placedIn(root: Node, wanted: ReadonlySet<string> | ReadonlyMap<string, unknown>): Placed[] {
+	const out: Placed[] = [];
+	if (isOwnUi(root)) return out;
+	const visit = (node: Node, above: string | undefined, copied: boolean, words: boolean) => {
+		if (node instanceof Text) {
+			if (words && above !== undefined && wanted.has(above)) out.push({ node, at: above, copied });
+			return;
+		}
+		if (!(node instanceof Element) || (node !== root && node.matches(OWN_UI))) return;
+		const at = ownAt(node) ?? above;
+		copied ||= node.hasAttribute(COPY_ATTR);
+		if (at !== undefined && wanted.has(at)) out.push({ node, at, copied });
+		words &&= !NOT_WORDS.has(node.localName);
+		for (let child = node.firstChild; child; child = child.nextSibling) visit(child, at, copied, words);
+	};
+	const parent = root.parentElement;
+	visit(root, sourceOf(parent)?.at, inCopy(root), !parent?.closest([...NOT_WORDS].join()));
+	return out;
+}
+const NOT_WORDS = new Set(['script', 'style', 'noscript', 'template']);
+
+/** The marks about one source line, by what they look for there (each in the marks' order). */
+type Looking = {
+	/** Text edits, by the words they'd find: the old ones or the new. */
+	text: Map<string, Mark[]>;
+	/** Edits of an attribute, the attributes they read, and every value one of them would find. */
+	attrs: Mark[];
+	names: Set<string>;
+	values: Set<string>;
+	/** New tooltips. */
+	added: Mark[];
+	styles: { mark: Mark; look: Look }[];
+	/** Notes with no part yet, and the length of their longest quote. */
+	notes: Mark[];
+	quote: number;
+	/** Duplicates whose copy isn't in the page, and the parts each could be a copy of. */
+	dups: Mark[];
+	originals: Element[];
+};
 
 type WithMeta = Element & { __svelte_meta?: unknown };
 
@@ -107,6 +158,11 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 	/** The properties each style mark last put on the page, so one it drops comes off. */
 	const styled = new Map<string, string[]>();
 	const anchors = new Map<string, Node>();
+
+	function lookOf(m: Mark): Look {
+		const styles = m.styles!;
+		return { values: Object.entries(styles).map(([prop, { to }]) => [prop, to]), dropped: (styled.get(m.id) ?? []).filter((prop) => !(prop in styles)) };
+	}
 	/** The copy each duplicate mark put in the page. */
 	const copies = new Map<string, Element>();
 
@@ -130,76 +186,113 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		return m.attr && TIP_ATTRS.includes(m.attr) ? TIP_ATTRS : m.attr ? [m.attr] : [];
 	}
 
+	/** What each mark looks for, by its source line. A part with no source is never a mark's. */
+	function lookingFor(marks: Mark[]) {
+		const by = new Map<string, Looking>();
+		const at = (m: Mark) => {
+			let l = by.get(m.at!);
+			if (!l) by.set(m.at!, (l = { text: new Map(), attrs: [], names: new Set(), values: new Set(), added: [], styles: [], notes: [], quote: 0, dups: [], originals: [] }));
+			return l;
+		};
+		const dups: Mark[] = [];
+		for (const m of marks) {
+			// A duplicate whose copy isn't in the page (a reload, a re-render) goes back after its element.
+			if (m.kind === 'duplicate' && !copies.get(m.id)?.isConnected) {
+				dups.push(m);
+				if (!m.after && m.at) at(m).dups.push(m);
+			}
+			if (!m.at) continue;
+			// A style mark with a source shows on every part that tag makes, as a change to it would.
+			if (m.kind === 'style' && m.styles) at(m).styles.push({ mark: m, look: lookOf(m) });
+			else if (m.kind === 'note' && m.quote && !anchors.get(m.id)?.isConnected) {
+				const l = at(m);
+				l.notes.push(m);
+				l.quote = Math.max(l.quote, m.quote.length);
+			} else if (m.kind === 'edit' && m.from != null && m.to != null) {
+				const l = at(m);
+				if (m.attr) (m.from ? l.attrs : l.added).push(m);
+				for (const name of attrsFor(m)) l.names.add(name);
+				for (const words of new Set([m.from, m.to])) {
+					if (m.attr) l.values.add(words);
+					else if (l.text.has(words)) l.text.get(words)!.push(m);
+					else l.text.set(words, [m]);
+				}
+			}
+		}
+		return { by, dups };
+	}
+	type Search = ReturnType<typeof lookingFor>;
+	/** Whether what this search finds in one part changes what it looks for in the next: a note gets its one part, a duplicate its copy. */
+	const settles = ({ by, dups }: Search) => dups.length > 0 || [...by.values()].some((l) => l.notes.length > 0);
+
 	/** Puts every edit's new words on the matching nodes in `root`. */
-	function scan(root: Node, marks: Mark[]) {
-		const edits = marks.filter((m) => m.kind === 'edit' && m.from != null && m.to != null);
-		const notes = marks.filter((m) => m.kind === 'note' && !anchors.get(m.id)?.isConnected);
-		// A style mark with a source shows on every part that tag makes, as a change to it would.
-		const styles = marks.filter((m) => m.kind === 'style' && m.at && m.styles);
-		// A duplicate whose copy isn't in the page (a reload, a re-render) goes back after its element.
-		const dups = marks.filter((m) => m.kind === 'duplicate' && !copies.get(m.id)?.isConnected);
-		if (!edits.length && !notes.length && !styles.length && !dups.length) return;
-		const found = new Map<string, Element[]>();
-		const textEdits = edits.filter((m) => !m.attr);
-		const attrEdits = edits.filter((m) => m.attr && m.from);
-		const added = edits.filter((m) => m.attr && !m.from);
-		const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-		for (let node: Node | null = root; node; node = walker.nextNode()) {
+	function scan(root: Node, { by, dups }: Search, dressed?: Map<Node, string>) {
+		if (!by.size && !dups.length) return;
+		for (const { node, at, copied } of root === document.body ? placedOnPage(by) : placedIn(root, by)) {
+			const looking = by.get(at);
+			if (!looking) continue;
 			if (node instanceof Text) {
-				if (!textEdits.length || !isCopyText(node) || inCopy(node)) continue;
 				const value = node.data.trim();
-				for (const m of textEdits) {
-					if (value !== m.from && value !== m.to) continue;
-					if (sourceOf(node)?.at !== m.at) continue;
+				if (!value || copied) continue;
+				for (const m of looking.text.get(value) ?? []) {
 					if (value === m.from) writeField({ node }, m.to!);
 					note(m, node);
 				}
-			} else if (node instanceof Element) {
-				if (isOwnUi(node)) continue;
-				for (const m of styles) {
-					if (sourceOf(node)?.at !== m.at) continue;
-					applyStyle(node, m.styles!, styled.get(m.id) ?? []);
-					note(m, node);
-				}
-				if (inCopy(node)) continue;
-				for (const m of dups) {
-					if (m.after || !m.at || sourceOf(node)?.at !== m.at) continue;
-					found.set(m.id, [...(found.get(m.id) ?? []), node]);
-				}
-				for (const m of attrEdits) {
+				continue;
+			}
+			for (const { mark, look } of looking.styles) {
+				applyStyle(node, look);
+				note(mark, node);
+				dressed?.set(node, at);
+			}
+			if (copied) continue;
+			if (looking.dups.length) looking.originals.push(node);
+			if (looking.attrs.length && [...looking.names].some((name) => looking.values.has(getAttr(node, name) ?? ''))) {
+				for (const m of looking.attrs) {
 					for (const attr of attrsFor(m)) {
 						const value = getAttr(node, attr);
 						if (value !== m.from && value !== m.to) continue;
-						if (sourceOf(node)?.at !== m.at) continue;
 						if (value === m.from) writeField({ node, attr }, m.to!);
 						note(m, node);
 					}
 				}
-				// A new tooltip: the element at its source that still says what it said.
-				for (const m of added) {
-					const value = getAttr(node, m.attr!);
-					if (value && value !== m.to) continue;
-					if (sourceOf(node)?.at !== m.at || !quoteOf(node).startsWith(m.quote ?? '')) continue;
-					if (!value) setAttr(node, m.attr!, m.to!);
-					note(m, node);
-				}
-				for (const m of notes) {
-					if (!m.quote || sourceOf(node)?.at !== m.at) continue;
-					if ((node.textContent ?? '').replace(/\s+/g, ' ').trim().startsWith(m.quote)) anchors.set(m.id, node);
-				}
+			}
+			// A new tooltip: the element at its source that still says what it said.
+			let quote: string | undefined;
+			for (const m of looking.added) {
+				const value = getAttr(node, m.attr!);
+				if (value && value !== m.to) continue;
+				if (!(quote ??= quoteOf(node)).startsWith(m.quote ?? '')) continue;
+				if (!value) setAttr(node, m.attr!, m.to!);
+				note(m, node);
+			}
+			if (looking.notes.length) {
+				const says = startOfText(node, looking.quote);
+				for (const m of looking.notes) if (says.startsWith(m.quote!)) anchors.set(m.id, node);
 			}
 		}
 		// After the walk, so the words the edits put back count when finding the original.
 		for (const m of dups) {
-			const after = m.after ? copies.get(m.after) : originalOf(m, found.get(m.id) ?? []);
+			const after = m.after ? copies.get(m.after) : originalOf(m, (m.at && by.get(m.at)?.originals) || []);
 			if (after?.isConnected) placeCopy(m, after);
 		}
+	}
+
+	/**
+	 * The page's parts at the marks' source lines, kept from one letter typed to the next: gone
+	 * through again when a part has come, gone or moved, or a mark is about another line.
+	 */
+	let onPage: { lines: Set<string>; parts: Placed[] } | null = null;
+	function placedOnPage(by: Map<string, Looking>): Placed[] {
+		catchUp();
+		if (!onPage || [...by.keys()].some((at) => !onPage!.lines.has(at))) onPage = { lines: new Set(by.keys()), parts: placedIn(document.body, by) };
+		return onPage.parts;
 	}
 
 	/** The element a duplicate was copied from: its tag at Source that says what it said, else its selector. */
 	function originalOf(m: Mark, candidates: Element[]): Element | null {
 		const quote = (m.quote ?? '').trim();
-		const match = candidates.find((el) => copyText(el).startsWith(quote));
+		const match = candidates.find((el) => startOfText(el, quote.length).startsWith(quote));
 		if (match) return match;
 		if (m.at || !m.pick?.selector) return null;
 		try {
@@ -239,16 +332,20 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		}
 	}
 
-	/** A style mark whose part has no source sits only on the part it was made on. */
-	function applyPinned(marks: Mark[]) {
-		for (const m of marks) {
-			if (m.kind !== 'style' || !m.styles) continue;
+	/**
+	 * A style mark whose part has no source sits only on the part it was made on. `dressed` is the
+	 * source of each part that just got its marks' looks.
+	 */
+	function applyPinned(marks: Mark[], dressed: Map<Node, string>) {
+		const styles = marks.filter((m) => m.kind === 'style' && m.styles);
+		// Every part it's on drops what it no longer sets: only some part a mark was once on, and isn't about now, hasn't yet.
+		const missed = styles.some((m) => !m.at || [...(applied.get(m.id)?.nodes ?? [])].some((node) => node instanceof Element && node.isConnected && dressed.get(node) !== m.at));
+		for (const m of styles) {
+			const look = lookOf(m);
 			const el = anchors.get(m.id);
-			if (!m.at && el instanceof Element && el.isConnected) (applyStyle(el, m.styles, styled.get(m.id) ?? []), note(m, el));
-			// Every part it's on drops what it no longer sets.
-			const had = styled.get(m.id) ?? [];
-			for (const node of applied.get(m.id)?.nodes ?? []) if (node instanceof Element && node.isConnected) applyStyle(node, m.styles, had);
-			styled.set(m.id, Object.keys(m.styles));
+			if (!m.at && el instanceof Element && el.isConnected) (applyStyle(el, look), note(m, el));
+			if (missed) for (const node of applied.get(m.id)?.nodes ?? []) if (node instanceof Element && node.isConnected) applyStyle(node, look);
+			styled.set(m.id, look.values.map(([prop]) => prop));
 		}
 	}
 
@@ -257,29 +354,49 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		const ids = new Set(marks.map((m) => m.id));
 		revert(ids);
 		for (const id of anchors.keys()) if (!ids.has(id)) anchors.delete(id);
-		scan(document.body, marks);
-		applyPinned(marks);
+		const dressed = new Map<Node, string>();
+		scan(document.body, lookingFor(marks), dressed);
+		applyPinned(marks, dressed);
 	}
 
 	let queued = new Set<Node>();
-	const observer = new MutationObserver((records) => {
+	function queue(records: MutationRecord[]) {
 		for (const r of records) {
-			if (isOwnUi(r.target)) continue;
-			if (r.type === 'childList') r.addedNodes.forEach((n) => queued.add(n));
-			else queued.add(r.target);
+			if (r.attributeName && OWN_ATTRS.includes(r.attributeName)) onPage = null;
+			else if (isOwnUi(r.target)) continue;
+			else if (r.type === 'childList') {
+				onPage = null;
+				r.addedNodes.forEach((n) => queued.add(n));
+			} else queued.add(r.target);
 		}
+	}
+	function scanQueued() {
 		if (queued.size === 0) return;
 		const roots = queued;
 		queued = new Set();
 		const marks = getMarks();
-		for (const node of roots) if (node.isConnected) scan(node, marks);
+		let search: Search | undefined;
+		for (const node of roots) {
+			if (!node.isConnected) continue;
+			scan(node, (search ??= lookingFor(marks)));
+			if (settles(search)) search = undefined;
+		}
+	}
+	const observer = new MutationObserver((records) => {
+		queue(records);
+		scanQueued();
 	});
+	/** Takes in what the page has changed up to now; it's scanned in its turn, after this. */
+	function catchUp() {
+		queue(observer.takeRecords());
+		if (queued.size) queueMicrotask(scanQueued);
+	}
 	observer.observe(document.body, {
 		subtree: true,
 		childList: true,
 		characterData: true,
 		attributes: true,
-		attributeFilter: ['data-tip', 'title', 'aria-label', 'placeholder', 'alt']
+		attributeFilter: ['data-tip', 'title', 'aria-label', 'placeholder', 'alt', ...OWN_ATTRS]
 	});
 	refresh();
 
@@ -300,6 +417,8 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		/** Markup mode is off: the page goes back to its own words. */
 		stop() {
 			observer.disconnect();
+			queued.clear();
+			onPage = null;
 			revert(new Set());
 		}
 	};
