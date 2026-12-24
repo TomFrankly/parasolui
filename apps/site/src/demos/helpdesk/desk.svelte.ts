@@ -5,6 +5,7 @@
  */
 import { MemorySource, type MemoryRow } from '@parasolui/views'
 import { makeView, runQuery, type Field, type FilterItem, type ViewConfig } from '@parasolui/views/core'
+import { avatarOf } from '../shared/people'
 import { AGENTS, CUSTOMERS, ME, RAW } from './conversations'
 
 export { AGENTS, ME }
@@ -33,9 +34,10 @@ const TAG_HUES = ['teal', 'violet', 'rose', 'sky', 'indigo', 'cyan', 'lime', 'pu
 export const FIELDS: Field[] = [
 	{ id: 'subject', name: 'Subject', type: 'text', primary: true },
 	{ id: 'customer', name: 'Customer', type: 'text', readOnly: true },
+	{ id: 'picture', name: 'Picture', type: 'image', readOnly: true },
 	{ id: 'email', name: 'Email', type: 'text', readOnly: true },
 	{ id: 'plan', name: 'Plan', type: 'text', readOnly: true },
-	// The newest message's opening words: the list rows' last line, as a mail list shows them.
+	// The newest message's opening words, for a search and a view that shows them.
 	{ id: 'preview', name: 'Preview', type: 'text', readOnly: true },
 	{ id: 'status', name: 'Status', type: 'choice', options: STATUSES.map((s) => ({ ...s })) },
 	{
@@ -75,6 +77,7 @@ const rows: MemoryRow[] = RAW.map(([subject, c, status, priority, assignee, tags
 		values: {
 			subject,
 			customer,
+			picture: avatarOf(customer) ?? null,
 			email,
 			plan,
 			preview: last.text,
@@ -100,12 +103,12 @@ export const nameOf = (agent: unknown) => AGENTS.find((a) => a.id === agent)?.na
 const notSnoozed: FilterItem = { id: 'awake', field: 'snoozed', op: 'empty' }
 type Starter = { id: string; name: string; icon: string; scope: FilterItem[]; shown: string[]; sort?: 'asc' }
 const STARTERS: Starter[] = [
-	{ id: 'inbox', name: 'Inbox', icon: 'lucide:mail', scope: [{ id: 'open', field: 'status', op: 'is', value: ['open'] }, notSnoozed], shown: ['customer', 'priority', 'assignee'] },
-	{ id: 'mine', name: 'Assigned to me', icon: 'lucide:circle-user', scope: [{ id: 'me', field: 'assignee', op: 'is', value: [ME] }, { id: 'active', field: 'status', op: 'is-not', value: ['closed'] }, notSnoozed], shown: ['customer', 'priority', 'status'] },
-	{ id: 'waiting', name: 'Waiting', icon: 'lucide:clock', scope: [{ id: 'waiting', field: 'status', op: 'is', value: ['waiting'] }, notSnoozed], shown: ['customer', 'priority', 'assignee'] },
-	{ id: 'snoozed', name: 'Snoozed', icon: 'lucide:calendar-clock', scope: [{ id: 'snoozed', field: 'snoozed', op: 'filled' }], shown: ['customer', 'snoozed', 'assignee'] },
-	{ id: 'closed', name: 'Closed', icon: 'lucide:circle-check', scope: [{ id: 'closed', field: 'status', op: 'is', value: ['closed'] }], shown: ['customer', 'assignee'] },
-	{ id: 'all', name: 'All conversations', icon: 'lucide:layers', scope: [], shown: ['customer', 'status', 'priority'] },
+	{ id: 'inbox', name: 'Inbox', icon: 'lucide:mail', scope: [{ id: 'open', field: 'status', op: 'is', value: ['open'] }, notSnoozed], shown: ['priority'] },
+	{ id: 'mine', name: 'Assigned to me', icon: 'lucide:circle-user', scope: [{ id: 'me', field: 'assignee', op: 'is', value: [ME] }, { id: 'active', field: 'status', op: 'is-not', value: ['closed'] }, notSnoozed], shown: ['priority'] },
+	{ id: 'waiting', name: 'Waiting', icon: 'lucide:clock', scope: [{ id: 'waiting', field: 'status', op: 'is', value: ['waiting'] }, notSnoozed], shown: ['priority'] },
+	{ id: 'snoozed', name: 'Snoozed', icon: 'lucide:calendar-clock', scope: [{ id: 'snoozed', field: 'snoozed', op: 'filled' }], shown: ['snoozed'] },
+	{ id: 'closed', name: 'Closed', icon: 'lucide:circle-check', scope: [{ id: 'closed', field: 'status', op: 'is', value: ['closed'] }], shown: ['tags'] },
+	{ id: 'all', name: 'All conversations', icon: 'lucide:layers', scope: [], shown: ['status'] },
 ]
 
 export const VIEWS: ViewConfig[] = $state(
@@ -117,8 +120,9 @@ export const VIEWS: ViewConfig[] = $state(
 			kind: 'list',
 			scope: s.scope.length ? s.scope : undefined,
 			sorts: [{ field: 'updated', dir: 'desc' }],
-			// A mail list's rows: the customer's initial at the start, the time at the end of the subject's line, then the customer and tags, then the newest message's opening words.
-			list: { picture: 'start', initials: 'customer', aside: 'updated', lines: 3, preview: 'preview' },
+			// A mail list's rows: the customer's picture at the start, then who it's from with a tag and how long ago, then the subject.
+			list: { picture: 'start', initials: 'customer', headline: 'customer', aside: 'updated', asideDate: 'age', lines: 2 },
+			gallery: { ...makeView(FIELDS, {}).gallery, cover: 'picture', fit: 'cover' },
 			fields: FIELDS.map((f) => ({ id: f.id, hidden: f.id !== 'subject' && !s.shown.includes(f.id) ? true : undefined })),
 		}),
 	),

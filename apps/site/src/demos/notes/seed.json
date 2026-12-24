@@ -1,17 +1,32 @@
 {
-	"version": 2,
+	"version": 3,
 	"folders": [
 		{
 			"id": "f-start",
-			"name": "Getting Started"
+			"name": "Getting Started",
+			"icon": {
+				"type": "icon",
+				"name": "lucide:sparkles",
+				"color": "amber"
+			}
 		},
 		{
 			"id": "f-editor",
-			"name": "The Editor"
+			"name": "The Editor",
+			"icon": {
+				"type": "icon",
+				"name": "lucide:pen-line",
+				"color": "violet"
+			}
 		},
 		{
 			"id": "f-kit",
-			"name": "The Kit"
+			"name": "The Kit",
+			"icon": {
+				"type": "icon",
+				"name": "lucide:puzzle",
+				"color": "teal"
+			}
 		}
 	],
 	"tags": [
@@ -52,141 +67,545 @@
 				"content": [
 					{
 						"type": "paragraph",
-						"attrs": {
-							"depth": 0,
-							"color": null,
-							"id": null
-						},
 						"content": [
 							{
 								"type": "text",
-								"text": "This app is built from Parasol UI's parts: the panes, the lists, the page editor and the headings outline."
+								"text": "This is a small notes app built from Parasol UI’s parts. Everything on this page is a real block you can edit, drag or delete, so try things out. Your changes stay in this browser."
 							}
-						]
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "callout",
+						"content": [
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "Type "
+									},
+									{
+										"type": "text",
+										"marks": [
+											{
+												"type": "code"
+											}
+										],
+										"text": "/"
+									},
+									{
+										"type": "text",
+										"text": " on an empty line to see every block you can add."
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"kind": "tip",
+							"icon": {
+								"type": "icon",
+								"name": "lucide:lightbulb"
+							},
+							"marker": "TIP",
+							"id": null
+						}
 					},
 					{
 						"type": "heading",
-						"attrs": {
-							"level": 2,
-							"attributes": null,
-							"depth": 0,
-							"color": null,
-							"id": null
-						},
 						"content": [
 							{
 								"type": "text",
-								"text": "Try it"
+								"text": "Find your way around"
 							}
-						]
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": [
+							{
+								"type": "text",
+								"text": "The folders and tags are on the left, the notes in the open folder are beside them, and this page’s headings are on the right."
+							}
+						],
+						"attrs": {
+							"id": null
+						}
 					},
 					{
 						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
 						"content": [
 							{
 								"type": "text",
 								"text": "Pick a folder, then a note."
 							}
-						]
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
 					},
 					{
 						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
 						"content": [
 							{
 								"type": "text",
-								"text": "Type in this page. The list's preview and the date follow."
+								"text": "Click a heading on the right to jump to it."
 							}
-						]
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
 					},
 					{
 						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
 						"content": [
 							{
 								"type": "text",
-								"text": "Add a heading and watch the outline on the right."
+								"text": "Press the bookmark button above this page to mark the note."
 							}
-						]
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
 					},
 					{
 						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Keys worth knowing"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "table",
+						"content": [
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_header",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Keys"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_header",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "What they do"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							},
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "⌘K"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Search notes and run any command"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							},
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "⌘⌥N"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Start a new note"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							},
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "⌘⇧M"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Focus Mode: hide everything but the page"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							},
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "⌘⌥P"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Paper Mode, which this note is in now"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							},
+							{
+								"type": "table_row",
+								"content": [
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "⌘1, ⌘2, ⌘3"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									},
+									{
+										"type": "table_cell",
+										"content": [
+											{
+												"type": "paragraph",
+												"content": [
+													{
+														"type": "text",
+														"text": "Show three panes, two or one"
+													}
+												],
+												"attrs": {
+													"id": null
+												}
+											}
+										],
+										"attrs": {
+											"colspan": 1,
+											"rowspan": 1,
+											"colwidth": null,
+											"align": "left"
+										}
+									}
+								]
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Tabs"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": [
+							{
+								"type": "text",
+								"text": "⌘-click a note to open it in a new tab. The tab bar shows up once there are two."
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Text"
+							}
+						],
 						"attrs": {
 							"level": 2,
 							"attributes": null,
-							"depth": 0,
-							"color": null,
 							"id": null
-						},
-						"content": [
-							{
-								"type": "text",
-								"text": "Keys"
-							}
-						]
+						}
 					},
 					{
-						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
+						"type": "paragraph",
 						"content": [
 							{
 								"type": "text",
-								"marks": [
-									{
-										"type": "strong"
-									}
-								],
-								"text": "↑ ↓"
+								"text": "Select some text to change it. Words can be "
 							},
 							{
 								"type": "text",
-								"text": " move through a list."
-							}
-						]
-					},
-					{
-						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
-						"content": [
-							{
-								"type": "text",
 								"marks": [
 									{
 										"type": "strong"
 									}
 								],
-								"text": "Enter"
+								"text": "bold"
+							},
+							{
+								"type": "text",
+								"text": ", "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "em"
+									}
+								],
+								"text": "italic"
+							},
+							{
+								"type": "text",
+								"text": ", "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "underline"
+									}
+								],
+								"text": "underlined"
+							},
+							{
+								"type": "text",
+								"text": ", "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strikethrough"
+									}
+								],
+								"text": "struck through"
 							},
 							{
 								"type": "text",
@@ -196,30 +615,686 @@
 								"type": "text",
 								"marks": [
 									{
-										"type": "strong"
+										"type": "code"
 									}
 								],
-								"text": "→"
+								"text": "code"
 							},
 							{
 								"type": "text",
-								"text": " goes from a list into the page."
+								"text": ", and they can hold a "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "link",
+										"attrs": {
+											"href": "https://github.com/TomFrankly/parasolui",
+											"attributes": null
+										}
+									}
+								],
+								"text": "link"
+							},
+							{
+								"type": "text",
+								"text": "."
 							}
-						]
+						],
+						"attrs": {
+							"id": null
+						}
 					},
 					{
-						"type": "flat_list_item",
-						"attrs": {
-							"kind": "bullet",
-							"depth": 0,
-							"checked": false,
-							"color": null,
-							"id": null
-						},
+						"type": "paragraph",
 						"content": [
 							{
 								"type": "text",
-								"text": "Type "
+								"text": "Markdown works as you type, so "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "**two asterisks**"
+							},
+							{
+								"type": "text",
+								"text": " turn bold and "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "## "
+							},
+							{
+								"type": "text",
+								"text": " at the start of a line makes a heading."
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Lists"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Bullets"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Oat milk"
+							}
+						],
+						"attrs": {
+							"kind": "bullet",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Something for dinner"
+							}
+						],
+						"attrs": {
+							"kind": "bullet",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Pasta, or soup if it rains"
+							}
+						],
+						"attrs": {
+							"kind": "bullet",
+							"depth": 1,
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Bread either way"
+							}
+						],
+						"attrs": {
+							"kind": "bullet",
+							"depth": 1,
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Birthday card for Riley"
+							}
+						],
+						"attrs": {
+							"kind": "bullet",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Numbers"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Preheat the oven to 425°F."
+							}
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Toss the potatoes in oil and salt."
+							}
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Roast for 35 minutes, turning them once."
+							}
+						],
+						"attrs": {
+							"kind": "ordered",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "To-dos"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Read the welcome note"
+							}
+						],
+						"attrs": {
+							"kind": "todo",
+							"checked": true,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Check this off"
+							}
+						],
+						"attrs": {
+							"kind": "todo",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "flat_list_item",
+						"content": [
+							{
+								"type": "text",
+								"text": "Drag a line by the handle at its left"
+							}
+						],
+						"attrs": {
+							"kind": "todo",
+							"checked": false,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Set something apart"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Quotes"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "blockquote",
+						"content": [
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "The best way out is always through. Robert Frost"
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"size": null,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Callouts"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "callout",
+						"content": [
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "A note, for something worth knowing on the way."
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"kind": "note",
+							"icon": {
+								"type": "icon",
+								"name": "lucide:info"
+							},
+							"marker": "NOTE",
+							"id": null
+						}
+					},
+					{
+						"type": "callout",
+						"content": [
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "Something to read before going on."
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"kind": "important",
+							"icon": {
+								"type": "icon",
+								"name": "lucide:message-square-warning"
+							},
+							"marker": "IMPORTANT",
+							"id": null
+						}
+					},
+					{
+						"type": "callout",
+						"content": [
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "A step that’s easy to get wrong."
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"kind": "warning",
+							"icon": {
+								"type": "icon",
+								"name": "lucide:triangle-alert"
+							},
+							"marker": "WARNING",
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Toggles"
+							}
+						],
+						"attrs": {
+							"level": 3,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "toggle",
+						"content": [
+							{
+								"type": "toggle_summary",
+								"content": [
+									{
+										"type": "text",
+										"text": "What’s inside a toggle?"
+									}
+								]
+							},
+							{
+								"type": "paragraph",
+								"content": [
+									{
+										"type": "text",
+										"text": "Anything a page can hold: text, lists, pictures, even another toggle. It stays out of the way until you open it."
+									}
+								],
+								"attrs": {
+									"id": null
+								}
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "horizontal_rule",
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Pictures"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": [
+							{
+								"type": "text",
+								"text": "Paste a picture, or drag one onto the page. Drag its edge to change its size."
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "image",
+						"attrs": {
+							"src": "data:image/webp;base64,UklGRjBGAABXRUJQVlA4ICRGAACw/ACdASqQAYEBPp1GnUqlo6KhqrPKuLATiWNk/04bO2y4IYg2RxnxCNWLriD4zeAN0y53LuCEAPAx5gbQpRr/2/Gn9eWYD4/5enZmH61nz9p9ef9966GE337nt/I/9Pm29NvNt9WP9v6HrTsKUv+Z+NH6F2B/oPvb7R1+v4XwX/tP8/jnYDuGngZbb5l/v3ml41/zv/v89jj9zuf/r5tPuz2GP3BLRYpiRzvkb7sy8wLn2BtpmFgsfBuAryWqucjlkOHdsjE0eqdHgMwD+CBy6dWXZCdZa7s/t0cayXlUo4k8yE8LRCBSCfXs1SHD/gCvZtjd+LcR+dvhRv7OPI1CeJrkFFqGedEiME60qIV5hxYcBWS+vkp1DUXuBuZ6zHZJYIWD0BH3wm01i5pT+1/b95Szg4Jvi0C6ZolY4dLT/ICENzEE2+uImXcvOhPnq2EMW9x3KYCHmBXQOtLCDon7Cg5dZuAhI5wJ7iHtk6yiYefI8EhuAcH6pTpDfWk8XWO7Rm7lgmQZvqoicr41UJyOvA0LoH84ua6o2LBx6ogICIIw7O5FSzRDoOMh1AuHcB23fMup6Pez9Ke51xHd+7vjuM91trrMoXRI+pKDK6+ZizpiVIJIWa1dS+AVv2rDflA4qT/eLTP7gSWFxCS/XklPIr9NJcQGiBT6U/WwSauw+QfByufM2UIdl7BROcxoe2qbIuzBM5ejrTnBnOBSBHgaSdrFqZDy+SIdNJTKycJcnj0lA4cIRaCa/PSj56/d7oVmJEG2+HCqQ7H1uuE4hztE85vbO0umg9IVKf3xM8E6NmhkK+I1Pss+oxUHvhKq044kQ8WdHOhzXxI8WdqzxAggp17mP99Aq72p3Z7PDCMuWjN75X1rli15yJLIcXohhuCRVB8F/U+haTzrq98Nx2+VN7hRGghKBH2B23ozyVK/uWQTqQ88T6GN5dLJLyTcD3U9cVi7B2aegE8vulSe8QpP6ykHeeMKRtM/Mc3QSwqpG5k2OHvlrSIRX10/GHe++Vt1FESj6hUpxVDFiUOeOioqYEHuOEjuXzIS4r5HAA4+wduhPJQpMU48dCo9d7FWPP3HIgVqbApfZ1iBYwBQ2GAaRQ7OjR7008MEmT/XBtBU4yyGaEfM2DUu3cB3jzOMSRL0XptkftCsK2g9n1ifuR2Mnd/6ctlQmsR2TehaSKV06rO8z/l3pP/ruTcXCJt1eaqIjAMSuw+1ge/IDVZiV7pX9RoxUe8/uv0CL7XVx1+RJkcPflXIcyFNFzTb9hfuAJX2fkur5wGvUxVto/fM/mWNYlFS8qGXtSV24iwbYZcoWujORtLItQygO0gbZIzJzWJyGLWjQ8XMrzp2AkeL+VlrFSnA1qCIP/pCGAxZtVInANyjFyzMqPku96tei6MCBL435xYPdc9tQJZhGHh4UBKnblnMjcPmdRMeJzzy6DFH+YUHEiL2+vpP56JawSOUaL03O/623jP2jb3fWh4/csb8pr+tstdBpqvUa/m2gz75I06G6uxjMabDHXAvz9QH4mEJcAF4DqKhcH54i/XEGQ5gnKJhPcKnM9pBtZd8ZAvnFM57WWIeRVPNOZ1ESRqLzavYt67GbPKtrtQHcSPymcm2/biUVTHWEqjr4hywAGheDBNNjufPy6f96Nx66mYD6YEim0LCyR9vJCOti+Z5tLiSq1G0KcZ1GBiSlp2g9p1FseL8cD26H2M0ed9Dn9bnHIscwFwdq6Krq4dVskm+WME7MD3HNCRBbqdJ9Zd8MADgGC4ScBj+jw5DEspl+tph/v4cX+7AlSaqAc86DMSSqKZrJet+vThmb4jxhnhJ/k0Wqv0v8u21cP2pXUhST5jG+iawHxQccmFaE83DU81CKJ8cpGA9FWtaMDxPn7FUPmI+7rpgMQ+T4kHYpZZKGEy3NPK6wYK+PPhjaNbEK02BHv8zt5wQc4P7WDZK/hLcO6dOkU55IhQJWkLxz44ccpt4J8NB5oLxECOPjxaZnnuLI7v9+P51dOE3B08mtXN5qwYdnYa0frDy9CdVj9rQat6ho2H5pY2W50dDND6kTSah6U9nD/0qRq61FPRZ6Q6foGScJp9sFrNL4c16ukGbfcDbvXvtwRRce3N9ro+Xfq2cgiSBouUZa+0z3jjnSvEUjBGXoUPvDU6Zq78VMyuo3FxEApP4ynFw5MWc7hM+czlk1AvxtWNlMaoWVG2Fda8IgA0w2i7XuZPVF9L2pRg8PCKgWSNloeZVAiuSL1KRjxX7MrDYVpl5eNGXOqxFQx7JbfEhQ3jQCBiERAkQ+jVi9MIj4MlVq4gu6ttjE+jCK0bhRGBW0ECVjFqJGdCpi5yYO6cNg1+5vQssx5z8XpolIXBZh/opFhLO30L1uL7ZUBoQ/ELoHRDkShzjTval9vG+nwG0cMc2gJx3VhI8T+7GRAtwlLHVotknSLh8U5Tdrw2I9NBnZlq5Su2OZLBF4VS10QisAkXRx271Q4SEOHATI8njKNe0dEoNagZ2iFDC+rEqpfKlrbAMd4j/GdVH649qvydFOEa5rGcMsMTn4IHwNaz/rQElpOenL3+CIEAt+B1sF1tGn6Qba1BNiZT1kLkthXVllX15JakQmOQJEu3Ni+4lwSTDsW3H7cEzC+87BBMCLLBkGtjaSJwFsE6bnVNaVNMXlpqAx6CAKFEaGeoXReSjBOqnjo87u7D7agcb9bGzYAD+QFrN7uYIFXLMruWH5mDFGq1c1DlZHqbQbychCRpkYD+7TqJIA50fFWXHVARhNG441YqRr8WJEosdQgqS9ijV9tRA/fsc7IMiH2cjwQsWKG//ROhcyhLav2SIwcs0GP0YX5PMri0ZlFSUi9mYt61IWQdxwqvMLLZN5TcbsK6sCwjfRP9tU1M+bSC4QF1XtzJpNnUGqGoXCQnLTnpI1fn9Fs9zPTGzOYPaRqbGi5CzXNLtAYVim0g8GtUtKM4dvPC8/ay2ZASUlTDElfdHlnzFsKwdJkmDRCaCCfK7ShfeqLZJJnbkpSesmwqerdkA/LEpBTKClONoa2Opmj3Jt3oroDrEtIQxn+ue0hOa3kOnWG1neeIgIRUCkpIoGHlJYzMZgTnNygAa003SF08pZQlcmx1M+SrM6wAZEgyKuw+mG8umuNEkRAcVcNxmTxMvtEFjtqds2q5N9IL6n7Lh0KcjKC42F6Ww5YutQps6XnyHdbHuGgXTKgk/qfHmsD7zsH2dsXHQLzKUnrAbIOsTaVreiY4vZ4NWSmMTJ1GqiY1qmKBgo+8nh+27FdMEY3+3wEgHXr6V9+9VFTN6Nt9ejTfy2i9/ALY94SaAm0w40aZMTL6pVbYjTAV1yrL1lHwG8IxazOEuNTiAJ5Liyz2OVnGwMKM7HKduAvoJav0+vqVzwBvHFdz9QOzAN4NHKl5Q3/9xB/GduhIqrC0ZMTVnXhWIMauVUHB88fBkMAgux8vcPwHCTwB8L/lbg2W8sKuEMOcWJBM9p1bAk2P5Pk32+ZCi+dbo/dafXfa2flhwSNaz8d6O4bc4WryhKxfo+rHge/F4O3M9JDXDu2FC/0DamBgEte23NFbgWVsjYU+mUaiwgoyFl7LBL22yLVnP9bIgAhWJOiE4a9PU8haODDnDTpGDWTgQKddaOzmZrKmjL0h6XPoVyiObpzvFeXw5tbek25SbNIBZs7R8AGaWkFXTNJYaRzT6/1crlO3dZHAfEr9Fnoif6jRJ/4Ui8F9BcxqhEUGNY522YVOJMqaU72LyO0iGFfJCn118ckoAWzTXC86qxR3cf7EghhWQIrgp+wUZXb7t8YEo+kFA0rrTiixj3cmaTKdOf0Q8MVD0GllDrg9+AQRFSs6qpIztV0DxFtLkkfJ0j9TqzK4sP9rZyECkL+95Cuc1qPrOEdDhhSXSb/rd+T8R2RlIacjaWCDy63bzockz/4ey8VWzdMEA5wPKnU6ZhGsFjYOoGQh08+U7xsC7phzbCSpxzyGOCcC+dQg9nWbVo+pZPRIlhSMLj4+W1uhUhoRBmhevokEwAqj8l9IB/IMpSZcstbzpDtuYImJuU0ytYZ0vQI/DgkmFQ27mjAsWaHjP+ek/rkhjHHU60LfUb04lTfsV/GP8V+KqTj/932gOHRdXT8CBJAg8OGKZDVz/rNE0cSc3P6Dsl3mJmysX5NXQNLUpgVZdAqZnVBa1bfJfBpO2viLjnkUOMvBurwYkgDNRksDuAGb9SQtYolryKAwK8HBzrOWlJAoHhiQHlJ0h0Ea5vjhYImyrv1rQj8lxLRwAJjzKllvhKUTJZeHiv3Unz20jkLCBbrHyLMDGJFwWvp34OQG8PMuLCINnq7TNABQtDX0P5VwsYmP2H6B6bn4R2WCljizQAd9c9fTBL9XTndb/JunBfSdUevNw5VXTf3J27xTIJUl/3kjDhRKg7EK8JCeW0PNw0lv8/M8aOdTQ0IJGxfZoB79bs9+ubBzj6xSGj5DbPnpnSviKeld1eFrDjMvwi6gyAGoVkfULD0cKu0hRChd7U3bKwtTFNdU5lHVtSWyT20pcKmx+SeQgYMqECOwkhbfaHIUm2DgDt4Pg7LvCygJ8kz1PM18aXEiYGtBZI+yx2Lp6fgxDE2ywJO8Nw03Pne9uUdQ+vT2tZnD9CWVKoV2FEenGcGA7b95N9VxT3QNq6xzcG1VlJmavO5BZ+Z8vNfkmylOyA/Psp/CnsatE6aVloIJAbmI7NUopKFmQ04C6GOywQVKcKEVmqf8Z//wNIjHtsHqSpCu0awvmetHp2b7VepgRNXhB+PaHlSzsLrEVPNAIwbbcizSkSysThfBhGKN3O17FZUgkEeRirg9dPnCmgQHiYDE3t9J+TijC4q7Bxp7GMGuRcP2iM4kI6C/ybIKkHkuDNpkOy/CP7/eokZtIBOnb7EtlFSNLAt4mwlPSVP1d0kN8ypvPMx+e7mXkvnKSnxBxfm45ztUvipaBx91B9sEXS/wS8O9Tw7hS5zPuI77XknvhHyg9mxarOHIx39XjlxVYPo+bpm54DMyg1B+Rxs3xy4mnv3g7L9omNiG8bLGn5qR8dJPHvuyZJHPTEMXdPheE4GB1rXWcY0wMRRp2YM1Z0Pd2AaqmlAc9YiCUPcRGuiRWkKTWDJ49SJYIN18ACLtRwmybaKKHkJxqcxXXvbIwryxh3dsEcAtdcLlwHvuQVlIRHnx8o5wy8DsRarOAO32XiAD7EYGAkWkw8AZ6EX3790NVhgVz2W79oAD0gMCmq9Q8oHibiW47r0W5hm3XQXIpWjfwDW00oa7i8wzjOhIbEXAYYpejcgWwxywx4qxlyv9R9a8fhphkD2VcjpezzcWp9WeUT8+eZUTok2V6f0z7aZITan78F9+w72M7uaV1fQqbkHPjx4jhqHaHcnwMbsDcsGfQfpc1EkehiG2XtCwdajiDwJ5KzB9b4GKMOOHZYgM32MC13FUmgcS9BoM1ps7ZqmePJdV+xT3+tPX0GKC4ZaT4BplHsQjWfnbBgs3W6TJiVmucmAGEz+hseiiXH9iIRzVHu7ZfxemooEKOlNXgoAO8EayQhq/db+X8sR9SFnzzfYU/BGXMZF0r+XT9n68dmZ9TwvkFNJ5Oo1/B+/r1L+rIBkPNfSxJxp0hmSD8pDrjtMBKt8UHn9o0KzatBo83MmGLoEs6YxrnfI8vH1maO78nvVWyzmig4jOxJ5ukxJOHY5/B36nZWlmFZpv+/LMSEjrHLHLndlqHuNJylQS2qedPL0l5HIwpAoF7UT3Vd7hAhfQrhOBnVOKvXcslrEQDOKgca1pizbZJOzr6Qte473weTtr+jIbCdLDy3gYmnmL5PB3Qgg0ZiGi3cjx1nUH8U8LfOjSfRUlEx47xUEuuE31E/0D+9KZizHLwzS7niV1OENQrYUcxlrq2hhlWFFr0EANILcOXEyf+phYKUtt4fDQGq6WrzAdGjgexyPKRUDyKR+paaM8Z6JF3N1SHZbVxlXLoE/YKuQ5Tp7LSFVtwe/8T4vRDmVCv2l4gSeVMW8zWAzL5lzkO1bTIUG9sniYYUYqqLJnro4eSNQSECDPNIbdqfi1+0KadahCh6F+q+QQIG6h4D1spvTxQ8llNjEqJYGyM0bZuEnRRBKsHvniMwuM0Tp8hl5TVYqGgwf7zeyh++WN41OoglypL4ba/vivXTMKMbDZ6e6IZbTIRgsR0jnixdqcKNdJPthmJKUABh2FlERPZ7qxEr/3I/CQIslPGxDbewjU0gLOtZ/EjgHzNQCd5JBpS4yI1Jip6y84FHGQIqx0Bl7nq91NBG3qL2JvuGkaztxi9gjZEhHonWJ0IMQMYviHtSP3ha28GUmbblt/1W7VfP4C5V0UUEQsBBXdwARnf3OawFNMavgJgaeqAASiDHp6X7DKAbdccTCgmwAJs7s315XIvSgLkmXoTzotP+pCDmdu+Y3wQag3uWDpNcAXqAaTdAmTIjACP0EXb9ImNRexg08TrF+TH13HbobM9vKVlqoI8XI+I+/fj7DEzPFxPecpv48hT8+Smzs12TvyoeayHcdM9Qi8yJhEmQlbaQ3L7R1ojv3nTNXlRk6/nrsDpqKfxIfEHLgsRWhW04i0dRggc5AzwVQsl5sUu7K2lAPuRTdHcSvTBm4YT5LkDGVKUm46LfPrrY9Ldo+77RSZ90bmxLZ7RvWUVPyUBBPUsZdIzWIzCxiKYzvCWZ3R5bCZvxI1I2kvObQ0/cefZyfh23MACVaonNfgGVWOAfaT/mi8Yu/IQAKZ78dxiDC7T/9lTLgXyQ3o73q87ToLsRtM787s9QuznirAuBJLSk4txAnfDiwVLOQkiGj5cW7m7+IciS2dAyjN2d9uEhuQBtt1dTFcB6vNLHF3/ohR9P0uQSLqhYF1YmpQg3BGUVYTdBxfFq59RcbmYVEGOJDF24o3G4FAh6rPQLkNPSaQQ9tgZ5/8jWElrEpgD3Ckymx/1wEyq/b3gI7R9hx+7++nAlF5j1TUQD1Ut3QlRk5DciUtOfNvhHQGi8th0/UB+o1WQKZl47jrId1Jiw0L5llEvtdMqBPuQdINOKGhlobcE1SEa5WMPXyjXgQd99VKESt370mupZJRm/k7d6tj05k7bK/tK6B3K1QLhpShtobDxV+yMjUp8vBJHYOKifHMV7Y86rtFxY6TbojQ6ziUPuALg1XJjvJFxbDPMThq05bj8jdJul3UkiTscj3iKwx2E85eKh2jjZ3U98khIxrTULKUIV6jQ/XOA3mWDSfnta4krdoNuEGPD4O6thtctJDn2RXx/wOoDWroMhXcSqvJxllxamAp/jT7QG2M7W6biIqgj1YJBs9E12c02yk2ADEh6QI0kDPXTiwJioNwLaEfjf9xIT4v05WCb5R/bBsBy73bBtogmQv2/urcmNXxfnLWKiXp4NQIikrq9NS8h6H5Fcczgx6ftIMXElZgAn2C5dzPZUI/w2V1Ph2rtUxdcrp6Jfj08cICU5eF1xtkTCQjrCKOAcNXCsDR3xWh383yZkGnzkK1RUMT/Ih5NjkRqUrPSr7PJdsC0yjorp8/oUAT1cQieWhSYEbreGZJ/eeeTFG1yqYZbGE7JlLwLy3umn0DV5hlbn2QkyzPmFUnjkJTBDCPBxTARK+i66kwei1RIv0UICRukkb/USt0EM0BdlCVYHiiyrzqR0/nqkvjtqfnhWURk2bWQLmC89kwEnFF/44l0+z07OilAPyLh5LPeDn61oo/TfK9A1m0fbjJlgK0JxB7ulFATCbbcALk8q/YPjiBzQhrMX+nbf6TkRIBPMoQwsEDsdivFTMv6I9WZZwYNlDzCLEpQ4YwDQwvrEx1Z95Loo9EycIercIIZP2ffpUrRlfLNYI7LqnaghhKYUh/90fsJ78Digtz6QUoshlFUHvl+tFXHS9gJs3Cz9nBZqEtQf7fjfl0SCEfRkQD/Zpei51lnxOweGkd3xqU21/s8RyQG7wp2C0LKzLtUjGiU4PI69/00Zz3da4dmkPDeXRFT63zZAGJsqBzjNoDikYve1bKWMAlE1PZ8VPAmiTRdhvx7salJdklwjy9nON5+TSQt+nH151CPCRSq43RyVzsrZ5K/WzBYTvRUdQPB6PetMXVjvJDFl4+bkVCbQy+nJ7eYif8bjBvX+dt2M1WGxOlSOpm+7jpuI7VAdJyTB/cYAFH7F6ImdCCq24imsb3Yac1BZiIi7gxHi64DwJzVkPQ3JRS4FW02M7ahNPvdrEEhwnrhfq9vaSKOr7ZcShnl08iv935Pe5afMFZepkuId4W0J1lXhc9faYG0c3qif77rjJhwNwBjP0TRHpNCXTaPJmoIiiP88grpGbfr0B6R0sto+d5b0JIHNQq+posnDY9NUMsFuHY3OJXYDK8Po+xKHyuayY8/GoOvMs0EDhRFSfxw6dk5dogGK1EqcDKk31HHIaHJOKhFncWLyv32VxeNFIiOm/0xIvZAWo0d48Jt4TKjCnY3cRsgYTo50Cr8+Eou0CTTvOY3yN9xoaSrES+QmCjs2nPw1ZVb6VCDVSvb1b25k+xK6yfP/QhEEntLmQ7IHYAKmS1NvUu8BDZMAxI80R/ucpRQB7Y9/kv91PV5Fvl7ZhKXlwo21pXgNTQmUQjZ8b+Vq6z/1oiw8HRinrK31zzx0myCBTXHgPt/FmDXyCUi1jnXGG1VKtEjbGNqayYcwXy/HHXEMws+WUsMPx5Qh8uZzXOcyTKsv3DP+IF8ogTutuTK4aoJgnwTLGZvCExehj30aYUBnKqpcGoEYWTrd0xSGeU8i9z3BXtezvrGpm+0svn78FNMmGIZAbcXOKqrIzriZtP7yOAyT8r5UFQHli0ngMmXftqhhZyzchwieQic4vN8h5Eifd1fEQCbXai5yHDcnzfQtCledN9+mz8HzNruWHviqhNSwMKWWF0uDScrSrs7ULqm4YeVjgBlCCwi2LaUbqr8tCBRhnvTmFiqL4VbRMlPFJjaGVrNc0KcW9aeJ3OS0/sBULSJ0NThHhVn4zWmOQxPB1uLuxGMvx3xJG0zVKbq4upA6c5ja6A7lBdVhCwR248AVMmXWoqYJb47gQg/k2P6EGvqK3P8OGc5SqFGrhTcJdazdCnuJvBSEX/bwxNbXvc7M5yigwmWs6o79AryLVbrCrZk922r8yi/B17UgbqS+Uq1HD7BJGPULg4gspkyzUQygw+QdvFzh3rKDOwVgG+rpLGVe+pxRbdVrXwD2Csr5h4xHgRDt37BCTn6fXN6mPmvs6aOzE7BPv0STEaqX0VIaseeLIcyhjzFfy2oa7CfMSboUDatyVS6LJML6AknsgRvRXo9wSdwO5+tse4ZjuIOR6Cjgk+Ze53FjP4ShtFrLlWhuaDwo8iYAHkHD1d/m7b4bHKFiFbNqPzNaCYBNn079uvQnTAVJGXd6oCeaGAQ/qo4TD99MmmEJsvOrN8ATxSv3zGmE2IdM/B8H2dxu/1wcpp2jeNDxZcoKcqAiHxrdrBMzBe32xLJhb3/wrZ+v2gpDIKPIG9pONhZ1DZerVap4+8rSbIxD6OsJdjmhY6yTG1tXYUqwrIfqAbOFmHfSvUzCOdJHlmb/advRjXMynuFkF/zSvaNe4UwIXSezr7ue3dgxeR1WIa419QNR1dJfsnvXMXdNzSJdQFQLwcRwTFNzxO5NlGDT/ldl8ap3UiBEpJmnmEyWqX84ImDj1x21UanmxVhM4Ttf84grOS2SOdhmecILZ4yCfzMLM9clEBkJPKT6SGLqEI8Fw4eVGvC7FYUcuGdiyJZx3i1FtfJGIl5B1I5v2za8jcAGgPMqHi6ty4tghvnCtid6c+XwOyFjdSN9CrjDzeCjzCN+6W7JVlKU2TKb2+0R2IqjBcEtg3uhc+M1al0t1DsJ+CBxBgYDB/bErOUJbS1q23hw7maMlGTd4jId00XvX+eKEnqLzpJ61kW06AKHGIA7Lv/BaXy9Ts1EoU7eUOch/EFaqQ+rWhdC86vwJONfyKBd4BelgcLOqYTXowPcz+LCx3jhVWOmLdUIOzZioj1XcvRkAT97kTSc9kfj2XUWMUMNS55dc7ldxmVI7Gg2ityPJz2uu1JW7VohaIlBBVZyXHdV29Q0HEPiVYA74ZcVt4Ajhd0vncqIoqOx1nfWIIEpP3xZZ0YBEC4ETE2Qp+nFlN8OadUPcd0NN02jrGjvRIk0lY+tEnHTyG0USyDbasHNJuA3yGVe3qz7Z6NZelzUQROTXZYDde/qyi0Q1WKWKNDmejWRy82mQAYwQ4ArwIgFMJ7zZG+my/a/HxuJxaF0xDZ81O7Ba14tVYAIGOlvpJIajRArcBwg2rnlSIYsMRaEHOt8pzPyntEcUM8CzgPl2Bq6DKcBhZ2idP9o7b7Aj4TjWSMrQkq0LdFrljQ3uEkTM0hsDrSBzHUgOP3i0pOybsiQVx3PaO1sx+oioAwYSaUuDKXFY1B4+TvwUiOCAGDZ8Hi8dlCw+sAxJYrlHcvCUqzrrDXhhJvIy8NTRu44ZAlTIM8GXDyIZNjY2TI/AgRe9zxunM+atnhKlz0QI8he75cN8bJVMW8NBZ8GN4IjUWqFW6N2ESYKfAHPGNnJfN11IthyWpBbukRXcjeK9ZDk/I5XQSV59Cd5yH941BbnpxXcLlC4zce/Iba3eKgrHX8NRl0GOxkQgrS/a1cZg6f8jdWrZjyTyx22D7T7Gk8ONlqniEWI5AWCOSVe0TiYMFGM1pNro0cmQxlIWMrtVPIf52JGBQqd0PnP0HBqvJ7QG6Xvi+XUXPi72yQTUqo9YoRnHmJirJ1UEp9m57N0Ez9rzaIm2QpplJFkeS0rCg98OKMFoL4mQ7O+4kqp2u59KPek7ZgtUGAJ8MFdC48l83ZLFQIBZAuhoPF6xyjorw38+/9JclEFhcbYlbzGaIK0xsQV4yCKycrf+4wMCY5OtDUtYSlwJ3PGhG9dNiGzzQQzCrwX7v74MsDMN7Z2eKS07G3odA0h7ZkXWMnSZj+tes3YN51FuWR/hbHVfagaUVKaSsYwNyo3HC/9PEj/z/XrDoVOALr5+osQr7vigxa7aWIyVpt4YVeRCGjTjVlQmJWwUkKg9Tc9ca3hIFvJIUfSEGcmesCPvmGea/xGEd1gv97VCfjUeMBj7RGPI2d28MX3sKJqZX824qasHOS+ELB8sfW1HkC1CaK0KZoUNG/izMX88tW4ebhkQ52ujtGQ7i47w4hmF6dEcnGNHff48Q33d7Gdf/4zKxB0XL8hdre3kXofP6JpeKD47VmPw2DHoJVkhJgYuVjyrJuRyrdae/lX/2cnpmzSy45u/kva5/O/akyipQIShkwCZnQBymgX5XmpeosccPKXJCMC+WS/urKR23LVkI1Tux0mM/yKmznf7Co77i1hFbROZajSjg0cPJpSJ3O45hC/YTUayJNp/MmtmNVUH4u/Y6uxB4D/ensdnSgoMWo3jTu9cUqa5O6ZMsgu5R9F57XXBGL6AfrzzM9DTdSlUARQxShuKCLbkYscJEjzYtLW99IvNJos4zeCxqGB0v230PbUF2njOWMNfv8rN44ZyM1iABndSxLpvLBvagCilhACuoScYJoWNKEU8wNUHl/qCg4qDzKWbTx9Z1hv36c9Lwqkzosi+N5NvEYAQrhzOifmcV60zZGXsIkuwDbFEaqlPKx0mK0wQ5CwAkolEbuxW9pUICBRhsCREQHI05KZPqWlWYh5n0Yeum8Tw6HrjWpK9Rn7xBTEVPTga5OBTVcR+7iveqkLuN7RFvsZiHqakxId5NB2Ukmyt+buzDVRFquIpDYb9Dpj0kwJtJ/m3M+tCfDdL/uF1avPoR53dKse7zfhvpRUbHs+HVOxVwf2zUAHVt7dusw1PXtjPTuIoP284hO6TF7ifeZGmP64XTZFVB3660ESnFt1Xiz5KY3/PWfiotZtcFcROyoUIFUkE2ol/95Bw81pV9HGLE0C1Da8n+x7Q3kYVNn/SPJI/ixldCUcf6edYR8qmWs0fg55Gn5WKE+17iAoYlhs9SrXloao2DkWYapJUn2pKfYMMnb6Yyjx20C2/P6SVqhrENBTBwA1gCPZNvdoVyr8jj+aFaNsrrz0fRsOtOeR0IVNTL2vVFUsi+DtDgIX1ec9Mvtp/nEmHANW6abrPt2z2u9ypHj48gWY6o6D4HOIRGruQ7h/figijKDMFEcCxAxAvKZiJ7BnrUTXdst6n/5OJG/r3yzLRHpVDTuaa4pEZXqlVi2ErBuDlGs3t5WF4UZY4Qx6bFo+btmOkzaqjN+6ASlGz3RF4MVl0Xbzhk6AT4i6XgV57s7+eneuLC1ww098eWkTPw35q++kCG01MS8a++rV6KpeQN2mStpLmyxJXQZrYm2MI8PwTZqbBnUUrF/sLwZqHF8mG5AnseOyluFDWkj43E6WGezBiy6Nrz2/ATdRW+lQKvd4Pwrt2CVGkrb0s/7FFeaWX/eeDfSIWtGidrzsRHiakxNJS5Psbb9TiS9ndDGU/Lw/bJ4L/185pETlFzfhQ2/4yN1RNgh8UZ97vSm4WNqbTJpYQa0HVvKgJRqMzY2LxzdJhM90RwLIzoHONFErU5lrjV9KcvChY8TNpHzJd7engNkc6BtA/451s0B63LG9cYW+nZ6oj57cLKBVhYcZdquybqHyCz5jzG5bbOW68JuSMtsJrYiHLClcNWklIxqkDNUEPjxGny4R/fPNqVH7zegzO3rriR+TmyUOd2s3cqtB0jIdhArRmaqWf34g9DLaFlpJ+wDjIg06gcH3K3Lrxn3eHKVcgzDuB6bLIN9bkuGe5vf+sQz6uK3T3K3qqfGnvhWfI/R5DnMAmRd4lt9BCQ/RVOi+gSrkBjmBPeII8zZw/qq9+7evXMLVMFw6PMiUL1OyWVfIZlYLJjrXekGN9J9UNeRNxeAGmDRWD7lgde3XjWTwqdz1/irthUBU8c38ZQZSePIYBQpHuR6m6/lGDDOB5XNka5UZJqe3a6qn3NK3BpiQNP4Q/viVtpP1ED9bgx1ZCkXADeiMwEbL/QKsnmYoqxr6cNapvn85nlDAzehLkr9R8IFTA3IxK7OHeb0PwKqMkuUTgY6VJXlaV303CtPMG6BeK9eIgSCxByZRdmeJ1zl732UKNnQZdaQvupQV6wRRhuOUAWjjIgwnf1Gn4l0IsxsxLL1FqIDfNzUD/GeLuI1R8b3pszn69MD+0e+K2AVIeKWQ/Ter9mFGQ0jPJJxL4vmBkHihKE1KFufRF46r/+LG4pd4vJoWaQzj3bJr/1zFxWOgPBkItNhzr0ojf6ZAW6GhoeH+Q6Pq320rmAW7RRcV7716w85EPcDF+r90U7RyvEGTfHgY5vS2G1cBYPHmNsLrceoR7IKi6/S0Mi6nOStRG/fqNyScsc7/w3a7n8TR18FPLmyu7qujK64SG/ko3GF73gKCmDuiaZvFxDX7AozIiFpLRL26AFL7Ym9BC+M2R+YUzDCHfS5ogbm2YjXi0tZydj/P6OYTqXpovukHOluTC15E+XpnMWD8BJxknobFHDnxL9XIJ2XoVQH7cL82mqdJW2gHkYvvVthbyIcgnYWHrkbzq0zbthHV7lSDAxF9Mjm4QfB6KfzC/4IWp3U7+VdUKfuWauLwsmOkAJPXqijlUMHZ8NofJfwuEDWgN6J7SUhtzsihZodzjz+mFTQEitcuGC5zBZnv7vkft7UvAEKOmsUnx0jSU/Bgb1BJGP0x7qAwIDbMbsQA28/LxLqATaIY9qXpyEIcHT/Y73aNxFOAW3hy2q3HSJDmTKMY04InoVpz4iegW7HRZWKG2Sw0T906FH8PGeZnPHmLSWjWtL2TYgTczCEsbCx924l4ARG2iYbiS0bYIMGnBJfd3Sv34nv2nz32aMeycxGcsbv3+6bVzkvljXzbLCgYHCx+J38GvxLnwl1eX4pcNfwY1OjRD+hjJh6uKNA1sAf8rzlAHwt6eD2DwrDOL2h36Hv+05JIjA/6vVHmL1yRM3kfx5NDPJTPTd7mRIM2D9+be1QY130aXaSOdmp5i0qD+Jau0xzVX7cvHzn/sJaoTCwRlznJFCeYDM+ogaxT7pWhMIxzeZPG70ddvzfe/XWvfiT6a28UZ5rfFUBen9rKe0vT1DbNeof/7mCY4WCEavhNbz0qVkyPSyBLpVpLW6bBZK5bNAjEsk15DxlrxoTlcOugtaKBhcWfofzdhrUXZj3NZ0KFEVfJamlNRMOVOO6RbO6nH2kyHBAqPepT8kWxjrn1jKOe9gzQGC/uW6zKRLx3toeKgAPax1Cqqyk2nPxziyy1FYqgBlNMG3CgEEMiWUF2++uXD5osCBKLeMqfUE2P7mO5aRhl3iyNqIkSKX5VFqkSEqOndDGXGt/mc6VgfScMRsKb9k2iT/OFAnviyb88Z8zXt8YCySCNtY2bUWBfb6moCx9dLbiBhR3Up59TpiEobkS7KUK3IGgHp8bukQp3oZUhp/MGvzTJCVLHLHEkRn9Q8SFeYxG2XZrXczO3ZymrAmFNJRCVvwW6HdoxeWiUy3I6jwumActUVLaM2zOhxgAtyC1Yqkt1++RhNRhGCVRP39qPJr4BrbpotVItUrMSYj9ejNQZzVi1BdTHzd7oZtYTMiigjrVDstWjCZ5lQsUunhNj8s9S4vmcRrkFS26Cs2TdtFTPjFlqAQLc3Zd0F0DSKqAZfVgoLlOjU4sZepW0NQJSPFHwvglAqiDzqF6eRIIY7QOvmTRRvZNTfeuz5OcIi1ZbweAFhWUgikCRo1g7KrRf0zy6i+6VCvgRG2NqSy+lTuWdwhAoOBc9gT0a6bwPlvPu5owZCJdbaonWVxslnzkj9qCY6lXP5VSvKHoas0Rk0AxyESy2Co3jmIPR36Cd1kj0XW/cz91ocaTXvBm5767VrV7fCVLqS2iuFnYVkEq+Qh6qmp+kgDL3F3E0wN2mTt5/g4lv5nRo6+Xxh3L+lEY0C+rJXAlwSSyIB1RNDYoykfnJDD+v+eIwmPmYkVxlSkZ5gp/QHa4+9K68XPhL1Ww1y9V6j/jRegXlbZm+JghC+wFTTNvA1F7Kyb9W/KakTwq2gKWBM9sZmD2AGREMsigyR6ROzHc8kXa5YNHXr1/jSoDH+Tfxea97wxcr8FYl8JsAXLk0SZ1SIh/1+5imxuNNFHv5hagHFGBQ9eBDAaWUfLMotU9jfJhlmIrE2zWT+OAKwaTtG4xRThlWgmkKSVM2bYBfDuRYuCf8PptQEyers8zDtpgORxU+0dBckmbV3xA3tDuQhLpCXgeB4R7jumT8rs7cR94jz4d0U7/yFU2l0soSW45MOgMLlF+YnxIc1jHfJBFbSF2S3ONvAym17s9c58DI5H5dWkrHaxJONRNG11V7abbrnOBmqEm4ytIcEn8ZFWEzWDU/4ebKCjtgjtZrmyoOlWsnVheL5h9tB1JsxMBi0pXMZtgt8J+oKl8WGy3JjVBwC/HlbVpCt5akheTUQsOX9SbGRQLCsA19RZRSFSbd+W9i4f25r38dh5ytCYsUMtVXXf2UTqSaxOAisbD/bX/McHca6WL64sNXxtdL11rhWX/Kg8zkTB1WeJfNLnfG9uBeSr32nrv262T0F/0o97xezcawF3OKYgmcK0jNYlWE4IdUN8Ge9upzwo6n7h8HCOGmjw1wCX9j+8ZB6fd9dpmXsgoFryUBof3t/JH25uP9NQKXPh5ly+usqt59f9ro3rvp6lM2+JSbhOPEzaEv2j8MfDUqKxdG/NgO/uTMOcCQNuxbsbzFsjAggAR5ujM+jV/hzHOZtWNGmdd4cdf9SrFuH6lE1C9amSkAs039Y0j9tKyjp7pYu/Debrg+T95vTqN452CEGmUvZAxlA3QeJ0PyL6cK1+xtG4MpOHMlVy1ib8RayDlU3+D0oyQNNOwJhytHOgoK30kMFOzkQqqn4TyANcyADyW6FP2bkuMMH5WIKVbv0cz0rpJW7LU7X2JDaK7JLwSEm/hhNS2U7lpEayTK3U97gyshi6eMuKK50lVyQysOyxqpZjUqUV1GR1iK1k4oMebdLt62Id2YyCU/aLNT7C0zipRHveABOKf0zkh2o6a1et3a/Vfsivsltx/97KJxSAlx3c/AP2Y+QDYPOnrt7kHAjk1LbKoqQU5juiv09mSsEg+kxwKc+MkK2/gojRi0JutxGdqSUY47k51OQ1JzzrSzbSCyogsRZH6eCFxQZpMfjZJlSqe8ZIb+6pFMsYk7yh8r3n+SXgQcVB969DSVsGL1Hh6B7ZhRLT9ubsGQBxUN5ANtcVU45qMosWQtReSsdSVodQdYJJalJuE/C4uJCL4+pbAwRp4FH/PcqqihM91o5EA0AeStOenr4Bma+g4Dy+44an9OD3St97VOH++wSlld1P6UsYSu+QQfx7RY+HVXKsPm9gp7vdUbUMHRmGowPoSlIgxpjUj+ush3Wa5t+tLGgF+JEjb1S0CpifdvkUdUln5h/GwGq7pBZ9ezTBEiQtysaOhg7xOddyZ3ZAbqggd59OnllWATHnPMbEjlrHSfB4CvllJd/i/pfMXUuubJnhFTh25+ls606kKo9SXMJFfxsSc47EBbptFLjKikrv2/V0i0x5b2zUCxdchw2WL489gSV4y4a61XjeIr54nIAySC7jbbv037Hw/ttdXugSts+yL3xfxIUkjG9zwihqaAEDI/8dFhtBvAavc1VJU2luOD8kQdjkh+s39bGABpA1lnzFkwf6oyG5aqtmIvs4NxT3HRwJ+66mW8cjmgcY3rVsatGZIN1U6coxd/tfM8yqktbKXueGsDO7lyGfR3YX+BBU2dJGVpvtvStHpAXSlmrddPqtoYQRAol0rv7tF0NkrhgvI7K1pOpxO0FjerTO5/XrRy4v8ytvLgvwzXd0AurEF2dkB2BcKHzW4bjLxbJ8frJPlJdATOWHYndgi2K4f565PIcYA5MtQqYKGfX/qelp5Ym546DX/VBckisDMBoLKXyfPo2TzhHASli7Q6hy6D95WO2LzMbJEpq4rYbYrI7RbGmhoiNEGmmzAkeITAKfEKUdK0CDqf/B+0/57ytn92HucJAKQbtdqPWQOLD538H2EioLeR0lzIkwgmYbqo7mNXK+5KL1MlaeeonTVPgSwHC8uL+tavyi3/SGGArhbck/bVIVU+A95oXgPTOzRgKnxOjTlAnTGEE4JyFlkiMZZFJ4ewqKoOKtoZ1bgx4+wy3+w383MMdP3udvhJ2qLDBPu0hmtrdOA0chzj9XalGj/HaYbe78XFtzo+x5tcv2lJrFlJRqWqH+HHtcwMAp8cSf55MvW9lzD3hiTFGCZssmXNhj4jFZMZBm0D0rf1nzpiqjwX6Ic4OxmtxK88Gwzii5GegWoWMt6+JnJfwPa0yCn64op1o0qhI+GdOxengy8TObdZRQrPD0TNjNNRIB+ZcrItDq5QSVkUSQPoP/D4GytZUYk/0NpA91efrwEr8F3B6++TIWI+VBUXJSpHyBCeXMbVWELtUQ3ljQPA6Qk1vIYzHrBk+lVUEW7rPP2fARC7md6spWnDNlKPKIV+tW7qjHQcfww79djAhCDkRFfEgG53nhkz47veFPUxitweagx02fJkWXsdqdxfyVHsyeRfuD6gVj2NpP4Um+IMs4AZUK8WOYpeZTeAlzuUiCZlsgbSR+Sv2HmUYRu/J4l/pK2/r6rgdDlh34rOSWlfC1EjgWg94RyZsCkQWq9mD3hxAfaEvpDaq7q+9s1qX/MxvxA4M3uv1aaKRs2DRizzw7eUsxxUF+hjb8CN5cZYog7aREMveBIsryEJ/vEirj6PT7XJAfh9TP21oHQWZjSxAH9prh4KIDJdUZZ4iZKqxy8N7BoF9kxe6sOASDq5CV3sIO7O9gE/BBwB95kyxngtt+AV88yBUC/FNll1sKznYfJR/wpzhr8HZ8KVoYMJ8L4/f2tIUgarZOyNsEUKOQIyIA5xqxiusJ8E68ldYEvPfn86o6q+dn2Y0QF8upBlaHToIuvIJ/nLp1uvLsr9w7lxNxB18FXwKr5gQ+deSn4GFhSpYRtKhoswRVq8RI/5a2eVpITqifuZw989hf1ip5zl0ioQRBd8Q6J0eo1pTB6681Yn9KnxOxWksRV/6J3yVsFPZSypHk6HDqgoxKswIpqhlDi8heAFdHbS+NT/zzy459UuXLloZFJW40E7am+97x4WHCjOn7GHIu8tpY3gezHQYycv3YFSten6Olhyg6I5eSwwN0m0c3/tInxKjA76kNT/mpAK7EYRQX39FGnzK8m2hxx5IiuQXnMwA91tadPpLuV0ItutE9KQLL10tkmnIwHbD5rZ7RFgPhMWaJ66Fh6D7norddGORxxs3Mk3uhahSIlCY/nrZGa5l1XsNfeQyH8X59T/AVlaJg5L27Ocu8YoOe7/xz/RvPeyAcMHpqp04Z5hxKlwstMvb5GkEcbKV4HeNI0wD459bAHQFd2DzTH3ifaWTCCPPpz1jHSylCzWFd3ndtz5TOEYdQAL425JoKaeVDD3wZnQ+xfkEqJX3zexY7WSRkB1fqe31gy6r/Ruz8zwUBIC4q82oEtdF1Ce5WwY73+C4cHs2dLTcpdFLfC8ikT3DZzuzNERTnop4fkwlWGoeY/QtkMcOXhNK+zIa056fUTe/b/ccdDnJOq4sUGHb/vYpQmaNGs4jmioOexqpBKM1dt4upF7yv6qFWH1Grlid4K6H0xgbHz0plnQOi/9byUJhUd83NKYj2XtwGIaa8NSi8a5If6pTWR5JL6OfjmQQyknV5C/w0y/OnwEzAy4JwZxZARl5vJQSLXaDrFZk0Tmpa17GjvHoNRLdIfSL96EMiEVqwTpgK1JPtblm8VYMS214/zDelP5bWcIiLw+ERUWhxv2VC3hvt16uQLnBZ22csqgj2i9Owjt16LAazhVwMCYdM+ApgW00pGtg1CIqHoctgsWFmWyfIh6bSztinwkCe9Dq7+QDa7QuZpmU5Cs/EOt0ps04LGEl+cRhpnMXyjpaqdgfp+StP/hcdMGbweauPiFvScQzsuxZPokHe+08DfiNa3pOuiagHBFngSNpYN2JUC25uxKyJRygxE/yNsWFiTdVQlYraZsnK5cT2evwUzdQK6ys8tEI+yKHiK7JVYw/gxNvgo84BjkDRltgEzgQ/tVwOwu7Z+NyCWHdZloclrO/XB796LIaQj+SVBNG0be3dygJ2S1JixQ9k00cMulfrksTDHS2TLniqZPSPzIN4yxYL7PmkonUJcld1+kXm/VRkccoJpRfRBTuMXPCBHtW7k1tqT7JeEXkht1xqSIPS6oddOQRD9Ls5d+k114w3o2zRJhS4I8evQT/YhvdwmQRwOZP7pI/sXy7zE6pxtNGVWFkTst8sbkRsyKhVNCyK7v+/6vY2G3ihBNMKsJzc4N2LfnxfhWi2GcIhvHhpWizAxIqJEiiutXyhX/MRf/WkfBFu4PVRuCZ59bNLjmAyfMSzbObowsksDBehy5K87WO/zcaQPmK7NElYLb716dwi8rbhCR9f9TCqo+xZUlFQ8xSmxfhGp9TMKlQosedGlyrK6aYiQBXffXTfhgq0aOtgdlBLiHPWQPQVX+mSS3LzIQfvTyDxQMKlom4b0mpbl9t7u5M4zgltEGQ6jz0bxy8Rv6PZYc/HEMmUDxmIVFzklocmmTj+BKe2dswC6pb6TkiIgmDTZprQGvMCDpJI1pYWIJeecZrDpmbUpPotR47AodPGW4qnhd+9Q1RL8E0bhYPamOHKLxrH8o/GdP+0pBrXOaExiTno6nhQFeMV5cbd7uGwRkQ2BnvPy10HE3Hm2WbCr01tqFSP/28OOItvDQp4IriLiY457Q3b5DFisVHJL9uImExovPC/opJ6kEWTeuvMFiG7UdNwBVvei4QgTmsgSB99+pGKOLZ5/ql7wn+6rYGqtevbQgr0yMexM7P04Gc98BtFKMP32T2ge4+t5/eci3qhy/5dBlOMecqLDP0CvnAoN08bjwmMTHFFY4hoa7rdJdYVKZUj4AmbBIHLzTJuUXPnPljRGllnUYOcpxdugJuW0stxvwQKPCM6P2orItUPWFQAI6IE+jg5YjGTqe36lHSQ1DvgS0pbegF7VZ2l+QivQitJI0Vb/bjgSQ5PagJ+M9gDNIiPRxDMkd8LbtWzsw7M+Avzinsbd4hJBN4tZGnpqSu+/5dWJxDJGAeDL0x4JSo60nbQI/fWiAVOF7l+kRf8e9mXuW3zyUMcBXX5UhIUS0vZkJw1YJfnjWDJWvARz2BA3JKdVkMsDCKNQtZAynAhitSSoMUBgAA9/om/c7IcblZoCj640a6fDCXzkfrnqe5kk1HAwuaRDRYPxNV9WxHbihoq+c2ac/ZAJgcVi7rmQOhTyCZ5aoTmLFhiAOuGiqqqaLxWQ7FReie1BcQ51d9keH71CfWDZcW69PXzelng4/qhEE/1JWJQHQpPZ7K98zC1zXrR3HjwmDgTvJlmMTOoABkQomluegzyLcFpJDQqovcmk966zb/akTumDNAS6YGVk6JX4t9TTPEvNFyHMmXEpMi+pA3kBJsL1C6gOK/yN5k84udPVYjP9wOcNAslfqADH2Iw2dYaGHZhSaUygKnwl0JZBGaq/EOJrLSAHjaU+zWX9Sb1vaAwhJ9v59kMvQNCYk1nwYbe2pIsi5cs/V5vazsd/Wtn1IxT+fyB7dvlH2+Q2VULhV2Z/HbpgAHef/bG1JvKV5ZLEYENwkprs37UroJeQIeNLx+zYbiy7TPh4KTyL5al8c62GFJ8v5oLVen5kuk5TwxcwLVE+CbSPEhAGsGU/Ojd1VHAS5AvSNsz7NuEiccMY5Ok5xTdjKLz0K4NCiivBw8v+xORx3hNECh+4IspfsgxkdLppai8OB/9vnDk3YoSFahli9PoBcselTFxnWWM96h9EXnV6wdj42/FnXZ/YRprsyMS2CpxdNnxPOwcDtkX5kmQ8GtXg1qeOOCpsClB78igoMteoWVU/4zB1jtwOKXlJFOU2+QghPDAoU6ohUumGJIsXK6Mkn0oKtcgrodm69zlCMJOChePtLfBQmQYNmuSNUB1zObEZoXpwiswqoRg9AQo+GowBh9BkJn6nCPulUku/jd+pR2lHMxEZwqQs9z5DEtAgQiMYogINYnHWvkiPnTfPgsLTRu43cyr7BWfDJivG/2FAonaLO3vfhs9OZ5yAdWIx7YVrKPbk4svWgMoqDKiC9+f5KOMGYG5Qj++4zE7WtKS1ePicDInQDCsfw/lxmcPlBOkSoVp+RH/iI9b3J4I68wSZDUd8pcRY57uK56zsPs1mYH4HwXRPowsBHbafNaT8RF0iai9p4ajXBzyyl2MDO4n4r66btvYBMhK1VlPuzr8q1+4awU1MoR2o7utfk78g/4mNYSfZgPBPMEpnLCAZ8vpEyPiSLOpbEtW1MGbYtiQUa9T/SCMs268zrTDNF9Lyat3Y9TH1HO1cRolVmhKYT7UzCLJmeraP+wCabkjbVxVv0bXmcU8kF1wYmRpAiKXd9Mf1aEJW4PmpDEXbrHM5R93uVacY3aIjcdBbvp58JENp3FVVf3kiivcabp2ds8kTpeVEm35ibMiGyCKOkwDCndtsRisHXkCNi9vAOKgbv72Ejo2l55OhKrXYrROeCLREVF3YrmxiUwva49ei+kqoTf+Ltqg9negKx+7uvUqufwIMoWelh9bPQ7Gum5M79WavLE+GMB8lbe2S4tXp47sgN9fuJUXnnGoU8Nc5js46oPxlKiW4eRd9heE2RWxLhqTvPVbnDwOqdWhg9wB/dVOD0taZK5Nm6+zakv6UTRGMziiJRSOWDRT7GN6PDkFySzAxnC96Y7lrmwH87u0qgiltAXmEG5W3ZHmq2NtFF6uA38Q9c64TTNsngjtUVfn2TWXdYaRxls7wCh17zxQ6MZ069sgB84StIwVhlVRQScavMB2Cuty2/+5negNzYpqgge8F4lMlpGssmeCz44WDrfg7XgbQnje1GCW9/X2WIXrMQVJufi7BAJy2topyUI2tnjJNnTMSJXLU8Ys0etRUQOBmob598T0nXGoXvKCmpFR1XzRuod9Kt33dCpOnViPeJkYbdFDDk5zjrfIBWqSqsrtmDGk5E/PWXiZP44gJC3vUxuqZhbheAUxIiYFvnyXR36IwJ7unDL/2BkYKtaxqkLp4534yP1jS3rdYFsZsDfNMVVYd5dYEbtsODIFTq1ttCVp4tkGCOo5VyreUBS/NTFj1S+ffEMPXrfKf6zgUGcHZwG6vGl8MjqNrz4B+tRzbUooyhCMKSoALaaAGzuloHdQHpSwlS/Y6KsH8dfcDfOD9t1H+OfBDK4X+t6aARhyFJgzTwR+2J66FvQ/2oMgJlr7/8j44ZhYdBBXOmHZ2VYpPS5DpfV/Fx4sfXDJpxXQG84pPf/Go6YkPgOpmT3Uo7aL/gaIwmqRH1oQ/OJfclG16TtQSXHwGPLE0QVTNBdjodB8NbXeCfEUW/zg7YQf2YchJGPn+cOVWQU0dPH/BZU5x5ME1qtMOSKrFJj4sARSDkCfub27rXgVJEfadtrahIBUJ0FSmoI4QVKAOtP5pJ3zVvm8BHiGObHttzMyu/Wq+29er35YxwUtoH9wXy+xEDD/s5oJylaYpJO9COdeJgS4BeU4ucrPnL9kZMZGUusf4xx9kQPaMWOC9d9/NMs/oMw8Jnt/B9IrN363fSQlVOFaXfnOnF+RmGnYDROEjp6QQyuZ8fF0HSujoasx80pVs7ksASyPlVMKCfgtx804cXc4KCoo5n7Rtia4FYRO2HhBjNg73iaa7Z+P4GHvJEzPfYVyfAj8lDt/l6MQpjqswLdfHY/vHnDYSRk/OUmz7Zkpui3gkMB8SY963QzWk+Mlo676zS+G9XSeh2s18Fjc2/dusHTCcMJq8N1mEQQQpMQCb8CMH9571NYLW++CfwaRg1Rw730H1rE7RBon2Pyak1mPYmdE/ryDX3OphHS9CAidEcUHunAJaUZlfzJ0F90YTP7+wxOpfjniSj5S9itQkoYoTqpgt4zi+UhxTc5lnijoqLeuCCqTOGDkxZ+Y4kNHZVbenpDj+dsfU7P1PjECsKEaxM2W7gCY1ZWIRxzyPD2HX5njDH5Nb/1FCeCpXn2Babq7uRm39F6WdgfF8hO+Y+QclYMqNVjrMLMsCck0ET+9vFa8sv5yoyCsVCMNQB/InvVu+AisevbUxGj/MugLyeGt/S79NsTPB7jNUMbfNkBj/mCPiV+VqYTYX+5JYorQLV0aSV/7W6o5SQS+A3kFPVjGZ1oPTTOXejaO+wOFzyvDZf6OiWPZsKV/PY3JZ7ZpAN+p7H4xYvANrgxznbBzdSoQ1Gv+2frahL9VvUF8HfxuiiWymAZEYTpnl4HzeFq7E1w7DtyoDe2OQoBSbztYzrrH+if+DVVm4xZzEYiLBz11vqtrn+P0LVfplpfuC2Lw4bdkImXvZgAjSMjUBERWSZMSnPxGSKULuj/e517foN1WBSuXAUXThSu6N/zCd0r3bkuMuQnqxrf1wDG5VjiodWdYMG+ZaQ5HiR2Qud2k6OdCAhAcFBer9Smc4ZYDYEU4bxrou1lh7QNtuNCuJLmFZJwu7z2AM4MSLHAfed3YglcQeXR2SfFgyCAGgEiJisvavvGV2L9wG12HAAP5WhqQkTE2SVxAACkltjGtCs9KQAAI+MxVtwAAdwXyh2elmQAACDL1PFLwOfXy4U1EYRshYwFa3HX78mnKxx8NxkuGTKMBY8k2ycpiuHUjmANv85HkgNOPrB8+wMEHFC3V+KFur8ULdX4oW0/kIvTSMKAoDD1e9PRjXtHzcdAClmujqer8/s7jXypc3EGoAA4YzaSp3J7CopPHO9h2QpHVaiu1HAMs5RsPqQMJIDqvEYDXqIsEWVEG8Uv2l9YQxf2tPIRpqUK3MS9yrUOO+Cp27vqNY2XXIWlS5ABb+iuim1oAEj0UqLFrAANpczKZsTGTDistx/F3EABzx+BAgAAAA",
+							"alt": "Claude Monet's Water Lilies: pink and white flowers on a pond that reflects the sky",
+							"width": null,
+							"caption": "Water Lilies, Claude Monet, 1906. Art Institute of Chicago.",
+							"attributes": null,
+							"link": null,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Columns"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "column_list",
+						"content": [
+							{
+								"type": "column",
+								"content": [
+									{
+										"type": "heading",
+										"content": [
+											{
+												"type": "text",
+												"text": "Morning"
+											}
+										],
+										"attrs": {
+											"level": 3,
+											"attributes": null,
+											"id": null
+										}
+									},
+									{
+										"type": "flat_list_item",
+										"content": [
+											{
+												"type": "text",
+												"text": "Write before email"
+											}
+										],
+										"attrs": {
+											"kind": "bullet",
+											"checked": false,
+											"id": null
+										}
+									},
+									{
+										"type": "flat_list_item",
+										"content": [
+											{
+												"type": "text",
+												"text": "Walk the long way to work"
+											}
+										],
+										"attrs": {
+											"kind": "bullet",
+											"checked": false,
+											"id": null
+										}
+									}
+								],
+								"attrs": {
+									"width": 1
+								}
+							},
+							{
+								"type": "column",
+								"content": [
+									{
+										"type": "heading",
+										"content": [
+											{
+												"type": "text",
+												"text": "Evening"
+											}
+										],
+										"attrs": {
+											"level": 3,
+											"attributes": null,
+											"id": null
+										}
+									},
+									{
+										"type": "flat_list_item",
+										"content": [
+											{
+												"type": "text",
+												"text": "Plan tomorrow in five lines"
+											}
+										],
+										"attrs": {
+											"kind": "bullet",
+											"checked": false,
+											"id": null
+										}
+									},
+									{
+										"type": "flat_list_item",
+										"content": [
+											{
+												"type": "text",
+												"text": "Read something on paper"
+											}
+										],
+										"attrs": {
+											"kind": "bullet",
+											"checked": false,
+											"id": null
+										}
+									}
+								],
+								"attrs": {
+									"width": 1
+								}
+							}
+						],
+						"attrs": {
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Code"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "code_block",
+						"content": [
+							{
+								"type": "text",
+								"text": "// Code keeps its spacing, and gets its colors from the language.\nconst reading = notes.filter((note) => note.tags.includes('reading'))\n\nfor (const note of reading) {\n\tconsole.log(`${note.title}, ${note.words} words`)\n}"
+							}
+						],
+						"attrs": {
+							"language": "ts",
+							"wrap": null,
+							"lineNumbers": null,
+							"id": null
+						}
+					},
+					{
+						"type": "heading",
+						"content": [
+							{
+								"type": "text",
+								"text": "Where to go next"
+							}
+						],
+						"attrs": {
+							"level": 2,
+							"attributes": null,
+							"id": null
+						}
+					},
+					{
+						"type": "paragraph",
+						"content": [
+							{
+								"type": "text",
+								"text": "Make a folder with the button beside "
 							},
 							{
 								"type": "text",
@@ -228,16 +1303,34 @@
 										"type": "strong"
 									}
 								],
-								"text": "/"
+								"text": "Folders"
 							},
 							{
 								"type": "text",
-								"text": " in the page for blocks to add."
+								"text": ", or press ⌘⌥N and start writing. If you want this page back as it was, choose "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Reset"
+							},
+							{
+								"type": "text",
+								"text": " in Settings."
 							}
-						]
+						],
+						"attrs": {
+							"id": null
+						}
 					}
 				]
-			}
+			},
+			"bookmarked": true,
+			"paper": true
 		},
 		{
 			"id": "n-2",

@@ -28,7 +28,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { persisted } from '@parasolui/ui/persisted'
-	import type { IconName } from '@parasolui/ui/icon'
+	import type { Hue } from '@parasolui/tokens/hues'
 	import { databaseCommands, viewCommands, type Dataset } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -37,6 +37,7 @@
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import { PERSONAL } from '../shared/workspace'
 	import { dataUrl } from '../../../../bench/src/lib/bench-files'
 
 	/** An artwork as artworks.json keeps it (make-data.mjs). */
@@ -233,9 +234,9 @@
 	const artistViews = persistedViews(`${VIEWS_KEY}:artists`, () => ARTIST_FIELDS, artistStarters)
 
 	const DATASETS = [
-		{ id: 'artworks', name: 'Artworks', icon: 'lucide:brush', kind: 'artwork', noun: 'Artwork', fields: ARTWORK_FIELDS, saved: artworkViews, source: artworks },
-		{ id: 'artists', name: 'Artists', icon: 'lucide:users', kind: 'artist', noun: 'Artist', fields: ARTIST_FIELDS, saved: artistViews, source: artists },
-	] satisfies (Omit<Dataset, 'views'> & { kind: string; noun: string; saved: PersistedViews; source: MemorySource })[]
+		{ id: 'artworks', name: 'Artworks', icon: 'lucide:brush', hue: 'violet', kind: 'artwork', noun: 'Artwork', fields: ARTWORK_FIELDS, saved: artworkViews, source: artworks },
+		{ id: 'artists', name: 'Artists', icon: 'lucide:users', hue: 'teal', kind: 'artist', noun: 'Artist', fields: ARTIST_FIELDS, saved: artistViews, source: artists },
+	] satisfies (Omit<Dataset, 'views'> & { kind: string; noun: string; hue: Hue; saved: PersistedViews; source: MemorySource })[]
 	type DatasetId = (typeof DATASETS)[number]['id']
 	const datasetOf = (id: string) => DATASETS.find((d) => d.id === id) ?? DATASETS[0]
 
@@ -411,13 +412,13 @@
 {#snippet nav()}
 	<SidebarSection label="Databases">
 		{#each DATASETS as d (d.id)}
-			<SidebarItem icon={d.icon as IconName} label={d.name} count={d.source.rows.length} active={dataset === d.id} onclick={() => go(d.id)} data-testid="data-dataset-{d.id}" />
+			<SidebarItem icon={{ type: 'icon', name: d.icon, color: d.hue }} label={d.name} count={d.source.rows.length} active={dataset === d.id} onclick={() => go(d.id)} data-testid="data-dataset-{d.id}" />
 		{/each}
 	</SidebarSection>
 {/snippet}
 
 {#snippet foot()}
-	<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands, artworks and artists" testid="data" />
+	<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands, artworks and artists" testid="data" workspace={PERSONAL} />
 {/snippet}
 
 <!-- A shell with a sidebar (on a phone, the stack's home): the desktop density, a tooltip host and popups kept inside the frame. -->
@@ -425,7 +426,7 @@
 	<DesktopShell fill="parent" embedded stack={NARROW} bind:pushed bind:narrow onsearch={search} searchLabel="Search artworks and artists" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
 			{#if width}
-				<Sidebar title="Database" label="Databases" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
+				<Sidebar title={narrow ? 'Database' : undefined} toggleAt="start" label="Databases" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet overlay()}

@@ -12,6 +12,7 @@
  * repeat rule), and a project's Tasks, Progress and Summary are worked out by `ProjectSource`
  * (they become rollups set up from the + column menu).
  */
+import type { Hue } from '@parasolui/tokens/hues'
 import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
 import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
 import { createToaster } from '@parasolui/ui/toast'
@@ -29,7 +30,7 @@ const fromDay = (day: string) => {
 }
 /** Today, and a day `n` days from it. */
 export const today = () => dayKey(new Date())
-const inDays = (n: number) => {
+export const inDays = (n: number) => {
 	const d = new Date()
 	d.setDate(d.getDate() + n)
 	return dayKey(d)
@@ -286,9 +287,9 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 const notDone: FilterItem = { id: 'open', field: 'status', op: 'is-not', value: ['done'] }
 const awake: FilterItem = { id: 'awake', field: 'snooze', op: 'empty' }
 
-/** A view showing these properties in this order, the rest hidden. */
+/** A view showing these properties in this order, the rest hidden. A task opens in a center peek. */
 function view(fields: Field[], show: string[], patch: Partial<ViewConfig>): ViewConfig {
-	const v = makeView(fields, patch)
+	const v = makeView(fields, { ...(fields === TASK_FIELDS && { openIn: 'center' as const }), ...patch })
 	v.fields = [...show.map((id) => ({ id, hidden: false })), ...fields.filter((f) => !show.includes(f.id)).map((f) => ({ id: f.id, hidden: true }))]
 	return v
 }
@@ -304,20 +305,23 @@ const subtasks = { field: 'parent' }
  * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
  */
 const placeholders = { empty: 'icon-name' as const, check: 'status' }
+/** A smart list is a centered column under its title (App.svelte's `heading`). */
+const column = { ...placeholders, column: true }
 
 /** The smart lists at the top of the sidebar: one list view each, over every project. */
-export type SmartList = { id: string; name: string; icon: string; view: ViewConfig }
+export type SmartList = { id: string; name: string; icon: string; hue: Hue; view: ViewConfig }
 export const SMART: SmartList[] = $state([
 	{
 		id: 'inbox',
 		name: 'Inbox',
 		icon: 'lucide:inbox',
+		hue: 'blue',
 		// Caught, not sorted yet: no project, no list, no date.
 		view: view(TASK_FIELDS, ['name', 'priority', 'labels'], {
 			id: 'inbox',
 			name: 'Inbox',
 			kind: 'list',
-			list: placeholders,
+			list: column,
 			scope: [notDone, { id: 'loose', field: 'project', op: 'empty' }, { id: 'unlisted', field: 'smartList', op: 'empty' }, { id: 'undated', field: 'due', op: 'empty' }],
 		}),
 	},
@@ -325,12 +329,13 @@ export const SMART: SmartList[] = $state([
 		id: 'today',
 		name: 'Today',
 		icon: 'lucide:sun',
+		hue: 'amber',
 		// Due today or before, or picked for today with My Day.
 		view: view(TASK_FIELDS, ['name', 'due', 'project', 'priority', 'status'], {
 			id: 'today',
 			name: 'Today',
 			kind: 'list',
-			list: placeholders,
+			list: column,
 			sorts: byDue,
 			scope: [notDone, awake, { id: 'when', match: 'any', rules: [{ id: 'due', field: 'due', op: 'on-or-before', value: 'today' }, { id: 'myday', field: 'myDay', op: 'checked' }] }],
 		}),
@@ -339,11 +344,12 @@ export const SMART: SmartList[] = $state([
 		id: 'upcoming',
 		name: 'Upcoming',
 		icon: 'lucide:calendar-days',
+		hue: 'rose',
 		view: view(TASK_FIELDS, ['name', 'due', 'project', 'priority'], {
 			id: 'upcoming',
 			name: 'Upcoming',
 			kind: 'list',
-			list: placeholders,
+			list: column,
 			sorts: byDue,
 			scope: [notDone, { id: 'soon', field: 'due', op: 'after', value: 'today' }],
 		}),
