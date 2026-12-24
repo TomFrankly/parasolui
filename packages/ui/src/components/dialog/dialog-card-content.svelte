@@ -47,7 +47,8 @@
 	import { Button } from '../button/index.js'
 	import { cn, type WithoutChildrenOrChild } from '../../utils.js'
 		import { modalRoom, releaseModalRoom } from '../../modalRoom'
-	import DialogPortal from './dialog-portal.svelte'
+	import LatePortal from '../../LatePortal.svelte'
+	import type DialogPortal from './dialog-portal.svelte'
 	import {
 		setDialogLook,
 		type DialogLook,
@@ -64,6 +65,7 @@
 	import type { ComponentProps, Snippet } from 'svelte'
 	import { keepScrollGutter } from '../../scroll-gutter'
 	import { dialogScrollLock } from '../../root-hold'
+	import { onceOpen } from '../../bits-root'
 
 	let {
 		ref = $bindable(null),
@@ -125,6 +127,7 @@
 		container?: HTMLElement | null
 	} = $props()
 	keepScrollGutter()
+	const opened = onceOpen('Dialog.Root | AlertDialog.Root')
 
 	setDialogLook(() => ({ look, variant }))
 	const parasolLook = $derived(look === 'parasol')
@@ -202,7 +205,7 @@
 	)
 </script>
 
-<DialogPortal {...portalProps} to={container ?? portalProps?.to}>
+<LatePortal drawn={restProps.forceMount || opened()} {...portalProps} to={container ?? portalProps?.to}>
 	<div
 		class={cn('parasol-card-dialog-box', boxClass)}
 		data-slot="dialog-card-box"
@@ -273,7 +276,7 @@
 			</DialogPrimitive.Content>
 		</div>
 	</div>
-</DialogPortal>
+</LatePortal>
 
 <style>
 	/* The card's box: the whole frame (the extension moves it onto the card in a grown page-popup

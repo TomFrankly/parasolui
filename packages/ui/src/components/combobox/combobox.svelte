@@ -29,7 +29,8 @@
 	import ParasolIcon from "../../icon.svelte";
 	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
-	import PopoverPortal from "../popover/popover-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import { once } from "../../bits-root";
 	import { selectTriggerClass } from "../select/trigger.variants.js";
 	import {
 		menuIndicatorClass,
@@ -162,6 +163,8 @@
 	} & MenuWidthProps = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
+	/** Nothing of the list is drawn before it first opens (LatePortal). */
+	const opened = once(() => open);
 
 	// What the select-style trigger shows. While a search filters `items` the chosen rows may be
 	// out of them: the trigger keeps what it showed before the search.
@@ -375,7 +378,7 @@
 			{/snippet}
 		</PopoverPrimitive.Trigger>
 	{/if}
-	<PopoverPortal>
+	<LatePortal drawn={opened()}>
 		<PopoverPrimitive.Content
 			data-slot="combobox-content"
 			collisionBoundary={shellBoundary()}
@@ -550,5 +553,5 @@
 			</div>
 			{#if footer}<div class={menuPartClass}>{@render footer()}</div>{/if}
 		</PopoverPrimitive.Content>
-	</PopoverPortal>
+	</LatePortal>
 </PopoverPrimitive.Root>

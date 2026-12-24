@@ -6,7 +6,8 @@
 	import { paperMenu } from "../../paper-menus";
 	import { holdScrollAround, restoreFocusOnClose } from "../../restore-focus";
 	import { menuMotionClass } from "../menu/menu.variants.js";
-	import PopoverPortal from "./popover-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type PopoverPortal from "./popover-portal.svelte";
 	import { nameDialog } from "./name-dialog";
 	import { clickAway } from "../../click-away";
 	import { focusPastSearch } from "../../search-focus";
@@ -16,6 +17,7 @@
 	import { sideFit } from "../../side-fit.svelte";
 	import { onlyOwnClicks } from "../../openMenu.js";
 	import { phoneSheet } from "../../phone-sheet";
+	import { onceOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -45,6 +47,7 @@
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
+	const opened = onceOpen("Popover.Root");
 	// Beside its trigger with no room on either side (a phone): below it instead.
 	const fit = sideFit(() => side, shellBoundary);
 
@@ -54,7 +57,7 @@
 	let opener: Element | null = null;
 </script>
 
-<PopoverPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || opened()} {...portalProps}>
 	<!-- The edge and shadow are the popover elevation (twglobal.css): a hairline ring, a top
 	     highlight and a small layered shadow, in place of shadcn's ring-1 + shadow-md. -->
 	<PopoverPrimitive.Content
@@ -102,4 +105,4 @@
 			if (!event.defaultPrevented) holdScrollAround(opener);
 		}}
 	/>
-</PopoverPortal>
+</LatePortal>
