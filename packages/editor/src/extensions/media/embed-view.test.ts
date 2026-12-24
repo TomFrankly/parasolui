@@ -37,7 +37,7 @@ describe('a video page without cards', () => {
 	});
 
 	it('goes on playing when it’s selected, marked, or its text around it changes', () => {
-		const view = editorWith(doc(p('one'), embed(href), p('two')), { services: { embeds: { player } } });
+		const view = editorWith(doc(p('one'), embed(href), p('two')), { editor: { services: { embeds: { player } } } });
 		const f = view.dom.querySelector('iframe')!;
 		const at = view.state.doc.child(0).nodeSize;
 		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
