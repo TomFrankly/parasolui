@@ -49,6 +49,18 @@ export type MemorySourceOptions = {
 /** A field's values as last read: `ver` of its values, the rows they're in the order of, and for a formula the day it was worked out on. */
 type Column = { rows: string[]; epoch: number; all: number; formula: string | undefined; type: string; ver: number; values: Value[]; clock: string }
 
+/** How many rows `cell` keeps its answers for, twice over: more than any view draws at once. */
+const TOLD = 1000
+/** An answer `cell` gave, and what the lists and objects in it held then: one changed in place since isn't the same. */
+type Told = { cell: CellData; field: Field; held: string | undefined; formula: string | undefined }
+const heldIn = (v: Value | undefined): string | undefined => (v === null || typeof v !== 'object' ? undefined : JSON.stringify(v))
+/** Whether an answer still says `d` (a list with nothing in it is made anew each time, and is the same). */
+function sameAnswer({ cell, field, held, formula }: Told, d: CellData, f: Field): boolean {
+	if (field !== f || cell.origin !== d.origin || cell.error !== d.error || !Object.is(cell.formula, d.formula)) return false
+	if (!Object.is(cell.value, d.value) && !(d.origin === 'none' && held === '[]')) return false
+	return held === heldIn(d.value) && held === heldIn(cell.value) && formula === heldIn(d.formula)
+}
+
 /** What undo goes back to: every field and row, or (a move) only the rows' order, which is far cheaper. */
 /** `gone`: rows that had arrived (`put`) and were deleted again by then. */
 type Snapshot = { fields: Field[]; rows: MemoryRow[]; gone?: string[] } | { order: string[] }
@@ -652,9 +664,29 @@ export class MemorySource implements DataSource {
 		if (this.raw) void this.#versions[row]
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
-		if (Object.hasOwn(r.values, field)) return { value: r.values[field], origin: 'typed', ...(formula !== undefined ? { formula } : {}) }
-		if (ran) return { value: ran.value, origin: 'formula', ...(ran.error ? { error: ran.error } : {}) }
-		return { value: emptyOf(f), origin: 'none' }
+		if (Object.hasOwn(r.values, field)) return this.#answer(row, f, { value: r.values[field], origin: 'typed', ...(formula !== undefined ? { formula } : {}) })
+		if (ran) return this.#answer(row, f, { value: ran.value, origin: 'formula', ...(ran.error ? { error: ran.error } : {}) })
+		return this.#answer(row, f, { value: emptyOf(f), origin: 'none' })
+	}
+	/**
+	 * Raw: `cell`'s last answers, by row and field, so a value that's the same is the same object, and
+	 * writing one value in a row doesn't draw the others again. Each is still worked out and compared,
+	 * so none can be out of date. The rows asked lately (`now`), and those before them (`old`).
+	 */
+	#told = { now: new Map<string, Map<string, Told>>(), old: new Map<string, Map<string, Told>>() }
+	/** `d`, or the last answer for the value when `d` says the same. */
+	#answer(row: string, f: Field, d: CellData): CellData {
+		// A ref's names and a kind's text can change with the value the same: those are drawn again, as ever.
+		if (!this.raw || f.type === 'ref' || f.kind !== undefined || this.#copies.size) return d
+		let cells = this.#told.now.get(row)
+		if (!cells) {
+			if (this.#told.now.size >= TOLD) this.#told = { now: new Map(), old: this.#told.now }
+			this.#told.now.set(row, (cells = this.#told.old.get(row) ?? new Map()))
+		}
+		const was = cells.get(f.id)
+		if (was && sameAnswer(was, d, f)) return was.cell
+		cells.set(f.id, { cell: d, field: f, held: heldIn(d.value), formula: heldIn(d.formula) })
+		return d
 	}
 
 	/**
