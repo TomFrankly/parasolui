@@ -530,7 +530,7 @@
 			"$value": "#151515"
 		},
 		"raised-1": {
-			"$value": "#101010",
+			"$value": "#141414",
 			"$description": "One step above the page: dark themes' code blocks (Dark: #262626 on #1f1f1f, +0.029 OKLCH L). Light themes raise with a shadow, so theirs is the page."
 		},
 		"field-bg": {
@@ -1245,8 +1245,8 @@
 			}
 		},
 		"bg": {
-			"$value": "{surface.bg-0}",
-			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it; a near-black page (OKLCH L < 0.2) keeps the page color and shows the block by code.edge.",
+			"$value": "{surface.raised-1}",
+			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-code-bg"
@@ -1263,7 +1263,7 @@
 			}
 		},
 		"edge": {
-			"$value": "{border.1}",
+			"$value": "#2e2e2e",
 			"$description": "Code block border in dark, where the fill is too close to the page. Light has no border.",
 			"$extensions": {
 				"com.parasolui": {
@@ -1290,8 +1290,8 @@
 			}
 		},
 		"well": {
-			"$value": "{surface.bg-0}",
-			"$description": "Fill of code set into a reading surface: Reader code blocks, kbd and inline code, and inline code in a chat answer. Light: bg-1, a step below the page. Dark: code.bg, a step above it; a near-black page uses the page and draws code.well-edge and code.inline-edge.",
+			"$value": "{code.bg}",
+			"$description": "Fill of code set into a reading surface: Reader code blocks, kbd and inline code, and inline code in a chat answer. Light: bg-1, a step below the page. Dark: code.bg, a step above it; on a near-black page inline code also draws code.inline-edge.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-code-well"
@@ -1801,8 +1801,8 @@
 			}
 		},
 		"bubble": {
-			"$value": "color-mix(in srgb, var(--muted) 55%, transparent)",
-			"$description": "A chat message's bubble: the hover surface at 55%, so it sits a step off whatever it is on.",
+			"$value": "color-mix(in srgb, var(--muted) 85%, transparent)",
+			"$description": "A chat message's bubble: the hover surface at 85%, so it sits a step off whatever it is on.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-ai-bubble"

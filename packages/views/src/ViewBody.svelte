@@ -30,6 +30,7 @@
 		toolbar = 'full',
 		tabs,
 		sidebarToggle = true,
+		rule = true,
 		busy = false,
 		settingsDocked = true,
 		children,
@@ -54,6 +55,8 @@
 		tabs?: boolean | 'none'
 		/** The toolbar's button that shows a hidden sidebar; false when the app has its own. */
 		sidebarToggle?: boolean
+		/** The line under the toolbar. */
+		rule?: boolean
 		/** The rows are on their way (aria-busy on the layout). */
 		busy?: boolean
 		/** The settings panel docks beside the layout while it's open (`vm.settings`); false when the host shows it elsewhere (a page tab's popover). */
@@ -65,7 +68,7 @@
 	const Layout = $derived(layoutOf(vm.layout).component)
 </script>
 
-<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} />
+<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} {rule} />
 <div class="dv-body">
 	<div class="dv-main">
 		<div class="dv-layout" aria-busy={busy || undefined}>

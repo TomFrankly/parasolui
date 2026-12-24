@@ -310,6 +310,13 @@
 			"description": "Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it."
 		},
 		{
+			"name": "heading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then."
+		},
+		{
 			"name": "onnew",
 			"kind": "event",
 			"type": "() => void",

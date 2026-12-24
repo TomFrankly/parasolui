@@ -29,6 +29,7 @@
 		treeKeyTarget,
 		type ShellTip,
 		type SidebarMode,
+		type SidebarButton,
 	} from '@parasolui/ui/desktop'
 	import { ActionRegistry, bindingKeys, matchesKey, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
@@ -53,9 +54,10 @@
 	import { paletteHue } from '../shared/palette-hues'
 	import { headingsOf, shortDate, snippet, store, type Folder, type Note, type Tag } from './store.svelte'
 	import { noteTags } from './tags.svelte'
-	import { paperMode } from './paper'
+	import { paperMode, pickDesk } from './paper'
 	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import { PERSONAL } from '../shared/workspace'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import { lookRoot } from '../shared/appearance.svelte'
 
@@ -289,7 +291,10 @@
 		if (!commands.handleKey(e)) layoutKey(e)
 	}
 
-	const paperOn = $derived(!!note && writingModes.on(note.id, 'paper'))
+	const paperOn = $derived(!!note && (note.paper ?? writingModes.on(note.id, 'paper')))
+	$effect.pre(() => {
+		if (paperOn) pickDesk()
+	})
 	const hemingwayOn = $derived(!!note && writingModes.on(note.id, 'hemingway'))
 	/**
 	 * Plain Text Mode: the note's Markdown in a plain text editor (the kit's MarkdownSource) in place
@@ -558,7 +563,7 @@
 	// Every command, once: the keys, the palette, the menus and the buttons run these.
 	const commands = new ActionRegistry().register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], hidden: true, inFields: true, run: () => (paletteOpen = !paletteOpen) },
-		{ id: 'note.new', label: 'New Note', group: 'Notes', icon: 'lucide:file-plus', keys: ['Mod+Alt+N'], inFields: true, enabled: () => !!store.folder, run: () => void newNote() },
+		{ id: 'note.new', label: 'New Note', group: 'Notes', icon: 'lucide:square-pen', keys: ['Mod+Alt+N'], inFields: true, enabled: () => !!store.folder, run: () => void newNote() },
 		{
 			id: 'note.open',
 			label: 'Open Note…',
@@ -581,6 +586,15 @@
 			page: (): Item[] => allFolders.filter((f) => f.id !== note?.folder).map((f) => ({ id: f.id, label: nameOf(f), icon: plainIcon(f), hue: hueFor(f), hint: placeOf(f), run: () => note && moveNote(note.id, f) })),
 			pageSearched: false,
 			run: () => (paletteAt = 'note.move'),
+		},
+		{
+			id: 'note.bookmark',
+			label: 'Bookmark',
+			labelNow: () => (note?.bookmarked ? 'Remove Bookmark' : 'Bookmark'),
+			group: 'Notes',
+			icon: 'lucide:bookmark',
+			enabled: () => !!note,
+			run: () => note && store.mark(note.id, { bookmarked: !note.bookmarked }),
 		},
 		{ id: 'note.delete', label: 'Delete Note', group: 'Notes', icon: 'lucide:trash-2', noRecent: true, enabled: () => !!note, run: () => note && deleteNote(note.id) },
 		{
@@ -719,6 +733,11 @@
 		(): void => {
 			commands.run(id)
 		}
+	/** The sidebar header's buttons; a phone has them in its tab bar. */
+	const sideButtons: SidebarButton[] = $derived([
+		{ icon: 'lucide:search', label: 'Search', keys: commands.get('app.palette')?.keys?.[0], onclick: run('app.palette'), testid: 'notes-sidebar-search' },
+		{ icon: 'lucide:square-pen', label: 'New Note', keys: commands.get('note.new')?.keys?.[0], disabled: !store.folder, onclick: run('note.new'), testid: 'notes-sidebar-new' },
+	])
 	/** A phone's tab bar: home (the folders), then two actions that leave it the current tab. New makes a note in the folder used last. */
 	const TABS: TabBarItem[] = [
 		{ id: 'home', label: 'Home', icon: 'lucide:house' },
@@ -726,7 +745,7 @@
 		{
 			id: 'new',
 			label: 'New',
-			icon: 'lucide:file-plus',
+			icon: 'lucide:square-pen',
 			onclick: () => {
 				if (!store.folder && allFolders[0]) store.pickFolder(allFolders[0].id)
 				void newNote()
@@ -774,7 +793,7 @@
 	<DesktopShell embedded stack={BREAKPOINTS.phone} bind:pushed>
 		{#snippet sidebar()}
 			{#if width}
-				<Sidebar title="Notes" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
+				<Sidebar title={phone ? 'Notes' : undefined} label="Folders and tags" toggleAt="start" buttons={phone ? undefined : sideButtons} bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={160} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet tabBar()}
@@ -930,7 +949,7 @@
 
 <!-- The sidebar's foot: the command palette, Settings and the theme, as every demo's. -->
 {#snippet sidebarFoot()}
-	<SidebarFoot {chrome} {phone} onsearch={run('app.palette')} searchText="Search commands and notes" testid="notes" />
+	<SidebarFoot {chrome} {phone} onsearch={run('app.palette')} searchText="Search commands and notes" testid="notes" workspace={PERSONAL} />
 {/snippet}
 
 <!-- A note's rows, in its right-click menu and the page's ⋯ menu (a ContextMenu's rows are the DropdownMenu's). -->
@@ -965,9 +984,12 @@
 				{/if}
 			{/snippet}
 			{#snippet actions()}
-				<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
-					<ParasolIcon name="lucide:file-plus" class="size-4" />
-				</Button>
+				<!-- The open sidebar's header has it. -->
+				{#if phone || sidebarMode !== 'open'}
+					<Button variant="ghost" size="icon-sm" aria-label="New Note" disabled={!folder} onclick={run('note.new')} data-testid="notes-new-note" {@attach shellTooltip(tip('note.new'))}>
+						<ParasolIcon name="lucide:square-pen" class="size-4" />
+					</Button>
+				{/if}
 			{/snippet}
 		</ListHeader>
 		<ContextMenu.Root bind:value={noteMenuFor}>
@@ -1042,7 +1064,19 @@
 	<div class="notes-crumbs">
 		{#if note}<Breadcrumbs items={crumbs} onnavigate={crumbTo} label="Note's place" testid="notes-crumbs" />{/if}
 	</div>
-	<FocusExitButton shortcut={MODE_KEYS.focus} />
+	{#if note && !phone}
+		{@const marked = !!note.bookmarked}
+		<Button variant="ghost" size="icon-sm" class="notes-bookmark" aria-label={commands.labelOf('note.bookmark')} aria-pressed={marked} onclick={run('note.bookmark')} data-testid="notes-bookmark" {@attach shellTooltip(tip('note.bookmark'))}>
+			<ParasolIcon name={marked ? 'lucide:bookmark-check' : 'lucide:bookmark'} class="size-4" />
+		</Button>
+	{/if}
+	{#if writingModes.focus}
+		<FocusExitButton shortcut={MODE_KEYS.focus} />
+	{:else if note && !phone}
+		<Button variant="ghost" size="icon-sm" aria-label="Focus Mode" onclick={() => setMode('focus', true)} data-testid="notes-focus" {@attach shellTooltip({ text: 'Focus Mode', keys: bindingKeys(MODE_KEYS.focus, mac) })}>
+			<ParasolIcon name="lucide:scan" class="size-4" />
+		</Button>
+	{/if}
 	{#if phone}
 		<Button variant="ghost" size="icon-sm" aria-label="Headings" onclick={run('view.headings')} {@attach shellTooltip('Headings')}>
 			<ParasolIcon name="lucide:list" class="size-4" />
@@ -1167,12 +1201,24 @@
 		background: var(--notes-tile);
 		color: var(--notes-tile-ink);
 	}
-	/* In the sidebar the tile is the row's own 1rem icon box, the glyph inset in it, so the tile's
-	   edge is the column the headings, the title and the footer's icons share (design rules 35, 120). */
+	/* In the sidebar the icon keeps its full size and the tile sits around it, so a row is a little
+	   taller and starts further in: the tile's edge is on the column the footer's icons share. */
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']) {
-		box-sizing: border-box;
-		padding: 1px;
-		border-radius: var(--parasol-radius-4);
+		border-radius: var(--parasol-radius-2);
+		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile);
+	}
+	:global([data-notes-demo] .notes-folder-row.notes-folder-row) {
+		height: calc(var(--parasol-row-h) + var(--parasol-space-1));
+		gap: var(--parasol-space-3);
+		padding-inline-start: var(--parasol-space-3);
+	}
+	:global([data-notes-demo] .parasol-sidebar[data-mode='rail'] .notes-folder-row.notes-folder-row) {
+		padding-inline-start: 0;
+	}
+	/* The chevron covers the whole tile while the row is pointed at. */
+	:global([data-notes-demo] .parasol-sidebar-li:has(> .notes-folder-row) > .parasol-sidebar-disclose) {
+		inset-inline-start: calc(var(--parasol-space-3) - var(--parasol-space-1));
+		width: calc(var(--parasol-space-4) + 2 * var(--parasol-space-1));
 	}
 	/* The header's icon at its full 1rem, the tile 0.25rem round it: the palette tile's size and corner. */
 	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {

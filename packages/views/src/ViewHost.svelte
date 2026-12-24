@@ -337,6 +337,7 @@
 	import { layoutOf } from './layouts'
 	import type { SavedViews } from './saved-views'
 	import ViewBody from './ViewBody.svelte'
+	import { setViewHeading } from './parts/view-heading'
 	import type { PageWriting } from './page/writing'
 	import type { PageParts } from './page/page-parts'
 	import { innerEscape } from './parts/inner-escape'
@@ -406,6 +407,7 @@
 		lead,
 		end,
 		header,
+		heading,
 		onnew,
 		newRow,
 		newLabel = 'New',
@@ -541,6 +543,8 @@
 		end?: Snippet
 		/** Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it. */
 		header?: Snippet
+		/** A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then. */
+		heading?: Snippet
 		/** The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button. */
 		onnew?: () => void
 		/**
@@ -794,6 +798,7 @@
 		if (paged) void vm.result
 	})
 	const Layout = $derived(layoutOf(view.kind).component)
+	setViewHeading(() => heading)
 	const Listed = $derived(layoutOf('list').component)
 	/** A table showing as a list beside its side peek (ViewConfig.sidePeek); the table stays drawn behind it. */
 	const listed = $derived(vm.layout !== view.kind)
@@ -1359,7 +1364,7 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} {busy} {settingsDocked}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} rule={!heading} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error" {@attach markScrolls()}>
 						<EmptyState icon="lucide:cloud-off" title="Couldn't load these {vm.words.rows}" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}

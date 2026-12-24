@@ -136,6 +136,12 @@ is then up to whoever owns the app.
 
 Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
+## Credits
+
+The monster avatars in the site's demos are made from
+[Kenney](https://kenney.nl)'s [Monster Builder Pack](https://kenney.nl/assets/monster-builder-pack)
+(CC0).
+
 ## License
 
 [MIT](LICENSE)

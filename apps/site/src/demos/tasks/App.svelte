@@ -12,14 +12,13 @@
 	import { onDestroy, tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
 	import { refResolver, setRefResolver, type ViewConfig } from '@parasolui/views/core'
-	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection, type SidebarButton } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
-	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
+	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, inDays, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -27,6 +26,7 @@
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import { PERSONAL } from '../shared/workspace'
 
 	let host = $state<ReturnType<typeof ViewHost>>()
 
@@ -57,6 +57,8 @@
 	/** The active projects, as the sidebar lists them. */
 	const active = $derived(projects.rows.filter((p) => ACTIVE.includes(String(projects.cell(p, 'status').value))))
 	const counts = $derived(Object.fromEntries([...SMART.map((s) => [s.id, countOf(tasks, s.view)]), ...active.map((p) => [`project:${p}`, countOf(tasks, viewsOf(`project:${p}`)[0])])]))
+
+	const countText = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`
 
 	let width = $state(0)
 	let pushed = $state(false)
@@ -125,12 +127,28 @@
 	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 	const search = () => (palette = true)
+	/** Adds a task to the list on screen, due when the list needs it to be to show there; the projects page has no list, so there it goes to the Inbox. */
+	async function newTask() {
+		if (isProjects) await go('inbox')
+		else if (narrow) pushed = true
+		await tick()
+		const due = place === 'today' ? inDays(0) : place === 'upcoming' ? inDays(1) : null
+		let id = ''
+		tasks.transact('New task', () => {
+			id = tasks.addRow()
+			host?.model().fillNew(id)
+			if (due) tasks.write([{ row: id, field: 'due', value: due }])
+		})
+		await tick()
+		host?.rename(id)
+	}
+	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New task', onclick: () => void newTask(), testid: 'tasks-new' }]
 </script>
 
 {#snippet nav()}
 	<SidebarSection>
 		{#each SMART as s (s.id)}
-			<SidebarItem icon={s.icon as IconName} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
+			<SidebarItem icon={{ type: 'icon', name: s.icon, color: s.hue }} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
 		{/each}
 	</SidebarSection>
 	<SidebarSection label="Projects">
@@ -143,13 +161,19 @@
 
 <!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
 {#snippet foot()}
-	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and tasks" testid="tasks" />
+	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and tasks" testid="tasks" workspace={PERSONAL} />
+{/snippet}
+
+<!-- A smart list's title and how many tasks it has, at the top of its column. -->
+{#snippet heading()}
+	<h2 class="tk-title text-foreground-strong">{title}</h2>
+	<p class="tk-count text-muted-foreground">{countText(counts[place] ?? 0)}</p>
 {/snippet}
 
 <div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="tasks">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search tasks" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title="Tasks" label="Lists and projects" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
+			<Sidebar title={narrow ? 'Tasks' : undefined} toggleAt="start" buttons={sideButtons} label="Lists and projects" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
@@ -174,6 +198,8 @@
 						{view}
 						{views}
 						bind:opened
+						heading={projectOf(place) ? undefined : heading}
+						container={root ?? 'parent'}
 						tabs={!!projectOf(place) && !narrow}
 						toolbar={projectOf(place) ? 'full' : 'compact'}
 						history="none"
@@ -182,9 +208,6 @@
 						holdRows
 						viewMin={300}
 						{toaster}>
-						{#snippet lead()}
-							{#if !projectOf(place)}<h2 class="tk-title text-foreground-strong truncate font-semibold">{title}</h2>{/if}
-						{/snippet}
 					</ViewHost>
 				{/key}
 			{/if}
@@ -194,10 +217,13 @@
 </div>
 
 <style>
-	/* The title starts on the toolbar's own edge (the shell's bar gutter), as the other demos' titles do. */
 	.tk-title {
-		min-width: 0;
 		margin: 0;
-		font-size: var(--parasol-type-body);
+		font-size: var(--parasol-type-page-h2);
+		font-weight: var(--parasol-font-weight-semibold);
+	}
+	.tk-count {
+		margin: var(--parasol-space-1) 0 0;
+		font-size: var(--parasol-type-label);
 	}
 </style>

@@ -1682,23 +1682,21 @@ comment on the tag or the three lines above it.
 
 In a dark theme a code block, and code inside running text, is one step lighter than the page
 (`--parasol-code-bg`, `surface.raised-1`), never darker. A near-black page (OKLCH lightness under
-0.2: High Contrast Dark, Hacker, Terminal Amber) keeps the page color and shows the block by its
-edge (`--parasol-code-edge`; `--parasol-code-well-edge` round Reader blocks and `--parasol-code-inline-edge`
-round inline code). In every dark theme a Reader block's border is `--parasol-code-edge`, the chat
+0.2: Warm Studio Dark, Yin, High Contrast Dark, Hacker, Terminal Amber) takes a bigger step, and its
+inline code also has an edge (`--parasol-code-inline-edge`). In every dark theme a Reader block's border is `--parasol-code-edge`, the chat
 block's hairline (`tone.edge` all but vanished on the raised fill). Light
 themes keep their quiet `bg-1` well. *(2026-10-25: code blocks should sit lighter than
 the page, the way Dark does it.)*
 
 **Why:** the generator stepped `bg-2` below the page, so most dark themes sank their code into a
-darker hole, unlike Dark. On a near-black page a lighter step barely shows, so the edge carries
-it.
+darker hole, unlike Dark. Dark's own step barely shows on a near-black page, hence the bigger one.
 
 **Do instead:** paint code with `--parasol-code-bg` (blocks) or `--parasol-code-well` (code in running
 text; inline code adds `box-shadow: inset 0 0 0 1px var(--parasol-code-inline-edge)`), never `--color-parasol-bg-1`
 or `bg-2`. Details: [design-tokens.md](design-tokens.md#code-blocks-in-dark-themes).
 
 **Enforced by:** `packages/tokens/build/theme/codeWells.test.ts` (every dark theme: never darker
-than the page; one step up, or the page and a visible edge when near-black; code text 4.5:1) and
+than the page; one step up, a bigger one when near-black; code text 4.5:1) and
 the theme check's `code` (`packages/tokens/build/theme/checks.json`).
 
 ## 72. Every text is solved on the fill it sits on

@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
 	import { ChatActions, ChatAnswer, ChatBubble, ChatComposer, ChatMarkdown, ChatPane, ChatStarters, ChatStatus, ChatToolCall, ChatTurn, estimateTokens } from '@parasolui/ui/chat'
-	import { CommandPalette, DesktopShell, EmptyState, PageHeader, SettingRow, Sidebar, SidebarItem, SidebarSection, TabBar, shellTooltip, type ShellTip, type SidebarMode, type TabBarItem } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, EmptyState, PageHeader, SettingRow, Sidebar, SidebarItem, SidebarSection, TabBar, shellTooltip, type ShellTip, type SidebarButton, type SidebarMode, type TabBarItem } from '@parasolui/ui/desktop'
 	import { ActionRegistry, bindingKeys, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
 	import { Button } from '@parasolui/ui/button'
@@ -32,6 +32,7 @@
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import { PERSONAL } from '../shared/workspace'
 	import { paletteHue } from '../shared/palette-hues'
 	import AssistantTools from '../shared/AssistantTools.svelte'
 	import { scriptedEngine, type EngineMessage } from './engine'
@@ -284,6 +285,11 @@
 		queueMicrotask(() => store.save())
 	})
 
+	/** The sidebar header's buttons; a phone has them in its tab bar. */
+	const sideButtons: SidebarButton[] = [
+		{ icon: 'lucide:search', label: 'Search chats', keys: actions.get('chat.search')?.keys?.[0], onclick: () => openPalette('chat.search'), testid: 'chat-search' },
+		{ icon: 'lucide:square-pen', label: 'New chat', keys: actions.get('chat.new')?.keys?.[0], onclick: () => void newChat(), testid: 'chat-new' },
+	]
 	const SPEEDS = { natural: 'Natural', fast: 'Fast' } as const
 	/** A phone's tab bar: home (the chats), then two actions that leave it the current tab. */
 	const TABS: TabBarItem[] = [
@@ -310,9 +316,9 @@
 	{/if}
 {/snippet}
 
-<!-- The sidebar's rows: New chat and Search chats (on a phone, the tab bar's), then the chats by date. -->
+<!-- The sidebar's rows: the chats by date. New chat and Search chats are in its header (a rail has no header, so they're rows there; on a phone, the tab bar's). -->
 {#snippet nav()}
-	{#if !phone}
+	{#if !phone && sidebarMode === 'rail'}
 		<SidebarSection>
 			<SidebarItem icon="lucide:square-pen" label="New chat" title={tip('chat.new')} onclick={() => void newChat()} data-testid="chat-new" />
 			<SidebarItem icon="lucide:search" label="Search chats" title={tip('chat.search', 'Search chats')} onclick={() => openPalette('chat.search')} data-testid="chat-search" />
@@ -334,7 +340,7 @@
 
 <!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
 {#snippet sidebarFoot()}
-	<SidebarFoot {chrome} {phone} onsearch={() => openPalette()} searchText="Search commands and chats" testid="chat" />
+	<SidebarFoot {chrome} {phone} onsearch={() => openPalette()} searchText="Search commands and chats" testid="chat" workspace={PERSONAL} />
 {/snippet}
 
 <!-- The open chat's name in the header: plain text a click types in, as Notion's page title. -->
@@ -380,7 +386,7 @@
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow={phone}>
 		{#snippet sidebar()}
 			{#if width}
-				<Sidebar title="Chat" label="Chats" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={180} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
+				<Sidebar title={phone ? 'Chat' : undefined} toggleAt="start" buttons={phone ? undefined : sideButtons} label="Chats" bind:mode={sidebarMode} bind:width={sidebarWidth} flyout={false} minWidth={180} maxWidth={320} footer={sidebarFoot}>{@render nav()}</Sidebar>
 			{/if}
 		{/snippet}
 		{#snippet tabBar()}

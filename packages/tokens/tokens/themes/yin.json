@@ -1,5 +1,5 @@
 {
-	"$description": "Yin: black and white, Yang's dark half. Built on Vesper by Rauno Freiberg (github.com/raunofreiberg/vesper, MIT, commit 9043f38): its near-black ink and grays on a Vercel-style black: the main area #0a0a0a, the sidebar a step under it and the frame pure black, white ink, grays and #161616 raised surfaces, with the peach accent swapped for white (2026-11-04). Primary buttons and the focus ring are white; hover and pressed step down to gray. Vesper's mint stays for success and its red for danger; warnings are a pale yellow. Code blocks, inline code and table rows sit on the page and read by their hairline borders, not a darker well. The blue, purple, pink, yellow and cyan tag hues are pastels at Vesper's lightness.",
+	"$description": "Yin: black and white, Yang's dark half. Built on Vesper by Rauno Freiberg (github.com/raunofreiberg/vesper, MIT, commit 9043f38): its near-black ink and grays on a Vercel-style black: the main area #0a0a0a, the sidebar a step under it and the frame pure black, white ink, grays and #161616 raised surfaces, with the peach accent swapped for white (2026-11-04). Primary buttons and the focus ring are white; hover and pressed step down to gray. Vesper's mint stays for success and its red for danger; warnings are a pale yellow. Table rows sit on the page and read by their hairline borders. The blue, purple, pink, yellow and cyan tag hues are pastels at Vesper's lightness.",
 	"id": "yin",
 	"scheme": "dark",
 	"colors": {
@@ -105,21 +105,9 @@
 			"value": "#1b1b1b",
 			"why": "As border.1: the quieter hairline keeps its old gray (the generated #121212 is 1.09:1 on #040404)."
 		},
-		"code.bg": {
-			"value": "{surface.bg-0}",
-			"why": "Code blocks are the page with a hairline (code.edge), not a well: a fill below #040404 can't show."
-		},
-		"code.well": {
-			"value": "{surface.bg-0}",
-			"why": "Reader code and inline code sit on the page too, never darker than it."
-		},
-		"code.well-edge": {
-			"value": "{code.edge}",
-			"why": "A Reader code block on the page reads by the main hairline (border.1), not the quieter tone.edge."
-		},
-		"code.inline-edge": {
-			"value": "{code.edge}",
-			"why": "Inline code on the page gets a hairline in place of the fill."
+		"code.edge": {
+			"value": "#2e2e2e",
+			"why": "A code block's hairline a step over border.1 (#292929), which is 1.27:1 on the block's raised fill (#141414), where a border needs 1.3:1."
 		},
 		"editor.table-stripe": {
 			"value": "{surface.bg-0}",

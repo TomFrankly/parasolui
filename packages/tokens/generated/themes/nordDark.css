@@ -301,7 +301,7 @@
 	--parasol-ai-written-text: var(--success-text);
 	--parasol-ai-error: rgba(240, 176, 179, 0.1);
 	--parasol-ai-error-text: var(--destructive-text);
-	--parasol-ai-bubble: color-mix(in srgb, var(--muted) 55%, transparent);
+	--parasol-ai-bubble: color-mix(in srgb, var(--muted) 85%, transparent);
 	--parasol-tone-sunken: var(--color-parasol-bg-2);
 	--parasol-tone-edge: var(--color-parasol-border-2);
 	--parasol-tone-hover: var(--color-parasol-hover);
@@ -335,6 +335,7 @@
 	--parasol-popover-a2: var(--parasol-shadow-alpha-30);
 	--parasol-popover-a3: var(--parasol-shadow-alpha-35);
 	--parasol-popover-a4: var(--parasol-shadow-alpha-50);
+	--parasol-elevation-chat-box: 0px 0px 0px 0px rgb(0 0 0 / 0);
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
