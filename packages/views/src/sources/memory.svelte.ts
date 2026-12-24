@@ -1591,6 +1591,16 @@ export class MemorySource implements DataSource {
 		return id
 	}
 
+	/** Adds empty rows one after another (from `at`, else last), as one undo step and one change event, and returns their ids. */
+	addRows(count: number, at?: number) {
+		const ids: string[] = []
+		if (count > 0)
+			this.transact(count === 1 ? 'Add row' : `Add ${count} rows`, () => {
+				for (let k = 0; k < count; k++) ids.push(this.addRow(at === undefined ? undefined : at + k))
+			})
+		return ids
+	}
+
 	removeRows(ids: string[]) {
 		const set = new Set(ids)
 		const deleted = Date.now()

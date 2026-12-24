@@ -35,11 +35,11 @@ class Signals {
 }
 
 /** What the views ask of a source to change it: nothing in them answers with what the source holds. */
-const CHANGES = new Set<PropertyKey>(['write', 'writeText', 'transact', 'followUp', 'addRow', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo', 'subscribe'])
+const CHANGES = new Set<PropertyKey>(['write', 'writeText', 'transact', 'followUp', 'addRow', 'addRows', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo', 'subscribe'])
 /** A value the app types and stores, so it changes only when its row is named. */
 const stored = (f: Field | undefined): boolean => !!f && f.formula === undefined && !f.computed && !f.readOnly && !f.auto && f.kind === undefined && f.type !== 'ref'
 
-/** With `adds`, `addRow` isn't there while `can.addRow` is false (view-model's asViewed). */
+/** With `adds`, `addRow` and `addRows` aren't there while `can.addRow` is false (view-model's asViewed). */
 export function tracked<S extends DataSource>(source: S, adds = false): S {
 	if (!source.subscribe || source.reactive) return source
 	/** Whether anything drawn listens, and how often it has heard or begun to: the properties and pages are looked over once for each. */
@@ -168,7 +168,7 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 		if ($effect.tracking() && !Object.is(props.get(prop), v)) props.set(prop, props.has(prop) ? UNSURE : v)
 	}
 	const hides = (prop: PropertyKey) => {
-		if (!adds || prop !== 'addRow') return false
+		if (!adds || (prop !== 'addRow' && prop !== 'addRows')) return false
 		void signals.all
 		track()
 		onProp('can', seen('can'))

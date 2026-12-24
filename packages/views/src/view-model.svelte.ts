@@ -5,7 +5,7 @@
  */
 import type { EdgeFade } from '@parasolui/ui/list'
 import type { Abilities, CellRef, DataSource, Edit, Field, RowOrder, SourceChange, Value } from './core/model'
-import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
+import { addRowsTo, fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, placeOf, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
@@ -198,7 +198,7 @@ export type FieldMenuItem = {
 }
 
 /** What a read-only view leaves out of its source: every way to change the rows, the properties or a page. */
-const WRITES = new Set<PropertyKey>(['addRow', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'trashed', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo'])
+const WRITES = new Set<PropertyKey>(['addRow', 'addRows', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'trashed', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo'])
 /** A read-only view's abilities: nothing to edit, move, add or undo; opening rows as the source says. */
 const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows: false, addRow: false, removeRows: false, undo: false }
 
@@ -215,7 +215,7 @@ const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows
  * In development `updateField` also says when the app's source (`own`) ignores what it was sent.
  */
 function asViewed<S extends DataSource>(source: S, readOnly: boolean, own: DataSource): S {
-	const hide = readOnly ? WRITES : source === own && source.can.addRow === false && source.addRow ? new Set<PropertyKey>(['addRow']) : null
+	const hide = readOnly ? WRITES : source === own && source.can.addRow === false && source.addRow ? new Set<PropertyKey>(['addRow', 'addRows']) : null
 	const updateField = import.meta.env?.DEV && !readOnly && own.updateField ? warnDropped(own) : null
 	if (!hide && !updateField) return source
 	const bound = boundOn(source)
@@ -1362,7 +1362,7 @@ export class ViewModel {
 			s.transact(`Paste ${lines} ${this.words.rows}`, () => {
 				const after = s.rows.indexOf(order.rows.at(-1)!) + 1
 				// Every row, and then what's in them: a source can put rows added one after another in at once.
-				const added = Array.from({ length: short }, (_, k) => s.addRow!(after + k))
+				const added = addRowsTo(s, short, after)
 				this.fillNew(...added)
 				done = pasteBlock(s, text, at, { rows: [...order.rows, ...added], fields: order.fields }, cells)
 			})

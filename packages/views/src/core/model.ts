@@ -464,6 +464,12 @@ export interface DataSource {
 	transact?(label: string, change: () => void, link?: StepLink): void
 	/** Adds an empty row at `at` (else last); returns its id. */
 	addRow?(at?: number): string
+	/**
+	 * Adds `count` empty rows one after another from `at` (else last); returns their ids, in order. A paste
+	 * or an import that needs several asks for them at once, inside its `transact`: for a source that would
+	 * send each on its own. Left out, `addRow` is called for each.
+	 */
+	addRows?(count: number, at?: number): string[]
 	removeRows?(ids: string[]): void
 	/**
 	 * A trash, for a source that keeps rows deleted with `removeRows` to bring back later (Notion's
@@ -670,6 +676,10 @@ export interface DataSource {
 	 */
 	loadValues?(cells: CellRef[]): Promise<void> | undefined
 }
+
+/** Adds `count` empty rows from `at` (else last), in one call where the source has `addRows`; their ids, in order. */
+export const addRowsTo = (s: DataSource, count: number, at?: number): string[] =>
+	s.addRows ? s.addRows(count, at) : Array.from({ length: count }, (_, k) => s.addRow!(at === undefined ? undefined : at + k))
 
 /** Whether a source is positional: it gives its rows by position (`total`, `rowAt`, `positionOf`) rather than all in `rows`. */
 export const isPositional = (s: DataSource | null | undefined): s is DataSource & Required<Pick<DataSource, 'rowAt' | 'positionOf'>> & { readonly total: number | null } =>

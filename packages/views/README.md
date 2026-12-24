@@ -123,6 +123,10 @@ starters and let people pick it, or keep a phone's views under a key of their ow
 - `source.cell(row, field).value` is one value of one row, a formula's result included.
 - `source.write([{ row, field, value }], 'Rename')` changes values, as one undo step, as an edit
   in the view does. Use it to change one property and leave the rest.
+- `source.addRow(at)` adds an empty row (last, without `at`) and answers its id, and
+  `source.addRows(count, at)` adds several as one undo step. Fill them with `write` in the same
+  `source.transact('Import', () => …)`. An app's own source can have `addRows` too, and a paste or an
+  import then asks it once instead of calling `addRow` for each row.
 - `source.put(rows)` takes rows from outside, not as an undo step: a new id is added, and a row
   whose id is there takes the values given **in place of its own**, so a key left out is removed.
   Give it a row's whole values, or use `write` for one property.
