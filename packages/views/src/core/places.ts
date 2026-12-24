@@ -136,7 +136,7 @@ export function sureOf(s: DataSource & Sure, rows: string[], f: Field): { col: r
 	const places = !s[SURE] ? undefined : rows === s.rows ? null : placesOfRows(rows, ids)
 	// A list handed out can have been changed since. And two rows of one id read as one row by it.
 	if (places === undefined || !(places ? isAt(rows, ids, places) : sameList(rows, ids)) || !positionsOf(ids).once) return null
-	const col = s[SURE]!(f, places)
+	const col = s[SURE]!(f, places, s)
 	return col?.length === ids.length ? { col, places } : null
 }
 /** Some rows' values of a field, as each `cell` says them: from its column when that surely says the same. */

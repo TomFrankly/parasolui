@@ -650,7 +650,7 @@ export class MemorySource implements DataSource {
 		}
 		const epoch = untrack(() => this.#epoch)
 		// The columns that say what the rows before hold, for the rows that are the same.
-		const sure = new Set(change && !fields ? [...this.#columns.keys()].filter((id) => untrack(() => { const f = this.#fieldById.get(id); return f && this[SURE](f, null) })) : [])
+		const sure = new Set(change && !fields ? [...this.#columns.keys()].filter((id) => untrack(() => { const f = this.#fieldById.get(id); return f && this.#sureOf(f, null) })) : [])
 		if (fields) this.fields = fields
 		this.data = rows
 		if (change && this.#still) {
@@ -1031,7 +1031,17 @@ export class MemorySource implements DataSource {
 	column(field: string): readonly Value[] {
 		return this.#columnOf(field, true)
 	}
-	[QUIET](field: string, how: 'heard' | 'unheard' | 'held'): readonly Value[] | null {
+	/**
+	 * Whether what's read here is what an app reads by this name: not where it put its own over it, in a class
+	 * of its own (a column worked out from another source), on the source, or in a wrapper (`asked`) around it.
+	 */
+	#speaksFor(asked: object, name: 'cell' | 'column'): boolean {
+		if (asked !== this) return false
+		for (let o: object = this; o !== MemorySource.prototype; o = Object.getPrototypeOf(o)) if (Object.hasOwn(o, name) || Object.hasOwn(o, 'rows')) return false
+		return true
+	}
+	[QUIET](field: string, how: 'heard' | 'unheard' | 'held', asked: object): readonly Value[] | null | undefined {
+		if (!this.#speaksFor(asked, 'column')) return undefined
 		return how === 'heard' ? this.#columnOf(field) : untrack(() => (how === 'held' ? this.#columnOf(field, false, true) : this.#columnOf(field)))
 	}
 	#columnOf(field: string, asked?: boolean): readonly Value[]
@@ -1239,7 +1249,10 @@ export class MemorySource implements DataSource {
 		}
 		return true
 	}
-	[SURE](f: Field, places: ArrayLike<number> | null): readonly Value[] | null {
+	[SURE](f: Field, places: ArrayLike<number> | null, asked: object): readonly Value[] | null {
+		return this.#speaksFor(asked, 'cell') ? this.#sureOf(f, places) : null
+	}
+	#sureOf(f: Field, places: ArrayLike<number> | null): readonly Value[] | null {
 		if (!this.#still || (f.formula && !this.#readsOf(f))) return null
 		const values = this.#columnOf(f.id)
 		return untrack(() => {

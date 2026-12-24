@@ -25,18 +25,21 @@ export function columnOf(source: DataSource, field: string): readonly Value[] {
 /**
  * Asks a source for a field's column if it says what each `cell` of these rows would now (by their
  * places, null for every row); null when it doesn't, or the source can't tell. Inside the package only.
+ * `asked` is the source as the views have it: one that wraps another, or has its own `cell`, isn't
+ * spoken for by the one inside.
  */
 export const SURE = Symbol('sure')
-export type Sure = { [SURE]?(f: Field, places: ArrayLike<number> | null): readonly Value[] | null }
+export type Sure = { [SURE]?(f: Field, places: ArrayLike<number> | null, asked: object): readonly Value[] | null }
 /**
  * A field's column, for what's kept to check itself against: not the ask an app's own first `column`
  * is, which reads what the rows hold by then. A change there wakes who asks only when `heard`; `held`
- * is one that's there already and says what's stored now, or null.
+ * is one that's there already and says what's stored now, or null. Undefined when `asked` (see SURE)
+ * has a `column` of its own.
  */
 export const QUIET = Symbol('quiet')
-export type Quiet = { [QUIET]?(field: string, how: 'heard' | 'unheard' | 'held'): readonly Value[] | null }
+export type Quiet = { [QUIET]?(field: string, how: 'heard' | 'unheard' | 'held', asked: object): readonly Value[] | null | undefined }
 /** A field's column if it's there already (null when not); undefined when the source can't tell. */
-export const columnHeld = (s: DataSource & Quiet, field: string): readonly Value[] | null | undefined => s[QUIET]?.(field, 'held')
+export const columnHeld = (s: DataSource & Quiet, field: string): readonly Value[] | null | undefined => s[QUIET]?.(field, 'held', s)
 /** How an answer goes by a column: it looked at a row's value there, by a rule's test, to sort, to search. */
 export const READ = 1
 export const TESTED = 2
@@ -49,7 +52,7 @@ export const SEARCHED = 8
  */
 export function goneBy(s: DataSource & Quiet, field: string, how: number, ask = false): Version | undefined {
 	const read = (how & READ) !== 0
-	const values = (ask && read ? undefined : s[QUIET]?.(field, read ? 'heard' : 'unheard')) ?? s.column!(field)
+	const values = (ask && read ? undefined : s[QUIET]?.(field, read ? 'heard' : 'unheard', s)) ?? s.column!(field)
 	if (read) {
 		lookOver(values)
 		const d = dicts.get(values)
