@@ -57,16 +57,17 @@ export const gapWork = { passes: 0, looked: 0 };
 
 /**
  * Gives `el` exactly the gap classes the element drawn before it calls for, and takes off the rest
- * (all of them outside a box the gap rules read, as in the editor). True when it changed a class.
+ * (all of them outside a box the gap rules read, as in the editor). True when a class was wrong;
+ * `write: false` only says so.
  */
-export function drawGap(el: Element): boolean {
+export function drawGap(el: Element, write = true): boolean {
 	gapWork.looked++;
 	const before = gapBox(el.parentNode) ? el.previousElementSibling : null;
 	let changed = false;
 	for (const k of GAP_KINDS) {
 		const want = !!before && k.is(before) && k.on(el);
 		if (want === has(el, k.after)) continue;
-		el.classList.toggle(k.after, want);
+		if (write) el.classList.toggle(k.after, want);
 		changed = true;
 	}
 	return changed;
@@ -113,6 +114,8 @@ class Gaps {
 	private paused: ReturnType<typeof setTimeout> | null = null;
 	/** The state last drawn. */
 	private state: EditorState;
+	/** Blocks that were there before a change, whose gap waits until the page is laid out with it (`redraw`). */
+	private later: Element[] = [];
 
 	constructor(private view: EditorView) {
 		this.state = view.state;
@@ -139,10 +142,20 @@ class Gaps {
 		return changed;
 	}
 
-	/** Draws the gaps the view's last changes reach: each element put in or restyled, and the one after it and after each taken out. */
+	/**
+	 * Draws the gaps the view's last changes reach: each element put in or restyled, and the one after
+	 * it and after each taken out. Before the selection is put there (`quiet`), only those put in get
+	 * theirs, and those restyled where no block came or went; the rest are left for later. When blocks
+	 * above the window come or go, the browser scrolls so the first block in it stays where it was, but not
+	 * when that block's own margin changes in the same layout.
+	 */
 	private redraw(records: MutationRecord[], unprompted: boolean, quiet = false): void {
+		const touched = new Set<Element>(this.later);
+		this.later = [];
 		if (this.paused) return;
-		const touched = new Set<Element>();
+		const put = new Set<Element>();
+		const restyled = new Set<Element>();
+		let moved = false;
 		const within: Element[] = [];
 		const add = (node: Node | null) => {
 			while (node && !(node instanceof Element)) node = node.nextSibling;
@@ -153,11 +166,14 @@ class Gaps {
 				const el = r.target as Element;
 				if (!gapBox(el.parentNode)) continue;
 				touched.add(el);
+				restyled.add(el);
 				add(el.nextSibling);
 			} else if (gapBox(r.target)) {
+				moved = true;
 				for (const node of r.addedNodes) {
 					if (!(node instanceof Element)) continue;
 					touched.add(node);
+					put.add(node);
 					add(node.nextSibling);
 					// A toggle or callout drawn again: the blocks in it are new too.
 					if (node.firstElementChild) within.push(node);
@@ -171,7 +187,13 @@ class Gaps {
 		const here = (el: Element) => this.view.dom.contains(el);
 		let changed = false;
 		const draw = () => {
-			for (const el of touched) if (here(el)) changed = drawGap(el) || changed;
+			for (const el of touched) {
+				if (!here(el)) continue;
+				const wait = quiet && !put.has(el) && (moved || !restyled.has(el));
+				const wrong = drawGap(el, !wait);
+				if (wrong && wait) this.later.push(el);
+				else changed = wrong || changed;
+			}
 			for (const el of within) if (here(el)) changed = drawInside(el) || changed;
 		};
 		if (quiet) draw();
@@ -210,13 +232,15 @@ class Gaps {
 	/**
 	 * Runs when the view has drawn a change: before it puts the selection there (`onDrawn`, with its
 	 * observer stopped: `quiet`), and before it scrolls, for what it drew since (a selected block's
-	 * class). So the gaps are in place when it measures. A new state is an edit; the same state is
-	 * the view redrawing what something else changed in its DOM (a class taken off a block), which
-	 * is how a fight with that something goes.
+	 * class) and what was left for later. So the gaps are in place when it measures. A new state is an
+	 * edit; the same state is the view redrawing what something else changed in its DOM (a class taken
+	 * off a block), which is how a fight with that something goes.
 	 */
 	private draw(quiet = false): void {
 		const records = this.watch?.takeRecords();
-		if (records?.length) this.redraw(records, this.view.state === this.state, quiet);
+		// Laid out already when the selection was put there, which reads it: then this costs nothing.
+		if (this.later.length && this.view.hasFocus()) void this.view.dom.offsetHeight;
+		if (records && (records.length || this.later.length)) this.redraw(records, this.view.state === this.state, quiet);
 	}
 
 	update(view: EditorView): void {
