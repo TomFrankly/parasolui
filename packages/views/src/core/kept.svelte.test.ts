@@ -1,6 +1,7 @@
 // A view's rows are kept and brought up to date with what changed (core/kept), rather than filtered,
 // searched and sorted again for every row. The same rows, order and counts as going row by row, through
 // edits, adds, deletes, moves, undo and changes to the view; and one edit's work stays one row's.
+import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from '../sources/memory.svelte'
 import { placeOf, runQuery } from './query'
@@ -160,6 +161,62 @@ describe('a view kept up to date', () => {
 				}
 			}
 		}
+	})
+
+	it('wakes its reader for every column it goes by, read just now or for the answer it was made from', () => {
+		for (let round = 0; round < 50; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: pick([1, 3, 6]) }, (_, i) => row(`r${i}`)), { raw: true })
+			const v = $state(makeView(s.fields, { sorts: [{ field: 'n', dir: 'asc' }], filters: [rule(1), rule(2)], match: pick(['all', 'any'] as const) }))
+			let shown: string[] = []
+			const stop = $effect.root(() => {
+				$effect(() => void (shown = runQuery(s, v).rows))
+			})
+			flushSync()
+			for (let k = 0; k < 12; k++) {
+				pick([
+					() => { v.search = 'ann'.slice(0, (v.search.length + 1) % 4) },
+					() => { v.search = 'ann'.slice(0, (v.search.length + 1) % 4) },
+					() => { v.sorts = v.sorts.map((x) => ({ ...x, dir: x.dir === 'asc' ? 'desc' : 'asc' })) },
+					() => { v.sorts = [{ field: pick(Object.keys(VALUES)), dir: 'asc' }] },
+					() => { v.filters = [rule(1), rule(2)] },
+				])()
+				flushSync()
+				for (let w = 0; w < 3; w++) {
+					const field = pick(Object.keys(VALUES))
+					s.write([{ row: pick(s.rows), field, value: value(field) }])
+					flushSync()
+					expect(shown.join(), `${round}/${k} ${field}`).toBe(plainly(s, v).rows.join())
+				}
+			}
+			stop()
+		}
+	})
+
+	it('goes on waking for a column that an edit in between had no need to look at', () => {
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'n', name: 'N', type: 'number' }, { id: 'on', name: 'On', type: 'number' }]
+		const values = [{ name: 'bob', n: 5, on: 1 }, { name: 'bob', n: 1, on: 0 }, { name: 'bob', n: 9, on: 0 }]
+		const showing = (view: Partial<ViewConfig>, steps: (s: MemorySource, v: ViewConfig) => (() => void)[]) => {
+			const s = new MemorySource(structuredClone(fields), values.map((v, i) => ({ id: `r${i}`, values: { ...v } })), { raw: true })
+			const v = $state(makeView(s.fields, view))
+			const shown: string[] = []
+			const stop = $effect.root(() => {
+				$effect(() => void shown.push(runQuery(s, v).rows.join(' ')))
+			})
+			flushSync()
+			for (const step of steps(s, v)) {
+				step()
+				flushSync()
+			}
+			stop()
+			return shown
+		}
+		const write = (s: MemorySource, row: string, field: string, value: Value) => (): void => { s.write([{ row, field, value }]) }
+		// A longer search (in no number) goes by the shorter one's rows; then one the first rule leaves out is renamed.
+		const filters: FilterItem[] = [{ id: '1', field: 'n', op: '>', value: 2 }, { id: '2', field: 'on', op: '>', value: 0 }]
+		expect(showing({ filters }, (s, v) => [(): void => { v.search = 'b' }, (): void => { v.search = 'bo' }, write(s, 'r1', 'name', 'bobby'), write(s, 'r0', 'on', 0)]).at(-1)).toBe('')
+		// One row needs no sorting, two do; then one that doesn't show is changed.
+		const sorted = showing({ sorts: [{ field: 'n', dir: 'asc' }], filters: [filters[1]] }, (s) => [write(s, 'r1', 'on', 1), write(s, 'r2', 'on', -1), write(s, 'r1', 'n', 7)])
+		expect([sorted[0], sorted[1], sorted.at(-1)]).toEqual(['r0', 'r1 r0', 'r0 r1'])
 	})
 
 	it("costs one edit one row's tests, however many rows there are", () => {

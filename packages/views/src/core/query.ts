@@ -14,7 +14,7 @@ import { couldHold } from './could-hold'
 import { plainField } from './settings.svelte'
 import { ROUGH_FROM, roughly } from './rough-order'
 import { clockKey } from './clock'
-import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, QUIET, quietly, settingsKey, type Dict, type Quiet } from './columns'
+import { columnGoneBy, columnHeld, columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
 import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
@@ -471,7 +471,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	const saysOf = (f: Field) => {
 		const k = settingsKey(f)
 		if (!k || f.type !== 'date') return k
-		const col = (source as DataSource & Quiet)[QUIET]?.(f.id, true)
+		const col = columnHeld(source, f.id)
 		return `${k} ${col === null ? clockKey() : (col ? dictOf(col) : dict(f.id)).vocab.clock}`
 	}
 	const says = fields.map(saysOf)
@@ -567,8 +567,9 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	if (keeps && !loose) {
 		const by = new Set([...sorts.map((x) => x.f.id), ...parts.flatMap((r) => r?.fields ?? []), ...fields.map((f) => f.id)])
 		for (const f of by) {
-			const v = steadyVersion(quietly(source, f))
-			if (v) k.cols.push([f, v, read(f) || !!from?.cols.some(([g, , was]) => was && g === f)])
+			const was = read(f) || !!from?.cols.some(([g, , r]) => r && g === f)
+			const v = steadyVersion(columnGoneBy(source, f, was))
+			if (v) k.cols.push([f, v, was])
 		}
 		if (k.cols.length === by.size) keep(source, k)
 	}

@@ -9,6 +9,7 @@
  * - `lowerTextOf`: the distinct values as lowercased text, for a search, kept while the field's
  *   settings stay the same (`settingsKey`).
  */
+import { untrack } from 'svelte'
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
 import { clockKey } from './clock'
@@ -34,7 +35,11 @@ export type Sure = { [SURE]?(f: Field, places: ArrayLike<number> | null): readon
  */
 export const QUIET = Symbol('quiet')
 export type Quiet = { [QUIET]?(field: string, held?: boolean): readonly Value[] | null }
-export const quietly = (s: DataSource & Quiet, field: string): readonly Value[] => s[QUIET]?.(field) ?? s.column!(field)
+const quietly = (s: DataSource & Quiet, field: string): readonly Value[] => s[QUIET]?.(field) ?? s.column!(field)
+/** A field's column if it's there already and says what's stored now: null when not, undefined when the source can't tell. */
+export const columnHeld = (s: DataSource & Quiet, field: string): readonly Value[] | null | undefined => untrack(() => s[QUIET]?.(field, true))
+/** A column an answer goes by. One it looked at no row of (`read`) can't change it, so a change there wakes nothing. */
+export const columnGoneBy = (s: DataSource, field: string, read: boolean): readonly Value[] => (read ? quietly(s, field) : untrack(() => quietly(s, field)))
 
 /**
  * Arrays made by adding to the end of another (`grown`): the new one, and the one it grew from,

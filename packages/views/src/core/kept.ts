@@ -5,7 +5,7 @@
  * Only over a source that says how its arrays were made from one another (core/changes).
  */
 import type { DataSource } from './model'
-import { idsOf, quietly } from './columns'
+import { columnGoneBy, idsOf } from './columns'
 import { carryBytes, carryInts, carryList, changed, changeSince, inPlace, runs, steadyVersion, union, type Change, type Version } from './changes'
 
 /** How far a row got: let in by the view's scope, by its This Page rules, hidden by hand, there before the filters, and shown. */
@@ -103,7 +103,7 @@ export function wider(source: DataSource, asked: { rules: string; order: string 
 	return best
 }
 /** Whether nothing an arrangement read has changed. */
-const current = (source: DataSource, k: Kept) => steadyVersion(source.rows) === k.ids && k.cols.every(([f, v]) => steadyVersion(quietly(source, f)) === v)
+const current = (source: DataSource, k: Kept) => steadyVersion(source.rows) === k.ids && k.cols.every(([f, v, read]) => steadyVersion(columnGoneBy(source, f, read)) === v)
 
 /** What changed in the rows and the columns an arrangement read since it was made; null when that isn't known. */
 function since(source: DataSource, k: Kept): { change: Change; ids: Version; cols: Kept['cols'] } | null {
@@ -112,7 +112,7 @@ function since(source: DataSource, k: Kept): { change: Change; ids: Version; col
 	if (!ids || !change) return null
 	const cols: Kept['cols'] = []
 	for (const [f, before, read] of k.cols) {
-		const after = steadyVersion(read ? source.column!(f) : quietly(source, f))
+		const after = steadyVersion(read ? source.column!(f) : columnGoneBy(source, f, false))
 		const c = after && changeSince(before, after)
 		if (!after || !c) return null
 		cols.push([f, after, read])
