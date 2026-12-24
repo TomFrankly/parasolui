@@ -298,6 +298,8 @@ function localIn(sets: Source[], doc: Node, run: Range, from: number, to: number
 function updateRuns(page: Desc, now: Node, outerDeco: unknown, innerDeco: Source, view: Inside): boolean {
 	const was = page.node;
 	if (!was || !page.contentDOM || page.dirty > CHILD_DIRTY || now.childCount < pageUpdate.from || !was.childCount || !now.sameMarkup(was)) return false;
+	// Something else (an extension of the browser's) took a block off the page: the whole update puts it back.
+	if (page.contentDOM.childNodes.length < page.children.length) return false;
 	const plan = runsToDraw(page, now, innerDeco);
 	if (!plan) return false;
 	const { runs, same } = plan;
@@ -325,6 +327,7 @@ function updateRuns(page: Desc, now: Node, outerDeco: unknown, innerDeco: Source
 		const first = oldOf(runs[k].from);
 		const beside = page.children[p.from - 1];
 		if (p.from > p.to || (p.from > 0 && !beside?.node?.eq(was.child(first - 1)))) return false;
+		if ([beside, page.children[p.to]].some((d) => d && d.dom.parentNode !== page.contentDOM)) return false;
 		for (let c = p.from; c < p.to; c++) if (!page.children[c].node && !('widget' in page.children[c])) return false;
 	}
 
@@ -373,12 +376,16 @@ export function drawByBlock(view: EditorView): void {
 	}
 	const whole = page.update;
 	const plugins = { state: view.state.plugins };
+	/** A block's own code threw while the page was drawn, so what shows is part of a change: the next is drawn whole. */
+	let unfinished = false;
 	page.update = function (node, outerDeco, innerDeco, v) {
-		const known = plugins.state === v.state.plugins;
+		const known = !unfinished && plugins.state === v.state.plugins;
 		plugins.state = v.state.plugins;
+		unfinished = true;
 		const short = known && updateRuns(page, node, outerDeco, innerDeco as Source, v as Inside);
 		pageUpdate[short ? 'short' : 'whole']++;
 		const drawn = short || whole.call(page, node, outerDeco, innerDeco, v);
+		unfinished = false;
 		if (drawn) onDrawn.get(v)?.();
 		return drawn;
 	};

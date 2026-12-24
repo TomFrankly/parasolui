@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { find, findKey } from '../extensions/find';
 import { pageEditorExtensions } from '../presets/page-editor';
 import { readPage } from '../presets/page';
-import { compose, editorWith, press, type, typeInDom } from '../testing';
+import { compose, doc, editorWith, h2, p, press, type, typeInDom } from '../testing';
 import { randomEdit, randomPage, Rng } from '../testing/arbitrary';
 import type { Extension } from './extension';
 import { pageUpdate } from './page-update';
@@ -183,5 +183,50 @@ describe('a page drawn by the blocks a change touched', () => {
 		}
 		expect(asked.length).toBe(1);
 		expect([...view.dom.children]).toEqual(drawn);
+	});
+
+	/** A page of `n` lines, `card` first when it has one. */
+	const long = (n: number, options = {}) => editorWith(doc(...Array.from({ length: n }, (_, i) => p(`Line ${i}`))), options);
+	const lines = (view: EditorView) => [...view.dom.children].map((el) => el.textContent);
+
+	it('draws the whole page after a block’s own code threw in the middle of a change', () => {
+		pageUpdate.from = 100;
+		let throws = false;
+		const cards = new Plugin({
+			props: {
+				nodeViews: {
+					heading: (node: Node) => {
+						const dom = document.createElement('h2');
+						return { dom, contentDOM: dom, update: (next: Node) => { if (throws) throw new Error('the card’s own'); return next.type === node.type; } };
+					},
+				},
+			},
+		});
+		const view = editorWith(doc(h2('Card'), ...Array.from({ length: 150 }, (_, i) => p(`Line ${i}`))), { extensions: [...pageEditorExtensions, { name: 'cards', plugins: () => [cards] }] });
+		const far = view.state.doc.child(100);
+		let at = 0;
+		for (let i = 0; i < 100; i++) at += view.state.doc.child(i).nodeSize;
+		throws = true;
+		expect(() => view.dispatch(view.state.tr.insertText('!', at + 1 + far.content.size).insertText('A ', 1))).toThrow('the card’s own');
+		throws = false;
+		view.dispatch(view.state.tr.insertText('B ', 1));
+		expect(lines(view)).toEqual(view.state.doc.children.map((n) => n.textContent));
+		expect(lines(view)[100]).toBe('Line 99!');
+		// And by the blocks a change touches again after that.
+		const { short } = pageUpdate;
+		view.dispatch(view.state.tr.insertText('C ', 1));
+		expect(pageUpdate.short).toBe(short + 1);
+	});
+
+	it.each([50, 52])('puts every block back when something else took one off a page only read (block %i)', (gone) => {
+		pageUpdate.from = 100;
+		const view = long(150);
+		view.setProps({ editable: () => false });
+		view.dom.children[gone].remove();
+		let at = 0;
+		for (let i = 0; i < 51; i++) at += view.state.doc.child(i).nodeSize;
+		view.updateState(view.state.apply(view.state.tr.insert(at, view.state.doc.type.schema.node('paragraph', null, view.state.schema.text('New')))));
+		expect(lines(view)).toContain('New');
+		expect(lines(view)).toEqual(view.state.doc.children.map((n) => n.textContent));
 	});
 });
