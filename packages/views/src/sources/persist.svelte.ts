@@ -85,7 +85,7 @@ export type SourceStore = {
 	/** Keeps `saved` under `key`, whole: hand all of it back from `load`. Throws or rejects when it isn't kept, and it's tried again. */
 	save(key: string, saved: unknown): Promise<void> | void
 	/**
-	 * Saves only what changed, each to its own row, so nothing anyone else saved is written over. Once something is saved, it's called instead of `save`.
+	 * Saves only what changed, each to its own row, so nothing anyone else saved is written over. Once something is saved in this `version`'s shape, it's called instead of `save`.
 	 * All or none, in order; `load` still answers with everything, in the shape `save` got (`v` with it).
 	 */
 	saveChanges?(key: string, changes: SavedChange[]): Promise<void> | void
@@ -160,8 +160,8 @@ export type PersistedSource<S extends MemorySource> = {
 	stop(): void
 }
 
-/** What's saved, read: nothing, a source, or why it can't be used. */
-type Read = { none: true } | { stored: Stored } | { why: Unreadable; error: unknown }
+/** What's saved, read: nothing, a source (`older`: in an earlier version's shape where it's kept), or why it can't be used. */
+type Read = { none: true } | { stored: Stored; older: boolean } | { why: Unreadable; error: unknown }
 /** A version of the source, and the save it came from. */
 type Version = { state: SavedSource; at: number; by?: string }
 
@@ -214,7 +214,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 		if (!isSaved(saved) || !!saved.settings !== justSettings) return { why: v < version ? 'migrate' : 'damaged', error: new Error('This data isn’t in a shape the app knows.') }
 		const { at, by, seen } = parsed(from)
-		return { stored: { ...saved, v: version, at, by, seen } }
+		return { stored: { ...saved, v: version, at, by, seen }, older: v < version }
 	}
 	const readText = (text: string | null): Read => {
 		if (text === null) return { none: true }
@@ -334,6 +334,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	let seen: Record<string, number> = {}
 	/** Nothing is saved: the next save is whole. */
 	let nothing = true
+	/** What's saved is in an earlier version's shape: the next save is whole, as changes alone would leave the rest in it. */
+	let older = false
 	/** `clear` or `startAgain`: what's still there isn't asked for before the next save. */
 	let fresh = false
 
@@ -451,6 +453,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			return true
 		}
 		nothing = false
+		older = read.older
 		const { stored } = read
 		const at = stored.at ?? 0
 		storedAt = Math.max(storedAt, at)
@@ -509,7 +512,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	/** A save of `state` got there. */
 	const got = (state: SavedSource, at: number, whenSent: number) => {
-		nothing = fresh = false
+		nothing = fresh = older = false
 		confirmed = state
 		for (const [id, c] of rowsChanged) if (c.at <= whenSent) rowsChanged.delete(id)
 		for (const k of ['fields', 'order', 'purged'] as const) if (changedAt[k] <= whenSent) changedAt[k] = 0
@@ -539,7 +542,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		await removing
 		const visit = cleared
 		const changed = store!.saveChanges
-		if (!fresh && (nothing || !changed)) {
+		if (!fresh && (nothing || older || !changed)) {
 			const now = await store!.load(key)
 			if (visit !== cleared) return
 			if (!takeIn(readSaved(now), now)) throw blocked
@@ -549,7 +552,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (state.bodies) state.bodies = whole().bodies
 		if (justSettings && settingText(state.settings) === sentSettings) return void (unsaved = false)
 		if (only) kept = new Map(state.rows.map((r) => [r.id, r.values]))
-		const first = nothing
+		const first = nothing || older
 		const stored = pack(state)
 		const before = confirmed
 		if (first || !changed) sent = { state, at: stored.at! }
@@ -648,6 +651,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			seen = { ...was.seen, ...(was.by ? { [was.by]: was.at ?? 0 } : {}) }
 			storedAt = base.at
 			nothing = false
+			older = read.older
 			stored = was
 			if (sameShape.length && isSaved(from)) {
 				const over = lay(parsed(from), sameShape)
