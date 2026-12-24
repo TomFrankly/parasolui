@@ -18,6 +18,7 @@
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { menuItem } from '../parts/items'
+	import { keepBars, keepSlots } from './keep'
 	import { MAX_TITLE_LINES, isTimed, isWeekend, LANE_GAP, laneTops, layDay, layWeek, minutesOf, type CalEvent, type Slot } from './place'
 
 	let {
@@ -43,7 +44,7 @@
 		/** The days shown, in order. */
 		days: string[]
 		/** The events on the days shown (at least). */
-		events: CalEvent[]
+		events: readonly CalEvent[]
 		/** Whether a row has a date, so it moves with the others dragged (wherever it is on the calendar). */
 		dated: (id: string) => boolean
 		/** Rows drag to another time. */
@@ -82,13 +83,17 @@
 	const snap = (m: number, to = 15) => Math.round(m / to) * to
 
 	const today = $derived(todayKey())
-	const allDay = $derived(layWeek(days, events.filter((e) => !isTimed(e)), MAX_LANES))
+	// The bars of the All day strip and each day's events in the hours: one that sits as it did is the
+	// one from before (keep.ts), so a change draws only what it moved.
+	let allDayWas: ReturnType<typeof layWeek> | undefined
+	const allDay = $derived((allDayWas = keepBars(allDayWas, layWeek(days, events.filter((e) => !isTimed(e)), MAX_LANES))))
 	/** On Auto: each All day bar's height, by row, as drawn. */
 	let barHs = $state<Record<string, number>>({})
 	const tops = $derived(laneTops(allDay.bars, (b) => (auto && barHs[b.ev.id]) || LANE - LANE_GAP))
 	/** The strip's height: its lanes, then "+N more"'s line when a day has one. */
 	const allDayH = $derived(Math.max(LANE, tops[allDay.used] + (allDay.more.some(Boolean) ? LANE : 0)))
-	const slots = $derived(new Map(days.map((d) => [d, layDay(d, events)])))
+	let slotsWas = new Map<string, readonly Slot[]>()
+	const slots = $derived((slotsWas = new Map(days.map((d) => [d, keepSlots(slotsWas.get(d) ?? [], layDay(d, events))]))))
 	const head = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 	const long = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 	const hourName = (h: number) => new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).format(new Date(2000, 0, 1, h))

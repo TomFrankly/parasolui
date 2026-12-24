@@ -40,6 +40,7 @@
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
 	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { keepBars, keepEvents, perPlace } from './keep'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -71,7 +72,10 @@
 		dates.fit(values.rows.length)
 		return eventsIn(values.rows, atRow(values), values.field, values.endField, span, dates)
 	}
-	const events = $derived(shownSpan ? eventsFor(shownSpan) : [])
+	// Each one that reads as it did is the one from before, and the list too when they all do (keep.ts):
+	// a row added elsewhere, or one of these moved a day, draws only what it changed.
+	let eventsWas: readonly CalEvent[] = []
+	const events = $derived((eventsWas = keepEvents(eventsWas, shownSpan ? eventsFor(shownSpan) : [])))
 	const allEvents = $derived(eventsFor(null))
 	const hidden = $derived(new Set(vm.view.hiddenRows))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
@@ -103,15 +107,19 @@
 	/** On Auto: each bar's height, by week and row. */
 	let barHs = $state<Record<string, number>>({})
 	const barKey = (week: number, id: string) => `${week}\u0000${id}`
-	const byWeek = $derived(eventsByWeek(weeks, events))
+	const weekWas = perPlace<readonly CalEvent[]>()
+	const byWeek = $derived(eventsByWeek(weeks, events).map((evs, i) => weekWas(i, evs, () => evs)))
 	/** Every event of each week in its lane, as if all fit: the lanes the room is measured against. */
-	const full = $derived(weeks.map((w, i) => layWeek(w, byWeek[i], byWeek[i].length)))
+	const fullWas = perPlace<ReturnType<typeof layWeek>>()
+	const full = $derived(weeks.map((w, i) => fullWas(i, [w, byWeek[i]], (was) => keepBars(was, layWeek(w, byWeek[i], byWeek[i].length)))))
+	type Laid = ReturnType<typeof layWeek> & { days: string[]; tops: number[]; need: number }
+	const laidWas = perPlace<Laid>()
 	const laid = $derived(
 		weeks.map((w, i) => {
 			const tops = laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)
 			const { lanes, keep } = fitLanes(tops, (weekHs[i] ?? 0) - HEAD - 4, MORE)
 			// The room a week needs: its day's number and two lanes, however tall they are.
-			return { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }
+			return laidWas(i, [w, byWeek[i], lanes, keep, ...tops], (was) => keepBars(was, { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }))
 		}),
 	)
 
