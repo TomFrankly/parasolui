@@ -88,6 +88,26 @@ describe('a page that gives its first rows', () => {
 		expect(ran).toEqual(['n40'])
 	})
 
+	it('has the rest in time for a page down that passes their end, with the highlight scrolled out of sight', async () => {
+		// Twelve rows of 32px show, so a page down moves 11: from row 39 to 50, the first one not given yet.
+		const px = (name: 'clientHeight' | 'offsetHeight', of: string, value: number) =>
+			vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) {
+				return this.classList.contains(of) ? value : 0
+			})
+		const mocks = [px('clientHeight', 'parasol-palette-list', 400), px('offsetHeight', 'parasol-palette-row', 32)]
+		try {
+			const app = notes({ page: (limit?: number) => Object.assign(Array.from({ length: limit ?? 1000 }, (_, i) => ({ ...note(i), current: i === 39 })), { more: !!limit }) })
+			render(CommandPalette, { open: true, actions: app.actions, at: 'open' })
+			await settle()
+			await key('PageDown')
+			await settle()
+			await choose()
+			expect(ran).toEqual(['n50'])
+		} finally {
+			for (const m of mocks) m.mockRestore()
+		}
+	})
+
 	it.each([['End'], ['ArrowUp']])('goes to the last of all its rows with %s', async (to) => {
 		const app = notes()
 		render(CommandPalette, { open: true, actions: app.actions, at: 'open' })

@@ -643,8 +643,9 @@
 	})
 	/** A key took the highlight to the end of a page that has only its first rows: it belongs at the end of them all. */
 	let fromEnd = false
-	// The rest of the open page: near the end of its first rows, or once they're filtered.
-	const nearEnd = $derived(active >= groups.sorted.length - 10 || (viewport > 0 && scrollTop + viewport * 2 >= tops[lines.length]))
+	// The rest of the open page: once they're filtered, or near the end of its first rows, from what shows and
+	// from the highlight (it may be scrolled out of sight), so a page down never stops short.
+	const nearEnd = $derived(active >= groups.sorted.length - 10 || (viewport > 0 && Math.max(scrollTop, tops[lineOf[active]] ?? 0) + viewport * 2 >= tops[lines.length]))
 	$effect(() => {
 		const from = page
 		if (!from?.rest || restOf === from || !(typed ? !from.search : nearEnd)) return
