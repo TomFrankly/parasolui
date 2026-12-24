@@ -28,7 +28,6 @@
 	import { clipLength, coverSizes, isClip, srcsetOf, stillOf } from '@parasolui/ui/picture'
 	import { CheckMark } from '@parasolui/ui/value'
 	import { shellTooltip } from '@parasolui/ui/desktop'
-	import { sameCell } from '../parts/same-cell'
 	import SyncMark from '../parts/SyncMark.svelte'
 	import { isOverride, type CellData, type Field } from '../core/model'
 	import { isEmpty } from '../core/types'
@@ -85,7 +84,7 @@
 	const image = $derived(preview.kind === 'none' || preview.kind === 'content' ? undefined : (own || flow) && !cover ? undefined : cover)
 	/** The app's own cover, in place of a picture preview (never a page's content, never with the preview off). */
 	const appCover = $derived(preview.kind === 'field' || preview.kind === 'image' ? vm.cardCover : null)
-	// Each value's line as it was last drawn, while it reads the same: one written value redraws only itself.
+	// Each value's line as it was last drawn, while the source gives the same answer for it: one written value redraws only itself.
 	let drawn = new Map<string, { f: Field; d: CellData }>()
 	const lines = $derived.by(() => {
 		const cover = shownCover(vm.view)
@@ -96,7 +95,7 @@
 			const d = vm.cell(id, f.id)
 			if (f.type !== 'checkbox' && isEmpty(d.value)) continue
 			const it = was.get(f.id)
-			drawn.set(f.id, it && it.f === f && sameCell(it.d, d) ? it : { f, d })
+			drawn.set(f.id, it && it.f === f && it.d === d ? it : { f, d })
 		}
 		return [...drawn.values()]
 	})

@@ -18,7 +18,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Skeleton, shellTooltip, markScrolls } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
-	import { isOverride, type CellData, type Field } from '../core/model'
+	import { isOverride, type Field } from '../core/model'
 	import { copyValueText, writable } from '../core/commands'
 	import { CELLS_TYPE } from '../core/cells'
 	import { CopyButton } from '@parasolui/ui/copy-button'
@@ -51,7 +51,6 @@
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { drawnIn, stuckGroup } from '../parts/stuck-group'
-	import { sameCell } from '../parts/same-cell'
 	import { onceRows } from '../core/once-rows'
 	import { flushSync, untrack } from 'svelte'
 	import { placeOf as placeOfRow, rowCount, type RowGroup } from '../core/query'
@@ -177,17 +176,7 @@
 	const editField = $derived(vm.sel.editing?.field ?? null)
 	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
 	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
-	/** Reads a row's values. One that reads as it did (sameCell) is the same object as before, so writing one value draws that one again and not the row. */
-	const valuesOf = (id: string) => {
-		const last = new Map<string, CellData>()
-		return (field: string) => {
-			const d = vm.cell(id, field)
-			const was = last.get(field)
-			if (was && sameCell(was, d)) return was
-			last.set(field, d)
-			return d
-		}
-	}
+
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
@@ -949,7 +938,6 @@
 	{@const source = m.source}
 	{@const kinds = m.kinds}
 	{@const lifted = movingCol}
-	{@const read = valuesOf(id)}
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
@@ -973,7 +961,7 @@
 		     never show (the copy button, the typed-over mark, the save mark, the fill handle and the title's
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
-			{@const d = read(c.field.id)}
+			{@const d = m.cell(id, c.field.id)}
 			{@const look = lookOf(at, j, onField === c.field.id, typing === c.field.id, fillAt === j)}
 			<div
 				role="gridcell"

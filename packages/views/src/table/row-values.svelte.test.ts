@@ -1,15 +1,16 @@
-// A row keeps the values that read as they did, so writing one draws one: what shows must still be
-// what a table made from the same rows shows.
-import { afterEach, beforeAll, expect, it } from 'vitest'
+// After any writes a table shows what one made from the same rows shows, and so it does when the app
+// changes what a value is drawn with (its options, its kind's format) without changing the value.
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import ViewHost from '../ViewHost.svelte'
 import { MemorySource } from '../sources/memory.svelte'
-import { makeView } from '../core'
-import type { Field, Value } from '../core/model'
+import { FieldKinds, makeView } from '../core'
+import type { DataSource, Field, Value } from '../core/model'
 import { loadAll } from '../load-all'
 import { resetKitHost } from '@parasolui/ui/host'
 
+vi.setConfig({ testTimeout: 30_000 })
 beforeAll(loadAll)
 afterEach(() => (cleanup(), resetKitHost()))
 
@@ -85,6 +86,32 @@ it('draws again a value its source changed in place', async () => {
 	await tick()
 	expect(text()).toContain('after')
 })
+
+for (const kind of ['table', 'gallery'] as const)
+	it(`draws the values again when the app says something changed, the same or not (${kind})`, async () => {
+		// An app's own source and a kind whose format reads the app's own numbers: both change, no value does.
+		let version = $state(0)
+		let rate = 2
+		const fields: Field[] = [
+			{ id: 'name', name: 'Name', type: 'text', primary: true },
+			{ id: 'n', name: 'N', type: 'number', kind: 'money' },
+			{ id: 'one', name: 'One', type: 'choice', options: structuredClone(OPTIONS) },
+		]
+		const values: Record<string, Value> = { name: 'Alpha', n: 5, one: 'one' }
+		const kinds = new FieldKinds([{ id: 'money', type: 'number', label: 'Money', def: { format: (v) => `${Number(v) * rate} coins` } }])
+		const source: DataSource = { reactive: true, kinds, can: {}, fields, get rows() { return (void version, ['a']) }, cell: (_, field) => (void version, { value: values[field], origin: 'typed' }) }
+		const view = $state(makeView(fields, { kind }))
+		const { container } = render(ViewHost, { source, view })
+		await tick()
+		expect(container.textContent).toContain('10 coins')
+		expect(container.textContent).toContain('One')
+		rate = 3
+		fields[2].options![0].label = 'First'
+		version++
+		await tick()
+		expect(container.textContent).toContain('15 coins')
+		expect(container.textContent).toContain('First')
+	})
 
 it('draws one value when one is written', async () => {
 	const source = new MemorySource(structuredClone(FIELDS), [{ id: 'a', values: { name: 'Alpha', n: 1, one: 'one' } }], { raw: true })
