@@ -311,7 +311,12 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			if (next.trash) source.trash = next.trash
 			const sameFields = !next.fields || (!!was && sameValue(was.fields, next.fields))
 			const sameRows = !!was && was.rows.length === next.rows.length && was.rows.every((r, i) => r.id === next.rows[i].id)
-			if (!sameFields || !sameRows) return source.load(next.rows, next.fields)
+			if (!sameFields || !sameRows) {
+				source.load(next.rows, next.fields)
+				// Again, now its rows are here: a row deleted for good elsewhere isn't in the trash either.
+				if (next.trash) source.trash = next.trash
+				return
+			}
 			const changed = next.rows.filter((r, i) => !sameValue(r.values, was!.rows[i].values))
 			if (changed.length) source.put(changed)
 		} finally {

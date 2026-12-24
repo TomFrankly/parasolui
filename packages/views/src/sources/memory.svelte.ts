@@ -1149,8 +1149,12 @@ export class MemorySource implements DataSource {
 		const here = new Set(this.rows)
 		return this.#trash.filter((t) => !here.has(t.row.id))
 	}
+	/** An item whose row is back stays, unseen: undoing a restore, or redoing a delete, puts the row in the trash again. */
 	set trash(items: TrashItem[]) {
-		this.#trash = items
+		const given = new Set(items.map((t) => t.row.id))
+		const here = untrack(() => new Set(this.rows))
+		const unseen = untrack(() => this.#trash).filter((t) => here.has(t.row.id) && !given.has(t.row.id))
+		this.#trash = unseen.length ? [...items, ...unseen].sort((a, b) => b.deleted - a.deleted) : items
 	}
 
 	/** The trash (DataSource.trashed): rows deleted and not back, newest first. */
