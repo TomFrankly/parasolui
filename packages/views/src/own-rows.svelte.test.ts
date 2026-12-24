@@ -17,7 +17,8 @@ const FIELDS: Field[] = [
 	{ id: 'kind', name: 'Kind', type: 'choice', options: ['a', 'b', 'c'].map((id) => ({ id, label: id })) },
 	{ id: 'tags', name: 'Tags', type: 'multi', options: ['x', 'y'].map((id) => ({ id, label: id })) },
 ]
-class Own implements DataSource {
+/** An app's own source, with only what these need of one. */
+class Own {
 	fields = FIELDS
 	can = { edit: true, deleteRows: true }
 	rows = $state<string[]>([])
@@ -41,7 +42,7 @@ class Own implements DataSource {
 	}
 }
 const opened = (source: Own, view: Partial<ViewConfig> = {}) => {
-	const vm = new ViewModel(source as DataSource, makeView(FIELDS, view))
+	const vm = new ViewModel(source as unknown as DataSource, makeView(FIELDS, view))
 	return vm
 }
 
@@ -74,9 +75,13 @@ describe('a source that changes its list of rows in place', () => {
 		for (let k = 0; k < 120; k++) {
 			;[
 				() => s.put(`r${next++}`, rnd(s.rows.length + 1)),
-				() => void s.rows.splice(rnd(s.rows.length), 1),
-				() => void s.rows.reverse(),
-				() => void (s.rows[rnd(s.rows.length)] = ((id) => (s.put(id, 0), s.rows.shift()!))(`r${next++}`)),
+				() => s.rows.splice(rnd(s.rows.length), 1),
+				() => s.rows.reverse(),
+				() => {
+					s.put(`r${next++}`, 0)
+					const id = s.rows.shift()!
+					s.rows[rnd(s.rows.length)] = id
+				},
 				() => s.rows.push(s.rows.splice(rnd(s.rows.length), 1)[0]),
 			][rnd(5)]()
 			flushSync()

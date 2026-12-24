@@ -98,7 +98,7 @@ for (const [span, sidebar, titleLines] of [['month', false, 1], ['week', false, 
 it('a week two months share keeps its events\' heights on Auto, wherever it is in the next month', () => {
 	const settle = sizes()
 	// Both months show the week of March 29: March's last and April's first.
-	const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, when: `2026-0${i % 2 ? '3-31' : '4-01'}`, till: null } })))
+	const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, when: `2026-0${i % 2 ? '3-31' : '4-01'}` } })))
 	const view = $state(makeView(source.fields, { kind: 'calendar' }))
 	view.calendar = { field: 'when', end: 'till', span: 'month', titleLines: 'auto' } as typeof view.calendar
 	const { getByTestId } = render(ViewHost, { source, view })
