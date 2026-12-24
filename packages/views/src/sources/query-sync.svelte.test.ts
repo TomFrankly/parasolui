@@ -3,6 +3,7 @@
 // `applyChanges`, which patches held rows in place and asks the view again only when a change
 // could move its rows (a delete, a row it doesn't hold, a field it filters, sorts or searches by).
 import { describe, expect, it } from 'vitest'
+import { flushSync } from 'svelte'
 import { QuerySource, type QueryTransport } from './query.svelte'
 import { MemorySource } from './memory.svelte'
 import { answerFromSource, type Field, type PageQuery, type QueryRequest, type Value } from '../core'
@@ -159,6 +160,173 @@ describe('QuerySource with a sync overlay', () => {
 		s.setQuery(Q({ search: 'row 1' }))
 		await tick()
 		expect(asked.length).toBe(n + 1)
+	})
+})
+
+describe('what a change asks again, and what it wakes', () => {
+	const MORE: Field[] = [...FIELDS, { id: 'st', name: 'Status', type: 'choice', options: ['a', 'b'].map((id) => ({ id, label: id })) }, { id: 'to', name: 'To', type: 'ref' }]
+	function board(fields = MORE) {
+		const src = new MemorySource(structuredClone(MORE), Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, n: i, st: 'ab'[i % 2] } })), { raw: true })
+		const asked: string[] = []
+		const it = { down: false, says: true }
+		const s = new QuerySource(
+			'x',
+			fields,
+			{
+				query: async (req) => {
+					asked.push(req.group ? 'groups' : req.summaries ? 'sums' : 'rows')
+					if (it.down) throw new Error('down')
+					return answerFromSource(src, req)
+				},
+				write: async ({ edits }) => {
+					for (const e of edits) src.write([e])
+					return { rows: it.says ? edits.map((e) => ({ id: e.row, values: { [e.field]: e.value ?? null } })) : [], labels: {} }
+				},
+			},
+			{ pageSize: 50, prefetch: 0 },
+		)
+		/** Someone else's change: made there, and told here. */
+		const theirs = (row: string, fields: Record<string, Value>) => {
+			src.write(Object.entries(fields).map(([field, value]) => ({ row, field, value })))
+			return s.applyChanges([{ row, op: 'put', fields }])
+		}
+		const since = async () => {
+			await tick()
+			return asked.splice(0)
+		}
+		return { s, it, theirs, since }
+	}
+	const SUMS = [{ field: 'n', kind: 'sum' }]
+	it('groups and calculations: only for a field they rest on, a row that’s new or gone, or where the server has more to say', async () => {
+		const { s, it: server, theirs, since } = board()
+		s.arrange({ query: Q({ sorts: [{ field: 'name', dir: 'asc' }] }), group: { field: 'st' }, limit: 100, summaries: SUMS })
+		await since()
+		s.summarize(Q(), SUMS)
+		await since()
+		const look = async () => (s.summarize(Q(), SUMS), await since())
+		expect(theirs('r1', { n: 5 })).toBe(true)
+		expect(await look()).toEqual(['groups', 'sums'])
+		expect(s.summarize(Q(), SUMS)).toEqual({ 'n:sum': '1,774' })
+		expect(theirs('r1', { st: 'a' })).toBe(true)
+		expect(await look()).toEqual(['groups'])
+		expect(s.arranged!.groups!.map((g) => g.count)).toEqual([31, 29])
+		expect(theirs('r1', { name: 'aaa' })).toBe(true)
+		expect(await look()).toEqual(['groups'])
+		// The name of the record it points at comes with the answer.
+		expect(theirs('r1', { to: 'x' })).toBe(true)
+		expect(await look()).toEqual(['groups'])
+		// Shown at once, and no group, count, order or sum rests on it.
+		const other = board([...MORE, { id: 'note', name: 'Note', type: 'text' }])
+		other.s.arrange({ query: Q(), group: { field: 'st' }, limit: 100 })
+		await other.since()
+		other.s.summarize(Q(), SUMS)
+		await other.since()
+		expect(other.theirs('r1', { note: 'hi' })).toBe(false)
+		other.s.summarize(Q(), SUMS)
+		expect(await other.since()).toEqual([])
+		expect(other.s.cell('r1', 'note').value).toBe('hi')
+		// One saved here that they rest on is in the next answer, whatever the next change is; so is one the server didn't repeat.
+		other.s.write([{ row: 'r2', field: 'n', value: 7 }])
+		await other.since()
+		expect(other.theirs('r1', { note: 'ho' })).toBe(false)
+		other.s.summarize(Q(), SUMS)
+		expect(await other.since()).toEqual(['sums'])
+		other.it.says = false
+		other.s.write([{ row: 'r2', field: 'note', value: ' trimmed? ' }])
+		await other.since()
+		expect(other.theirs('r1', { note: 'he' })).toBe(true)
+		expect(await other.since()).toEqual(['groups'])
+		expect(other.theirs('r1', { note: 'ha' })).toBe(false)
+		// An answer that never came is asked for at the next change.
+		server.down = true
+		theirs('r1', { st: 'b' })
+		await since()
+		server.down = false
+		expect(theirs('r1', { to: null })).toBe(true)
+		expect(await since()).toEqual(['groups'])
+		expect(s.applyChanges([{ row: 'r9', op: 'del' }])).toBe(true)
+		expect(await look()).toEqual(['groups', 'sums'])
+	})
+	it('asks once, not without end, for rows that are gone since they were counted, or never were counted', async () => {
+		const table = (count: number) => {
+			const src = new MemorySource(structuredClone(FIELDS), Array.from({ length: count }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, n: i } })), { raw: true })
+			const asked: QueryRequest[] = []
+			const at = { down: false }
+			const query = async (req: QueryRequest) => {
+				asked.push(req)
+				if (asked.length > 50) throw new Error('asks without end')
+				if (at.down) throw new Error('down')
+				return answerFromSource(src, req)
+			}
+			return { src, asked, at, s: new QuerySource('x', FIELDS, { query }, { pageSize: 10, prefetch: 1 }) }
+		}
+		const { s, src, asked } = table(60)
+		s.want(0, 10)
+		await tick()
+		src.drop(Array.from({ length: 25 }, (_, i) => `r${i}`))
+		asked.length = 0
+		s.want(45, 55)
+		for (let i = 0; i < 9; i++) await tick()
+		// Rows 40 to 59 are gone: that window, and the count.
+		expect(asked.map((r) => [r.count, r.windows.length])).toEqual([[false, 1], [true, 0]])
+		expect([s.total, s.inFlight]).toEqual([35, 0])
+		s.want(28, 35)
+		await tick()
+		expect(s.rowAt(34)).toBe('r59')
+
+		// The first request, the one with the count, didn't get through.
+		const late = table(5)
+		late.at.down = true
+		late.s.want(0, 10)
+		await tick()
+		late.at.down = false
+		late.s.want(0, 9)
+		for (let i = 0; i < 9; i++) await tick()
+		expect(late.asked.length).toBeLessThan(5)
+		expect([late.s.total, late.s.inFlight, late.s.rows.length]).toEqual([5, 0, 5])
+	})
+	it('a value the server works out may move with any other', async () => {
+		const { s, theirs, since } = board([...MORE, { id: 'twice', name: 'Twice', type: 'number', computed: 'N, twice', readOnly: true }])
+		s.arrange({ query: Q(), group: { field: 'st' }, limit: 100 })
+		await since()
+		expect(theirs('r1', { n: 5 })).toBe(true)
+		expect(await since()).toEqual(['groups'])
+	})
+	it('one value wakes the cells of its row, once; the same rows again wake nothing', async () => {
+		const { s, theirs, since } = board()
+		s.want(0, 40)
+		await since()
+		let [cells, places, lists] = [0, 0, 0]
+		const counted = () => {
+			flushSync()
+			const now = [cells, places, lists]
+			cells = places = lists = 0
+			return now
+		}
+		const stop = $effect.root(() => {
+			$effect(() => (void s.rows, void lists++))
+			for (let i = 0; i < 40; i++) {
+				$effect(() => (void s.rowAt(i), void places++))
+				for (const f of ['name', 'n']) $effect(() => (void s.cell(`r${i}`, f).value, void cells++))
+			}
+		})
+		counted()
+		s.write([{ row: 'r3', field: 'n', value: 99 }])
+		expect(counted()).toEqual([2, 0, 0])
+		// (Its answer says the same.)
+		await since()
+		expect(counted()).toEqual([0, 0, 0])
+		theirs('r3', { n: 99 })
+		expect(counted()).toEqual([0, 0, 0])
+		theirs('r4', { name: 'four' })
+		expect(counted()).toEqual([2, 0, 0])
+		s.open('r5')
+		await since()
+		expect(counted()).toEqual([0, 0, 0])
+		void s.resync()
+		await since()
+		expect(counted()[0]).toBe(0)
+		stop()
 	})
 })
 
