@@ -161,13 +161,20 @@ const STYLED = 'h1, h2, h3, h4, h5, h6, th, dt, caption, figcaption, summary, bl
 const WHOLE_STYLE = '[style*="orphans"][style*="widows"]';
 /** What the marks' rules read from a style, the tags that say the same on purpose, and the values that say a tag doesn't show as that. */
 const LOOKS = [
-	{ props: ['font-weight'], tags: 'strong, b', off: /^(normal|lighter|[1-4]\d{2})$/ },
-	{ props: ['font-style'], tags: 'em, i', off: /^normal$/ },
-	{ props: ['text-decoration', 'text-decoration-line'], tags: 'u, s, strike, del', off: /^none\b/ },
+	{ props: ['font-weight'], tags: 'strong, b', off: /^(normal|lighter|[1-4]\d{2})$/, styled: STYLED },
+	// A link isn't italic by itself.
+	{ props: ['font-style'], tags: 'em, i', off: /^normal$/, styled: STYLED.replace(', a[href]', '') },
+	{ props: ['text-decoration', 'text-decoration-line'], tags: 'u, s, strike, del', off: /^none\b/, styled: STYLED },
 ];
 /** Some elements have no `style` to read (MathML in some browsers). */
 type Styled = Element & { style?: CSSStyleDeclaration };
 const lookOf = (el: Styled, props: string[]) => props.map((p) => el.style?.getPropertyValue(p)).find(Boolean) ?? '';
+/** Takes a look out of an element's style. A line through its words says something, whatever has it: it stays. */
+function dropLook(el: Styled, props: string[]): void {
+	const struck = lookOf(el, props).includes('line-through');
+	for (const p of props) el.style?.removeProperty(p);
+	if (struck) el.style?.setProperty('text-decoration', 'line-through');
+}
 
 /**
  * A look isn't formatting. A browser copying a page writes what the page's CSS gave each element
@@ -175,8 +182,10 @@ const lookOf = (el: Styled, props: string[]) => props.map((p) => el.style?.getPr
  * rules would read its text as bold (a link's as underlined, a quote's as italic). Gone here:
  *
  * - the look of an element a page styles (STYLED), and of what's in it that only repeats it;
+ * - a quote's look on every paragraph in it: on some, it's a bold paragraph among plain ones;
  * - the look of a copy of part of a text, whose pieces come in spans with every inherited property
- *   written out (WHOLE_STYLE), when all of them have it: on some, it's bold words in a sentence;
+ *   written out (WHOLE_STYLE), when all of them have it: on some, it's bold words in a sentence. One
+ *   piece alone keeps it: a bold word copied by itself comes just as a header cell's text does;
  * - an underline inside a link (Google Docs puts it on a span there);
  * - `<b>`, `<em>`, `<u>` and the like whose own style says they don't show as that.
  *
@@ -184,8 +193,8 @@ const lookOf = (el: Styled, props: string[]) => props.map((p) => el.style?.getPr
  */
 export function dropOwnLook(root: Element): void {
 	const pieces = [...root.querySelectorAll<Styled>(WHOLE_STYLE)];
-	for (const { props, tags, off } of LOOKS) {
-		const drop = (el: Styled) => props.forEach((p) => el.style?.removeProperty(p));
+	for (const { props, tags, off, styled } of LOOKS) {
+		const drop = (el: Styled) => dropLook(el, props);
 		// A tag with no look written says it by itself (a browser leaves out what the tag gives).
 		const looks = new Set(pieces.filter((el) => lookOf(el, props) || !el.matches(tags)).map((el) => lookOf(el, props)));
 		for (const el of root.querySelectorAll<Styled>(`:is(${tags})[style]`)) {
@@ -193,19 +202,20 @@ export function dropOwnLook(root: Element): void {
 			while (el.firstChild) el.before(el.firstChild);
 			el.remove();
 		}
-		if (looks.size === 1) pieces.forEach(drop);
-		for (const el of root.querySelectorAll<Styled>(STYLED)) {
+		if (looks.size === 1 && pieces.length > 1) pieces.forEach(drop);
+		for (const el of root.querySelectorAll<Styled>(styled)) {
 			const look = lookOf(el, props);
 			drop(el);
 			// A quote's look is often on the paragraphs in it.
-			if (el.matches('blockquote')) el.querySelectorAll<Styled>('p[style], div[style]').forEach(drop);
+			if (el.matches('blockquote')) {
+				const lines = [...el.querySelectorAll<Styled>('p, div')];
+				const theirs = new Set(lines.filter((line) => !line.querySelector('p, div')).map((line) => lookOf(line, props)).map((l) => (off.test(l) ? '' : l)));
+				if (theirs.size === 1) lines.forEach(drop);
+			}
 			if (look) for (const c of el.querySelectorAll<Styled>('[style]')) if (lookOf(c, props) === look) drop(c);
 		}
 	}
-	for (const el of root.querySelectorAll<Styled>('a[href] [style*="underline"]')) {
-		el.style?.removeProperty('text-decoration');
-		el.style?.removeProperty('text-decoration-line');
-	}
+	for (const el of root.querySelectorAll<Styled>('a[href] [style*="underline"]')) dropLook(el, ['text-decoration', 'text-decoration-line']);
 }
 
 /** The HTML in the body of a windowless document, cleaned: nothing in it loads or runs, nothing hidden stays. */
