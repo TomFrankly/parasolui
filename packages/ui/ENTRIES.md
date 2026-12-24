@@ -1195,6 +1195,7 @@ Anything else in the package is private and can move.
 - `type KeyOverrides`
 - `type KeySource`
 - `type Page`
+- `type PageRows`
 - `type Platform`
 - `type Preview`
 - `RESERVED_KEYS`

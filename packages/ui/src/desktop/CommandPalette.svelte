@@ -4,7 +4,8 @@
   for each time the palette opens) searched along with them. ⌘K is the usual way in; the app
   registers that action itself and binds `open`. Extra `items` are listed after the actions.
   `finds` are too many to list (every entry of a catalog): they show only once something is typed,
-  after the rest, at most FIND_LIMIT of them.
+  after the rest, at most FIND_LIMIT of them. A function is asked for them at each change of what's
+  typed, for an app that searches its own (a database), so no row is made that isn't found.
 
   A real combobox (rule 26): focus stays in the field, ↑ ↓ move the highlight, ↵ runs it, Esc
   clears what's typed, then steps back out of a page, then closes. An action that can't run now is
@@ -57,6 +58,8 @@
   highlighted (`Item.live`, for something calm to try; never a theme on the whole window, which
   flashes as the highlight moves), opening on the row in force
   (`current`, checked) and put back by the action's `restore` when it is left without a choice.
+  A long page answers with its first rows and `more: true` (`Page`), and gives the rest when they're
+  needed: near the end of the list, typing, or for a Recent row among them.
   A page can be a search (`Action.search`): what's typed is answered by the app (documents by
   their text), with `page`'s rows shown before anything is typed. `at` opens the palette straight
   on a page, so ⌘⇧F (Search documents) and Set theme… keep the one bar rather than a bar of their
@@ -117,7 +120,7 @@
 	import Icon from '../components/icon-picker/icon.svelte'
 	import type { IconValue } from '../icon-value/value'
 	import ShortcutKeys from '../ShortcutKeys.svelte'
-	import { bindingKeys, labelOf, type Action, type ActionRegistry, type Item as ListItem, type Page } from '../actions'
+	import { bindingKeys, labelOf, type Action, type ActionRegistry, type Item as ListItem, type Page, type PageRows } from '../actions'
 	import { pointerIntent } from '../pointer-intent'
 	import { LIST_FADE_PX, listFade, revealRow } from '../list-fade'
 	import { revealSpan, windowOfTops, WINDOW_FROM } from '../virtual'
@@ -153,6 +156,8 @@
 	const RECENT_ROWS = 3
 	const CONTEXT_ROWS = 6
 	const FIND_LIMIT = 50
+	/** How many of a page's rows are asked for first: more than any palette shows at once. */
+	const PAGE_ROWS = 50
 	/** How long something may take to come before the loading row shows (no flash for a quick one). */
 	const LOADING_MS = 300
 	/** A tile's picture, px on its longer side: a third of the palette, at two device pixels each. */
@@ -218,8 +223,12 @@
 		actions: ActionRegistry
 		/** More things to find: pages, records. Listed after the actions (`first` ones before). */
 		items?: Item[]
-		/** Searched only while something is typed, after the rest (too many to list on open). */
-		finds?: Item[]
+		/**
+		 * Searched only while something is typed, after the rest (too many to list on open). A function is
+		 * asked at each change of what's typed and answers with the rows to show, best first, `limit` at
+		 * most: they aren't searched again, and only the latest answer shows.
+		 */
+		finds?: Item[] | ((query: string, limit: number) => Item[] | Promise<Item[]>)
 		/** Names what is searched (rule 43). "Search commands" unless it finds more: "Search commands and pages". */
 		placeholder?: string
 		/** The palette's accessible name. Default: 'Command palette'. */
@@ -254,10 +263,12 @@
 
 	/** The app's provided lists, asked for each time the palette opens. */
 	let provided = $state.raw<Item[]>([])
+	/** Each action's page as the palette opened. `more`: only its first rows, until the rest is asked for. */
+	let pages = $state.raw<{ action: Action; items: Item[]; more?: boolean }[]>([])
 	/** What's on every page, so a search among the commands finds those too, under the page's name. */
-	let deep = $state.raw<Item[]>([])
-	/** The page open over the commands, if any. */
-	let page = $state.raw<{ id: string; title: string; items: Item[]; tiles: boolean; gallery: boolean; card?: Item['card']; search?: Item['search']; restore?: () => void } | null>(null)
+	const deep = $derived(pages.flatMap((p) => p.items))
+	/** The page open over the commands, if any. `rest`: how to get the rows after its first ones. */
+	let page = $state.raw<{ rest?: Page; id: string; title: string; items: Item[]; tiles: boolean; gallery: boolean; card?: Item['card']; search?: Item['search']; restore?: () => void } | null>(null)
 	/** Opens a page: an action with a `page` or a `search`. */
 	const opens = (i: Item | undefined) => !!(i?.page || i?.search)
 	/** What the open page's `search` found for what's typed (null while the first answer is coming). */
@@ -276,10 +287,17 @@
 	let listing = $state(false)
 	/** The open search page's answer for what's typed now is still coming. */
 	let asking = $state(false)
+	/** What a `finds` function gave for what's typed, and whether its answer is still coming. */
+	let answered = $state.raw<Item[]>([])
+	let finding = $state(false)
+	/** The page whose rest has been asked for, and whether that of the pages searched with the commands has. */
+	let restOf = $state.raw<typeof page>(null)
+	let filling = $state(false)
+	const coming = $derived(listing || asking || finding || filling || (!!page && restOf === page))
 	/** Something is still coming after LOADING_MS: a quiet loading row says so (flourish 108). */
 	let slow = $state(false)
 	$effect(() => {
-		if (!(listing || asking)) return void (slow = false)
+		if (!coming) return void (slow = false)
 		const wait = setTimeout(() => (slow = true), LOADING_MS)
 		return () => clearTimeout(wait)
 	})
@@ -345,10 +363,42 @@
 		// What's on a page (a theme on Set theme…) goes after the commands that match as well.
 		const got = searchList(all, { byName: (item) => deepIds.has(item.id), uses: used, after: (item) => !!item.searchLast || (!page && deepIds.has(item.id)) })
 		if (page || !typed) return got
+		if (typeof finds === 'function') return [...got, ...answered.map((item) => ({ item, via: undefined as string | undefined, marks: wordRanges(item.label, query) }))]
 		return [...got, ...searchList(finds, { byName: () => true, uses: used, limit: findLimit })]
 	})
+	// Before the rows are drawn, so an answer at hand shows with the letter that asked for it.
+	$effect.pre(() => {
+		const ask = open && !page && typed && typeof finds === 'function' ? finds : null
+		const q = query.trim()
+		const limit = findLimit
+		if (!ask) {
+			if (untrack(() => answered.length)) answered = []
+			finding = false
+			return
+		}
+		let latest = true
+		const take = (got: Item[]) => {
+			if (!latest) return
+			answered = got.slice(0, limit)
+			finding = false
+		}
+		// One that fails finds nothing. The last answer stays until this one comes.
+		untrack(() => {
+			try {
+				const got = ask(q, limit)
+				if (Array.isArray(got)) return take(got)
+				finding = true
+				got.then(take, () => take([]))
+			} catch {
+				take([])
+			}
+		})
+		return () => {
+			latest = false
+		}
+	})
 	const sayResults = resultsAnnouncer()
-	$effect(() => sayResults(open ? query.trim() : '', hits.length, { waiting: asking || listing }))
+	$effect(() => sayResults(open ? query.trim() : '', hits.length, { waiting: coming }))
 	/** `searchIn`'s row: its page, with what's typed carried in. */
 	const searchRow: Item | null = $derived.by(() => {
 		if (!searchIn || page || !typed) return null
@@ -501,6 +551,8 @@
 		if (to !== null && to !== list.scrollTop) list.scrollTop = scrollTop = to
 	}
 
+	/** Counts the times it opened: an answer for an earlier one is dropped. */
+	let opening = 0
 	/** What had focus as the palette opened, which gets it back when it closes (if still in the page). */
 	let opener: HTMLElement | null = null
 	// Before the palette is drawn: its field takes focus the moment it is.
@@ -535,12 +587,14 @@
 		})
 		let live = true
 		listing = true
-		const pages = untrack(() => actions.list().filter((a) => a.page && !a.hidden && actions.isEnabled(a)))
+		filling = false
+		opening++
+		const paged = untrack(() => actions.list().filter((a) => a.page && !a.hidden && actions.isEnabled(a)))
 		// Read once as it opens, untracked: a provider that reads app state (the open document's
 		// actions) would otherwise start the palette over when that state changes, losing what's typed.
 		const lists = untrack(() => actions.items()).then((got) => live && (provided = got))
-		const deeps = Promise.all(untrack(() => pages.map(async (a) => (await a.page!()).map((i) => ({ ...i, id: `${a.id}/${i.id}`, group: a.label, unsearched: a.pageSearched === false }))))).then(
-			(got) => live && (deep = got.flat()),
+		const deeps = Promise.all(untrack(() => paged.map((a) => onPage(a, PAGE_ROWS)))).then(
+			(got) => live && (pages = got),
 			() => {},
 		)
 		void Promise.all([lists, deeps]).then(() => live && (listing = false))
@@ -548,12 +602,64 @@
 			live = false
 			listing = false
 			provided = []
-			deep = []
+			pages = []
 			putBack()
 			page = null
 			at = null
 			pending = null
 		}
+	})
+	/** What's on a page (its first rows, or all), as a search among the commands and Recent list it. */
+	async function onPage(action: Action, limit?: number) {
+		const got = await action.page!(limit)
+		return { action, more: got.more, items: got.map((i) => ({ ...i, id: `${action.id}/${i.id}`, group: action.label, unsearched: action.pageSearched === false })) }
+	}
+	/** The pages whose rest is needed: a search among the commands goes through it, and a Recent row can be in it. */
+	const wanted = $derived.by(() => {
+		const some = page ? [] : pages.filter((p) => p.more)
+		if (!some.length) return some
+		if (typed) return some.filter((p) => p.action.pageSearched !== false)
+		const known = new Set([...root, ...deep].map((i) => i.id))
+		const missing = suggested.filter((id) => !known.has(id))
+		let left = RECENT_ROWS
+		for (const id of leadWith === 'used' ? mostUsedIds(uses, recent) : recent) {
+			if (!known.has(id)) missing.push(id)
+			else if (!--left) break
+		}
+		return some.filter((p) => missing.some((id) => id.startsWith(`${p.action.id}/`)))
+	})
+	$effect(() => {
+		if (!wanted.length) return
+		const now = wanted
+		untrack(() => {
+			pages = pages.map((p) => (now.includes(p) ? { ...p, more: false } : p))
+			filling = true
+			const was = opening
+			void Promise.all(now.map((p) => onPage(p.action))).then(
+				(got) => was === opening && (pages = pages.map((p) => got.find((g) => g.action === p.action) ?? p)),
+				() => {},
+			).finally(() => was === opening && (filling = false))
+		})
+	})
+	/** A key took the highlight to the end of a page that has only its first rows: it belongs at the end of them all. */
+	let fromEnd = false
+	// The rest of the open page: near the end of its first rows, or once they're filtered.
+	const nearEnd = $derived(active >= groups.sorted.length - 10 || (viewport > 0 && scrollTop + viewport * 2 >= tops[lines.length]))
+	$effect(() => {
+		const from = page
+		if (!from?.rest || restOf === from || !(typed ? !from.search : nearEnd)) return
+		restOf = from
+		const take = (items: Item[]) => {
+			if (page !== from) return
+			const on = groups.sorted[active]?.id
+			const before = groups.sorted.length
+			page = { ...from, items, rest: undefined }
+			// The highlight stays on its row, or as far from the end.
+			if (fromEnd) move(active + groups.sorted.length - before)
+			else if (active) active = Math.max(0, groups.sorted.findIndex((i) => i.id === on))
+		}
+		// If it can't be had, the first rows stay.
+		void (async () => from.rest!())().then(take, () => take(from.items))
 	})
 	// Straight to a page (`at`), opening the palette if need be; after the reset above.
 	$effect(() => {
@@ -652,21 +758,22 @@
 	/** A new search or page starts at its top. */
 	function toTop() {
 		active = 0
+		fromEnd = false
 		scrollTop = 0
 		if (list) list.scrollTop = 0
 	}
 
 	async function enter(item: Item) {
 		entering = true
-		let got: Item[]
+		let got: PageRows
 		try {
-			got = item.page ? await item.page() : []
+			got = item.page ? await item.page(PAGE_ROWS) : []
 		} finally {
 			entering = false
 		}
 		if (!open) return
 		putBack()
-		page = { id: item.of ?? item.id, title: item.title ?? item.label, items: got, tiles: !!item.pageView, gallery: item.pageView === 'gallery', card: item.card, search: item.search, restore: item.restore }
+		page = { rest: got.more ? item.page : undefined, id: item.of ?? item.id, title: item.title ?? item.label, items: got, tiles: !!item.pageView, gallery: item.pageView === 'gallery', card: item.card, search: item.search, restore: item.restore }
 		undo = item.restore ?? null
 		searched = null
 		query = ''
@@ -892,8 +999,18 @@
 		const got = listKey(event, { active, count: groups.sorted.length, typed: !!query, mac, pageRows: rowsPerPage, grid: tiles ? tileToward : undefined })
 		if (!got) return
 		event.preventDefault()
-		if ('to' in got) move(got.to)
-		else run(groups.sorted[active], got.choose === 'apart')
+		if ('to' in got) {
+			// On a page's first rows, what follows the last one is the rest, not the top.
+			if (page?.rest && !asked) {
+				const last = groups.sorted.length - 1
+				const { key } = event
+				const forward = key === 'ArrowDown' || key === 'ArrowRight' || key === 'n'
+				if (forward && active === last && got.to === 0 && !fromEnd) return
+				if (got.to === last && (key === 'End' || (forward ? key !== 'n' && (event.metaKey || event.ctrlKey) : key !== 'PageDown' && active === 0))) fromEnd = true
+				else if (got.to === 0) fromEnd = false
+			}
+			move(got.to)
+		} else run(groups.sorted[active], got.choose === 'apart')
 	}
 	function onEscapeKeydown(event: KeyboardEvent) {
 		// Esc clears what's typed, then steps back out of a page, then closes the palette.
@@ -967,7 +1084,7 @@
 					onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
 					{@attach listFade()}
 					{@attach searchScrollsToTop(query)}
-					{@attach pointerIntent({ resetOn: query, onhover: (el) => (active = Number(el.dataset.index)) })}
+					{@attach pointerIntent({ resetOn: query, onhover: (el) => ((active = Number(el.dataset.index)), (fromEnd = false)) })}
 				>
 					{#if skipTop > 0}<div class="parasol-palette-skip" style:height="{skipTop - gapOf}px" aria-hidden="true"></div>{/if}
 					{#each shown as line (line.key)}
@@ -1024,12 +1141,12 @@
 						{/each}
 						{/if}
 					{:else}
-						{#if !(asking || listing)}<p class="parasol-palette-none">{query ? `Nothing matches “${query}”.` : page?.search ? 'Type to search.' : 'Nothing here yet.'}</p>{/if}
+						{#if !coming}<p class="parasol-palette-none">{query ? `Nothing matches “${query}”.` : page?.search ? 'Type to search.' : 'Nothing here yet.'}</p>{/if}
 					{/each}
 					{#if skipBottom > 0}<div class="parasol-palette-skip" style:height="{skipBottom - gapOf}px" aria-hidden="true"></div>{/if}
 					{#if slow}
 						<div class="parasol-palette-loading" role="status">
-							<ParasolIcon name="lucide:loader-circle" class="parasol-palette-icon parasol-palette-spin" />{asking ? 'Searching…' : 'Loading…'}
+							<ParasolIcon name="lucide:loader-circle" class="parasol-palette-icon parasol-palette-spin" />{asking || finding ? 'Searching…' : 'Loading…'}
 						</div>
 					{/if}
 				</div>

@@ -806,6 +806,51 @@ page holds (before and after alike), so read idle CPU from the medians and the m
 same tab, the video-page one reads a steady 74 ms/s once paused, though by hand in the same order
 the page's main thread does 0.2 ms/s (3.6 still playing on `?media=before`); run alone it reads 2.1.
 
+## The command palette over many records
+
+By default the palette lists what it's given: an action's `page` (every note, for Open note…) is
+called each time ⌘K opens, so its rows can be found among the commands, and `finds` is searched as a
+list. Both can do less.
+
+- **A long page gives its first rows.** `page` is called with how many rows are needed now. Answer
+  with that many and `more: true`, and the rest are asked for only when someone nears the end of the
+  list, types, or has one of them in Recent:
+
+  ```ts
+  actions.register({
+  	id: 'note.open',
+  	label: 'Open note…',
+  	page: (limit) => Object.assign(newest(limit).map(noteRow), { more: !!limit && notes.length > limit }),
+  	run() {},
+  })
+  ```
+
+  With a `search` on the action, typing on the page asks that and never the whole list. With
+  `pageSearched: false` as well, typing among the commands doesn't either: give the notes as `finds`.
+- **`finds` can be a function.** It gets what's typed and how many rows to show, and answers with
+  those rows, best first (or a promise of them): the app's own index or database does the finding,
+  and no row is made that isn't shown.
+
+  ```svelte
+  <CommandPalette {actions} bind:open finds={(query, limit) => findNotes(query, limit).map(noteRow)} />
+  ```
+
+An answer that isn't a promise shows with the letter that asked for it. Of two answers still coming,
+only the later one shows.
+
+Measured with 100,000 notes and 60 commands (Chromium, a laptop, no throttling; main-thread time to the
+next frame, the median of 9):
+
+| | Rows made | Open | First letter | Open on the page |
+| --- | --- | --- | --- | --- |
+| `page` gives every note | 100,000 | 27 ms | 22 ms | 38 ms |
+| Its first rows | 50, then 100,000 | 9 ms | 34 ms | 9 ms |
+| The same with `pageSearched: false` | 50 | 9 ms | 2 ms | 9 ms |
+| `finds` as a list | 100,000 | 21 ms | 10 ms | |
+| `finds` as a function | what's found | 9 ms | 4 ms | |
+
+At 1,000 notes all of them take 7 to 10 ms to open and 2 to 3 ms a letter, so the plain list is fine there.
+
 ## Limits in the kit
 
 What kept SQLite's 2–30 ms from becoming a fast screen, and what a query source can't do yet.

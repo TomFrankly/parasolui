@@ -193,8 +193,19 @@ export type Preview = {
 /** What a preview's `load` adds to it. */
 export type PreviewMore = Pick<Preview, 'text' | 'facts' | 'body'>
 
-/** A page of the palette: what an action opens there instead of running. */
-export type Page = () => Item[] | Promise<Item[]>
+/** A page's rows. `more: true` on the list says there are others after them (see `Page`). */
+export type PageRows = Item[] & { more?: boolean }
+/**
+ * A page of the palette: what an action opens there instead of running. `limit` is how many rows are
+ * needed now, for a page too long to list on every ⌘K (every note). It can answer with that many and
+ * `more: true`, and is asked again with no limit once the others are needed: someone nears the last
+ * row, types on the page (one with a `search` asks that instead) or among the commands, or Recent
+ * names a row that isn't there. The first rows are the start of the whole list, the row in force
+ * (`current`) among them.
+ *
+ *     page: (limit) => Object.assign(newest(limit).map(row), { more: !!limit && notes.length > limit })
+ */
+export type Page = (limit?: number) => PageRows | Promise<PageRows>
 
 /**
  * What the palette leads with while something is selected: its name ("3 cells") and the ids of the
