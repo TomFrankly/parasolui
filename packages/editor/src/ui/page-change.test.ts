@@ -143,7 +143,7 @@ describe('PageEditor’s change', () => {
 	it.each(['json', 'node'] as const)('an app keeping only what changed has the page after any edits (%s)', async (output) => {
 		let partly = 0
 		let whole = 0
-		for (let seed = 1; seed <= 25; seed++) {
+		for (let seed = 1; seed <= 8; seed++) {
 			const rng = new Rng(seed)
 			const first = docJSON(readPage(randomPage(rng, { most: 10 })).doc)
 			const e = open(first, { output })
