@@ -5,6 +5,9 @@
 import type { DataSource, Field, Value } from './model'
 import type { FieldKinds, KindDefs } from './kinds'
 import { formatValue, isEmpty, typeOf } from './types'
+import { dictOf, positionsOf, valuesFor, type Dict } from './columns'
+import { steadyVersion } from './changes'
+import { placesOfRows } from './places'
 
 export type SummaryKind = {
 	id: string
@@ -54,7 +57,175 @@ export function summarize(s: DataSource, rows: string[], f: Field, kind: string)
 	if (!k) return ''
 	// Count needs no values: reading every row's would redraw it on any edit to any row.
 	if (k.id === 'count') return rows.length.toLocaleString()
-	return k.run(rows.map((r) => s.cell(r, f.id).value), f, s.kinds)
+	const t = SUMMARIES.includes(k) ? tallyOf(s, rows, f) : null
+	if (!t) return k.run(valuesOf(s, rows, f), f, s.kinds)
+	const n = rows.length
+	const none = '–'
+	const day = (v: string | null) => (v === null ? none : formatValue(v, f, s.kinds))
+	switch (k.id) {
+		case 'filled': return t.filled().toLocaleString()
+		case 'empty': return (n - t.filled()).toLocaleString()
+		case 'filled%': return pct(t.filled(), n)
+		case 'unique': return t.unique().toLocaleString()
+		case 'checked': return t.checked().toLocaleString()
+		case 'checked%': return pct(t.checked(), n)
+		case 'sum': return fmt(t.sum())
+		case 'avg': return t.numbers() ? fmt(t.sum() / t.numbers()) : none
+		case 'min': return t.numbers() ? fmt(t.least()) : none
+		case 'max': return t.numbers() ? fmt(t.most()) : none
+		case 'earliest': return day(t.first())
+		case 'latest': return day(t.last())
+	}
+	return k.run(valuesOf(s, rows, f), f, s.kinds)
+}
+
+/**
+ * Some rows' values of a field: from its column when nothing can change that in place (deep rows
+ * can, and reading each `cell` wakes for it), else a `cell` each.
+ */
+function valuesOf(s: DataSource, rows: string[], f: Field): Value[] {
+	const col = s.column?.(f.id)
+	return col && steadyVersion(col) && positionsOf(s.rows).once ? valuesFor(s, rows, f.id) : rows.map((r) => s.cell(r, f.id).value)
+}
+
+/** What a column's distinct values are, for every calculation on it: kept with them, and added to as they are. */
+type Facts = { num: Float64Array; kind: Uint8Array; done: number }
+const BLANK = 1
+const NUMBER = 2
+const DATED = 4
+const TICKED = 8
+/** One that isn't told apart from another value by being another value: its JSON says. */
+const ODD = 16
+function factsOf(d: Dict): Facts {
+	const n = d.distinct.length
+	let k = d.vocab.kept.get('facts') as Facts | undefined
+	if (!k) d.vocab.kept.set('facts', (k = { num: new Float64Array(n), kind: new Uint8Array(n), done: 0 }))
+	if (k.kind.length < n) {
+		const room = Math.max(n, k.kind.length * 1.5) | 0
+		const num = new Float64Array(room)
+		const kind = new Uint8Array(room)
+		num.set(k.num)
+		kind.set(k.kind)
+		k.num = num
+		k.kind = kind
+	}
+	for (; k.done < n; k.done++) {
+		const v = d.distinct[k.done]
+		const number = typeof v === 'number'
+		if (number) k.num[k.done] = v
+		k.kind[k.done] = (isEmpty(v) ? BLANK : 0) | (number ? NUMBER : 0) | (typeof v === 'string' && v ? DATED : 0) | (v === true ? TICKED : 0) | ((number && !Number.isFinite(v)) || (typeof v === 'object' && v !== null) ? ODD : 0)
+	}
+	return k
+}
+
+/**
+ * Some rows' values of a field, counted: how many rows hold each distinct value. Every calculation
+ * is worked out from that, and it's kept with the list of rows while the column is the same one, so
+ * several calculations on a column, or one asked again, count once.
+ */
+class Tally {
+	#counts: Int32Array
+	#facts: Facts
+	constructor(readonly d: Dict, private places: ArrayLike<number> | null, private n: number) {
+		const counts = new Int32Array(d.distinct.length)
+		const { slot } = d
+		if (places) for (let k = 0; k < n; k++) counts[slot[places[k]]]++
+		else for (let k = 0; k < n; k++) counts[slot[k]]++
+		this.#counts = counts
+		this.#facts = factsOf(d)
+	}
+	/** How many rows hold a value of this kind. */
+	#many(how: number): number {
+		let n = 0
+		const { kind } = this.#facts
+		for (let s = 0; s < this.#counts.length; s++) if (kind[s] & how) n += this.#counts[s]
+		return n
+	}
+	filled = () => this.n - this.#many(BLANK)
+	checked = () => this.#many(TICKED)
+	numbers = () => this.#many(NUMBER)
+	unique(): number {
+		let n = 0
+		const odd = new Set<string>()
+		const { kind } = this.#facts
+		for (let s = 0; s < this.#counts.length; s++) {
+			if (!this.#counts[s] || kind[s] & BLANK) continue
+			if (kind[s] & ODD) odd.add(JSON.stringify(this.d.distinct[s]))
+			else n++
+		}
+		return n + odd.size
+	}
+	#sum: number | null = null
+	/** The numbers added up as the rows come: a decimal rounds by what's added before it, so another order can give another sum. */
+	sum(): number {
+		if (this.#sum !== null) return this.#sum
+		const { num, kind } = this.#facts
+		let whole = true
+		let sum = 0
+		let size = 0
+		for (let s = 0; s < this.#counts.length && whole; s++) {
+			if (!(kind[s] & NUMBER) || !this.#counts[s]) continue
+			whole = Number.isInteger(num[s])
+			sum += num[s] * this.#counts[s]
+			size += Math.abs(num[s]) * this.#counts[s]
+		}
+		// Whole numbers this small add up the same in any order.
+		if (whole && size <= Number.MAX_SAFE_INTEGER) return (this.#sum = sum)
+		sum = 0
+		const { slot } = this.d
+		const { places, n } = this
+		// What isn't a number is 0 here, which adds nothing.
+		if (places) for (let k = 0; k < n; k++) sum += num[slot[places[k]]]
+		else for (let k = 0; k < n; k++) sum += num[slot[k]]
+		return (this.#sum = sum)
+	}
+	#each(how: number, take: (v: Value) => void) {
+		const { kind } = this.#facts
+		for (let s = 0; s < this.#counts.length; s++) if (this.#counts[s] && kind[s] & how) take(this.d.distinct[s])
+	}
+	least(): number {
+		let a = Infinity
+		this.#each(NUMBER, (b) => { if ((b as number) < a) a = b as number })
+		return a
+	}
+	most(): number {
+		let a = -Infinity
+		this.#each(NUMBER, (b) => { if ((b as number) > a) a = b as number })
+		return a
+	}
+	/** The first text in order, as a sort of them all would have it; null for none. */
+	first(): string | null {
+		let a: string | null = null
+		this.#each(DATED, (b) => { if (a === null || (b as string) < a) a = b as string })
+		return a
+	}
+	last(): string | null {
+		let a: string | null = null
+		this.#each(DATED, (b) => { if (a === null || (b as string) > a) a = b as string })
+		return a
+	}
+}
+/** How many columns' counts a list of rows keeps. */
+const TALLIES = 32
+const tallies = new WeakMap<readonly string[], Map<string, Tally>>()
+/** The rows' values of a field, counted; null when it isn't known where the rows are in the column, or the column can change in place. */
+function tallyOf(s: DataSource, rows: string[], f: Field): Tally | null {
+	const col = s.column?.(f.id)
+	if (!col || !steadyVersion(col)) return null
+	const places = placesOfRows(rows, s.rows)
+	// Two rows of one id read as one row by it.
+	if (places === undefined || col.length !== s.rows.length || !positionsOf(s.rows).once) return null
+	const d = dictOf(col)
+	// 0 and -0 are one value there, and which a minimum shows depends on which comes first.
+	if (d.vocab.odd) return null
+	let kept = tallies.get(rows)
+	if (!kept) tallies.set(rows, (kept = new Map()))
+	let t = kept.get(f.id)
+	if (t && t.d === d) return t
+	kept.delete(f.id)
+	kept.set(f.id, (t = new Tally(d, places, rows.length)))
+	if (kept.size > TALLIES) kept.delete(kept.keys().next().value!)
+	return t
 }
 
 /**
@@ -65,7 +236,27 @@ export function summarize(s: DataSource, rows: string[], f: Field, kind: string)
 export function summaryValue(s: DataSource, rows: string[], f: Field, kind: string): number | string | null {
 	const k = summariesFor(f, s.kinds).find((x) => x.id === kind)
 	if (!k) return null
-	const v = rows.map((r) => s.cell(r, f.id).value)
+	if (kind === 'count' && !k.value) return rows.length
+	const t = k.value ? null : tallyOf(s, rows, f)
+	if (t) {
+		const part = (a: number) => (rows.length ? a / rows.length : null)
+		switch (kind) {
+			case 'filled': return t.filled()
+			case 'empty': return rows.length - t.filled()
+			case 'filled%': return part(t.filled())
+			case 'unique': return t.unique()
+			case 'checked': return t.checked()
+			case 'checked%': return part(t.checked())
+			case 'sum': return t.sum()
+			case 'avg': return t.numbers() ? t.sum() / t.numbers() : null
+			case 'min': return t.numbers() ? t.least() : null
+			case 'max': return t.numbers() ? t.most() : null
+			case 'earliest': return t.first()
+			case 'latest': return t.last()
+		}
+		return null
+	}
+	const v = valuesOf(s, rows, f)
 	if (k.value) return k.value(v, f)
 	const n = nums(v)
 	const share = (a: number) => (v.length ? a / v.length : null)

@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from '../sources/memory.svelte'
 import { placeOf, runQuery } from './query'
+import { summariesFor, summarize, SUMMARIES, summaryValue } from './summary'
 import { formatValue, isEmpty, NO_GROUP, TYPES, typeOf } from './types'
 import { isFilterGroup, makeView, type FilterItem, type GroupOrder, type ViewConfig } from './view'
 import type { Field, Value } from './model'
@@ -126,6 +127,10 @@ describe('a view kept up to date', () => {
 					expect(r.groups).toEqual(runQuery(fresh, v).groups)
 					for (const g of r.groups) expect(g.rows.map(placeOf(g.rows))).toEqual(g.rows.map((_, i) => i))
 				}
+				for (const rows of [r.rows, ...(r.groups ?? []).slice(0, 2).map((g) => g.rows)]) {
+					const f = pick(s.fields)
+					for (const sum of summariesFor(f)) expect(summarize(s, rows, f, sum.id), `${round}/${k} ${step} ${sum.id} of ${f.id}`).toBe(SUMMARIES.find((x) => x.id === sum.id)!.run(rows.map((x) => s.cell(x, f.id).value), f))
+				}
 			}
 		}
 	})
@@ -191,6 +196,26 @@ describe('a view kept up to date', () => {
 		expect(keys()).toEqual(['lost', 'gone', 'a'])
 		s.moveRows(['r2'], 0)
 		expect(keys()).toEqual(['gone', 'lost', 'a'])
+	})
+
+	it('adds decimals up in the rows’ order, which their rounding depends on', () => {
+		const s = new MemorySource(structuredClone(FIELDS), [0.1, 1e16, 0.7, -1e16, 0.2, 0.1].map((n, i) => ({ id: `r${i}`, values: { n } })), { raw: true })
+		for (const dir of ['asc', 'desc'] as const) {
+			const rows = runQuery(s, makeView(s.fields, { sorts: [{ field: 'n', dir }] })).rows
+			expect(summaryValue(s, rows, s.fields[1], 'sum')).toBe(rows.reduce((a, r) => a + (s.cell(r, 'n').value as number), 0))
+		}
+		expect(summaryValue(s, s.rows, s.fields[1], 'sum')).toBe([0.1, 1e16, 0.7, -1e16, 0.2, 0.1].reduce((a, b) => a + b, 0))
+	})
+
+	it('counts a column once for its calculations, and again only when it changed', () => {
+		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 300 }, (_, i) => ({ id: `r${i}`, values: { name: `Name ${i}`, n: i / 10 } })), { raw: true })
+		const rows = runQuery(s, makeView(s.fields, {})).rows
+		const read = vi.spyOn(s, 'cell')
+		const all = () => ['sum', 'avg', 'min', 'max', 'unique'].map((k) => summarize(s, rows, s.fields[1], k))
+		expect(all()).toEqual(['4,485', '14.95', '0', '29.9', '300'])
+		s.write([{ row: 'r0', field: 'n', value: 100 }])
+		expect(all()).toEqual(['4,585', '15.28', '0.1', '100', '300'])
+		expect(read).not.toHaveBeenCalled()
 	})
 
 	it('keeps only so many arrangements', () => {
