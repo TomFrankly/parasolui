@@ -6,7 +6,8 @@ import { CellSelection } from 'prosemirror-tables';
 import type { EditorView } from 'prosemirror-view';
 import { hasBlockSelection, selectBlocks } from '../extensions/box-select';
 import { readPage } from '../presets/page';
-import { doc, editorWith, hr, p } from '../testing';
+import { pageEditorExtensions } from '../presets/page-editor';
+import { doc, editorWith, hr, img, p } from '../testing';
 import { randomEdit, randomPage, Rng } from '../testing/arbitrary';
 import { HIDE_ALL, HIDE_SELECTION } from './hidden-selection';
 
@@ -53,6 +54,8 @@ it('covers the selection while itâ€™s shown some other way, and nothing it isnâ€
 	for (let seed = 1; seed <= 10; seed++) {
 		const rng = new Rng(seed);
 		const view = editorWith({ node: readPage(randomPage(rng, { most: 8 })).doc, tags: {} });
+		// ProseMirror shows the selection a page opens with once it has focus.
+		view.focus();
 		for (let step = 0; step < 25; step++) {
 			if (rng.chance(0.3)) {
 				const tr = randomEdit(rng, view.state);
@@ -70,7 +73,9 @@ it('covers the selection while itâ€™s shown some other way, and nothing it isnâ€
 			}
 			seen.hidden++;
 			if (page) seen.page++;
-			const covered = (at: Node | null) => (at instanceof Element ? at : at?.parentElement)?.closest(`.${HIDE_SELECTION}`);
+			// A node selected by itself has ProseMirror's class, whose own rule hides the same.
+			const by = selection instanceof NodeSelection ? `.${HIDE_SELECTION}, .ProseMirror-selectednode` : `.${HIDE_SELECTION}`;
+			const covered = (at: Node | null) => (at instanceof Element ? at : at?.parentElement)?.closest(by);
 			// The caret takes its color from the element it's in: that one, or one around it, has the class.
 			if (selection.empty) expect(covered(view.domAtPos(selection.from).node), said).toBeTruthy();
 			// So has everything that's selected.
@@ -89,6 +94,28 @@ it('covers the selection while itâ€™s shown some other way, and nothing it isnâ€
 	}
 	expect(Math.min(seen.hidden, seen.none), JSON.stringify(seen)).toBeGreaterThan(40);
 	expect(seen.page).toBeGreaterThan(4);
+});
+
+it('selecting a node by itself leaves its view alone, and the rest of the page', () => {
+	let made = 0;
+	const player = () => {
+		made++;
+		const dom = document.createElement('div');
+		dom.append(document.createElement('iframe'));
+		return { dom, update: () => false };
+	};
+	const view = editorWith(doc(p('one'), hr(), img('a.png'), p('two')), { extensions: [...pageEditorExtensions, { name: 'player', nodeViews: () => ({ horizontal_rule: player }) }] });
+	const browser = document.getSelection()!;
+	const page = () => [view.dom.classList.contains(HIDE_SELECTION), view.dom.classList.contains(HIDE_ALL)];
+	expect(made).toBe(1);
+	for (const i of [1, 2, 1]) {
+		browser.setBaseAndExtent(view.dom, i, view.dom, i + 1);
+		select(view, NodeSelection.create(view.state.doc, 4 + i));
+		expect(page()).toEqual([false, false]);
+	}
+	select(view, TextSelection.create(view.state.doc, 2));
+	expect(view.dom.querySelectorAll(`.${HIDE_SELECTION}`).length).toBe(0);
+	expect(made).toBe(1);
 });
 
 it('hides what the browser still has selected somewhere else, and only then', () => {

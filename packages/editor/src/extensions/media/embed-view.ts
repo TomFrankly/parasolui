@@ -321,8 +321,12 @@ export class EmbedView implements NodeView {
 		return title && !(this.name && same(title, this.name)) ? title : null;
 	}
 
-	/** A new caption (its title) keeps the player as it is; another address draws it anew. */
+	/** A new caption (its title) keeps the player as it is, and so does being selected or marked; another address draws it anew. */
 	update(node: Node) {
+		if (node.eq(this.node)) {
+			this.node = node;
+			return true;
+		}
 		if (node.type !== this.node.type || node.attrs.href !== this.node.attrs.href || node.attrs.alt !== this.node.attrs.alt || !this.dress) return false;
 		this.node = node;
 		if (node.attrs.title) this.dom.setAttribute('data-title', String(node.attrs.title));

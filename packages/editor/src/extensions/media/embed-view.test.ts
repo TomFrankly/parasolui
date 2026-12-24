@@ -11,6 +11,8 @@ import { EmbedView, providerOf, withParams, type EmbedBar, type EmbedControl, ty
 import { fromMarkdown, writeMarkdown } from '../../markdown';
 import type { EditorView } from 'prosemirror-view';
 import { doc, editorWith, embed, p } from '../../testing';
+import { NodeSelection } from 'prosemirror-state';
+import { selectBlocks } from '../box-select';
 import { undo as undoCommand } from '../history';
 
 const undo = (view: EditorView) => undoCommand(view.state, view.dispatch, view);
@@ -32,6 +34,17 @@ describe('a video page without cards', () => {
 		expect(f.getAttribute('src')).toBe('https://player.test/embed/aqz-KE-bpKQ');
 		expect(f.getAttribute('loading')).toBe('lazy');
 		expect(v.dom.querySelector('button')).toBeNull();
+	});
+
+	it('goes on playing when it’s selected, marked, or its text around it changes', () => {
+		const view = editorWith(doc(p('one'), embed(href), p('two')), { services: { embeds: { player } } });
+		const f = view.dom.querySelector('iframe')!;
+		const at = view.state.doc.child(0).nodeSize;
+		view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
+		selectBlocks(view, [at]);
+		selectBlocks(view, []);
+		view.dispatch(view.state.tr.insertText('more', 1));
+		expect(view.dom.querySelector('iframe')).toBe(f);
 	});
 });
 

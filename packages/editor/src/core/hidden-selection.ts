@@ -9,23 +9,29 @@
  * one block, or the container of the blocks it runs across. The page has it only when the selection
  * runs across blocks of its own, or is between two.
  *
+ * A node selected by itself has ProseMirror's own class for it, whose rule hides the same (styles/prosemirror.css), so it gets
+ * nothing here: a decoration has a node view's `update` called, and one that says no to it is made again, player and all.
+ *
  * The browser's selection can be somewhere else than the editor's: it's moved only while the page has
  * focus, and Safari leaves it on a block the caret went beside. Only then is everything on the page
  * marked (`pm-hide-all-selection`), as before.
  */
-import { Plugin, type EditorState, type Selection } from 'prosemirror-state';
+import { NodeSelection, Plugin, type EditorState, type Selection } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { blockPos } from '../model/blocks';
 import { forView, setIn } from './decorations';
 
 export const HIDE_SELECTION = 'pm-hide-selection';
 export const HIDE_ALL = 'pm-hide-all-selection';
+const SELECTED_NODE = 'ProseMirror-selectednode';
 
 type Hidden = { decorations: DecorationSet; page: boolean };
+const NOTHING: Hidden = { decorations: DecorationSet.empty, page: false };
 /** By selection: a selection belongs to one document. */
 const known = new WeakMap<Selection, Hidden>();
 
 function hiddenFor(selection: Selection): Hidden {
+	if (selection instanceof NodeSelection) return NOTHING;
 	const had = known.get(selection);
 	if (had) return had;
 	let { from, to } = selection;
@@ -56,7 +62,7 @@ function leftOver(view: EditorView): boolean {
 	const range = s?.rangeCount ? s.getRangeAt(0) : null;
 	if (!range || range.collapsed || !view.dom.contains(range.commonAncestorContainer)) return false;
 	const { startContainer: a, startOffset, endContainer: b, endOffset } = range;
-	return [a.childNodes[startOffset] ?? a, b.childNodes[endOffset - 1] ?? b].some((at) => !(at instanceof Element ? at : at.parentElement)?.closest(`.pm-doc .${HIDE_SELECTION}`));
+	return [a.childNodes[startOffset] ?? a, b.childNodes[endOffset - 1] ?? b].some((at) => !(at instanceof Element ? at : at.parentElement)?.closest(`.pm-doc :is(.${HIDE_SELECTION}, .${SELECTED_NODE})`));
 }
 
 /** The plugins that have a page marked whole. */
