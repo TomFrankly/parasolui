@@ -18,7 +18,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Skeleton, shellTooltip, markScrolls } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
-	import { isOverride, type CellData, type Field, type Value } from '../core/model'
+	import { isOverride, type CellData, type Field } from '../core/model'
 	import { copyValueText, writable } from '../core/commands'
 	import { CELLS_TYPE } from '../core/cells'
 	import { CopyButton } from '@parasolui/ui/copy-button'
@@ -52,6 +52,7 @@
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { drawnIn, stuckGroup } from '../parts/stuck-group'
 	import { groupedPlaces, keptItems } from '../parts/kept-items'
+	import { sameCell } from '../parts/same-cell'
 	import { onceRows } from '../core/once-rows'
 	import { flushSync, untrack } from 'svelte'
 	import { placeOf as placeOfRow, rowCount, type RowGroup } from '../core/query'
@@ -162,18 +163,13 @@
 	const editField = $derived(vm.sel.editing?.field ?? null)
 	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
 	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
-	/**
-	 * Reads a row's values. One that reads as it did is the same object as before (a source makes a new
-	 * one each time), so writing one value draws that one again and not the row. A list is always read
-	 * as new: a source may have changed it in place.
-	 */
-	const plain = (v: Value | undefined) => v === null || typeof v !== 'object'
+	/** Reads a row's values. One that reads as it did (sameCell) is the same object as before, so writing one value draws that one again and not the row. */
 	const valuesOf = (id: string) => {
 		const last = new Map<string, CellData>()
 		return (field: string) => {
 			const d = vm.cell(id, field)
 			const was = last.get(field)
-			if (was && plain(d.value) && plain(d.formula) && Object.is(was.value, d.value) && was.origin === d.origin && Object.is(was.formula, d.formula) && was.error === d.error) return was
+			if (was && sameCell(was, d)) return was
 			last.set(field, d)
 			return d
 		}

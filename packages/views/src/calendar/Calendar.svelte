@@ -73,6 +73,7 @@
 	}
 	const events = $derived(shownSpan ? eventsFor(shownSpan) : [])
 	const allEvents = $derived(eventsFor(null))
+	const hidden = $derived(new Set(vm.view.hiddenRows))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
 	/** A row's event, wherever it falls. */
 	const eventOf = (id: string): CalEvent | undefined => byId.get(id) ?? (cal.field ? eventsIn([id], columnReader(vm.source), cal.field.id, cal.end?.id ?? null, null, dates)[0] : undefined)
@@ -362,7 +363,7 @@
 		class="dv-cal-item"
 		class:on={vm.showsSelected(e.id)}
 		class:current={vm.opened === e.id}
-		class:hidden-row={vm.view.hiddenRows.includes(e.id)}
+		class:hidden-row={hidden.has(e.id)}
 		class:in-list={inList}
 		class:draggable={editable}
 		class:rows={hasProps || cal.titleLines !== 1}
