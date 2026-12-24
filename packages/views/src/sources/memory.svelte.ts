@@ -27,6 +27,9 @@ import { lookupsOf, settingsCopies, settingsText } from '../core/settings.svelte
 import { rowsBetween, RowsThen, type RowsChange } from './rows-then'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
+/** Hears the rows a source is given from outside. Inside the package only. */
+export const GIVEN = Symbol('given')
+
 /** A deleted row: where it was, and when it was deleted (ms). */
 export type TrashItem = { row: MemoryRow; at: number; deleted: number }
 
@@ -607,11 +610,15 @@ export class MemorySource implements DataSource {
 		for (const l of this.#listeners) l(full)
 	}
 
+	/** What hears the rows given from outside, before they're in: `load`, `refresh` and `put` tell of no change where a row says what's here already. */
+	readonly [GIVEN] = new Set<(rows: readonly MemoryRow[]) => void>()
+
 	/**
 	 * Takes new data from outside (the file changed on disk): not an undo step, and it clears the
 	 * undo history, whose snapshots would put the old data back.
 	 */
 	load(rows: MemoryRow[], fields?: Field[]) {
+		for (const hear of this[GIVEN]) hear(rows)
 		this.#sound()
 		const before = untrack(() => this.#data)
 		// (The same list, changed in place, says nothing of what it was.)
@@ -663,6 +670,7 @@ export class MemorySource implements DataSource {
 	 * The object the source has already, given again, is taken as it was: give a changed row as a new one.
 	 */
 	refresh(rows: MemoryRow[], fields?: Field[]) {
+		for (const hear of this[GIVEN]) hear(rows)
 		this.#settle()
 		this.#sound()
 		const before = untrack(() => this.#data)
@@ -709,6 +717,7 @@ export class MemorySource implements DataSource {
 	put(rows: MemoryRow | MemoryRow[], options: { at?: number } = {}) {
 		const list = Array.isArray(rows) ? rows : [rows]
 		if (!list.length) return
+		for (const hear of this[GIVEN]) hear(list)
 		this.#sound()
 		const added: MemoryRow[] = []
 		const adding = new Map<string, MemoryRow>()

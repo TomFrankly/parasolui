@@ -19,7 +19,7 @@
 import { sameValue } from '@parasolui/ui/merge-values'
 import type { SyncTracker } from '@parasolui/ui/sync'
 import type { CellSync, Edit, Value } from '../core/model'
-import type { MemoryRow, MemorySource } from './memory.svelte'
+import { GIVEN, type MemoryRow, type MemorySource } from './memory.svelte'
 
 export type SyncWritesOptions = {
 	sync: SyncTracker
@@ -72,6 +72,23 @@ export function syncWrites<S extends MemorySource>(source: S, { sync, save }: Sy
 		return Object.hasOwn(r.values, e.field) ? !e.revert && sameValue($state.snapshot(r.values[e.field]), e.value) : !!e.revert
 	}
 
+	/** Rows come from outside: what they say of a cell whose edit is still waiting is what's saved there, also when it's what's shown and no change tells of it. */
+	const given = (rows: readonly MemoryRow[]) => {
+		if (!unsaved.size) return
+		const by = new Map(rows.map((r) => [r.id, r]))
+		for (const { row, field } of unsaved.values()) {
+			const r = by.get(row)
+			if (r) keepCell(row, field, r.values)
+		}
+	}
+	/** What's saved in one cell is what `from` has there. */
+	const keepCell = (row: string, field: string, from: Record<string, Value> | undefined) => {
+		const was = saved.get(row) ?? {}
+		if (from && Object.hasOwn(from, field)) was[field] = $state.snapshot(from[field]) as Value
+		else delete was[field]
+		saved.set(row, was)
+	}
+
 	let reverting = false
 	/** Changes the source without sending it. */
 	const quietly = (change: () => void) => {
@@ -82,13 +99,17 @@ export function syncWrites<S extends MemorySource>(source: S, { sync, save }: Sy
 			reverting = false
 		}
 	}
+	source[GIVEN].add(given)
 	const stop = source.subscribe((change) => {
 		fresh = false
 		// (Undo puts in a list of its own, with the same ids.)
 		if (change.step === 'undo' || change.step === 'redo') list = source.data
 		if (reverting) return
 		if (change.outside) {
+			// (In a cell whose edit is still waiting, what's shown isn't what's saved.)
+			const waiting = [...unsaved.values()].map((e) => ({ ...e, was: saved.get(e.row) }))
 			keep(change.rows ? change.rows.map(rowOf).filter((r) => !!r) : source.data)
+			for (const { row, field, was } of waiting) if (saved.get(row) !== was) keepCell(row, field, was)
 			// Rows loaded over an edit that hasn't saved: the edit goes back on top.
 			const covered = [...unsaved.values()].filter((e) => rowOf(e.row) && !shows(e))
 			if (covered.length) quietly(() => source.write(covered, 'Edit'))
@@ -138,6 +159,7 @@ export function syncWrites<S extends MemorySource>(source: S, { sync, save }: Sy
 		source: source as S & { readonly sync: CellSync },
 		stop: () => {
 			stop()
+			source[GIVEN].delete(given)
 			delete (source as { sync?: CellSync }).sync
 		},
 	}

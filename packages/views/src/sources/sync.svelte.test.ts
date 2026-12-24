@@ -83,6 +83,36 @@ describe('syncWrites', () => {
 		sync.destroy()
 	})
 
+	it.each([
+		['another row comes in', (s: MemorySource) => s.put([{ id: 'b', values: { name: 'B', effort: 8 } }]), 1],
+		['its row comes in, with another value', (s: MemorySource) => s.put([{ id: 'a', values: { name: 'A', effort: 9 } }]), 9],
+		['its row comes in with nothing there', (s: MemorySource) => s.put([{ id: 'a', values: { name: 'A' } }]), undefined],
+		['its row comes in, saying what was typed', (s: MemorySource) => s.put([{ id: 'a', values: { name: 'A', effort: 5 } }]), 5],
+		['all rows are given again, another one changed', (s: MemorySource) => s.refresh([{ id: 'a', values: { name: 'A', effort: 1 } }, { id: 'b', values: { name: 'B', effort: 8 } }]), 1],
+		['all rows are given again, saying what’s shown', (s: MemorySource) => s.refresh([{ id: 'a', values: { name: 'A', effort: 5 } }, { id: 'b', values: { name: 'B', effort: 2 } }]), 5],
+		['another row goes', (s: MemorySource) => s.drop(['b']), 1],
+		['another row’s page comes in', (s: MemorySource) => s.setBody('b', null, { outside: true }), 1],
+	])('an edit that failed goes back to what’s saved, when meanwhile %s', async (_, come, effort) => {
+		for (const raw of [false, true]) {
+			const sync = new SyncTracker({ online: () => true })
+			const rows = ['a', 'b'].map((id, i) => ({ id, values: { name: id.toUpperCase(), effort: i + 1 } }))
+			const { source, stop } = syncWrites(new MemorySource(structuredClone(FIELDS), rows, { raw }), {
+				sync,
+				save: async () => {
+					throw new Error('nope')
+				},
+			})
+			source.write([{ row: 'a', field: 'effort', value: 5 }])
+			await vi.waitFor(() => expect(sync.failed).toBe(1))
+			come(source)
+			expect(source.data[0].values.effort).toBe(5)
+			sync.revert()
+			expect(source.data[0].values.effort).toBe(effort)
+			stop()
+			sync.destroy()
+		}
+	})
+
 	it('Revert leaves alone a cell typed over since, and Retry ends on the newest values', async () => {
 		const sync = new SyncTracker({ online: () => true })
 		let down = true
@@ -140,11 +170,13 @@ describe('syncWrites', () => {
 				else if (roll < 0.6) source.moveRows([row], Math.floor(random() * source.data.length))
 				else if (roll < 0.65 && source.data.length > 2) source.removeRows([row])
 				else if (roll < 0.7) source.addRow(0)
-				else if (roll < 0.8 && sync.state !== 'failed' && !sync.saving) {
+				else if (roll < 0.8 && !sync.saving) {
 					// Another device's change.
 					const values = { ...server.get(row), name: `else ${i}` }
 					server.set(row, structuredClone(values))
-					source.put([{ id: row, values }])
+					// Told alone, or among all there is.
+					if (random() < 0.5) source.put([{ id: row, values }])
+					else source.refresh(source.rows.map((id) => ({ id, values: structuredClone(server.get(id) ?? {}) })))
 				} else if (roll < 0.9) down = !down
 				if (random() < 0.7) await settle()
 			}
