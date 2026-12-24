@@ -14,6 +14,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import { Tag } from '@parasolui/ui/tag'
+	import { placeInGroup } from '../core/group-places'
 	import { choiceHue } from '../hue'
 	import SortOnceItems from './SortOnceItems.svelte'
 
@@ -39,7 +40,7 @@
 	const moveTo = $derived.by(() => {
 		const groups = vm.result.groups
 		if (!groups || !vm.canRegroup) return []
-		const home = groups.find((g) => targets.every((id) => g.rows.includes(id)))
+		const home = groups.find((g) => targets.every((id) => placeInGroup(g.rows, id) >= 0))
 		return groups.filter((g) => g !== home)
 	})
 	// Edit property's editor hangs where the menu was: from its item, else the point it opened at.

@@ -329,6 +329,7 @@
 	import { resultsAnnouncer } from '@parasolui/ui/a11y'
 	import { ViewModel, type CardCover, type DeleteWords, type FieldMenuItem, type RowDrop, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import type { ViewMenuItem } from './toolbar/more-items'
+	import { pickedInOrder } from './parts/items'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
 	import { RowAddress, type AddressHistory } from './address.svelte'
@@ -1299,7 +1300,7 @@
 			vm.keys(new KeyboardEvent('keydown', { key, metaKey: mod, bubbles: true, cancelable: true }))
 		}
 		const rows = () => vm.rows.length > 0
-		const picked = () => vm.rows.filter((r) => vm.sel.isRow(r))
+		const picked = () => pickedInOrder(vm)
 		const a = (id: string, label: string, keys: string[], run: () => void, more: Partial<Action> = {}): Action => ({ id: `${prefix}.${id}`, label, group, keys, browserKeys: true, run, ...more })
 		return [
 			a('next', `Select next ${vm.words.row}`, ['ArrowDown'], press('ArrowDown'), { enabled: rows, icon: 'lucide:arrow-down' }),

@@ -17,10 +17,11 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
 	import { quiet, quietIcon } from './button-looks'
+	import { pickedInOrder } from './items'
 
 	let { vm, toolbar }: { vm: ViewModel; toolbar?: HTMLElement } = $props()
 
-	const rows = $derived(vm.rows.filter((r) => vm.sel.isRow(r)))
+	const rows = $derived(pickedInOrder(vm))
 	/** The bar's own buttons: the shown properties, leaving out the name (one name for many rows is rarely meant; Edit property has it). */
 	const buttons = $derived.by(() => {
 		const ok = new Set(vm.settableFields.map((f) => f.id))

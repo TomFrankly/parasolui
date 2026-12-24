@@ -40,7 +40,7 @@
 	import { cellAt, rowAt } from './drag'
 	import { tableKey } from './keys'
 	import { liftGhost } from '../parts/ghost'
-	import { isRowMenuKey, tapOrHold } from '../parts/items'
+	import { isRowMenuKey, pickedInOrder, tapOrHold } from '../parts/items'
 	type Ghost = ReturnType<typeof liftGhost>
 	import { paneEasing } from '@parasolui/ui/motion'
 	import { BARE_GUTTER, columns, GUTTER, OPEN_FULL_MIN, tableWidth, template, type Column } from './layout'
@@ -775,7 +775,7 @@
 				const r = scroller?.querySelector(`[data-row="${CSS.escape(at.row)}"][data-field="${CSS.escape(at.field)}"]`)?.getBoundingClientRect()
 				if (r) vm.menu = { x: r.left + 8, y: r.bottom, row: at.row, field: at.field, keyboard: true }
 			} else {
-				const row = vm.rows.find((id) => vm.sel.isRow(id)) ?? vm.sel.rows[0]
+				const row = pickedInOrder(vm)[0] ?? vm.sel.rows[0]
 				const r = root?.querySelector(`[data-row-id="${CSS.escape(row)}"] [data-testid="row-pick"]`)?.getBoundingClientRect()
 				if (r) vm.menu = { x: r.left + 4, y: r.bottom, row, keyboard: true }
 			}
