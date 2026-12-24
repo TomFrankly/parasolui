@@ -113,6 +113,34 @@ describe('two tabs, in localStorage', () => {
 		expect(a.source.rows).toEqual(['a', 'b'])
 		expect(a.source.trashed().map((t) => t.id)).toEqual(['c'])
 	})
+	it('a row undo or redo takes away is in the trash, whatever another tab typed since', () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
+		const a = tab()
+		a.source.removeRows(['c'])
+		a.source.restoreRows(['c'])
+		elsewhere((s) => s.setBody('a', page('theirs')))
+		a.source.undo()
+		const inTrash = () => [a, tab()].map((t) => [t.source.rows, t.source.trashed().map((r) => r.id)])
+		expect(inTrash()).toEqual(Array(2).fill([['a', 'b'], ['c']]))
+		// A delete undone, then done again: it's the newest in the trash.
+		vi.advanceTimersByTime(1000)
+		a.source.removeRows(['b'])
+		a.source.undo()
+		elsewhere((s) => s.setBody('a', page('theirs again')))
+		a.source.redo()
+		expect(inTrash()).toEqual(Array(2).fill([['a'], ['b', 'c']]))
+	})
+	it('a restored row that another tab deletes for good is gone here too', () => {
+		const a = tab()
+		a.source.removeRows(['c'])
+		a.source.restoreRows(['c'])
+		elsewhere((s) => {
+			s.removeRows(['c'])
+			s.purgeRows(['c'])
+		})
+		expect([a.source.rows, a.source.trashed()]).toEqual([['a', 'b'], []])
+		expect(tab().source.trashed()).toEqual([])
+	})
 	it('works with only some fields, and with only the settings', () => {
 		const some = { only: ['note'] }
 		const a = tab(some)
