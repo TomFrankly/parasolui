@@ -28,7 +28,7 @@
 		<DropdownMenu.Label>{workspace.email}</DropdownMenu.Label>
 		<DropdownMenu.RadioGroup value={workspace.name}>
 			<DropdownMenu.RadioItem value={workspace.name}>
-				<Icon value={picture} />{workspace.name}
+				<span data-menu-icon class="contents"><Icon value={picture} /></span>{workspace.name}
 			</DropdownMenu.RadioItem>
 		</DropdownMenu.RadioGroup>
 		<DropdownMenu.Separator />

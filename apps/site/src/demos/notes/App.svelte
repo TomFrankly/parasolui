@@ -29,6 +29,7 @@
 		treeKeyTarget,
 		type ShellTip,
 		type SidebarMode,
+		type SidebarButton,
 	} from '@parasolui/ui/desktop'
 	import { ActionRegistry, bindingKeys, matchesKey, type Item } from '@parasolui/ui/actions'
 	import { isMacOs } from '@parasolui/ui/shortcut-keys'
