@@ -130,9 +130,9 @@
 		weekSizes.observe(el)
 		return () => weekSizes!.unobserve(el)
 	}
-	/** On Auto: each measured bar's height, by week and row. Taken together: every one set works the weeks out again. */
+	/** On Auto: each measured bar's height, by its week's first day and row (a bar is another width in another week). Taken together: every one set works the weeks out again. */
 	let barHs = $state.raw<ReadonlyMap<string, number>>(new Map())
-	const barKey = (week: number, id: string) => `${week}\u0000${id}`
+	const barKey = (week: number, id: string) => `${weeks[week]?.[0]}\u0000${id}`
 	const barKeys = new Map<Element, () => string>()
 	const barsNew = new Set<Element>()
 	/** A new object for each bar drawn, for the effect that takes them. */
@@ -149,7 +149,7 @@
 		}
 		if (changed) barHs = next
 	}
-	/** `key` is asked as a height is taken: a bar whose week moves up or down a row is taken again only when its size changes. */
+	/** `key` is asked as a height is taken: a bar stays drawn as its month changes, and is taken again only when its size does. */
 	const measureBar = (key: () => string) => (el: Element) => {
 		barKeys.set(el, key)
 		barsNew.add(el)

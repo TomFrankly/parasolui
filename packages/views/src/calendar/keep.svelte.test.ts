@@ -95,6 +95,25 @@ for (const [span, sidebar, titleLines] of [['month', false, 1], ['week', false, 
 		}
 	})
 
+it('a week two months share keeps its events\' heights on Auto, wherever it is in the next month', () => {
+	const settle = sizes()
+	// Both months show the week of March 29: March's last and April's first.
+	const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 4 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, when: `2026-0${i % 2 ? '3-31' : '4-01'}`, till: null } })))
+	const view = $state(makeView(source.fields, { kind: 'calendar' }))
+	view.calendar = { field: 'when', end: 'till', span: 'month', titleLines: 'auto' } as typeof view.calendar
+	const { getByTestId } = render(ViewHost, { source, view })
+	settle()
+	const tops = () => [...document.querySelector('[data-day="2026-03-31"]')!.closest('.dv-cal-week')!.querySelectorAll<HTMLElement>('.dv-cal-slot')].map((el) => el.getAttribute('style'))
+	const [was, at] = [tops(), () => [...document.querySelectorAll('.dv-cal-week')].findIndex((w) => w.querySelector('[data-day="2026-03-31"]'))]
+	expect(new Set(was).size).toBe(2)
+	expect(at()).toBe(4)
+	// The bars stay drawn at their size, so nothing measures them again.
+	getByTestId('calendar-next').click()
+	flushSync()
+	expect(at()).toBe(0)
+	expect(tops()).toEqual(was)
+})
+
 const event = (id: string, start: string, time: string | null = null): CalEvent => ({ id, start, end: start, time: time ? new Date(`${start}T${time}`) : null, endTime: null })
 
 it('keeps the list when every event reads as it did, and each event that does when one changed', () => {
