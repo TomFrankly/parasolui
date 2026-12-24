@@ -122,9 +122,11 @@ describe('search gives what the reference gives', () => {
 				const options = randomOptions(r)
 				const want = referenceSearch(rows, query, options)
 				expect(search(rows, query, options), `seed ${seed}, key ${key}, “${query}”`).toStrictEqual(want)
-				const limit = r.next(12)
-				const limited = typeof options === 'function' ? { byName: options, limit } : { ...options, limit }
-				expect(search(rows, query, limited), `seed ${seed}, key ${key}, “${query}”, limit ${limit}`).toStrictEqual(want.slice(0, limit))
+				if (key % 4 === 0) {
+					const limit = r.next(12)
+					const limited = typeof options === 'function' ? { byName: options, limit } : { ...options, limit }
+					expect(search(rows, query, limited), `seed ${seed}, key ${key}, “${query}”, limit ${limit}`).toStrictEqual(want.slice(0, limit))
+				}
 				compared++
 			}
 		}

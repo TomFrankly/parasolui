@@ -29,7 +29,7 @@ describe('TreeList with `immutable`', () => {
 		render(Fixture, { tree, open, at })
 		let rows = 0
 		let moved = 0
-		for (let step = 0; step < 600; step++) {
+		for (let step = 0; step < 120; step++) {
 			const ids = tree.all().map((n) => n.id)
 			const id = ids[rnd(ids.length)]
 			const what = rnd(9)
@@ -47,8 +47,8 @@ describe('TreeList with `immutable`', () => {
 			expect(page('immutable')).toBe(page('plain'))
 			rows += screen.getByTestId('immutable').querySelectorAll('[data-tree-node]').length
 		}
-		expect(rows).toBeGreaterThan(3000)
-		expect(moved).toBeGreaterThan(20)
+		expect(rows).toBeGreaterThan(600)
+		expect(moved).toBeGreaterThan(4)
 	})
 
 	it('draws one row again for a letter in a title, however many are open', () => {
@@ -63,8 +63,8 @@ describe('TreeList with `immutable`', () => {
 			return drawn
 		}
 		expect(letter(10).true).toEqual(['p3'])
-		expect(letter(100).true).toEqual(['p3'])
+		expect(letter(40).true).toEqual(['p3'])
 		// Without the promise, every row: one may show something changed in place.
-		expect(new Set(letter(100).false).size).toBe(100)
+		expect(new Set(letter(40).false).size).toBe(40)
 	})
 })

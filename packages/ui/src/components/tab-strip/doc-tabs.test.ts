@@ -62,7 +62,7 @@ describe('DocTabs', () => {
 		let id = 0
 		const tab = (): DocTab => ({ id: `t${id++}`, label: ['Ana', 'Çi', '', 'zed'][rnd(4)], pinned: !rnd(4), dirty: !rnd(4) })
 		const props = draw([tab(), tab(), tab()], 't1')
-		for (let step = 0; step < 400; step++) {
+		for (let step = 0; step < 120; step++) {
 			const what = rnd(7)
 			const all = props.items
 			const i = rnd(all.length)

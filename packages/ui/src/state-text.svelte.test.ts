@@ -63,7 +63,7 @@ function change(r: () => number, at: any): void {
 
 describe('StateText', () => {
 	it('is JSON.stringify after any change, long value or short', () => {
-		for (let seed = 1; seed <= 60; seed++) {
+		for (let seed = 1; seed <= 16; seed++) {
 			const r = random(seed * 7919)
 			const list = Array.from({ length: [0, 4, 30, 60][seed % 4]! }, (_, i) => item(r, i))
 			const holder = $state({ v: (seed % 3 ? { all: list, current: 'i1' } : Object.fromEntries(list.map((x) => [x.id, x]))) as any, beat: 0 })

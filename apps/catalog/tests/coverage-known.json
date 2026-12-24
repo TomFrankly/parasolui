@@ -418,12 +418,6 @@
 		"task": "#6"
 	},
 	{
-		"part": "part:doctabs",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#6"
-	},
-	{
 		"part": "part:tabset",
 		"kind": "example",
 		"reason": "todo",

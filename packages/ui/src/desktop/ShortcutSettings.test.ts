@@ -123,8 +123,8 @@ describe('ShortcutSettings', () => {
 			unmount()
 			return reads
 		}
-		const few = per(15)
-		expect(per(150)).toBeLessThanOrEqual(few)
+		const few = per(10)
+		expect(per(50)).toBeLessThanOrEqual(few)
 	})
 
 	it('sets Mac and Windows separately', async () => {

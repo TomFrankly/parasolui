@@ -10,7 +10,9 @@ beforeEach(() => {
 	frames = new Map()
 	let id = 0
 	vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (frames.set(++id, cb), id))
-	vi.stubGlobal('cancelAnimationFrame', (at: number) => void frames.delete(at))
+	vi.stubGlobal('cancelAnimationFrame', (at: number) => {
+		frames.delete(at)
+	})
 	vi.stubGlobal('IntersectionObserver', class {
 		constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
 			see = (on) => cb([{ isIntersecting: on }])

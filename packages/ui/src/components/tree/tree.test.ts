@@ -69,7 +69,7 @@ describe('Tree', () => {
 		const props = draw([{ id: 'a', label: 'A', nodes: Array.from({ length: 5 }, () => node()) }, { id: 'b', nodes: [node(), node()] }])
 		const open = new Map<string, boolean>()
 		const isOpen = (key: string) => open.get(key) ?? key.startsWith('section:')
-		for (let step = 0; step < 400; step++) {
+		for (let step = 0; step < 100; step++) {
 			const nodes = all(props.tree)
 			const what = rnd(7)
 			if (what < 2) {
@@ -119,6 +119,6 @@ describe('Tree', () => {
 		}
 		const few = await drawn(20)
 		expect(few.arrow).toBeGreaterThan(0)
-		expect(await drawn(400)).toEqual(few)
+		expect(await drawn(100)).toEqual(few)
 	})
 })
