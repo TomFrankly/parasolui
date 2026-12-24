@@ -422,14 +422,19 @@
 	const gallery = $derived(!!page?.gallery)
 	/** Under their group headings, in the order the groups first appear. */
 	const groups = $derived.by(() => {
-		const out: { name: string; rows: { item: Item; index: number }[] }[] = []
+		type Group = { name: string; rows: { item: Item; index: number }[] }
+		const out: Group[] = []
+		const byName = new Map<string, Group>()
 		const sorted: Item[] = []
 		const none = fallback.length && !hits.length ? `Nothing matches “${query.trim()}”` : null
 		for (const item of found) {
 			// `searchIn`'s row alone (nothing else matched) needs no heading: it says what it does.
 			const name = flat || (!hits.length && item === searchRow) ? '' : (none ?? item.group ?? '')
-			let g = out.find((x) => x.name === name)
-			if (!g) out.push((g = { name, rows: [] }))
+			let g = byName.get(name)
+			if (!g) {
+				out.push((g = { name, rows: [] }))
+				byName.set(name, g)
+			}
 			g.rows.push({ item, index: 0 })
 		}
 		for (const g of out) for (const r of g.rows) r.index = sorted.push(r.item) - 1
