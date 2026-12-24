@@ -1,10 +1,11 @@
 /**
  * Everyone who appears in the demos, and their pictures: the file in `avatars/` named for the
- * person's `id` (avatars/README.md says how they're made and credits the artist). Every name is invented.
+ * person's `id` (avatars/README.md says how they're made and credits the artist). Every name but Thomas Frank's is invented.
  */
 export const PEOPLE = [
-	// The help desk's agents.
-	{ id: 'maya-ortiz', name: 'Maya Ortiz' },
+	// The person using every demo.
+	{ id: 'thomas-frank', name: 'Thomas Frank' },
+	// The help desk's other agents.
 	{ id: 'sam-whitfield', name: 'Sam Whitfield' },
 	{ id: 'priya-nair', name: 'Priya Nair' },
 	{ id: 'leo-brandt', name: 'Leo Brandt' },
@@ -24,8 +25,7 @@ export const PEOPLE = [
 	{ id: 'chloe-martin', name: 'Chloe Martin' },
 	{ id: 'victor-huang', name: 'Victor Huang' },
 	{ id: 'lauren-price', name: 'Lauren Price' },
-	// The Tasks demo's team.
-	{ id: 'alex-rivera', name: 'Alex Rivera' },
+	// The rest of the Tasks demo's team.
 	{ id: 'jordan-patel', name: 'Jordan Patel' },
 	{ id: 'sam-okafor', name: 'Sam Okafor' },
 	{ id: 'riley-chen', name: 'Riley Chen' },

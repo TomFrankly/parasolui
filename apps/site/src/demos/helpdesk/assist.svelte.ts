@@ -129,7 +129,7 @@ export function replyFor(id: string, question: string): { id: string; tools: Pla
 		if (on.docs && tag) tools.push({ name: 'Search help docs', summary: `“${tag}”`, icon: 'lucide:book-open', detail: `Found 2 articles: “${tag} basics” and “Troubleshooting ${lower(tag)}”` })
 		const middle = (tag && TAG_LINES[tag]) || 'I’ve looked into it, and I’ll keep you posted as soon as I know more.'
 		const docs = on.docs && tag ? `\n\nThere’s a step-by-step guide in our help center, too: *${tag} basics*.` : ''
-		const me = first(nameOf(ME) ?? 'Maya')
+		const me = first(nameOf(ME) ?? 'Thomas')
 		return { id: key, tools, answer: `Here’s a draft for ${first(customer)}:\n\n> Hi ${first(customer)},\n>\n> Thanks for getting in touch. ${middle}${docs.replace(/\n\n/g, '\n>\n> ')}\n>\n> Let me know if that helps.\n>\n> ${me}\n\nUse **Use as reply** below to put it in the reply box.` }
 	}
 

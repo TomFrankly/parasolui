@@ -138,7 +138,7 @@ Found a security problem? Please report it privately: see [SECURITY.md](SECURITY
 
 ## Credits
 
-The people's pictures in the site's demos are made from
+The monster avatars in the site's demos are made from
 [Kenney](https://kenney.nl)'s [Monster Builder Pack](https://kenney.nl/assets/monster-builder-pack)
 (CC0).
 
