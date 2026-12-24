@@ -8,7 +8,8 @@ import type { DataSource, Field, Value } from './model'
 import { filterRules, groupField, scopeFixes, scopeRules, thisPageRules, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
 import { formatValue, isEmpty, NO_GROUP, typeOf } from './types'
 import { summariesFor, summarize, summaryValue } from './summary'
-import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
+import { nested } from './nest'
+import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
 import { columnOf, dictOf, grown, grownFrom, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
@@ -114,26 +115,32 @@ export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOption
 	if (sub && source.fields.some((f) => f.id === sub.field)) {
 		const display = subitemDisplay(sub, view.kind)
 		if (display !== 'flattened') {
-			const at = positionsOf(source.rows)
-			const isRow = (id: string) => at.has(id)
-			const col = columnOf(source, sub.field)
-			const parents = new Map<string, string | null>()
-			const parentOf = (row: string) => {
-				let p = parents.get(row)
-				if (p === undefined) {
-					const i = at.get(row)
-					parents.set(row, (p = parentId(i === undefined ? source.cell(row, sub.field).value : col[i], isRow)))
-				}
-				return p
-			}
 			const parentsShow = !r.groups && (view.kind === 'table' || view.kind === 'list')
-			r = nestResult(r, { display, parentOf, open: opts.open ?? (() => false), matched: a.matched, inView: a.inView, parents: parentsShow, keepEmpty: a.keepsEmpty })
+			const open = opts.open ?? (() => false)
+			r = nested(source, sub.field, r, { display, open, idx: a.idx, stage: a.stage, parents: parentsShow, keepEmpty: a.keepsEmpty, repeats: a.repeats }) ?? nestById(source, sub.field, r, { display, open, matched: a.matched, inView: source.rows.filter((_, i) => !a.stage || a.stage[i] & VIEW), parents: parentsShow, keepEmpty: a.keepsEmpty })
 		}
 	}
 	// A board's sub-groups split each column's cards (unset, or another layout: nothing changes).
 	if (a.subgroups) r = splitSubgroups(r, a.subgroups.groups, a.subgroups.keepsEmpty, a.subgroups.split, a.subgroups.split.repeats)
 	if (view.loadLimit && limitsRows(view.kind)) r = limitRows(r, view.loadLimit, opts.loaded)
 	return r
+}
+
+/** Sub-items nested row by row, by their ids: over any source. */
+function nestById(source: DataSource, field: string, r: QueryResult, n: Omit<Nesting, 'parentOf'>): QueryResult {
+	const at = positionsOf(source.rows)
+	const isRow = (id: string) => at.has(id)
+	const col = columnOf(source, field)
+	const parents = new Map<string, string | null>()
+	const parentOf = (row: string) => {
+		let p = parents.get(row)
+		if (p === undefined) {
+			const i = at.get(row)
+			parents.set(row, (p = parentId(i === undefined ? source.cell(row, field).value : col[i], isRow)))
+		}
+		return p
+	}
+	return nestResult(r, { ...n, parentOf })
 }
 
 const unique = (rows: string[]) => [...new Set(rows)]
@@ -388,7 +395,7 @@ export function limitRows(r: QueryResult, limit: number, loaded?: (group: string
  * a column (core/columns): a filter tests, a search formats and a sort ranks each distinct value
  * once, and the ids are looked up only for what it hands back.
  */
-function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; matched: string[]; inView: string[]; keepsEmpty: boolean; subgroups?: { groups: RowGroup[]; keepsEmpty: boolean; split: SplitAt } } {
+function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; matched: string[]; idx: Int32Array; stage: Uint8Array | null; keepsEmpty: boolean; repeats: boolean; subgroups?: { groups: RowGroup[]; keepsEmpty: boolean; split: SplitAt } } {
 	// This Page (core/view THIS_PAGE) as the page the view sits on; the rules that name it say what
 	// the view is about, as its scope does.
 	const about = withThisPage(thisPageRules(asked), asked.page)
@@ -416,7 +423,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 		q: view.search.trim().toLowerCase(),
 		sorts: sortsOf(source, view.sorts),
 	}
-	const { idx, rows, counts, inView } = rowsShown(source, ids, plan, dict)
+	const { idx, rows, counts, stage } = rowsShown(source, ids, plan, dict)
 	const shown = lastRows.get(source)
 	lastRows.set(source, rows)
 	if (rows !== ids) notePlaces(rows, ids, idx)
@@ -426,7 +433,7 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? groupField(byId.get(view.group.field), view.group) : undefined
-	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView: view.subitems ? inView() : [], keepsEmpty: false }
+	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, idx, stage, keepsEmpty: false, repeats: false }
 
 	// While a filter or search narrows the rows, a table leaves out groups it emptied; a board keeps its columns to drop into.
 	const narrowed = (!!plan.filters || !!plan.quick || !!plan.q) && view.kind !== 'board'
@@ -441,13 +448,13 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const grouped = rowsOf(list)
 	if (!made.repeats) onceRows.add(grouped)
 	const hiddenGroups = made.hidden.length ? { hiddenGroups: made.hidden } : {}
-	return { result: { rows: grouped, groups: list, ...hiddenGroups, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView: view.subitems ? inView() : [], keepsEmpty: made.keepsEmpty, ...subgroups }
+	return { result: { rows: grouped, groups: list, ...hiddenGroups, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, idx, stage, keepsEmpty: made.keepsEmpty, repeats: made.repeats, ...subgroups }
 }
 
 /** What a view asks of its source's rows, read from its settings: what's left out, and the sort. Null for a part with nothing to say. */
 type Plan = { scope: Rules | null; own: Rules | null; hidden: Set<string> | null; showHidden: boolean; filters: Rules | null; quick: Rules | null; q: string; sorts: { f: Field; dir: number }[] }
-/** The rows a plan shows, in order (their places in the source's rows, and their ids), how many got how far (core/kept), and those there before the filters. */
-type Shown = { idx: Int32Array; rows: string[]; counts: Counts; inView: () => string[] }
+/** The rows a plan shows, in order (their places in the source's rows, and their ids), how many got how far, and how far each did (core/kept). */
+type Shown = { idx: Int32Array; rows: string[]; counts: Counts; stage: Uint8Array | null }
 
 /** Runs a plan over the source's rows: what's kept from before is brought up to date or narrowed when it can be (core/kept), and worked out for every row when not. */
 function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict: DictOf): Shown {
@@ -486,7 +493,6 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		idx = narrow(narrow(idx, filters, dict), quick, dict)
 		return got(q && searches ? search(idx) : idx, SHOWN)
 	}
-	const inView = (stage: Uint8Array | null) => () => ids.filter((_, i) => !stage || stage[i] & VIEW)
 	const last = lastRows.get(source)
 	/** The rows' ids: the last list again when it's the same rows in the same order. */
 	const listOf = (idx: Int32Array) => {
@@ -498,7 +504,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	const compare = () => (sorts.length ? comparing(source, sorts, dict) : null)
 	const arranged = (k: Kept): Shown => {
 		if (last && last !== k.rows && sameList(last, k.rows)) k.rows = last
-		return { idx: k.idx, rows: k.rows, counts: k.counts, inView: inView(k.stage) }
+		return { idx: k.idx, rows: k.rows, counts: k.counts, stage: k.stage }
 	}
 	const steady = rules !== null && order !== null
 
@@ -508,7 +514,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		const k = kept(source, { rules, order, q: '', texts: [], sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare })
 		if (k) {
 			const idx = searchRows(source, k.idx, q, dict)
-			return { idx, rows: listOf(idx), counts: k.counts, inView: inView(k.stage) }
+			return { idx, rows: listOf(idx), counts: k.counts, stage: k.stage }
 		}
 	} else if (steady) {
 		const k = kept(source, { rules, order, q, texts: texts!, sift, compare })
@@ -542,7 +548,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		// Every row of a source filling in parts (its list `grown` from the one before), in its order:
 		// the source's own list, so what's kept for it (each row's place, carried over part to part)
 		// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
-		if (idx === all && !sorts.length && isGrown(ids)) return { idx, rows: ids as string[], counts, inView: inView(stage) }
+		if (idx === all && !sorts.length && isGrown(ids)) return { idx, rows: ids as string[], counts, stage }
 	}
 	let loose = false
 	if (!inOrder && sorts.length) ({ idx, loose } = sortIdx(source, idx, sorts, dict))

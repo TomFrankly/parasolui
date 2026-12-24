@@ -371,12 +371,14 @@ export class ViewModel {
 
 	/** Parents whose sub-items show, when the view nests them (ViewConfig.subitems). Not saved with the view, as in Notion. */
 	openRows = new SvelteSet<string>()
+	/** `openRows` as it is now, for the query to ask of every parent: asking the set itself makes a signal for each. */
+	#openNow: ReadonlySet<string> = $derived(new Set(this.openRows))
 	/** Shows or hides a parent row's sub-items. */
 	toggleOpen(id: string) {
 		if (!this.openRows.delete(id)) this.openRows.add(id)
 	}
 	/** What the view asks for right now, before it holds its group order still (`result`). */
-	fresh = $derived.by(() => (isPaged(this.source) ? (this.arranges ? this.#arrangedResult() : this.#pagedResult()) : runQuery(this.source, this.view, { open: (row) => this.openRows.has(row), loaded: (group, subgroup) => (this.#loaded.for !== this.arrangement ? 0 : subgroup === undefined ? (this.#loaded.by[group ?? ''] ?? 0) : (this.#loaded.sub[subgroup]?.[group ?? ''] ?? 0)) })))
+	fresh = $derived.by(() => (isPaged(this.source) ? (this.arranges ? this.#arrangedResult() : this.#pagedResult()) : runQuery(this.source, this.view, { open: (row) => this.#openNow.has(row), loaded: (group, subgroup) => (this.#loaded.for !== this.arrangement ? 0 : subgroup === undefined ? (this.#loaded.by[group ?? ''] ?? 0) : (this.#loaded.sub[subgroup]?.[group ?? ''] ?? 0)) })))
 	/**
 	 * A server-paged source's rows (sources/paged): the source runs the query, so the view hands it
 	 * its sorts, filter and search and shows the rows it holds, in its order. No groups, hidden rows
