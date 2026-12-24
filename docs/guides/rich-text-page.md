@@ -192,7 +192,9 @@ Open a file with `openMarkdown`. It gives the page, and a `write` that turns eac
 <PageEditor initialDoc={open.doc} output="node" onchange={(page) => save(open.write(page as Node | null))} />
 ```
 
-Every block that didn't change keeps its own text in the file, whatever its style: `*` bullets, a title underlined with `===`, three blank lines in a row. Only the blocks that were edited are written, so a save costs about the same on a long page as on a short one, and undoing an edit brings the file's text back.
+Every block that didn't change keeps its own text in the file, whatever its style: `*` bullets, a title underlined with `===`, three blank lines in a row. Only the blocks that were edited are written, so a save costs about the same on a long page as on a short one, and undoing an edit brings the file's text back. A page that is one long outline, table, quote or paragraph is the exception: a change in it reads all of that block again.
+
+If the file changes on disk while its page is open, open the new text and give its page to the editor as `doc` (`initialDoc` is read only once). Save through the new `write`: every block that stays the same still keeps its own text.
 
 An edited block is written the editor's way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code. A block beside it is written again only where its own text would now say something else, such as two paragraphs that only a deleted line kept apart. Numbered rows keep the numbers they had, so a new row in the middle gives 1, 2, 2, 3, which reads as 1 to 4.
 

@@ -2,7 +2,9 @@
 // and no others, and the file reads as the whole page's writer would have it read.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Node } from 'prosemirror-model';
-import { EditorState } from 'prosemirror-state';
+import { EditorState, type Transaction } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
+import { reloadDoc } from '../core/reload';
 import { withIds } from '../model/ids';
 import { normalizeDoc } from '../model/normalize';
 import { readNode } from '../model/read';
@@ -66,9 +68,41 @@ describe('openMarkdown', () => {
 		expect(open.write(open.doc)).toBe(STYLED);
 	});
 
+	it('keeps the style of a file that changed on disk, whose blocks the editor has under other ids', () => {
+		const first = openMarkdown(STYLED, schema);
+		// As much of an editor as taking a page in needs (this schema has no DOM).
+		const view = { state: EditorState.create({ doc: first.doc }), dispatch: (tr: Transaction) => void (view.state = view.state.apply(tr)) };
+		for (const file of [STYLED.replace('* one', '* one, and more').replace('***', '***\n\nNew.'), `New first.\n\n${STYLED.replace(/^---[^]*?---\n\n\n/, '')}`]) {
+			const open = openMarkdown(file, schema);
+			expect(reloadDoc(view as unknown as EditorView, open.doc)).toBe(true);
+			expect(open.write(view.state.doc)).toBe(file);
+			const { doc } = view.state;
+			expect(open.write(typed(doc, 'said', 'told'))).toBe(file.replace('> said\n> twice', '> told twice'));
+			expect(open.write(typed(doc, 'two', 'three'))).toBe(file.replace('* two', '* three'));
+			expect(open.write(doc)).toBe(file);
+		}
+	});
+
+	it('and of a page whose blocks have no ids', () => {
+		const plain = (doc: Node) => fromMarkdown(writeMarkdown(doc), schema);
+		const file = '* a\n* b\n\n\n\nTitle\n===\n\nlast\n';
+		expect(saved(file, (doc) => without(plain(doc), 1, [without(plain(doc), 0).child(0), paragraph('new')]))).toBe('* a\n* b\n\nnew\n\n\n\nTitle\n===\n\nlast\n');
+	});
+
+	it('takes no block for another where lines of theirs read alike', () => {
+		// The code has no end: the next one's first line would be it, and its last line would begin a third.
+		const open = openMarkdown('# Notes\n\n```', schema);
+		const two = withIds(open.doc.type.create(null, [...open.doc.children, schema.nodes.code_block.create()]));
+		const three = withIds(open.doc.type.create(null, [...two.children, paragraph('x')]));
+		for (const doc of [two, three]) expect(readNode(schema, fromMarkdown(open.write(doc), schema)).doc.children.map(String)).toEqual(doc.children.map(String));
+	});
+
 	it('keeps line endings, a byte order mark, front matter and the last lines', () => {
 		const windows = `\uFEFF${STYLED.replace(/\n/g, '\r\n')}`;
 		expect(saved(windows, (doc) => typed(doc, 'under two', 'below two'))).toBe(windows.replace('under two', 'below two'));
+		// Every line of a block written again ends as the file's do.
+		expect(saved(windows, (doc) => typed(doc, 'let a', 'let b'))).toBe(windows.replace('~~~js\r\nlet a\r\n~~~', '```js\r\nlet b\r\n```'));
+		expect(saved(windows, (doc) => typed(doc, 'let a', 'let b\nlet c'))).toContain('\r\nlet b\r\nlet c\r\n');
 		const mixed = 'a\r\n\r\n* b\n* c\r\n\nd';
 		expect(saved(mixed, (doc) => typed(doc, 'c', 'e'))).toBe('a\r\n\r\n* b\n* e\r\n\nd');
 		expect(saved('a\r\rb\r', (doc) => typed(doc, 'b', 'c'))).toBe('a\r\rc\r');
@@ -120,6 +154,40 @@ describe('openMarkdown', () => {
 		} finally {
 			settle.splice(settle.indexOf(own), 1);
 		}
+	});
+
+	it('writes the whole file where the app puts the page in its own order first, or a block can’t be written in part', () => {
+		const { prepare, write } = rulesOf(schema);
+		const last = (doc: Node) => doc.type.create(null, [...doc.children].reverse());
+		prepare.push(last);
+		try {
+			expect(saved('* a\n\nb\n', (doc) => typed(doc, 'b', 'c'))).toBe('- a\n\nc\n');
+		} finally {
+			prepare.splice(prepare.indexOf(last), 1);
+		}
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const kept = write.get('paragraph')!;
+		const open = openMarkdown('* a\n\nb\n', schema);
+		write.set('paragraph', (...given) => {
+			write.set('paragraph', kept);
+			throw new Error(`not now: ${given.length}`);
+		});
+		try {
+			expect(open.write(typed(open.doc, 'b', 'c'))).toBe('- a\n\nc\n');
+			expect(warn).toHaveBeenCalledOnce();
+			// The next save is in part again.
+			expect(open.write(typed(open.doc, 'b', 'd'))).toBe('* a\n\nd\n');
+		} finally {
+			write.set('paragraph', kept);
+		}
+	});
+
+	it('opens a long file quickly, whatever its lines end in', () => {
+		const start = performance.now();
+		const file = `${'word\r'.repeat(20_000)}\n`;
+		expect(openMarkdown(file, schema).write(openMarkdown(file, schema).doc)).toBe(file);
+		// Looked through again from every line, it takes seconds.
+		expect(performance.now() - start).toBeLessThan(1500);
 	});
 
 	it('writes and reads what changed, however long the page is', () => {

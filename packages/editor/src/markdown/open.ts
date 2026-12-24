@@ -13,6 +13,7 @@
  */
 import type { Node, Schema } from 'prosemirror-model';
 import { depthOf } from '../model/depth';
+import { pairBlocks } from '../model/pairs';
 import { readNode } from '../model/read';
 import { sameBlock } from '../model/same';
 import { footnotesLast, isNote, notesInOrder } from './nodes/footnote';
@@ -75,7 +76,7 @@ export type OpenMarkdown = {
 };
 
 /** How new lines end in this file: `markdownFormat`'s way, but for a file that has only `\r`. */
-const lineEndOf = (text: string) => (/^[^\n]*\r[^\n]*$/.test(text) ? '\r' : markdownFormat(text).lineEnding);
+const lineEndOf = (text: string) => (text.includes('\r') && !text.includes('\n') ? '\r' : markdownFormat(text).lineEnding);
 
 /** The new lines in `text`, as the reader counts them. */
 const breaksIn = (text: string) => splitLines('\n' + text).length - 2;
@@ -152,6 +153,33 @@ function readFile(text: string, schema: Schema, options: ReadOptions): File | nu
 		lines: kept.length ? lines : splitLines(last),
 		refs,
 		inOrder,
+	};
+}
+
+/**
+ * The file with its blocks under the ids `page` has for them, where more of them say the same under
+ * another id than have their own: an editor that took a new version of the page in (the file changed
+ * on disk) keeps the ids it had for the blocks it could match, by the same measure (`pairBlocks`).
+ */
+function asNamedIn(page: Node, file: File): File {
+	const ids = new Set(page.children.map(idOf));
+	const known = file.doc.children.filter((node) => ids.has(idOf(node))).length;
+	if (known * 2 > page.childCount) return file;
+	const named = new Map<Node, Node>();
+	let same = 0;
+	pairBlocks(file.doc, page, true).forEach((j, i) => {
+		const [node, now] = [file.doc.child(i), page.maybeChild(j)];
+		if (!now || idOf(now) === idOf(node)) return;
+		if (sameBlock(node, now)) same++;
+		named.set(node, sameBlock(node, now) ? now : node.type.create({ ...node.attrs, id: now.attrs.id }, node.content, node.marks));
+	});
+	if (same <= known) return file;
+	const as = (node: Node) => named.get(node) ?? node;
+	return {
+		...file,
+		doc: file.doc.type.create(file.doc.attrs, file.doc.children.map(as)),
+		front: file.front && { ...file.front, node: as(file.front.node) },
+		items: file.items.map((item) => ({ ...item, node: as(item.node) })),
 	};
 }
 
@@ -233,6 +261,8 @@ export function openMarkdown(text: string, schema: Schema, options: ReadOptions 
 		return { doc: page, write: (doc) => (doc === page ? text : whole(doc ?? empty())) };
 	}
 	let file = read;
+	/** The file as opened, under the ids the pages come with. */
+	let opened: File | null = null;
 	const firsts = new Map<string, Past>();
 	const cache = new WeakMap<Node, string>();
 	return {
@@ -241,10 +271,11 @@ export function openMarkdown(text: string, schema: Schema, options: ReadOptions 
 			const doc = given ?? empty();
 			if (doc === file.doc) return file.text;
 			// Everything undone.
-			if (doc.childCount === read.doc.childCount && doc.children.every((node, k) => isSame(read.doc.child(k), node))) return (file = { ...read, doc }).text;
+			for (const was of [read, opened]) if (was && doc.childCount === was.doc.childCount && doc.children.every((node, k) => isSame(was.doc.child(k), node))) return (file = { ...was, doc }).text;
 			let next: File | null = null;
 			try {
 				const page = doc.type.schema === schema ? doc : schema.nodeFromJSON(doc.toJSON());
+				if (!opened) file = opened = asNamedIn(page, read);
 				const write = (order: number[] | null) => new Change(file, page, options, eol, firsts, cache, order).done();
 				const order = arranged(file, page);
 				// Notes left where the file has them can be in the way (between two rows of a list): then they go last.
@@ -696,7 +727,14 @@ class Change {
 		const until = this.written(bottom + 1, 1) < 0 ? lines.length : this.lineOf(bottom) + 1;
 		const under = !!above || !!this.front;
 		const wanted: number[] = [];
-		for (let i = at; i <= bottom; i++) if (items[i].text !== null) wanted.push(i);
+		/** The first and last line of each. */
+		const own: [first: number, last: number][] = [];
+		for (let i = at, line = start - items[at].skip; i <= bottom; i++) {
+			if (items[i].text === null) continue;
+			const first = line + items[i].skip;
+			wanted.push(i);
+			own.push([first, (line = first + items[i].breaks)]);
+		}
 
 		// Numbered rows go on from the ones above.
 		const before: Node[] = [];
@@ -709,18 +747,23 @@ class Change {
 		const { pieces, end } = readPart(lines, schema, options, refs, from, until, under);
 		const nodes = settled(pieces, before);
 		const isRight = (k: number, item: Item) => readsAs(nodes[k], item.node) || (!!item.read && sameBlock(nodes[k], item.read));
+		const read = pieces.filter((p) => p.nodes.length);
 		const isPaired = end === until && nodes.length === wanted.length;
+		// Read from other lines than its own, blank ones aside: code with no end takes the next one's first line for its end, and that one's last line begins another.
+		const isApart = (a: number, b: number) => lines.slice(Math.min(a, b), Math.max(a, b)).some((line) => line.trim());
+		const moved = isPaired ? wanted.filter((_, k) => isApart(read[k].from, own[k][0]) || isApart(read[k].to, own[k][1] + 1)) : [];
+		if (moved.length) return moved;
 		const unlike = isPaired ? wanted.flatMap((i, k) => (isRight(k, items[i]) ? [] : [k])) : [];
 		if (!isPaired || unlike.length) {
 			// What the whole page's writer would have the file say here is right too.
 			const all = Array.from({ length: bottom - at + 1 }, (_, k) => this.placeOf(at + k)).sort((a, b) => a - b);
 			const isTop = !above && !!this.front;
 			const written = isTop ? this.writer.blocks([0, ...all]).slice(this.writer.text(0).length).replace(/^\n+/, '') : this.writer.blocks(all);
-			const own = [...lines.slice(above ? from - 1 : 0, start), ...splitLines('\n' + written).slice(1), ''];
+			const anew = [...lines.slice(above ? from - 1 : 0, start), ...splitLines('\n' + written).slice(1), ''];
 			// Where the file has the blocks in another order, the rows above in the page's.
 			const inPage: Node[] = [];
 			for (let k = all[0] - 1; this.order && k >= (this.front ? 1 : 0) && !inPage.some((node) => !depthOf(node)); k--) inPage.unshift(this.ready.child(k));
-			const theirs = settled(readPart(own, schema, options, refs, above ? 1 : 0, own.length, under).pieces, this.order ? inPage : before);
+			const theirs = settled(readPart(anew, schema, options, refs, above ? 1 : 0, anew.length, under).pieces, this.order ? inPage : before);
 			if (isPaired) {
 				/** The place of each in the page's order, which is the one `theirs` is in. */
 				const rank = new Map([...wanted].sort((i, j) => this.placeOf(i) - this.placeOf(j)).map((i, k) => [i, k]));
@@ -741,7 +784,6 @@ class Change {
 				}
 			}
 		}
-		const read = pieces.filter((p) => p.nodes.length);
 		const labels = isPaired ? null : new Set(read.flatMap((p) => [...(p.labels ?? [])]));
 		wanted.forEach((i, k) => {
 			items[i].labels = labels ?? read[k].labels;
