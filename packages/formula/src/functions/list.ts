@@ -364,8 +364,13 @@ export const listFunctions: FormulaFunctionSpec[] = [
 ]
 
 export function compareFormulaValues(a: FormulaValue, b: FormulaValue): number {
-	const left = sortKey(a)
-	const right = sortKey(b)
+	return compareSortKeys(formulaSortKey(a), formulaSortKey(b))
+}
+
+/** What a value sorts by: kinds in a fixed order, then the number or the text. */
+export type FormulaSortKey = { rank: number; value: number | string }
+
+export function compareSortKeys(left: FormulaSortKey, right: FormulaSortKey): number {
 	if (left.rank !== right.rank) return left.rank - right.rank
 	if (typeof left.value === 'number' && typeof right.value === 'number') {
 		return left.value - right.value
@@ -373,7 +378,8 @@ export function compareFormulaValues(a: FormulaValue, b: FormulaValue): number {
 	return String(left.value).localeCompare(String(right.value))
 }
 
-function sortKey(value: FormulaValue): { rank: number; value: number | string } {
+/** Made once per item: a list or a date is costly to read again at every comparison. */
+export function formulaSortKey(value: FormulaValue): FormulaSortKey {
 	switch (value.type) {
 		case 'empty':
 			return { rank: 0, value: 0 }

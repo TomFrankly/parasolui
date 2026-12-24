@@ -12,7 +12,7 @@
  * A formula may read other formulas; a loop is an error in each property in it.
  */
 import type { FormulaRegexEngine, FormulaValue, FormulaValueType, FormulaRegistry } from './types'
-import { prepareFormula, runParsedFormula, type ParsedFormula } from './evaluator'
+import { prepareFormula, runOwnFormula, runParsedFormula, type ParsedFormula } from './evaluator'
 import { builtinFormulaRegistry } from './registry'
 import { inferNodeType } from './infer'
 import { lexFormula } from './lexer'
@@ -183,11 +183,14 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 		return p.formula ? resultType(key) : valueTypeOf(p.type)
 	}
 
+	/** The formulas handed out by `parsed`, whose trees an app may change. */
+	const lent = new Set<string>()
+
 	return {
 		order,
 		loops,
 		resultType,
-		parsed: (id) => parsed.get(id),
+		parsed: (id) => (lent.add(id), parsed.get(id)),
 		dependentFormulas(changed) {
 			const out = new Set<string>()
 			const queue = [...changed]
@@ -218,7 +221,7 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 					out[id] = { value: null, error: `${byId.get(id)!.name} reads itself through another formula.` }
 					continue
 				}
-				const run = runParsedFormula(parsed.get(id)!, { registry, resolveVariable, now, regex: options.regex })
+				const run = (lent.has(id) ? runParsedFormula : runOwnFormula)(parsed.get(id)!, { registry, resolveVariable, now, regex: options.regex })
 				out[id] = run.errors.length ? { value: null, error: run.errors[0].message } : { value: run.value }
 			}
 			return out

@@ -10,7 +10,7 @@
 import type { Field, FieldType, FormulaRunner, Value } from '@parasolui/views/core'
 import { formatValue, isRich, plainText } from '@parasolui/views/core'
 import type { FormulaRegexEngine, FormulaRegistry, FormulaValue, FormulaValueType } from '../types'
-import { prepareFormula, runParsedFormula, type ParsedFormula } from '../evaluator'
+import { prepareFormula, runOwnFormula, type ParsedFormula } from '../evaluator'
 import { builtinFormulaRegistry } from '../registry'
 import { EMPTY, typeLabel } from '../values'
 import { fieldTypeOf, formulaSet, storedValue } from '../compute'
@@ -79,7 +79,7 @@ export function formulaRunner(options: FormulaRunnerOptions = {}): FormulaRunner
 			let byId = byIdOf.get(fields)
 			if (!byId) byIdOf.set(fields, (byId = new Map(fields.map((g) => [g.id, g]))))
 			const ids = byId
-			const run = runParsedFormula(parse(field.formula ?? ''), {
+			const run = runOwnFormula(parse(field.formula ?? ''), {
 				registry,
 				now: options.now,
 				regex: options.regex,

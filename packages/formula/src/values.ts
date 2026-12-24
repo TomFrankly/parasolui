@@ -16,6 +16,32 @@ export const FORMULA_LIMITS = {
 
 export const EMPTY: FormulaValue = { type: 'empty' }
 
+/**
+ * A failed row's error becomes a message in its cell, and reading the stack for it costs more than
+ * the rest of the row, so failures made while a formula runs have none. Only the engines that let
+ * the depth be set (`Error.stackTraceLimit`) read it up front; elsewhere nothing changes.
+ */
+let hushed = false
+const stackDepth = () => (Error as { stackTraceLimit?: number }).stackTraceLimit
+const setStackDepth = (depth: number) => {
+	try {
+		;(Error as { stackTraceLimit?: number }).stackTraceLimit = depth
+	} catch {
+		// A page that freezes Error keeps its stacks.
+	}
+}
+
+/** Runs something whose FormulaFailures are read for their message and place, not their stack. */
+export function withoutStacks<T>(run: () => T): T {
+	const before = hushed
+	hushed = true
+	try {
+		return run()
+	} finally {
+		hushed = before
+	}
+}
+
 export class FormulaFailure extends Error {
 	readonly kind: FormulaError['kind']
 	from: number
@@ -30,7 +56,10 @@ export class FormulaFailure extends Error {
 		to = 0,
 		located = false,
 	) {
+		const depth = hushed ? stackDepth() : undefined
+		if (depth !== undefined) setStackDepth(0)
 		super(message)
+		if (depth !== undefined) setStackDepth(depth)
 		this.name = 'FormulaFailure'
 		this.kind = kind
 		this.from = from
