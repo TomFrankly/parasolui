@@ -243,6 +243,12 @@ const NONE: ReadonlySet<string> = new Set()
 /** The most rows not loaded yet that one paste, clear, fill or copy fetches (`held`). */
 const MANY_ROWS = 5000
 
+/** The groups one row's value puts it in, as text, so the same groups again are no change. */
+class HeldKeys {
+	constructor(private read: () => string[]) {}
+	keys = $derived.by(() => JSON.stringify(this.read()))
+}
+
 /** Whether two results show the same: each of their parts the same list or count. */
 const sameResult = (a: QueryResult, b: QueryResult) => {
 	const ka = Object.keys(a) as (keyof QueryResult)[]
@@ -494,9 +500,10 @@ export class ViewModel {
 		if (gf) {
 			const byKey = new Map(groups.map((g) => [g.key, g]))
 			const moves: [string, string[]][] = []
+			const keysOf = this.#keysHeld(a, gf)
 			for (const g of groups)
 				g.rows = g.rows.filter((id) => {
-					const keys = groupKeysOf(this.source.cell(id, gf.id).value, gf, s.kinds)
+					const keys = keysOf(id)
 					if (keys.includes(g.key)) return true
 					moves.push([id, keys])
 					g.total = Math.max(0, g.total - 1)
@@ -510,9 +517,37 @@ export class ViewModel {
 					to.total++
 				}
 		}
+		const lists = new Map<string | null, string[]>()
+		for (const g of groups) g.rows = this.#listed(lists, g.key, g.rows)
 		const out = groups.map((g) => ({ ...g, ...(!g.collapsed && g.total > g.rows.length ? { more: g.total - g.rows.length } : {}) }))
-		const rows = out.flatMap((g) => g.rows)
+		const rows = this.#listed(lists, null, out.flatMap((g) => g.rows))
+		this.#lists = lists
 		return { rows, groups: out, filteredOut: 0, hidden: 0 }
+	}
+	/** The groups held rows' values put them in (`#keysHeld`), and what they were worked out for. */
+	#rowKeys: { answer: unknown; f: Field; kinds: DataSource['kinds']; of: Map<string, HeldKeys> } | null = null
+	/** The groups a held row's value puts it in: each row's kept on its own until the source answers again, so a value written has only its row read again, and the groups are made again only when one of these is another. */
+	#keysHeld(answer: unknown, f: Field): (id: string) => string[] {
+		const kinds = this.source.kinds
+		const read = (id: string) => groupKeysOf(this.source.cell(id, f.id).value, f, kinds)
+		// A date's group can be another tomorrow, and a kind's go by anything: worked out afresh.
+		if (f.type === 'date' || f.kind !== undefined) return read
+		const was = this.#rowKeys
+		const kept = was && was.answer === answer && was.f === f && was.kinds === kinds ? was : (this.#rowKeys = { answer, f, kinds, of: new Map() })
+		return (id) => {
+			let k = kept.of.get(id)
+			// In a root of its own: a $derived goes with what it's made in, and this outlives that.
+			if (!k) $effect.root(() => void kept.of.set(id, (k = new HeldKeys(() => read(id)))))
+			return JSON.parse(k!.keys) as string[]
+		}
+	}
+	/** The rows each group had last, and all of them (null): the same list again when it says the same, so what's drawn from it stays. */
+	#lists = new Map<string | null, string[]>()
+	#listed(lists: Map<string | null, string[]>, key: string | null, rows: string[]): string[] {
+		const was = this.#lists.get(key)
+		const now = was && was.length === rows.length && was.every((id, i) => id === rows[i]) ? was : rows
+		lists.set(key, now)
+		return now
 	}
 	/** Whether the view can group (and its Group settings show): always, but over a paged source only when it groups itself. */
 	get canGroup(): boolean {
