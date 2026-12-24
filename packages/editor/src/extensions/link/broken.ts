@@ -121,7 +121,11 @@ export function brokenLinksPlugin(tip?: LinkTip): Plugin<BrokenState> {
 			},
 		},
 		props: {
-			decorations: (state) => forView(brokenLinksKey.getState(state)?.set),
+			// None on this page is no change to it: ProseMirror would show a picture at its start as selected.
+			decorations: (state) => {
+				const set = brokenLinksKey.getState(state)?.set;
+				return set?.filled ? forView(set) : null;
+			},
 		},
 	});
 }
