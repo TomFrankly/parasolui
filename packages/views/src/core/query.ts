@@ -6,12 +6,13 @@
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field, Value } from './model'
 import { filterRules, groupField, scopeFixes, scopeRules, thisPageRules, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
-import { formatValue, isEmpty, NO_GROUP, typeOf } from './types'
+import { formatValue, isEmpty, NO_GROUP, sortsAsText, typeOf } from './types'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nested } from './nest'
 import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
 import { plainField } from './settings.svelte'
+import { ROUGH_FROM, roughly } from './rough-order'
 import { clockKey } from './clock'
 import { columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, QUIET, quietly, settingsKey, type Dict, type Quiet } from './columns'
 import { steadyVersion, type Version } from './changes'
@@ -807,8 +808,8 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): R
 			if (!seen[s]) (seen[s] = 1), take(s)
 		}
 	} else for (let s = 0; s < n; s++) take(s)
-	filled.sort(cmp)
-	const order = Int32Array.from(filled)
+	const many = key !== null && filled.length >= ROUGH_FROM ? sortsAsText(f) : null
+	const order = Int32Array.from((many ? roughly(filled, (s) => many.text(d.distinct[s]), many.compare) : filled).sort(cmp))
 	const same = new Uint8Array(order.length)
 	// A ref's names and a kind's own compare can't be known to agree with themselves.
 	let loose = key === null
