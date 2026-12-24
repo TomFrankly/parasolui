@@ -215,6 +215,19 @@ describe('the value pickers', () => {
 		expect(view.filters[0]).toMatchObject({ value: 'p:2' })
 	})
 
+	it('a ref rule asks for its things again at each pick, as an app adds and renames them without a word', async () => {
+		const names: Record<string, string> = { 'p:1': 'Website', 'p:2': 'App' }
+		setRefResolver({ resolve: (id) => (names[id] ? { name: names[id], kind: 'p' } : null), groupList: () => Object.keys(names) })
+		const { editor } = await chip(null, 'project')
+		const listed = () => within(within(editor).getByRole('listbox')).getAllByRole('option').map((o) => o.textContent?.trim())
+		expect(listed()).toEqual(['Website', 'App'])
+		names['p:1'] = 'Site'
+		names['p:3'] = 'Ops'
+		await fireEvent.click(option(editor, 'App'))
+		flushSync()
+		expect(listed()).toEqual(['Site', 'App', 'Ops'])
+	})
+
 	it('a picture is offered among the properties to filter by', async () => {
 		const view = $state(makeView(FIELDS))
 		render(ViewHost, { source: src(), view })

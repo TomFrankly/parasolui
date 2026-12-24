@@ -53,7 +53,7 @@ export function refRows(f: Field, picked: string[] = [], page?: string): TagOpti
 /**
  * The things' rows (`rows`, whose ids are `things`) with what a rule adds to them: This Page first,
  * and last a thing picked before it left the list (deleted, renamed away), so it can be unpicked.
- * With nothing to add, the same array, so a pick doesn't make the list again.
+ * With nothing to add, the same array.
  */
 export function joinPicked(rows: TagOption[], things: ReadonlySet<string>, picked: string[], page?: string): TagOption[] {
 	const here = !!page || picked.includes(THIS_PAGE)
