@@ -8,7 +8,7 @@ import ViewHost from '../ViewHost.svelte'
 import { MemorySource } from './memory.svelte'
 import { syncWrites } from './sync.svelte'
 import { makeView } from '../core'
-import type { Edit, Field } from '../core/model'
+import type { Edit, Field, Value } from '../core/model'
 import { loadAll } from '../load-all'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
@@ -36,6 +36,9 @@ const settle = async () => {
 	for (let i = 0; i < 4; i++) await tick()
 	flushSync()
 }
+
+/** `RUNS=1000` looks further. */
+const RUNS = Number((globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env.RUNS ?? 30)
 
 describe('syncWrites', () => {
 	it('sends each change with its values and marks the cells pending until saved', async () => {
@@ -109,6 +112,61 @@ describe('syncWrites', () => {
 		sync.revert()
 		expect(source.data[0].values.effort).toBe(7)
 		sync.destroy()
+	})
+
+	it('at random, among rows added, moved and deleted: Revert ends on what the server has', async () => {
+		for (let seed = 1; seed <= RUNS; seed++) {
+			let n = seed
+			const random = () => ((n = (n * 16807) % 2147483647), n / 2147483647)
+			const one = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]
+			const sync = new SyncTracker({ online: () => true })
+			const start = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `R${i}`, effort: i } as Record<string, Value> }))
+			const server = new Map(structuredClone(start).map((r) => [r.id, r.values]))
+			let down = false
+			const { source } = syncWrites(new MemorySource(structuredClone(FIELDS), start, { raw: seed % 2 === 0 }), {
+				sync,
+				save: async (edits) => {
+					await Promise.resolve()
+					if (down) throw new Error('nope')
+					for (const e of edits) {
+						if (e.revert) delete server.get(e.row)?.[e.field]
+						else (server.get(e.row) ?? server.set(e.row, {}).get(e.row)!)[e.field] = e.value ?? null
+					}
+				},
+			})
+			for (let i = 0; i < 40; i++) {
+				const [roll, row] = [random(), one(source.data).id]
+				if (roll < 0.5) source.write([0, 1].map(() => ({ row: one(source.data).id, field: one(['name', 'effort']), ...(random() < 0.2 ? { revert: true } : { value: i }) })))
+				else if (roll < 0.6) source.moveRows([row], Math.floor(random() * source.data.length))
+				else if (roll < 0.65 && source.data.length > 2) source.removeRows([row])
+				else if (roll < 0.7) source.addRow(0)
+				else if (roll < 0.8 && sync.state !== 'failed' && !sync.saving) {
+					// Another device's change.
+					const values = { ...server.get(row), name: `else ${i}` }
+					server.set(row, structuredClone(values))
+					source.put([{ id: row, values }])
+				} else if (roll < 0.9) down = !down
+				if (random() < 0.7) await settle()
+			}
+			while (sync.saving) await settle()
+			sync.revert()
+			for (const r of source.data) expect(source.raw ? r.values : $state.snapshot(r.values), `seed ${seed}, ${r.id}`).toEqual(server.get(r.id) ?? {})
+			sync.destroy()
+		}
+	})
+
+	it('counts a row the app changed by itself as saved at the next change from outside', async () => {
+		for (const raw of [true, false]) {
+			const sync = new SyncTracker({ online: () => true })
+			const { source } = syncWrites(new MemorySource(structuredClone(FIELDS), [1, 2, 3].map((i) => ({ id: `r${i}`, values: { name: `R${i}`, effort: i } })), { raw }), { sync, save: () => Promise.reject(new Error('nope')) })
+			source.data[1].values.effort = 20
+			source.put([{ id: 'r1', values: { name: 'else' } }])
+			source.write([{ row: 'r2', field: 'effort', value: 5 }])
+			await settle()
+			sync.revert()
+			expect(source.data[1].values.effort).toBe(20)
+			sync.destroy()
+		}
 	})
 
 	it('keeps a failed value marked, and Revert writes the saved value back without sending it', async () => {
