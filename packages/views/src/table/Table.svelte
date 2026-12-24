@@ -191,13 +191,14 @@
 	const striped = $derived(rowStyleOf(vm.view) === 'stripes')
 	/** The rows Alternating colors tints: every other one as drawn, so group headings, a collapsed group's rows and the summary row don't count. */
 	const odd = $derived.by(() => {
+		// A row that shows once has its place among the rows drawn; only one that can show twice is counted by its showings.
+		if (!striped || positional || !vm.result.groups || onceRows.has(vm.result.rows)) return null
 		const out = new Set<string>()
-		if (!striped || positional || !vm.result.groups) return out
 		let n = 0
 		for (const it of items) if (it.kind === 'row' && n++ % 2) out.add(it.key)
 		return out
 	})
-	const isOdd = (key: string, i: number) => striped && (positional || !vm.result.groups ? i % 2 === 1 : odd.has(key))
+	const isOdd = (key: string, i: number) => striped && (odd ? odd.has(key) : i % 2 === 1)
 
 	/** The key of the Load more line after an ungrouped view's rows. */
 	const MORE = 'm\u0000'
