@@ -33,10 +33,12 @@ export type RowStoreOptions = {
 	 * in between: a transaction. It's called once at a time.
 	 */
 	transact<T>(work: (entries: Entries) => Promise<T>): Promise<T>
+	/** Leaves the rows' pages out as a source opens, and reads each when it's opened (`loadBody`). A source with many long pages opens in the time its values take. */
+	pagesWhenOpened?: boolean
 }
 
-/** A store with everything persistSource can use. */
-export type RowStore = Required<Pick<SourceStore, 'load' | 'save' | 'saveChanges' | 'version' | 'saveOver' | 'loadSince' | 'remove'>>
+/** A store with everything persistSource can use (`loadBody` only with `pagesWhenOpened`). */
+export type RowStore = Required<Omit<SourceStore, 'loadBody'>> & Pick<SourceStore, 'loadBody'>
 
 /** `from`: the oldest save `loadSince` can still go on from. */
 type About = { life: string; save: number; from: number; at: number; by?: string; rest: Omit<Stored, 'rows' | 'fields' | 'bodies' | 'trash' | 'at' | 'by' | 'seen'> }
@@ -47,7 +49,7 @@ type Logged = { type: 'row'; id: string; fields: string[]; body?: true } | { typ
 const SAVES = 200
 const CHANGES = 500
 
-export function rowStore({ transact }: RowStoreOptions): RowStore {
+export function rowStore({ transact, pagesWhenOpened = false }: RowStoreOptions): RowStore {
 	/** One at a time, whatever became of the one before. */
 	let last: Promise<unknown> = Promise.resolve()
 	const turn = <T>(work: (e: Entries) => Promise<T>): Promise<T> => {
@@ -176,7 +178,7 @@ export function rowStore({ transact }: RowStoreOptions): RowStore {
 				if (!about) return null
 				const to = at(key)
 				const byId = async (prefix: string) => new Map([...(await e.list(prefix))].map(([k, v]) => [k.slice(prefix.length), v]))
-				const [values, pages, fields, order, trash] = [await byId(to.rows), await byId(to.pages), await e.get(to.fields), ((await e.get(to.order)) ?? []) as string[], await e.get(to.trash)]
+				const [values, pages, fields, order, trash] = [await byId(to.rows), pagesWhenOpened ? new Map() : await byId(to.pages), await e.get(to.fields), ((await e.get(to.order)) ?? []) as string[], await e.get(to.trash)]
 				const ids = new Set([...order.filter((id) => values.has(id)), ...values.keys()])
 				return {
 					...about.rest,
@@ -188,6 +190,7 @@ export function rowStore({ transact }: RowStoreOptions): RowStore {
 					by: about.by,
 				}
 			}),
+		...(pagesWhenOpened ? { loadBody: (key: string, row: string) => turn(async (e) => (await e.get(at(key).pages + row)) ?? null) } : {}),
 		save: (key, saved) => turn(async (e): Promise<void> => void (await replace(e, key, await aboutOf(e, key), saved))),
 		saveOver: (key, saved, version) =>
 			turn(async (e) => {

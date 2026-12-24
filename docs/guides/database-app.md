@@ -63,7 +63,7 @@ Someone will have your app open twice. Each part saves only what changed and put
 - `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one. [`rowStore`](#save-only-the-rows-that-changed) is a store that does.
 - A store that keeps the whole source as one value can refuse a save made over an old one. Give it `version(key)`, which names what's there now, and `saveOver(key, saved, version)`, which saves only while that's still the version, and answers with the new one or `null`. A refused save is merged with what's there and sent again. The check and the write must be one step (`update … where version = ?`, or a request with `If-Match`). If yours can't do that, leave both out.
 - When your server tells the app that the views changed on another device, call `views.refresh()`. It asks the store again and joins the answer with what isn't saved here yet.
-- `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. Use a `QuerySource` for those.
+- `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. To read them that way, [give the store `loadBody`](#read-pages-when-theyre-opened), or use a `QuerySource`.
 - A server can also check: keep a version with each page, and refuse a save made from an older one.
 
 ### When something couldn't be saved
@@ -388,6 +388,18 @@ contextBridge.exposeInMainWorld('rows', Object.fromEntries(calls.map((name) => [
 ```
 
 In the renderer, pass `store: window.rows` to `persistSource`. Data already under `kept` doesn't move by itself: when `await window.rows.version('tasks')` is `null`, save the old value there once with `window.rows.save('tasks', old)`, before you call `persistSource`.
+
+### Read pages when they're opened
+
+The pages are often most of the data. `rowStore({ transact, pagesWhenOpened: true })` leaves them out when a source opens, and reads each one when someone opens its row. Add `loadBody` to `calls` in the preload script, and pass the store as before. 5,000 rows with 5,000 pages then open about four times as fast and take a ninth of the memory.
+
+- A row's page in a view waits for its text, and says so with a way to try again when it couldn't be read. An editor of your own has to wait too: draw it once `source.bodyLoaded(id)` is true. What's written before that replaces the page.
+- A page that nobody has opened isn't known, which is not the same as empty. It stays in the store, whatever happens to its row, until the row is deleted from the trash.
+- `migrate` gets every page, so the first visit after a new `version` reads them all.
+- `clear()` forgets the pages too, so a source that stays on screen after it has only those that were opened.
+- If one tab deletes a row from the trash while another changes it, the row comes back with what the other tab has: without its page, if it wasn't opened there.
+
+A store of your own can do the same with `saveChanges`, `version` and `loadBody(key, row)`, which answers with one row's page, or `null` when it has none. `load` then leaves out `bodies`, or any pages in it.
 
 ### Rows in their own table
 

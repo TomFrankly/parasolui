@@ -64,17 +64,20 @@
  *
  * Every page has to be in the source (`bodies`), since one that isn't there counts as deleted. A source
  * that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws here; `only: 'settings'`
- * keeps no pages, so it takes one. For pages read on demand use `QuerySource`.
+ * keeps no pages, so it takes one. For pages read as they're opened, give the store `loadBody`, or use `QuerySource`.
  *
  * Before the page goes away on purpose (a reload into a new version), `await flush()`: it sends what
  * is still waiting for that quiet moment and settles once the store has it. When someone signs out, `await clear()`.
  */
+import { untrack } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
 import { sameValue, setOwn } from '@parasolui/ui/merge-values'
+import { errorText } from '@parasolui/ui/sync'
 import { askBeforeLeaving, changeTime, keepUnsaved, KeptCopies, SaveLine, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
 import type { DataSource, Field, SourceChange, Value } from '../core/model'
 import { setPage, type MemoryRow, type MemorySource } from './memory.svelte'
 import { changedSettings, settingText, withSettings, type SavedSettings, type SkipSetting } from './field-settings'
-import { changesOf, isSaved, layOver, mark, mergeSaved, shapeOf, withChanges, type Left, type Lost, type SavedChange, type SavedSource, type Stored } from './saved-source'
+import { changesOf, isSaved, isUnread, layOver, mark, mergeSaved, shapeOf, UNREAD, withChanges, type Left, type Lost, type SavedChange, type SavedSource, type Stored } from './saved-source'
 import { movesOf, putPart, readAgain, readsBack, textAgain, textOf, type Moves, type Part as Told, type SavedText } from './saved-parts'
 
 export type { SavedChange, SavedSource } from './saved-source'
@@ -115,6 +118,13 @@ export type SourceStore = {
 	 * store can't tell any more. A tab that hears another one saved asks for these, not for everything.
 	 */
 	loadSince?(key: string, version: StoreVersion): Promise<ChangesSince | null> | ChangesSince | null
+	/**
+	 * With `saveChanges` and `version`: one row's page as it's kept now, or null when it has none, so that `load` may leave the pages out and each is read when it's
+	 * opened (or copied, or shown as a preview). A row that `load` gave no page for isn't one without a page then, it's one whose page isn't known: this is asked before
+	 * anyone types in it, and nothing is ever saved for a page that wasn't read or written here. Throws or rejects when it can't be read: the open page says so.
+	 * A page stays until its row is in neither the rows nor the trash. Not with a list of fields in `only`.
+	 */
+	loadBody?(key: string, row: string): Promise<unknown> | unknown
 	/** Forgets what's under `key` (for `clear`). */
 	remove?(key: string): Promise<void> | void
 }
@@ -218,8 +228,16 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const late = source as DataSource
 	if (!justSettings && (late.bodyLoaded || late.loadBody))
 		throw new Error(
-			`[@parasolui/views] persistSource (key "${key}") can't keep a source that reads its pages when they open (it has ${late.loadBody ? 'loadBody' : 'bodyLoaded'}): a page that isn't loaded would be saved as deleted. Load every page before this call and leave loadBody and bodyLoaded out, use only: 'settings', or use QuerySource.`,
+			`[@parasolui/views] persistSource (key "${key}") can't keep a source that reads its pages when they open (it has ${late.loadBody ? 'loadBody' : 'bodyLoaded'}): a page that isn't loaded would be saved as deleted. Load every page before this call and leave loadBody and bodyLoaded out, give the store loadBody, use only: 'settings', or use QuerySource.`,
 		)
+	/** Pages are read as they're opened. */
+	const lazy = !!store?.loadBody && !justSettings
+	if (lazy && (only || !store!.saveChanges || !store!.version))
+		throw new Error(`[@parasolui/views] persistSource (key "${key}"): a store with loadBody needs saveChanges and version too, and can't be used with a list of fields in \`only\`.`)
+	/** With `lazy`: rows whose page the store may have and this tab hasn't read. The text says why, where that failed. */
+	const unread = new SvelteMap<string, string | null>()
+	/** With `lazy`: rows whose page was asked for in this visit (an editor may have it), or that were added in it. */
+	const pagesUsed = new Set<string>()
 	/** This open tab. */
 	const me = Math.random().toString(36).slice(2)
 	const shipped = source.fields.map((f) => f.id)
@@ -306,13 +324,33 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		}
 	}
 
+	/** Every page as it is here, those not read yet marked so. */
+	const pagesNow = (): Record<string, unknown> => {
+		const out: Record<string, unknown> = {}
+		for (const id of Object.keys(source.bodies)) setOwn(out, id, $state.snapshot(source.bodies[id]))
+		if (unread.size) for (const id of [...source.data.map((r) => r.id), ...source.trash.map((t) => t.row.id)]) if (unread.has(id)) setOwn(out, id, UNREAD)
+		return out
+	}
+	/** Puts a page from elsewhere in the source (undefined: there's none). */
+	const putPage = (id: string, doc: unknown) => {
+		const none = doc === undefined || isUnread(doc)
+		if (none && Object.hasOwn(source.bodies, id)) delete source.bodies[id]
+		if (!isUnread(doc)) unread.delete(id)
+		else if (!unread.has(id)) unread.set(id, null)
+		if (!none) setPage(source, id, structuredClone(doc))
+	}
+	/** Whether the source has a page for each of `ids`, read or not, and no other. */
+	const hasPages = (ids: string[]) => {
+		const has = ids.filter((id) => Object.hasOwn(source.bodies, id)).length
+		return has === Object.keys(source.bodies).length && ids.every((id) => Object.hasOwn(source.bodies, id) || unread.has(id))
+	}
+
 	const rowsNow = (copy = false) => (source.raw ? (copy ? copyOf(source.data) : [...source.data]) : ($state.snapshot(source.data) as MemoryRow[]))
 	/** Everything that's saved, as it is here now. `copy`: shares nothing with the source. */
 	const whole = (copy = false): SavedSource => {
 		const own = <T>(v: T): T => (copy ? copyOf(v) : v)
 		if (justSettings) return own({ rows: [], settings: settingsNow() })
-		const bodies: Record<string, unknown> = {}
-		for (const id of Object.keys(source.bodies)) setOwn(bodies, id, $state.snapshot(source.bodies[id]))
+		const bodies = pagesNow()
 		if (!only) return { rows: rowsNow(copy), fields: fieldsNow(), bodies, trash: own(source.trash) }
 		const all = new Map(kept)
 		for (const r of rowsNow()) {
@@ -337,8 +375,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				return
 			}
 			const bodies = next.bodies ?? {}
-			for (const id of Object.keys(source.bodies)) if (!Object.hasOwn(bodies, id)) delete source.bodies[id]
-			for (const id of Object.keys(bodies)) if (!Object.hasOwn(source.bodies, id) || !sameValue($state.snapshot(source.bodies[id]), bodies[id])) setPage(source, id, structuredClone(bodies[id]))
+			for (const id of [...Object.keys(source.bodies), ...unread.keys()]) if (!Object.hasOwn(bodies, id)) putPage(id, undefined)
+			for (const id of Object.keys(bodies)) if (!Object.hasOwn(source.bodies, id) || !sameValue($state.snapshot(source.bodies[id]), bodies[id])) putPage(id, bodies[id])
 			if (only) {
 				kept = new Map(next.rows.map((r) => [r.id, r.values]))
 				source.load($state.snapshot(source.data) as MemoryRow[])
@@ -410,10 +448,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		!inParts || text === null || new Set(of.rows.map((r) => r.id)).size !== of.rows.length ? null : { of, data: source.data, rows: [...source.data], bodies: source.bodies, places: new Map(), text }
 	/** What the source holds after it loaded all of `of`: that, where it took its rows as they are. */
 	const holdLoaded = (of: SavedSource): Held | null => {
-		const { data, bodies } = source
-		const pages = Object.keys(of.bodies ?? {})
-		const same = of.rows.length === data.length && of.rows.every((r, i) => r === data[i]) && Object.keys(bodies).length === pages.length && pages.every((id) => Object.hasOwn(bodies, id))
-		return same && sameValue(of.trash ?? [], source.trash) ? hold(of) : null
+		const { data } = source
+		return of.rows.length === data.length && of.rows.every((r, i) => r === data[i]) && hasPages(Object.keys(of.bodies ?? {})) && sameValue(of.trash ?? [], source.trash) ? hold(of) : null
 	}
 	/**
 	 * What the source holds beside `of`, now confirmed, with `saved` put in the source: a row that says what `of` has counts as saved, any other as changed since.
@@ -425,7 +461,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (!inParts || theirs.size !== of.rows.length || new Set(data.map((r) => r.id)).size !== data.length) return null
 		const [had, has] = [of.bodies ?? {}, saved.bodies ?? {}]
 		const pages = Object.keys(has)
-		if (Object.keys(bodies).length !== pages.length || !pages.every((id) => Object.hasOwn(bodies, id))) return null
+		if (!hasPages(pages)) return null
 		const same = (id: string) => Object.hasOwn(had, id) === Object.hasOwn(has, id) && sameValue(had[id], has[id])
 		if (![...new Set([...Object.keys(had), ...pages])].every((id) => rowsChanged.get(id)?.body || same(id))) return null
 		if (!changedAt.purged && !sameValue(of.trash ?? [], source.trash)) return null
@@ -483,6 +519,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		for (const [id, c] of rowsChanged) {
 			if (!places.has(id)) trash = true
 			else if (!c.body && !c.added) continue
+			// (One that isn't read is as it was, or gone with its row.)
+			if (unread.has(id) && (places.has(id) || source.trash.some((t) => t.row.id === id))) continue
 			pages.set(id, Object.hasOwn(source.bodies, id) ? $state.snapshot(source.bodies[id]) : undefined)
 		}
 		return { moves, pages, places, trash }
@@ -544,11 +582,34 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const was = rowsChanged.get(row)
 		rowsChanged.set(row, { at, fields: new Set([...(was?.fields ?? []), ...fields]), body: more.body || was?.body, added: more.added || was?.added })
 	}
-	const note = ({ changes = [], fields, order, outside }: SourceChange) => {
+	/**
+	 * Undoing a restore takes the row away for good where it has no page and the trash no longer has it (another tab's version came in since).
+	 * Nobody here can say whether one that isn't read has a page: back to the trash.
+	 */
+	const keepUnread = (changes: SourceChange['changes'] = []) => {
+		const gone = changes.map((c) => c.row).filter((id) => unread.has(id))
+		if (!gone.length) return
+		const there = new Set([...source.data.map((r) => r.id), ...source.trash.map((t) => t.row.id)])
+		const back = gone.flatMap((id) => {
+			if (there.has(id)) return []
+			const at = confirmed.rows.findIndex((r) => r.id === id)
+			const item = at < 0 ? confirmed.trash?.find((t) => t.row.id === id) : { row: confirmed.rows[at], at, deleted: Date.now() }
+			return item ? [copyOf(item)] : []
+		})
+		if (back.length) source.trash = [...back, ...source.trash]
+	}
+	const note = ({ changes = [], fields, order, outside, step }: SourceChange) => {
 		// With `only`, rows that load bring no change of the person's.
 		if (justSettings || (only && outside)) return
 		const at = changeTime(storedAt)
 		for (const c of changes) {
+			if (lazy && (c.body || c.kind === 'add')) {
+				pagesUsed.add(c.row)
+				// Written without being read: it's what was written.
+				if (c.body) unread.delete(c.row)
+				// Back from the trash: held here too, should another tab delete it for good before this is saved.
+				else if (unread.has(c.row) && step !== 'undo') void readPage(c.row).catch((): void => {})
+			}
 			if (only) touched.add(c.row)
 			touch(c.row, at, c.fields, { body: c.body, added: c.kind === 'add' })
 			// Its place, and the fields for the next number of an ID property.
@@ -575,7 +636,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			if (!r) return { id: `row:${id}`, at: c.at, value: { ...shape, row: null } }
 			const from = uncopied.get(id) ?? confirmed
 			const was = (from === confirmed ? old.get(id) : from.rows.find((o) => o.id === id))?.values
-			const body = c.body || c.added ? { body: Object.hasOwn(source.bodies, id) ? source.bodies[id] : null, bodyWas: mark(from.bodies && Object.hasOwn(from.bodies, id) ? from.bodies[id] : null) } : {}
+			const body = (c.body || c.added) && !unread.has(id) ? { body: Object.hasOwn(source.bodies, id) ? source.bodies[id] : null, bodyWas: mark(from.bodies && Object.hasOwn(from.bodies, id) ? from.bodies[id] : null) } : {}
 			const changed = [...c.fields].filter((f) => !only || only.includes(f))
 			return {
 				id: `row:${id}`,
@@ -677,10 +738,10 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (sameRows && sameFields && !changed.size && !otherPage.size && sameValue(trash, of.trash ?? [])) return next()
 		applying = true
 		try {
-			for (const id of gone) delete source.bodies[id]
+			for (const id of gone) putPage(id, undefined)
 			// (In the order an object of them has, the rows' first: they're saved in the order they come in.)
 			const inOrder = newPages.size ? Object.keys(Object.fromEntries([...rows.map((r) => r.id), ...pages].map((id) => [id, 0]))) : []
-			for (const id of inOrder) if (newPages.has(id)) setPage(source, id, structuredClone(bodies[id]))
+			for (const id of inOrder) if (newPages.has(id)) putPage(id, bodies[id])
 			const mine = new Map(source.trash.map((t) => [t.row.id, t]))
 			source.trash = trash.map((t) => mine.get(t.row.id) ?? t)
 			const theirs = (i: number) => ({ id: rows[i].id, values: { ...rows[i].values } })
@@ -889,10 +950,13 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			// The version first: a save between the two only makes it too old.
 			const as = store!.version ? await store!.version(key) : undefined
 			const now = await store!.load(key)
-			if (visit !== cleared) return
-			const read = readSaved(now)
-			if (!takeIn(read, now, as)) throw blocked
-			if ('stored' in read && read.stored.at && read.stored.by && read.stored.at === confirmedAs.at && read.stored.by === confirmedAs.by) over = { at: read.stored.at, by: read.stored.by }
+			const take = (now: unknown): Said['over'] | null => {
+				if (visit !== cleared) return null
+				const read = readSaved(now)
+				if (!takeIn(read, now, as)) throw blocked
+				return 'stored' in read && read.stored.at && read.stored.by && read.stored.at === confirmedAs.at && read.stored.by === confirmedAs.by ? { at: read.stored.at, by: read.stored.by } : null
+			}
+			over = lazy ? await withPages(now, take) : take(now)
 		}
 		if (visit !== cleared) return
 		if (sameKept()) return
@@ -900,7 +964,11 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const was = held
 		const part = nothing ? null : since()
 		const at = first ? 0 : signed().at
-		const send = (changes: SavedChange[]) => changes.length && (store!.version ? changed!.call(store, key, changes, { at, by: me }) : changed!.call(store, key, changes))
+		const send = (all: SavedChange[]) => {
+			// (A row put back whose page isn't read still has it in the store.)
+			const changes = lazy ? all.map((c): SavedChange => (c.type === 'row' && isUnread(c.body) ? { type: 'row', id: c.id, values: c.values, unset: c.unset } : c)) : all
+			return changes.length && (store!.version ? changed!.call(store, key, changes, { at, by: me }) : changed!.call(store, key, changes))
+		}
 		if (was && part) {
 			const now = readPart(part, true)
 			if (!first)
@@ -921,6 +989,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (justSettings && settingText(state.settings) === sentSettings) return void (unsaved = false)
 		if (only) kept = new Map(state.rows.map((r) => [r.id, r.values]))
 		const next = hold(state) ?? { of: state }
+		going = state
 		// (Another copy: whatever the store does with it, what's compared against stays as it was.)
 		if (first) return deliverWhole({ ...copyOf({ ...state, bodies: undefined }), bodies: copyPages(state.bodies ?? {}) }, next)
 		const before = confirmed
@@ -933,6 +1002,12 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	/** `state`: a copy for the store. `next`: what's held of it once it's there. */
 	const deliverWhole = (state: SavedSource, next: Held | { of: SavedSource }, part?: Told | null, over?: Said['over'] | null) => {
+		if (lazy) {
+			const read = Object.entries(state.bodies ?? {}).filter(([, doc]) => !isUnread(doc))
+			// Nothing is kept there any more, or it's to be forgotten: pages nobody read here go with it. Else saving all of it would take them away.
+			if (read.length !== Object.keys(state.bodies ?? {}).length && !nothing && !fresh) throw new Error(`[@parasolui/views] “${key}” wasn’t saved: not all of its pages are read.`)
+			state = { ...state, bodies: Object.fromEntries(read) }
+		}
 		const stored = pack(state)
 		const { v, at, by, seen } = stored
 		const before = named
@@ -967,6 +1042,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			throw e
 		} finally {
 			sending = false
+			going = null
 		}
 		if (visit !== cleared) return
 		keptSent = kept
@@ -1021,6 +1097,82 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		unsaved = true
 		const next = inParts ? textOf(version, state, sign) : null
 		keep(next?.text ?? JSON.stringify(pack(state, sign)), () => ({ state, held: hold(state, next) }))
+	}
+
+	/** What a save on its way will leave confirmed, which gets the pages read meanwhile too. */
+	let going: SavedSource | null = null
+	const reads = new Map<string, Promise<void>>()
+	/**
+	 * Reads a page the store has, once however often it's asked for. Whatever became known of it meanwhile (it was typed, another tab saved it) stays: an answer
+	 * for one still unread is no older than what's here, since everything taken in whole after it was asked for came with it.
+	 */
+	const readPage = (id: string): Promise<void> => {
+		pagesUsed.add(id)
+		if (!unread.has(id)) return Promise.resolve()
+		let read = reads.get(id)
+		if (read) return read
+		read = (async () => {
+			try {
+				const doc = (await store!.loadBody!(key, id)) ?? undefined
+				if (!unread.has(id)) return
+				for (const s of new Set([base.state, confirmed, sent?.state, going])) {
+					if (!s?.bodies || !Object.hasOwn(s.bodies, id) || !isUnread(s.bodies[id])) continue
+					if (doc === undefined) delete s.bodies[id]
+					else setOwn(s.bodies, id, doc)
+				}
+				putPage(id, doc)
+			} catch (e) {
+				if (unread.has(id)) unread.set(id, errorText(e))
+				throw e
+			} finally {
+				reads.delete(id)
+			}
+		})()
+		reads.set(id, read)
+		return read
+	}
+	/**
+	 * Has `take` take in what the store handed over, with the pages needed here (and `more`) read, and every other one that didn't come marked as unread. Needed: what's
+	 * written here and not saved yet, on screen, or of a row added here. Rejects where one can't be read, with nothing taken in: a page isn't deleted for not having come.
+	 */
+	const withPages = async <T>(from: unknown, take: (from: unknown) => T, more = (): string[] => []): Promise<T> => {
+		if (from == null || parsed(from).v > version) return take(from)
+		if (!isSaved(from)) throw new Error('What was saved has no rows, so its pages can’t be read.')
+		const { bodies: had = {} } = from
+		const there = new Set([...from.rows.map((r) => r.id), ...(from.trash ?? []).map((t) => t.row.id)])
+		// An older version's go through `migrate` with the rest.
+		const all = !(parsed(from).v >= version)
+		const got = new Map<string, unknown>()
+		for (;;) {
+			const written = [...rowsChanged].filter(([, c]) => c.body || c.added).map(([id]) => id)
+			const ask = [...new Set(all ? there : [...more(), ...pagesUsed, ...written])].filter((id) => there.has(id) && !Object.hasOwn(had, id) && !got.has(id)).slice(0, 50)
+			// (Taken in at once then, before another is written in.)
+			if (!ask.length) break
+			await Promise.all(ask.map(async (id) => got.set(id, (await store!.loadBody!(key, id)) ?? null)))
+		}
+		const bodies: Record<string, unknown> = {}
+		for (const id of new Set([...Object.keys(had), ...there])) {
+			const doc = Object.hasOwn(had, id) ? had[id] : got.has(id) ? got.get(id) : UNREAD
+			if (doc != null) setOwn(bodies, id, doc)
+		}
+		return take({ ...from, bodies })
+	}
+	if (lazy) {
+		const own = source.body.bind(source)
+		/** Whether a page is here. Asking starts it coming, as in a QuerySource; after a failure `loadBody` does. */
+		const come = (id: string): boolean => {
+			pagesUsed.add(id)
+			// (One that is wakes nothing when another comes.)
+			if (own(id) !== null || !unread.has(id)) return true
+			if (unread.get(id) === null && !reads.has(id)) untrack(() => {
+				void readPage(id).catch((): void => {})
+			})
+			return false
+		}
+		source.body = (id) => (come(id) ? own(id) : null)
+		late.bodyLoaded = come
+		late.bodyError = (id) => (come(id) ? null : (unread.get(id) ?? null))
+		late.loadBody = (id) => readPage(id)
 	}
 
 	const line = new SaveLine({
@@ -1155,19 +1307,20 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	leaving = store ? keepUnsaved(key, notConfirmed, () => unsaved && saveNow()) : null
 	if (storage) fromStorage()
 	let opens: StoreVersion | null | undefined
+	const opened = (from: unknown) => {
+		open(from, readSaved(from), changedEarly)
+		named = opens
+	}
+	const notOpened = (e: unknown) => {
+		takeIn({ why: 'store', error: e }, null)
+		console.error(`Couldn’t read “${key}”, so changes to it aren’t saved in this visit.`, e)
+	}
+	/** Rows whose page a closed tab left something of. */
+	const leftPages = () => (leaving?.left() ?? []).flatMap((c) => ((c.value as Left | null)?.row?.body === undefined ? [] : [c.id.slice('row:'.length)]))
 	const ready: Promise<void> = store
 		? Promise.resolve()
 				.then(() => (store.version ? Promise.resolve(store.version(key)).then((as) => ((opens = as), store.load(key))) : store.load(key)))
-				.then(
-					(from) => {
-						open(from, readSaved(from), changedEarly)
-						named = opens
-					},
-					(e) => {
-						takeIn({ why: 'store', error: e }, null)
-						console.error(`Couldn’t read “${key}”, so changes to it aren’t saved in this visit.`, e)
-					},
-				)
+				.then((from) => (lazy ? withPages(from, opened, leftPages).catch(notOpened) : opened(from)), notOpened)
 				.then(() => {
 					answered = true
 					if (unsaved) saveNow()
@@ -1176,6 +1329,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 
 	const changed = (change: SourceChange) => {
 		if (applying) return
+		if (lazy && change.step === 'undo') keepUnread(change.changes)
 		note(change)
 		if (!unkept(change)) keptChanges++
 		unsaved = true
@@ -1209,17 +1363,19 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 					const since = store.saveChanges && store.loadSince && from != null && !nothing && !outdated ? await store.loadSince(key, from) : null
 					const as = since || !store.version ? undefined : await store.version(key)
 					const now = since ? null : await store.load(key)
-					if (visit !== cleared || unreadable) return
-					// A save of this tab meanwhile: it may be in the answer or not. (Without a version it's taken as it is.)
-					if (store.version && (sends !== before || named !== from)) {
-						await line.idle()
-						continue
+					/** False: to be asked again. */
+					const take = (now: unknown): boolean => {
+						if (visit !== cleared || unreadable) return true
+						// A save of this tab meanwhile: it may be in the answer or not. (Without a version it's taken as it is.)
+						if (store.version && (sends !== before || named !== from)) return false
+						// (With `saveChanges` and a version, all this tab saved is in there.)
+						if (!since) takeIn(readSaved(now), now, as, !!store.version && !!store.saveChanges && !nothing)
+						else if (!since.changes.length) named = since.version
+						else takeIn({ stored: { ...withChanges(confirmed, since.changes), v: version, seen } }, null, since.version, true)
+						return true
 					}
-					// (With `saveChanges` and a version, all this tab saved is in there.)
-					if (!since) takeIn(readSaved(now), now, as, !!store.version && !!store.saveChanges && !nothing)
-					else if (!since.changes.length) named = since.version
-					else takeIn({ stored: { ...withChanges(confirmed, since.changes), v: version, seen } }, null, since.version, true)
-					return
+					if (lazy && !since ? await withPages(now, take) : take(now)) return
+					await line.idle()
 				}
 			} catch {
 				// The next save asks again, and says so if it still can't.

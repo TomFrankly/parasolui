@@ -33,6 +33,13 @@ export type SavedChange =
 	/** The changed settings (`only: 'settings'`). */
 	| { type: 'settings'; settings: SavedSettings }
 
+/**
+ * Stands in `bodies` for a page the store has and this tab hasn't read (`SourceStore.loadBody`): not empty and not deleted, just not known.
+ * The same in two versions, so nothing that compares or merges them touches the page. It's never saved.
+ */
+export const UNREAD: object = Object.freeze({ '\0page': 'unread' })
+export const isUnread = (page: unknown) => page === UNREAD || (!!page && typeof page === 'object' && (page as Record<string, unknown>)['\0page'] === 'unread')
+
 /** A copy to keep of what lost out. */
 export type Lost = Pick<KeptCopy, 'of' | 'label' | 'why' | 'value'>
 
@@ -80,7 +87,8 @@ export function mergeSaved(base: SavedSource, mine: SavedSource, theirs: SavedSo
 	const lost: Lost[] = []
 	const rows = mergeList(wholes(base), wholes(mine), wholes(theirs), (b, m, t) => {
 		if (sameValue(m, t)) return m
-		const page = mergeDoc(b?.body ?? null, m.body, t.body)
+		// (A row both put back from the trash, its page read there and not here.)
+		const page = isUnread(m.body) ? { doc: t.body, conflict: false } : mergeDoc(b?.body ?? null, m.body, t.body)
 		if (page.conflict && t.body !== null) lost.push({ of: t.id, label: label(t.values, theirs.fields), why: 'changed', value: { values: t.values, body: t.body } })
 		return { id: m.id, values: mergeCells(b?.values ?? {}, m.values, t.values), body: page.doc }
 	})

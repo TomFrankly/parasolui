@@ -9,7 +9,7 @@ import { MemorySource, type MemoryRow } from './memory.svelte'
 import { persistSource, type PersistedSource, type SavedChange, type SavedSource, type SourceStore } from './persist.svelte'
 import { QuerySource, type QueryTransport } from './query.svelte'
 import { rowStore } from './row-store'
-import type { Edit, Field, Value } from '../core/model'
+import type { DataSource, Edit, Field, Value } from '../core/model'
 
 const env = (name: string, or: number) => Number((globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env[name] ?? or)
 const SEED = env('SEED', 1)
@@ -194,7 +194,7 @@ const applied = (saved: SavedSource, changes: SavedChange[]) => {
 
 describe('persistSource with a store', () => {
 	const seed = (): MemoryRow[] => ['a', 'b', 'c'].map((id) => ({ id, values: { name: id } }))
-	type Kind = 'whole' | 'changes' | 'localStorage' | 'versions' | 'rows'
+	type Kind = 'whole' | 'changes' | 'localStorage' | 'versions' | 'rows' | 'pages'
 	const checkWith = (kind: Kind) => async (steps: Step[]) => {
 		fresh()
 		let kept: string | null = null
@@ -203,8 +203,9 @@ describe('persistSource with a store', () => {
 		let saves = 0
 		let table = new Map<string, string>()
 		const store = (mine: number): SourceStore => {
-			if (kind === 'rows')
+			if (kind === 'rows' || kind === 'pages')
 				return rowStore({
+					pagesWhenOpened: kind === 'pages',
 					transact: async (work) => {
 						if (mine !== tab) return never()
 						const next = new Map(table)
@@ -250,7 +251,18 @@ describe('persistSource with a store', () => {
 			await p.ready
 			return p
 		}
-		const look = (p: PersistedSource<MemorySource>) => JSON.stringify([p.source.data.map((r) => [r.id, r.values.name ?? null, r.values.n ?? null, p.source.body(r.id) ?? null]), p.source.fields.map((f) => [f.id, f.name])])
+		type Look = { rows: [string, Value, Value, unknown][]; fields: [string, string][] }
+		/** What's shown. (A page that hasn't come, from a store that hangs, is `undefined`: nobody can say what's in it.) */
+		const look = async ({ source }: PersistedSource<MemorySource>): Promise<Look> => {
+			const late = source as DataSource
+			if (late.loadBody) await Promise.race([Promise.allSettled(source.data.map((r) => late.loadBody!(r.id))), pass(5)])
+			const page = (id: string) => (late.bodyLoaded?.(id) === false ? undefined : copy(source.body(id) ?? null))
+			return { rows: source.data.map((r) => [r.id, r.values.name ?? null, r.values.n ?? null, page(r.id)]), fields: source.fields.map((f) => [f.id, f.name]) }
+		}
+		const alike = (a: Look, b: Look) => {
+			const known = (l: Look, other: Look) => JSON.stringify({ ...l, rows: l.rows.map((r, i) => (r[3] === undefined || (other.rows[i] && other.rows[i][3] === undefined) ? r.slice(0, 3) : r)) })
+			return known(a, b) === known(b, a)
+		}
 		const close = async (p: PersistedSource<MemorySource>) => (await closing(p)) && isFull
 		let p = await visit()
 		let typed = 0
@@ -272,27 +284,27 @@ describe('persistSource with a store', () => {
 			else if (s.do === 'room') isFull = false
 			else if (s.do === 'slow') slow = s.n
 			else if (s.do === 'close') {
-				const was = look(p)
+				const was = await look(p)
 				const gaveUp = await close(p)
 				p = await visit()
-				const got = look(p)
-				if (got !== was && !gaveUp) {
+				const got = await look(p)
+				if (!alike(got, was) && !gaveUp) {
 					// (Left open, it would answer the next run's closing too.)
 					await close(p)
-					return `reopened as ${got}, was ${was}`
+					return `reopened as ${JSON.stringify(got)}, was ${JSON.stringify(was)}`
 				}
 			} else if (s.do in MOODS) mood = MOODS[s.do]
 		}
-		const was = look(p)
+		const was = await look(p)
 		const gaveUp = await close(p)
 		mood = 'ok'
 		slow = 0
 		isFull = false
 		const end = await visit()
 		await end.flush()
-		const got = look(end)
+		const got = await look(end)
 		await close(end)
-		return got === was || gaveUp ? null : `ends as ${got}, was ${was}`
+		return alike(got, was) || gaveUp ? null : `ends as ${JSON.stringify(got)}, was ${JSON.stringify(was)}`
 	}
 	const check = checkWith('whole')
 	const acts = { ...PERSON, add: 2, undo: 1, redo: 1, move: 1, field: 1 }
@@ -302,6 +314,7 @@ describe('persistSource with a store', () => {
 	it('and with one that has `saveChanges`', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1 }, checkWith('changes')), 60_000)
 	it('and with one that has versions', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1, answerLost: 1 }, checkWith('versions')), 60_000)
 	it('and with a row store', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1, answerLost: 1 }, checkWith('rows')), 60_000)
+	it('and with one that leaves pages out until they’re opened', () => explore({ ...acts, ...FULL, slow: 1, fails: 1, hangs: 1, answerLost: 1 }, checkWith('pages')), 60_000)
 	it('and in localStorage', () => explore({ ...acts, ...FULL }, checkWith('localStorage')), 60_000)
 
 	/** Two people type in the same pages: what either typed last over what they saw is in the page, or in a copy. */
