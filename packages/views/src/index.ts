@@ -81,7 +81,7 @@ export { RowAddress, ViewAddress, type AddressHistory, type AddressedViews } fro
 export { Selection } from './selection.svelte'
 export { MemorySource, type MemoryRow, type MemorySourceOptions, type TrashItem } from './sources/memory.svelte'
 export type { SavedSettings, SkipSetting } from './sources/field-settings'
-export { persistSource, type PersistOptions, type PersistedSource, type SavedChange, type SavedSource, type SourceStore, type StorageLike, type Unreadable } from './sources/persist.svelte'
+export { persistSource, type ChangesSince, type PersistOptions, type PersistedSource, type SavedChange, type SavedSource, type SourceStore, type StorageLike, type StoreVersion, type Unreadable } from './sources/persist.svelte'
 export { syncWrites, cellKey, type SyncWritesOptions } from './sources/sync.svelte'
 export { CalculatedSource } from './sources/calculated.svelte'
 export { PagedSource, PAGED_OFF, isPaged, type PageFetcher, type PagedSourceOptions, type PagedInitial } from './sources/paged.svelte'

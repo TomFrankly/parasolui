@@ -127,6 +127,38 @@ export function changesOf(was: SavedSource, now: SavedSource): SavedChange[] {
 	return out
 }
 
+/** `saved` with `changes` made to it in order, as a store that keeps each row by itself has it then. */
+export function withChanges(saved: SavedSource, changes: readonly SavedChange[]): SavedSource {
+	const out: SavedSource = { ...saved }
+	let rows = new Map(saved.rows.map((r) => [r.id, r]))
+	const bodies = { ...saved.bodies }
+	/** What's gone from the rows or the trash: its page is too, unless it's in the other. */
+	const gone = new Set<string>()
+	for (const c of changes) {
+		if (c.type === 'row') {
+			const values = { ...rows.get(c.id)?.values }
+			for (const f of Object.keys(c.values)) setOwn(values, f, c.values[f])
+			for (const f of c.unset) delete values[f]
+			rows.set(c.id, { id: c.id, values })
+			if (c.body != null) setOwn(bodies, c.id, c.body)
+			else if ('body' in c) delete bodies[c.id]
+		} else if (c.type === 'remove') {
+			rows.delete(c.id)
+			gone.add(c.id)
+		} else if (c.type === 'order') {
+			const was = rows
+			rows = new Map([...c.order, ...was.keys()].flatMap((id) => (was.has(id) ? [[id, was.get(id)!] as const] : [])))
+		} else if (c.type === 'trash') {
+			for (const t of out.trash ?? []) gone.add(t.row.id)
+			out.trash = c.trash
+		} else if (c.type === 'fields') out.fields = c.fields
+		else out.settings = c.settings
+	}
+	for (const t of out.trash ?? []) gone.delete(t.row.id)
+	for (const id of gone) if (!rows.has(id)) delete bodies[id]
+	return { ...out, rows: [...rows.values()], bodies }
+}
+
 /**
  * A change the store hadn't confirmed as the page left, by id: `row:<id>`, `fields`, `order`, `settings`, `purged`.
  * `v`: the version it's in the shape of (`early` ones, made before the store answered, have it there instead:

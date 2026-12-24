@@ -477,8 +477,10 @@ const { source: books } = syncWrites(new MemorySource(BOOK_FIELDS, data.books), 
 `<SyncStatus {sync} />` (in ViewHost's `end` snippet in the nav block above) says Saving, Saved or
 Couldn't save. `syncWrites` sends values only; added and removed rows, properties and pages are the
 app's to save, from `source.subscribe(({ changes }) => …)`. Edits kept in the browser only (no
-server) are `persistSource(source, { key })`. When what's saved changes shape, raise its `version` and pass
-`migrate`; without one, older data is left alone and nothing is saved. `<SaveNotice of={saved} />`
+server) are `persistSource(source, { key })`; a `store` of your own keeps them elsewhere, and `rowStore`
+(`@parasolui/views/row-store`) is one that writes only the rows that changed. When what's saved
+changes shape, raise its `version` and pass `migrate`; without one, older data is left alone and
+nothing is saved. `<SaveNotice of={saved} />`
 (`@parasolui/ui/save-notice`) says so, and when a save fails. For rows in a database of your own,
 `persistSource(source, { key, only: 'settings', store })` keeps just what people change in the
 properties (a page cover's height, options' colors, number formats, names), and `saveQueue` from

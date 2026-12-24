@@ -54,13 +54,14 @@ Someone will have your app open twice. Each part saves only what changed and put
 | How you save                    | Two tabs in one browser                | Two devices                                                                       |
 | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
 | `persistSource` in localStorage | Merged, and each tab shows the other's | Doesn't apply                                                                     |
-| `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveChanges`                |
+| `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveOver`                   |
 | `persistedViews`                | Merged                                 | Merged, unless both save within the same moment                                   |
 | `persisted`                     | Merged; `sync: true` also shows it     | Doesn't apply                                                                     |
 | `QuerySource`, `saveQueue`      | Each value or row is saved by itself   | The same; tell `QuerySource` what changed with `applyChanges` and `refreshBodies` |
 
 - Changes to different values, or to different blocks of a page, are all kept. When two people changed the same block, the one on screen stays and the other becomes a copy.
-- `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one.
+- `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one. [`rowStore`](#save-only-the-rows-that-changed) is a store that does.
+- A store that keeps the whole source as one value can refuse a save made over an old one. Give it `version(key)`, which names what's there now, and `saveOver(key, saved, version)`, which saves only while that's still the version, and answers with the new one or `null`. A refused save is merged with what's there and sent again. The check and the write must be one step (`update … where version = ?`, or a request with `If-Match`). If yours can't do that, leave both out.
 - When your server tells the app that the views changed on another device, call `views.refresh()`. It asks the store again and joins the answer with what isn't saved here yet.
 - `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. Use a `QuerySource` for those.
 - A server can also check: keep a version with each page, and refuse a save made from an older one.
@@ -344,9 +345,53 @@ Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves
 
 Pass `<DesktopShell remember>` (the default outside an embedded shell) and the sidebar and dock panes keep their sizes in the window's localStorage, which Electron keeps on disk for the app.
 
+### Save only the rows that changed
+
+With `kept:save`, one edited value sends and writes the whole source, and the store is asked for all of it before each save. `rowStore` keeps each row and each page under its own key, so a save writes the row that changed, and another window reads only that row. It needs a place that keeps values by key and a transaction around each piece of work. In the main process:
+
+```js
+import { rowStore } from '@parasolui/views/row-store'
+
+const db = new Database(join(app.getPath('userData'), 'app.db'))
+db.exec('create table if not exists entries (key text primary key, json text) without rowid')
+const get = db.prepare('select json from entries where key = ?').pluck()
+const list = db.prepare('select key, json from entries where key >= ? and key < ?').raw()
+const put = db.prepare('insert or replace into entries values (?, ?)')
+const remove = db.prepare('delete from entries where key = ?')
+
+const rows = rowStore({
+	async transact(work) {
+		db.exec('begin immediate')
+		try {
+			const done = await work({
+				get: (key) => JSON.parse(get.get(key) ?? 'null'),
+				list: (prefix) => list.all(prefix, `${prefix}\u{10ffff}`).map(([key, json]) => [key, JSON.parse(json)]),
+				put: (key, value) => put.run(key, JSON.stringify(value)),
+				delete: (key) => remove.run(key),
+			})
+			db.exec('commit')
+			return done
+		} catch (error) {
+			if (db.inTransaction) db.exec('rollback')
+			throw error
+		}
+	},
+})
+for (const name of Object.keys(rows)) ipcMain.handle(`rows:${name}`, (_, ...args) => rows[name](...args))
+```
+
+Open a connection for it alone, as here, so nothing else your app writes ends up in its transactions. In the preload script:
+
+```js
+const calls = ['load', 'save', 'saveChanges', 'version', 'saveOver', 'loadSince', 'remove']
+contextBridge.exposeInMainWorld('rows', Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rows:${name}`, ...args)])))
+```
+
+In the renderer, pass `store: window.rows` to `persistSource`. Data already under `kept` doesn't move by itself: when `await window.rows.version('tasks')` is `null`, save the old value there once with `window.rows.save('tasks', old)`, before you call `persistSource`.
+
 ### Rows in their own table
 
-Saving the whole source as one JSON value is fine for thousands of rows. For more, or for data other code reads, keep rows in a table and use a `QuerySource`: its transport runs each query in SQLite and gets each kind of save as its own call:
+`persistSource` holds every row in memory, which is fine for thousands of them. For more, or for data other code reads, keep rows in a table and use a `QuerySource`: its transport runs each query in SQLite and gets each kind of save as its own call:
 
 - `query` and `records` read windows of rows and single rows.
 - `write` saves edited values, one request at a time. If it can't get through, the values stay on screen and are sent again. To refuse them, throw [`SaveRefused`](#when-something-couldnt-be-saved) or answer `false`.
