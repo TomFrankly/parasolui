@@ -1,11 +1,11 @@
 <!--
-  A demo's sidebar foot, as a desktop app's: Search (the command palette), Settings and Theme (the
-  kit's Theme menu, with the look's Options). On a phone, Search is the shell's search field (or the
-  tab bar's) and the theme is in Settings › Appearance: a full-width home has no room beside it for
-  a popover.
+  A demo's sidebar foot, as a desktop app's: Search (the command palette), Settings, Theme (the
+  kit's Theme menu, with the look's Options) and the workspace switcher. On a phone, Search is the
+  shell's search field (or the tab bar's) and the theme is in Settings › Appearance: a full-width
+  home has no room beside it for a popover.
 
     <Sidebar footer={foot}>…</Sidebar>
-    {#snippet foot()}<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands and notes" testid="notes" />{/snippet}
+    {#snippet foot()}<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands and notes" testid="notes" workspace={PERSONAL} />{/snippet}
 -->
 <script lang="ts">
 	import { bindingKeys, hostPlatform } from '@parasolui/ui/actions'
@@ -13,6 +13,8 @@
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { look, theme } from './appearance.svelte'
 	import type { DemoChrome } from './chrome.svelte'
+	import type { Workspace } from './workspace'
+	import WorkspaceSwitcher from './WorkspaceSwitcher.svelte'
 
 	let {
 		chrome,
@@ -20,6 +22,7 @@
 		onsearch,
 		searchText = 'Search commands',
 		testid,
+		workspace,
 	}: {
 		chrome: DemoChrome
 		phone: boolean
@@ -29,6 +32,7 @@
 		searchText?: string
 		/** The start of each row's test id (`notes` gives `notes-search`, `notes-settings`, `notes-theme`). */
 		testid: string
+		workspace: Workspace
 	} = $props()
 	// The shortcuts every demo gives these commands (`app.palette`, `app.settings`), as key caps.
 	const mac = hostPlatform() === 'mac'
@@ -46,4 +50,5 @@
 			{#snippet trigger(props)}<SidebarItem {...props} icon="lucide:palette" label="Theme" data-testid="{testid}-theme" />{/snippet}
 		</ThemeMenu>
 	{/if}
+	<WorkspaceSwitcher {workspace} {testid} />
 </SidebarSection>

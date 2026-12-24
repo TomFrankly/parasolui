@@ -26,6 +26,7 @@
 	import { opened, snoozeTimes, type ConversationCommands } from './commands.svelte'
 	import { PURCHASE_STATUS, formatDay, formatMoney, purchasesOf } from './purchases'
 	import { assistant } from './assist.svelte'
+	import { avatarOf } from '../shared/people'
 	import Assistant from './Assistant.svelte'
 
 	let { p, model, toaster, actions }: { p: OpenedRow; model: () => ViewModel | undefined; toaster: ToasterStore; actions: ActionRegistry } = $props()
@@ -197,7 +198,7 @@
 			<ChatPane follow="end" asked={sent} scrollbarGutter="both" label="Messages" measure="44rem">
 				{#each thread as m (m.id)}
 					<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
-						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
+						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} avatar={avatarOf(m.author)} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
 							<p class="hd-text">{m.text}</p>
 							{#if m.kind === 'note'}<p class="hd-private"><ParasolIcon name="lucide:lock" class="size-3" />Internal note · {customer} can’t see it</p>{/if}
 						</ChatMessage>
@@ -241,8 +242,14 @@
 				</div>
 				{#if assistant.tab === 'customer'}
 					<TabPanel tabs="hd-side" value="customer" class="hd-customer parasol-scroll-inset">
-						<h2 class="hd-name">{customer}</h2>
-						<p class="hd-email">{email}</p>
+						<div class="hd-who">
+							<!-- img-ok: a small bundled avatar beside its own name, with no loading or failed state to show. -->
+							<img class="hd-picture" src={avatarOf(customer)} alt="" />
+							<div class="min-w-0">
+								<h2 class="hd-name truncate">{customer}</h2>
+								<p class="hd-email truncate">{email}</p>
+							</div>
+						</div>
 						{#if vm}
 							<DetailSection title="Conversation">
 								<PageProperties {vm} {id} fields={shownFields} />
@@ -328,6 +335,18 @@
 		flex: 1;
 		min-height: 0;
 	}
+	.hd-who {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-3);
+	}
+	.hd-picture {
+		flex: none;
+		width: var(--parasol-space-12);
+		height: var(--parasol-space-12);
+		border-radius: var(--parasol-radius-8);
+		object-fit: cover;
+	}
 	.hd-name {
 		margin: 0;
 		font-size: var(--parasol-type-heading);
@@ -374,9 +393,11 @@
 		white-space: pre-wrap;
 	}
 	/* An internal note: a quiet amber tint, as help desks set notes apart from what the customer sees. */
-	.hd-note :global(.chat-msg),
-	.hd-composer.hd-note :global(.chat-field) {
+	.hd-note :global(.chat-msg) {
 		background: var(--parasol-hue-amber-tint);
+	}
+	.hd-composer.hd-note :global(.chat-field) {
+		--chat-field-bg: linear-gradient(var(--parasol-hue-amber-tint) 0 0), var(--background);
 	}
 	.hd-private {
 		display: flex;

@@ -22,11 +22,12 @@ opens a command bar with every command, every folder and every note. Its content
   rail. The button first in the note's bar hides the notes list and the sidebar together, and shows
   them again with the sidebar as it was. ⌘1, ⌘2 and ⌘3 pick a layout.
 - **The note's bar.** Where the note sits (each folder from the top, then the note; a folder in it
-  is a link to that folder), then the ⋯ menu and, while the headings pane is shut, the button that
+  is a link to that folder), then Bookmark, Focus Mode, the ⋯ menu and, while the headings pane is shut, the button that
   opens it.
 - **Writing modes**, the kit's, in the ⋯ menu and ⌘K: Focus Mode (the sidebar and the side panes
   step away), Hemingway Mode and Paper Mode (both for the open note; Paper's desk is the kit's
-  painting, loaded only when Paper Mode turns on).
+  painting, loaded only when Paper Mode is on). Paper Mode is kept on the note, so the welcome note
+  ships with it on.
 
 ## Files
 

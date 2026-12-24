@@ -9,6 +9,8 @@ import { MENTION_ICONS } from '@parasolui/editor'
 export const EXTRA = [
 	...VIEW_ICONS,
 	...MENTION_ICONS,
+	'bookmark-check',
+	'bookmark-x',
 	'brain',
 	'brush',
 	'calendar-days',

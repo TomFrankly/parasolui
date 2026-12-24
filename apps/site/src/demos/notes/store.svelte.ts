@@ -42,6 +42,9 @@ export type Note = {
 	edited: string
 	/** Its tags, by id, in the order they were added. None when left out. */
 	tags?: string[]
+	bookmarked?: boolean
+	/** Paper Mode, once it has been turned on or off for this note. */
+	paper?: boolean
 	/** The page: the editor's JSON, or null while it's empty. */
 	doc: unknown
 }
@@ -168,6 +171,11 @@ class NotesStore {
 		this.version = Math.max(this.version, SEED.version) + 1
 		this.save()
 		return `${JSON.stringify(this.snapshot(), null, '\t')}\n`
+	}
+
+	/** Sets a note's bookmark or its Paper Mode. Neither counts as an edit, so the note keeps its date and place. */
+	mark(id: string, change: Pick<Note, 'bookmarked' | 'paper'>) {
+		this.notes = this.notes.map((n) => (n.id === id ? { ...n, ...change } : n))
 	}
 
 	// Folders
