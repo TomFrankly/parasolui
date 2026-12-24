@@ -82,10 +82,12 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table`, () => {
 		await page.mouse.move(x, y)
 		await page.mouse.down()
 		for (let step = 1; step <= 10; step++) await page.mouse.move(x, y + (drag * step) / 10)
-		const held = await watch(scroller)
+		const [first, ...held] = await watch(scroller)
 		await page.mouse.up()
 		const top = await stillAt(scroller)
-		expect(held, 'while the thumb is held').toEqual(Array(WATCH_FRAMES).fill(top))
+		// Chromium itself places the thumb's scroll again in the frame after its last move, a px or two off at this height.
+		expect(Math.abs(first - top), 'as the thumb stops').toBeLessThanOrEqual(2)
+		expect(held, 'while the thumb is held').toEqual(Array(WATCH_FRAMES - 1).fill(top))
 		// The thumb is a few px long at this height: the list's place is the pointer's along the track.
 		const thumbAtMost = m.gutter * 2
 		expect(top).toBeGreaterThanOrEqual(Math.floor((drag / m.track) * m.range))
