@@ -14,6 +14,7 @@
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { itemCopy, itemKey, pressItem } from '../parts/items'
 	import { marquee } from '../parts/marquee'
+	import { keepPlace } from '../parts/view-place.svelte'
 	import { graphOf } from '../core/view'
 	import Card from '../gallery/Card.svelte'
 	import { arrowPath, depthsOf, edgesOf, keepEdges, placeAll, refsOf, withLink, withoutLink, type Edge, type Point } from './place'
@@ -83,6 +84,15 @@
 	const box = (id: string) => ({ ...placeOf(id), w: card, h: heightOf(id) })
 	/** The room the cards take. */
 	const room = $derived(movingId === null ? placed : { width: Math.max(placed.width, movingAt.x + card), height: Math.max(placed.height, movingAt.y + heightOf(movingId)) })
+
+	const place = keepPlace(() => vm, 'graph', () => ({
+		by: 'data-node',
+		// Where a card is placed, not where it has got to on its way there.
+		at: (el) => {
+			const { x, y } = placeOf(el.dataset.node!)
+			return { x: x + (canvas?.offsetLeft ?? 0), y: y + (canvas?.offsetTop ?? 0) }
+		},
+	}))
 
 	/** The arrow picked with a click (Delete unlinks it). */
 	let picked = $state<Edge | null>(null)
@@ -204,7 +214,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-graph parasol-scroll-inset" role="grid" aria-label="Graph" aria-multiselectable="true" tabindex="0" data-focus-park onkeydown={(e) => (arrowKey(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="graph" {@attach marquee(vm)}>
+<div bind:this={root} class="dv-graph parasol-scroll-inset" role="grid" aria-label="Graph" aria-multiselectable="true" tabindex="0" data-focus-park onkeydown={(e) => (arrowKey(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="graph" {@attach place} {@attach marquee(vm)}>
 	{#if vm.empty}
 		<div class="dv-graph-empty">
 			<Button variant="ghost" class="dv-mock font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="graph-new"><ParasolIcon name="lucide:plus" class="size-3.5" />Add {vm.words.row}</Button>

@@ -18,6 +18,7 @@
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { menuItem } from '../parts/items'
+	import { comingBack } from '../parts/view-place.svelte'
 	import { keepBars, keepSlots } from './keep'
 	import { MAX_TITLE_LINES, isTimed, isWeekend, LANE_GAP, laneTops, layDay, layWeek, minutesOf, type CalEvent, type Slot } from './place'
 
@@ -118,6 +119,7 @@
 		const key = days.join()
 		if (!root || key === openedFor) return
 		openedFor = key
+		if (comingBack(vm)) return
 		const first = Math.min(...days.flatMap((d) => (slots.get(d) ?? []).map((s) => s.top)), 8 * 60)
 		const s = scroller()
 		// LABEL more, so that hour's label (centred on its line) shows whole under the All day strip.

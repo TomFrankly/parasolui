@@ -105,6 +105,31 @@ describe('a view remounted over a long-lived source', { timeout: 30_000 }, () =>
 		expect(source.listening).toBe(0)
 	})
 
+	it('leaves none behind on the way between views, whose places are kept', async () => {
+		const source = new Counted(FIELDS, sampleRows())
+		const views = (['table', 'list', 'board', 'calendar'] as const).map((kind) => viewOf(kind, { id: kind }))
+		const { rerender, component } = render(ViewHost, { source, view: views[0] })
+		flushSync()
+		const mounted = source.listening
+		const models: WeakRef<ViewModel>[] = []
+		// Not in the test's own body, whose variables keep what they last held.
+		const mark = () => {
+			const vm = (component as unknown as { model(): ViewModel }).model()
+			vm.sel.rows = [source.rows[1]]
+			models.push(new WeakRef(vm))
+		}
+		for (let i = 1; i <= 4 * views.length; i++) {
+			mark()
+			await rerender({ view: views[i % views.length] })
+			flushSync()
+		}
+		const alive = () => models.filter((m) => m.deref()).length
+		// jsdom and Svelte's dev build hold the first and the last few: never one for each time a view is left.
+		await collect(() => alive() <= views.length)
+		expect(alive()).toBeLessThanOrEqual(views.length)
+		expect(source.listening).toBe(mounted)
+	})
+
 	it('keeps listening while the view is mounted', async () => {
 		const source = new Counted(FIELDS, sampleRows())
 		render(ViewHost, { source, view: viewOf('table') })

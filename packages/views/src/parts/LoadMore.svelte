@@ -9,6 +9,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import type { ViewModel } from '../view-model.svelte'
+	import { loadMore } from './view-place.svelte'
 
 	let { vm, group, subgroup, class: cls = '' }: {
 		/** The view model whose rows it loads. */
@@ -22,4 +23,4 @@
 	} = $props()
 </script>
 
-<Button variant="ghost" size="sm" class={['gap-1.5 font-normal text-muted-foreground', cls]} onclick={() => vm.loadMore(group, subgroup)} data-testid="load-more" data-group={group} data-subgroup={subgroup}><ParasolIcon name="lucide:arrow-down" class="size-3.5" />Load more</Button>
+<Button variant="ghost" size="sm" class={['gap-1.5 font-normal text-muted-foreground', cls]} onclick={() => loadMore(vm, group, subgroup)} data-testid="load-more" data-group={group} data-subgroup={subgroup}><ParasolIcon name="lucide:arrow-down" class="size-3.5" />Load more</Button>

@@ -48,6 +48,7 @@
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
 	import { RowWindow, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
+	import { comingBack, keepPlace } from '../parts/view-place.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { drawnIn, stuckGroup } from '../parts/stuck-group'
@@ -333,6 +334,7 @@
 	)
 	// Everything above the body (the header) stays stuck over the top of the screen.
 	holdTopWhileFilling(() => vm, win, () => win.origin)
+	const place = keepPlace(() => vm, 'table', () => ({ win, keys: (id, group) => (id ? [placedKey(group, id), `${group}\u0000${id}`, id, keyOfRow(id)] : [`g\u0000${group}`]), heads: '[data-group-head]', under: () => headRow?.offsetHeight ?? 0 }))
 	/**
 	 * With fixed heights the drawn rows' edges are known, so they hold still (sticky) once a scroll
 	 * has moved them HOLD_SLACK past where they were drawn, until the frame that draws the rows for
@@ -362,7 +364,7 @@
 	let perRow = FULL_MS
 	let fullFrame = 0
 	let fullSeen = 0
-	let fullTop = 0
+	let fullTop = untrack(() => win.scrollTop)
 	let fullLeft = false
 	/** Light rows left light for now, more than a screen away with every row drawn. */
 	let fullFar = 0
@@ -828,7 +830,8 @@
 	$effect(() => {
 		const f = vm.sel.focus
 		const editing = !!vm.sel.editing
-		if (!f || !root) return
+		// Not a value selected when the view was left, which may be off the screen.
+		if (!f || !root || comingBack(untrack(() => vm))) return
 		const r = root
 		const key = untrack(() => shownKey(f.row))
 		const find = () => r.querySelector<HTMLElement>(`[data-cell][data-row="${CSS.escape(f.row)}"][data-field="${CSS.escape(f.field)}"]`)
@@ -1040,7 +1043,7 @@
 >
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
+	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach place} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
 		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={sizing ?? tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>
