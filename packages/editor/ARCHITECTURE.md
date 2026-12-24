@@ -855,6 +855,12 @@ What keeps a change's cost to the blocks it touched:
   (`normalizeTr(tr, touched)`, block-ids' `fixTouched`); the first change, or a duplicate id,
   works out the whole page as before. On load `withIds` gives ids in one pass. The screen reader's
   "Turned into …" and "Checked" compare only the touched blocks.
+- **One layout a change**: ProseMirror lays the page out when it puts the selection back, so what
+  moves a block is written before that. The gap classes (`core/gaps.ts`) are drawn as soon as the
+  changed blocks are (`onDrawn`), not in the plugin's `update`.
+- **No `:has()` on the page itself**: Chrome looks through every block for one each time a block is
+  put in or taken out. The page says what the stylesheet asks about: `data-sided`, a picture at its
+  side (`extensions/media/sided.ts`).
 - **Block boxes measured once per layout** (`core/rects.ts`): the grip, the drop line, the box and
   the + line read a container's boxes from a cache (elements found in one walk, not `nodeDOM` per
   block), kept until the document changes or the editor changes size, moved by a scroll, and

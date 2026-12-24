@@ -1268,7 +1268,9 @@
 .pm-doc :is(.ref-picture, .ref-figure):is([data-align='left'], [data-align='right']):not([data-sized]) {
 	max-width: 50%;
 }
-.pm-doc:has(> :is(.ref-picture, .ref-figure):is([data-align='left'], [data-align='right']))::after {
+/* The editor says so itself (`data-sided`, media/sided.ts): with `:has()` Chrome looks through every block on each insert. */
+.pm-doc.ProseMirror[data-sided]::after,
+.pm-doc:not(.ProseMirror):has(> :is(.ref-picture, .ref-figure):is([data-align='left'], [data-align='right']))::after {
 	content: '';
 	display: block;
 	clear: both;
