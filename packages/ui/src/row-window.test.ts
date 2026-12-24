@@ -201,3 +201,28 @@ describe('RowWindow', () => {
 		})
 	})
 })
+
+describe('RowWindow.stays: the row a changed list keeps where it was', () => {
+	const ids = Array.from({ length: 40 }, (_, i) => `r${i}`)
+	const screen = [10, 11, 12, 13].map((index) => ({ id: `r${index}`, index }))
+	const stays = (now: string[]) => RowWindow.stays(screen, ids, new Map(now.map((id, i) => [id, i])))?.id
+	const without = (...gone: string[]) => ids.filter((id) => !gone.includes(id))
+
+	it('is the first that’s still listed', () => {
+		expect(stays(ids)).toBe('r10')
+		expect(stays(['new', 'new too', ...ids])).toBe('r10')
+		expect(stays(without('r10', 'r2'))).toBe('r11')
+		expect(stays([...ids.slice(0, 11), 'between', ...ids.slice(11)])).toBe('r10')
+	})
+	it('is never one that moved itself, near or far', () => {
+		expect(stays(['r10', ...without('r10')])).toBe('r11')
+		expect(stays([...without('r10'), 'r10'])).toBe('r11')
+		expect(stays(['r11', ...without('r11')])).toBe('r10')
+		expect(stays(['r10', 'r11', ...without('r10', 'r11')])).toBe('r12')
+	})
+	it('is none in a list turned round, or with none of them left', () => {
+		expect(stays([...ids].reverse())).toBeUndefined()
+		expect(stays(ids.slice(20))).toBeUndefined()
+		expect(stays([])).toBeUndefined()
+	})
+})

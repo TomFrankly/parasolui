@@ -49,7 +49,7 @@ describe('scrollbar gutter (flourish 136)', () => {
 		const blocks = [...css.matchAll(/\.dv-scroll\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n')
 		expect(blocks).toMatch(/scrollbar-gutter:\s*stable;/)
 		expect(blocks).toMatch(/padding-inline-start:\s*var\(--parasol-end-gutter, 0px\)/)
-		expect(css).toMatch(/\{@attach gutterVariable\(/)
+		expect(css).toMatch(/\{@attach pageGutter\}/)
 		const hero = [...css.matchAll(/\.dv-scroll > :global\(\.dv-hero\)\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n')
 		expect(hero).toMatch(/margin-inline-start:\s*calc\(-1 \* var\(--parasol-end-gutter, 0px\)\)/)
 	})

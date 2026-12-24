@@ -13,7 +13,7 @@
   a popover, as Notion's advanced filter does. Never the browser's own date field.
 
   A choice or ref test's value is one or more picks: options and whole groups of options
-  (pick-values' choiceRows), or the things a ref can point at (refRows), This Page first on a
+  (pick-values' choiceRows), or the things a ref can point at (refThings), This Page first on a
   view that sits on a page (ViewConfig.page). The editor lists them
   in place (TagPicker), the card in a list from one button that shows the picked tags; a pick
   toggles, and the list stays open for the next. A ref whose resolver can't list its things
@@ -34,10 +34,10 @@
 	import type { Field } from '../core/model'
 	import { isEmpty, type FilterOp } from '../core/types'
 	import type { TagOption } from '@parasolui/ui/tag-picker'
-	import { asRuleValue, choiceRows, pickedIds, refRows } from './pick-values'
+	import { asRuleValue, choiceRows, joinPicked, pickedChoices, pickedIds, refRow, refThings } from './pick-values'
 	import { tick } from 'svelte'
 	import * as Popover from '@parasolui/ui/popover'
-	import { duplicateFilter, freshRules, groupFilter, removeFilter, type FilterRule } from '../core/view'
+	import { THIS_PAGE, duplicateFilter, freshRules, groupFilter, removeFilter, type FilterRule } from '../core/view'
 	import type { ViewModel } from '../view-model.svelte'
 	import { pick, quietIcon } from '../parts/button-looks'
 	import PanelPick from './PanelPick.svelte'
@@ -104,15 +104,24 @@
 		typing = false
 	}
 
-	/** The rows a choice or ref test picks from (undefined: a ref that takes a typed name). */
-	const rowsOf = (f: Field, op: FilterOp): TagOption[] | undefined => (op.arg === 'choice' ? choiceRows(f) : op.arg === 'ref' ? refRows(f, pickedIds(rule.value ?? null), vm.view.page) : undefined)
+	let valueOpen = $state(false)
+	// What a choice or ref test picks from. The rows are made when a list shows them: a closed card
+	// needs only the picked ones.
+	const arg = $derived(f && opOf(f).arg)
+	const ids = $derived(pickedIds(rule.value ?? null))
+	const page = $derived(vm.view.page)
+	/** Asked for again at each pick, and as the list opens: the app's resolver says nothing when its things change. */
+	const things = $derived(arg === 'ref' ? (void ids.join(), void page, void valueOpen, refThings(f!)) : undefined)
+	/** The test picks from a list. Without one, a ref takes a typed name. */
+	const listed = $derived(arg === 'choice' || (arg === 'ref' && (!!things || !!page || ids.includes(THIS_PAGE))))
+	const own = $derived(arg === 'choice' ? choiceRows(f!) : (things ?? []).map((id) => refRow(id)))
+	const known = $derived(new Set(things))
+	const rows = $derived(arg === 'choice' ? own : joinPicked(own, known, ids, page))
 	/** A card's pick: toggles the row in the rule's value. */
 	function toggle(id: string) {
-		const ids = pickedIds(rule.value ?? null)
 		rule.value = asRuleValue(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 	}
 
-	let valueOpen = $state(false)
 	let valueInput: HTMLInputElement | null = $state(null)
 	/** Opens the value picker, or focuses the value field, once the picker that led here has closed. The editor's value is in place already, so there only a field takes the caret. */
 	function askValue() {
@@ -194,7 +203,6 @@
 
 {#if f && editor}
 	{@const op = opOf(f)}
-	{@const rows = rowsOf(f, op)}
 	<div class="dvp-editor" data-testid="filter-chip-editor" data-rule={rule.id}>
 		<div class="dvp-editor-head">
 			{@render fieldPick(f)}
@@ -215,8 +223,8 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>
-		{#if rows}
-			<TagPicker options={rows} multiple value={pickedIds(rule.value ?? null)} label="{f.name} {op.arg === 'ref' ? 'items' : 'options'}" placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} autofocus onchange={(ids) => (rule.value = asRuleValue(ids))} onclose={(why) => why !== 'blur' && onclose?.()} data-testid="filter-choice" />
+		{#if listed}
+			<TagPicker options={rows} multiple value={ids} label="{f.name} {op.arg === 'ref' ? 'items' : 'options'}" placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} autofocus onchange={(ids) => (rule.value = asRuleValue(ids))} onclose={(why) => why !== 'blur' && onclose?.()} data-testid="filter-choice" />
 		{:else if op.arg}
 			<div class="dvp-editor-body">
 				{#if op.arg === 'date'}<DateRuleValue {rule} {f} {op} kinds={vm.kinds} {onclose} />{:else if op.argChoices}{@render namedPick(op)}{:else}{@render valueField(op)}{/if}
@@ -225,15 +233,14 @@
 	</div>
 {:else if f}
 	{@const op = opOf(f)}
-	{@const rows = rowsOf(f, op)}
 	<div class="dvp-card" data-testid="filter-rule" data-rule={rule.id}>
 		<div class="dvp-sentence">
 			{@render fieldPick(f)}
 			{@render opPick(f, op)}
-			{#if rows}
-				{@const ids = pickedIds(rule.value ?? null)}
-				{@const picked = ids.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r)}
-				<PanelPick bind:open={valueOpen} multiple items={rows} key={(o) => o.id} label={(o) => o.label} selected={(o) => ids.includes(o.id)} onSelect={(o) => toggle(o.id)} placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} listLabel={op.arg === 'ref' ? 'Items' : 'Options'}>
+			{#if listed}
+				{@const picks = new Set(ids)}
+				{@const picked = op.arg === 'ref' ? ids.map((id) => refRow(id, page)) : pickedChoices(f, ids)}
+				<PanelPick bind:open={valueOpen} multiple items={rows} key={(o) => o.id} label={(o) => o.label} selected={(o) => picks.has(o.id)} onSelect={(o) => toggle(o.id)} placeholder={op.arg === 'ref' ? 'Find an item' : 'Find an option'} listLabel={op.arg === 'ref' ? 'Items' : 'Options'}>
 					{#snippet button({ props })}
 						<Button {...props} variant="ghost" size="xs" class="dvp-part" aria-label="Value: {picked.map((r) => r.label).join(', ') || 'Pick…'}" data-testid="filter-choice">
 							{#each picked.slice(0, 2) as r (r.id)}<Tag hue={(r.hue ?? 'gray') as Hue} label={r.label} size="sm" />{/each}

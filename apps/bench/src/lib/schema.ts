@@ -639,6 +639,9 @@ export function optionHue(id: string): Hue {
 	return OPTION_HUES[h % OPTION_HUES.length]
 }
 
+/** One collator for every comparison: `localeCompare` with options looks one up for each. */
+const inOrder = new Intl.Collator(undefined, { numeric: true }).compare
+
 /** A choice field's options: every value its rows hold, in order, each in its own hue (`optionHue`). */
 export function choicesOf(rows: { values: Record<string, unknown> }[], f: Field): Choice[] {
 	const seen = new Set<string>()
@@ -646,5 +649,5 @@ export function choicesOf(rows: { values: Record<string, unknown> }[], f: Field)
 		const v = r.values[f.id]
 		for (const x of Array.isArray(v) ? v : v == null || v === '' ? [] : [v]) seen.add(String(x))
 	}
-	return [...seen].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((id) => ({ id, label: id, hue: optionHue(id) }))
+	return [...seen].sort(inOrder).map((id) => ({ id, label: id, hue: optionHue(id) }))
 }

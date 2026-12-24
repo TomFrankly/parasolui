@@ -181,7 +181,7 @@
 	// The command palette: ⌘K or / anywhere; the header's search field opens it on Search docs.
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
-	let searchPages = $state<SearchPage[]>([])
+	let searchPages = $state.raw<SearchPage[]>([])
 	// link-ok: only the docs' own addresses (search.json, virtual:docs) come here
 	const go = (href: string) => (location.href = href)
 	const getIndex = () =>
@@ -260,6 +260,8 @@
 			resolve: pageAt,
 			scroller: () => scroller,
 			carry: withFor,
+			// Not on the dev server, where a page's file can change between the fetch and the click.
+			prefetch: import.meta.env.DEV ? undefined : (id) => void pages[id]?.().catch(() => {}),
 			show: async (id) => {
 				if (id === page.id) return true
 				const load = pages[id]
