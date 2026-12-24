@@ -744,7 +744,7 @@ export class ViewModel {
 	}
 	/** Where a row is in `order`, -1 when it's not there (or not held). */
 	position(id: string): number {
-		return this.order.indexOf(id)
+		return this.sel.placeOf(id)
 	}
 	/** The view's own shown properties: what its table draws, copies and exports, whatever layout is drawn on top. */
 	fields = $derived.by(() => shownFields(this.view, this.source.fields))
@@ -776,8 +776,7 @@ export class ViewModel {
 
 	/** What's selected, for the app's actions (ViewHost's `selection()`). */
 	selection = $derived.by((): ViewSelection => {
-		const picked = new Set(this.sel.rows)
-		const rows = picked.size ? this.rows.filter((r) => picked.has(r)) : []
+		const rows = this.sel.among(this.rows)
 		const cursor = this.cursor
 		const targets = rows.length ? rows : this.sel.size ? this.sel.block.rows : cursor ? [cursor] : []
 		return { rows, cursor, targets }

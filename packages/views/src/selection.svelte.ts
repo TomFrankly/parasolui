@@ -14,11 +14,53 @@
  */
 import { orderAt, orderSlice, type CellRef, type RowOrder } from './core/model'
 import { isPendingRow, pendingRowAt } from './core/paged'
+import { placesIn } from './core/places'
+import { changeSince, steadyVersion, type Change } from './core/changes'
+import { untrack } from 'svelte'
 
 /** Whether an order is a positional source's (core/paged positionalOrder): its rows aren't all held. */
 const isPositionalOrder = (o: RowOrder) => (o as { positional?: boolean }).positional === true
 /** Up to this many selected rows, `prune` looks each one up in the order rather than making a set of the whole order. */
 const FEW_ASKED = 8
+/** Where a row is in an order, -1 when it isn't: looked up when the order is a view's own rows. */
+const placeIn = (o: RowOrder, id: string): number => (Array.isArray(o) ? placesIn(o as string[]) : null)?.(id) ?? o.indexOf(id)
+
+/**
+ * Selected rows that are a run of a view's order (select all, Shift, a drag down the gutter), less
+ * some of them and with some more: whether a row is one is told from its place, without a set of
+ * them all.
+ */
+type Run = { order: readonly string[]; from: number; to: number; less: ReadonlySet<string>; more: ReadonlySet<string> }
+const NONE: ReadonlySet<string> = new Set()
+/** A run told of the order as it is now, a few rows on: the same rows, less those that left it. */
+function moved(run: Run, order: readonly string[], { gone, came }: Change): Run {
+	const was = run.order
+	const less = new Set(run.less)
+	const more = new Set(run.more)
+	/** The rows taken out that were selected: those put in elsewhere still are. */
+	const picked = new Set<string>()
+	for (const i of gone) {
+		const id = was[i]
+		if (more.delete(id) || (i >= run.from && i < run.to && !less.has(id))) picked.add(id)
+		less.delete(id)
+	}
+	/** Where the first row that stayed, at `i` or after it, is now. */
+	const after = (i: number) => {
+		let k = i
+		for (const g of gone) if (g < i) k--
+		for (const c of came) if (c <= k) k++
+		return k
+	}
+	const from = after(run.from)
+	const to = after(run.to)
+	for (const i of came) {
+		const id = order[i]
+		const inside = i >= from && i < to
+		if (inside && !picked.has(id)) less.add(id)
+		if (!inside && picked.has(id)) more.add(id)
+	}
+	return { order, from, to, less, more }
+}
 
 export type Rect = { r0: number; r1: number; c0: number; c1: number }
 
@@ -37,6 +79,13 @@ export class Selection {
 		this.#rows = v
 	}
 	#rows = $state.raw<string[]>([])
+	/** What the selected rows are a run of, when that's how they came. */
+	#runs = new WeakMap<readonly string[], Run>()
+	/** Selects rows known to be a run. */
+	#take(rows: string[], run: Run) {
+		if (placesIn(run.order)) this.#runs.set(rows, run)
+		this.rows = rows
+	}
 	/**
 	 * Every row the query matches is selected, less `except` (select all over a positional order,
 	 * whose rows aren't all held). Ends when the view's query changes (`key`), or a row is picked on
@@ -74,7 +123,7 @@ export class Selection {
 	pickRow(id: string, mode: 'only' | 'toggle' | 'extend' = 'only') {
 		this.clearRange()
 		if (mode === 'extend' && this.rowAnchor) {
-			this.rows = this.span(this.rowAnchor, id)
+			if (!this.#sweep(id, [])) this.rows = this.span(this.rowAnchor, id)
 			return
 		}
 		if (mode === 'toggle' && this.all) {
@@ -82,19 +131,58 @@ export class Selection {
 			const next = new Set(this.except)
 			if (!next.delete(id)) next.add(id)
 			this.except = next
-		} else if (mode === 'toggle') this.rows = this.rows.includes(id) ? this.rows.filter((r) => r !== id) : [...this.rows, id]
+		} else if (mode === 'toggle') this.#toggle(id)
 		else this.rows = [id]
 		this.rowAnchor = id
+	}
+
+	#toggle(id: string): void {
+		const rows = this.#rows
+		const run = this.#runs.get(rows)
+		const place = run && placesIn(run.order)
+		if (!run || !place) return void (this.rows = this.isRow(id) ? rows.filter((r) => r !== id) : [...rows, id])
+		const on = this.isRow(id)
+		const next = on ? rows.slice() : [...rows, id]
+		// A run holds each row once.
+		if (on) next.splice(next.indexOf(id), 1)
+		const less = new Set(run.less)
+		const more = new Set(run.more)
+		const i = place(id)
+		if (i >= run.from && i < run.to) on ? less.add(id) : less.delete(id)
+		else if (!on) more.add(id)
+		if (on) more.delete(id)
+		this.#take(next, { ...run, less, more })
 	}
 
 	/** A drag over the rows: selects from the anchor to the row under the pointer, plus `base` (rows ⌘ kept). */
 	sweepRows(to: string, base: string[] = []) {
 		if (!this.rowAnchor) return
-		this.rows = [...new Set([...base, ...this.span(this.rowAnchor, to)])]
+		if (!this.#sweep(to, base)) this.rows = [...new Set([...base, ...this.span(this.rowAnchor, to)])]
+	}
+	/** Selects the run from the anchor to a row, and `base`; false when the view's order can't tell a run (or lacks an end). */
+	#sweep(to: string, base: string[]): boolean {
+		const order = this.order() as readonly string[]
+		const place = Array.isArray(order) ? placesIn(order) : null
+		if (!place) return false
+		const a = place(this.rowAnchor!)
+		const b = place(to)
+		if (a < 0 || b < 0) return false
+		const span = order.slice(Math.min(a, b), Math.max(a, b) + 1)
+		const more = new Set(base)
+		this.#take(more.size ? [...more, ...span.filter((id) => !more.has(id))] : span, { order, from: Math.min(a, b), to: Math.max(a, b) + 1, less: NONE, more })
+		return true
 	}
 
 	/** The selected rows as a set, made once per change: `isRow` is asked for every row a layout draws or a bar counts. */
-	#picked = $derived(new Set(this.#rows))
+	#picked = $derived.by((): { has(id: string): boolean } => {
+		const rows = this.#rows
+		return this.#runs.has(rows) ? { has: (id) => this.#inRun(this.#runs.get(rows)!, id) } : new Set(rows)
+	})
+	#inRun({ order, from, to, less, more }: Run, id: string): boolean {
+		if (more.has(id)) return true
+		const i = placeIn(order, id)
+		return i >= from && i < to && !less.has(id)
+	}
 	isRow = (id: string) => (this.all ? !this.except.has(id) && !isPendingRow(id) : this.#picked.has(id))
 
 	/**
@@ -117,14 +205,47 @@ export class Selection {
 			this.all = true
 			return
 		}
-		this.rows = [...(o as string[])]
+		const rows = [...(o as string[])]
+		this.#take(rows, { order: o as string[], from: 0, to: rows.length, less: NONE, more: NONE })
+	}
+
+	/** The selected rows among `rows` (a view's, in its order), in that order. */
+	among(rows: readonly string[]): string[] {
+		const picked = this.rows
+		if (!picked.length) return []
+		const place = placesIn(rows)
+		const run = this.all ? undefined : this.#runs.get(picked)
+		/** Their places in `rows`, in order, each once. */
+		const at = (ids: Iterable<string>) => [...new Set(Array.from(ids, place!))].filter((i) => i >= 0).sort((a, b) => a - b)
+		if (place && run?.order === rows) {
+			const { from, to, less, more } = run
+			const out: string[] = []
+			const added = at(more)
+			for (const i of added) if (i < from) out.push(rows[i])
+			let next = from
+			for (const i of [...at(less), to]) {
+				if (i > next) for (const id of rows.slice(next, i)) out.push(id)
+				next = i + 1
+			}
+			for (const i of added) if (i >= to) out.push(rows[i])
+			return out
+		}
+		// Few of many: each one's place, rather than each row's asked.
+		if (place && picked.length * 8 < rows.length) return at(picked).map((i) => rows[i])
+		const has = this.all ? new Set(picked) : this.#picked
+		return rows.filter((r) => has.has(r))
+	}
+
+	/** Where a row is in the view's order, -1 when it isn't (or isn't held). */
+	placeOf(id: string): number {
+		return placeIn(this.order(), id)
 	}
 
 	/** Rows between `a` and `b` in the view's order, both included (over a positional order, those held). */
 	private span(a: string, b: string) {
 		const o = this.order()
-		const i = o.indexOf(a)
-		const j = o.indexOf(b)
+		const i = placeIn(o, a)
+		const j = placeIn(o, b)
 		if (i < 0 || j < 0) return [b]
 		const out = orderSlice(o, Math.min(i, j), Math.max(i, j) + 1)
 		return isPositionalOrder(o) ? out.filter((id) => !isPendingRow(id)) : out
@@ -146,10 +267,23 @@ export class Selection {
 	/** Where the range is, by position in the view's current order; null when nothing is or it's out of view. */
 	get rect(): Rect | null {
 		if (!this.anchor || !this.focus) return null
+		// Any other order can change with nothing here told of it.
+		const told = untrack(() => { const o = this.order(); return Array.isArray(o) && !!placesIn(o as string[]) })
+		return told ? this.#rect : this.#measure()
+	}
+	/** Worked out once for all that ask, and the same object while the range is where it was. */
+	#rect = $derived.by(() => {
+		const r = this.#measure()
+		const was = this.#rectWas
+		return (this.#rectWas = r && was && r.r0 === was.r0 && r.r1 === was.r1 && r.c0 === was.c0 && r.c1 === was.c1 ? was : r)
+	})
+	#rectWas: Rect | null = null
+	#measure(): Rect | null {
+		if (!this.anchor || !this.focus) return null
 		const o = this.order()
 		const c = this.cols()
-		const a = [o.indexOf(this.anchor.row), c.indexOf(this.anchor.field)]
-		const b = [o.indexOf(this.focus.row), c.indexOf(this.focus.field)]
+		const a = [placeIn(o, this.anchor.row), c.indexOf(this.anchor.field)]
+		const b = [placeIn(o, this.focus.row), c.indexOf(this.focus.field)]
 		if (a.some((x) => x < 0) || b.some((x) => x < 0)) return null
 		return { r0: Math.min(a[0], b[0]), r1: Math.max(a[0], b[0]), c0: Math.min(a[1], b[1]), c1: Math.max(a[1], b[1]) }
 	}
@@ -183,7 +317,7 @@ export class Selection {
 	inRange(row: string, field: string) {
 		const r = this.rect
 		if (!r) return false
-		const i = this.order().indexOf(row)
+		const i = this.placeOf(row)
 		const j = this.cols().indexOf(field)
 		return i >= r.r0 && i <= r.r1 && j >= r.c0 && j <= r.c1
 	}
@@ -207,7 +341,7 @@ export class Selection {
 		if (!r) return
 		const o = this.order()
 		const c = this.cols()
-		const to = o.indexOf(row)
+		const to = placeIn(o, row)
 		if (to < 0) return
 		const top = Math.min(r.r0, to)
 		const bottom = Math.max(r.r1, to)
@@ -237,7 +371,7 @@ export class Selection {
 		const c = this.cols()
 		if (!o.length || !c.length) return
 		const from = this.focus ?? this.anchor ?? { row: o.at(0)!, field: c[0] }
-		const i = Math.max(0, Math.min(o.length - 1, o.indexOf(from.row) + dr))
+		const i = Math.max(0, Math.min(o.length - 1, placeIn(o, from.row) + dr))
 		const j = Math.max(0, Math.min(c.length - 1, c.indexOf(from.field) + dc))
 		const to = { row: orderAt(o, i) ?? o.at(0)!, field: c[j] ?? c[0] }
 		if (extend && this.anchor) this.focus = to
@@ -296,6 +430,23 @@ export class Selection {
 
 	isEditing = (row: string, field: string) => this.editing?.row === row && this.editing?.field === field
 
+	/** The selected rows as last pruned, and the order they were all in then. */
+	#pruned: { rows: readonly string[]; order: readonly string[] } | null = null
+	/** Drops the selected rows that aren't in the order any more. Of the rows that were all in it last time, only one that left it can be. */
+	#pruneRows(order: readonly string[], has: (id: string) => boolean) {
+		const rows = this.#rows
+		const run = this.#runs.get(rows)
+		const before = this.#pruned?.rows === rows ? this.#pruned.order : run && !run.more.size ? run.order : undefined
+		if (before !== order || (run && run.order !== order)) {
+			const [was, now] = [before && steadyVersion(before), steadyVersion(order)]
+			const change = was && now && changeSince(was, now)
+			const lost = before && change ? change.gone.some((i) => !has(before[i]) && this.isRow(before[i])) : rows.some((r) => !has(r))
+			if (lost) this.#rows = rows.filter(has)
+			if (run && change && run.order === before) this.#runs.set(this.#rows, moved(run, order, change))
+		}
+		this.#pruned = this.#rows.length > FEW_ASKED ? { rows: this.#rows, order } : null
+	}
+
 	/**
 	 * Drops what's no longer in the view (after a filter or a delete). Over a positional order, what
 	 * isn't held (each selected row asked, never the whole order); a stand-in the range was on
@@ -325,9 +476,10 @@ export class Selection {
 		const rows = order as string[]
 		const asked = this.#rows.length + (this.anchor ? 1 : 0) + (this.focus ? 1 : 0)
 		if (!asked) return
+		const place = placesIn(rows)
 		let all: Set<string> | null = null
-		const has = (id: string) => (asked <= FEW_ASKED ? rows.includes(id) : (all ??= new Set(rows)).has(id))
-		if (this.#rows.some((r) => !has(r))) this.#rows = this.#rows.filter(has)
+		const has = (id: string) => (place ? place(id) >= 0 : asked <= FEW_ASKED ? rows.includes(id) : (all ??= new Set(rows)).has(id))
+		this.#pruneRows(rows, has)
 		const gone = (x: CellRef | null) => !!x && (!has(x.row) || !c.has(x.field))
 		if (gone(this.anchor) || gone(this.focus)) this.clearRange()
 	}
