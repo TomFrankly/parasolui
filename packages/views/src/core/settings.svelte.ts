@@ -17,8 +17,10 @@ function told(v: unknown): boolean {
 
 class Settings {
 	constructor(private f: Field) {}
+	#told = $derived.by(() => told(this.f))
 	/** Null for settings that can change with nothing told of it. */
-	text = $derived.by(() => (told(this.f) ? JSON.stringify(this.f) : null))
+	text = $derived.by(() => (this.#told ? JSON.stringify(this.f) : null))
+	copy = $derived.by(() => (this.#told ? ($state.snapshot(this.f) as Field) : null))
 }
 
 /** Keeps the settings of properties that are Svelte state, so any change to one is told. */
@@ -32,3 +34,5 @@ export function keepSettings(fields: readonly Field[]): void {
 
 /** `JSON.stringify(f)`. */
 export const settingsText = (f: Field): string => kept.get(f)?.text ?? JSON.stringify(f)
+/** `$state.snapshot(f)`, the same copy while nothing in the property changes: not to be changed. */
+export const settingsCopy = (f: Field): Field => kept.get(f)?.copy ?? ($state.snapshot(f) as Field)
