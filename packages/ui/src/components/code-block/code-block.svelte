@@ -31,7 +31,8 @@
 	import ParasolIcon from '../../icon.svelte'
 	import { kitHost } from '../../host'
 	import type { Root } from 'hast'
-	import { codeLines, highlightCode } from './highlight'
+	import { codeLines, highlightCode, type CodeRun } from './highlight'
+	import { keepLines } from './keep-lines'
 
 	let {
 		code,
@@ -62,7 +63,7 @@
 	} = $props()
 
 	/** The highlighted code, for exactly `code` (a stale tree never shows over new text). */
-	let tree = $state<{ code: string; root: Root } | null>(null)
+	let tree = $state.raw<{ code: string; root: Root } | null>(null)
 	$effect(() => {
 		const source = code
 		const lang = language
@@ -103,8 +104,27 @@
 	})
 
 	const clipped = $derived(collapsed && tall)
-	/** The code as lines of runs, highlighted when the tree is ready. */
-	const rows = $derived(codeLines(code, shown))
+	let drawn: CodeRun[][] = []
+	/** The code as lines of runs, highlighted when the tree is ready. Code that streams in draws only the lines that changed. */
+	const rows = $derived((drawn = keepLines(drawn, codeLines(code, shown))))
+	const colored = (row: CodeRun[]) => row.some((run) => run.cls)
+	/** The colored nodes a line holds now. */
+	const spans = new WeakMap<Element, ChildNode[]>()
+	/** Draws a line's colored runs as plain nodes: a file has thousands, and none changes on its own. A line with no colors is text in the markup. */
+	const colorRuns = (row: CodeRun[]) => (line: HTMLElement) => {
+		for (const node of spans.get(line) ?? []) node.remove()
+		spans.delete(line)
+		if (!colored(row)) return
+		const nodes = row.map((run) => {
+			if (!run.cls) return document.createTextNode(run.text)
+			const span = document.createElement('span')
+			span.className = run.cls
+			span.textContent = run.text
+			return span
+		})
+		for (const node of nodes) line.append(node)
+		spans.set(line, nodes)
+	}
 	const lines = $derived(rows.length)
 	const numbered = $derived(lineNumbers && lines > 1)
 	const testid = 'code-block-actions'
@@ -163,7 +183,7 @@
 			>{#each rows as row, n (n)}<span
 					class="parasol-code-line"
 					data-line={n + 1}
-					>{#each row as run, r (r)}{#if run.cls}<span class={run.cls}>{run.text}</span>{:else}{run.text}{/if}{/each}</span
+					{@attach colorRuns(row)}>{colored(row) ? '' : row.map((run) => run.text).join('')}</span
 				>{/each}</code
 		></pre>
 	{#if clipped}

@@ -483,6 +483,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/merge-values`
 
 - `type MergedDoc`
+- `keepSame`
 - `mergeDoc`
 - `mergeList`
 - `mergeValue`
@@ -1195,6 +1196,7 @@ Anything else in the package is private and can move.
 - `type KeyOverrides`
 - `type KeySource`
 - `type Page`
+- `type PageRows`
 - `type Platform`
 - `type Preview`
 - `RESERVED_KEYS`
@@ -1687,8 +1689,11 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/persisted`
 
 - `type Persisted`
+- `type PersistedMap`
+- `type PersistedMapOptions`
 - `type PersistedOptions`
 - `persisted`
+- `persistedMap`
 - `readPersisted`
 
 ## `@parasolui/ui/pointer`

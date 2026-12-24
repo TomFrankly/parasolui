@@ -6,9 +6,11 @@
 	import { paperMenu } from "../../paper-menus";
 	import { pointerIntent } from "../../pointer-intent";
 	import { type MenuWidthProps, menuBelowMaxWidthClass, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
-	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { SUBMENU_SCRIM_ATTR, getSubmenu, pointOnMenu, submenuPlacement } from "./submenu.js";
 	import { inSheetRoom, phoneSheet, rowName } from "../../phone-sheet";
+	import { rootOpen } from "../../bits-root";
 	import type { ComponentProps } from "svelte";
 
 	let {
@@ -33,6 +35,7 @@
 	const shellBoundary = popupBoundary();
 
 	const submenu = getSubmenu();
+	const isOpen = rootOpen("Menu.Root | Menu.Sub");
 	$effect(() => {
 		if (!submenu) return;
 		submenu.content = ref;
@@ -100,7 +103,7 @@
 	step above it: the pointer still hovers the menu's other rows (moving to another row closes
 	the submenu or opens that row's), and a click outside every menu lands on the scrim, closes
 	them all and goes no further. -->
-<DropdownMenuPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	{#if submenu?.open}
 		<div
 			aria-hidden="true"
@@ -166,4 +169,4 @@
 		}}
 		{...restProps}
 	/>
-</DropdownMenuPortal>
+</LatePortal>

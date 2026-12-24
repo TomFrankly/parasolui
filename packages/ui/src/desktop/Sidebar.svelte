@@ -51,6 +51,7 @@
 	import { setSidebarMode, type SidebarButton, type SidebarCollapse, type SidebarMode } from './sidebar'
 	import { sidebarLink } from './sidebar-link.svelte'
 	import { EASE_IN, EASE_OUT, motionEnabled, resolveEasing, tokenMs } from '../motion/flip'
+	import { visibleCopy, type VisibleCopy } from './visible-copy'
 	import { clampSize, keySize, maxSize, type SplitLimits } from './splitPane'
 	import { bindingKeys, inField, matchesKey } from '../actions'
 	import { isMacOs } from '../shortcut-keys'
@@ -306,21 +307,24 @@
 	// the nav with a clip-path (the panes beside it are drawn over what isn't uncovered yet); closing
 	// clips away a copy of the open nav over the rail.
 	let nav = $state<HTMLElement | null>(null)
-	let seen: { width: number; left: number; top: number; height: number; scroll: number; ghost: HTMLElement } | null = null
+	let seen: { width: number; left: number; top: number; height: number; ghost?: VisibleCopy } | null = null
 	/** Ends the last change's motion at once (before measuring for the next). */
 	let stopMotion: (() => void) | null = null
 	$effect.pre(() => {
-		void mode
+		const opening = mode === 'open'
 		seen = null
 		stopMotion?.()
 		stopMotion = null
 		if (!nav || !motionEnabled() || tokenMs(nav, '--parasol-duration-fast') <= 0) return
 		const r = nav.getBoundingClientRect()
-		const ghost = nav.cloneNode(true) as HTMLElement
-		ghost.setAttribute('aria-hidden', 'true')
-		ghost.setAttribute('inert', '')
-		ghost.setAttribute('data-sidebar-ghost', '')
-		seen = { width: r.width, left: r.left, top: r.top, height: r.height, scroll: nav.querySelector('.parasol-sidebar-body')?.scrollTop ?? 0, ghost }
+		seen = { width: r.width, left: r.left, top: r.top, height: r.height }
+		// Opening uncovers the nav itself: only what closes needs its copy.
+		if (opening) return
+		seen.ghost = visibleCopy(nav, nav.querySelector<HTMLElement>('.parasol-sidebar-body'))
+		const { copy } = seen.ghost
+		copy.setAttribute('aria-hidden', 'true')
+		copy.setAttribute('inert', '')
+		copy.setAttribute('data-sidebar-ghost', '')
 	})
 	$effect(() => {
 		void mode
@@ -347,17 +351,16 @@
 		let cleanup = () => {}
 		if (delta > 0) {
 			motions.push(shown.animate([{ clipPath: `inset(0 ${delta / k}px 0 0 ${round})` }, { clipPath: `inset(0 0 0 0 ${round})` }], { duration, easing }))
-		} else {
-			const ghost = before.ghost
+		} else if (before.ghost) {
+			const { copy: ghost, place } = before.ghost
 			// The rect is in viewport pixels; an embedder's transform or containment moves what a fixed
 			// element is placed against, so the copy goes where the nav was within that frame.
 			const at = toFixedFrame(frame, { left: before.left, top: before.top })
 			ghost.style.cssText = `position:fixed;z-index:50;margin:0;pointer-events:none;left:${at.left}px;top:${at.top}px;width:${before.width / k}px;height:${before.height / k}px;`
 			// Before the nav, beside the main area's other siblings (look.css skips it by `data-sidebar-ghost`).
 			shown.before(ghost)
-			// A clone starts scrolled to the top: put it where the list was.
-			const body = ghost.querySelector<HTMLElement>('.parasol-sidebar-body')
-			if (body) body.scrollTop = before.scroll
+			// A copy starts scrolled to the top: put it where the list was.
+			place(k)
 			// The copy covers the rail's whole box (clipped to the space the nav still takes), so the
 			// rail stays hidden under it: a sidebar with no fill of its own (Sidebar: Window, glass)
 			// would show the rail's icons through the copy's labels. Transparent, not hidden: a
@@ -473,6 +476,11 @@
 {/if}
 
 <style>
+	/* Only the sidebar reads its width, and it isn't inherited: a drag of its edge would style every row in it again at each step. */
+	@property --parasol-sidebar-w {
+		syntax: '*';
+		inherits: false;
+	}
 	.parasol-sidebar {
 		--parasol-sidebar-pad: calc(var(--parasol-inset) / 2);
 		position: relative;

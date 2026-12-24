@@ -201,6 +201,29 @@ describe('revealRow', () => {
 		el.remove()
 	})
 
+	it('finds the first and the last row wherever rows are nested, as the whole list read in order gives', () => {
+		let r = 11
+		const rnd = (n: number) => ((r = (r * 1664525 + 1013904223) >>> 0), Math.floor((r / 2 ** 32) * n))
+		const node = (depth: number): string => `<${rnd(3) ? 'li role="option"' : 'li'}>${depth && rnd(2) ? `<ul>${Array.from({ length: rnd(4) }, () => node(depth - 1)).join('')}</ul>` : 'x'}</li>`
+		for (let i = 0; i < 300; i++) {
+			const list = document.createElement('ul')
+			list.innerHTML = Array.from({ length: rnd(5) }, () => node(3)).join('')
+			document.body.append(list)
+			let to: number | undefined
+			Object.defineProperty(list, 'scrollHeight', { value: 900 })
+			Object.defineProperty(list, 'scrollTop', { get: () => 5, set: (v) => (to = v) })
+			const rows = [...list.querySelectorAll('[role=option]')]
+			for (const el of list.querySelectorAll('li')) {
+				to = undefined
+				revealRow(list, el)
+				const at = rows.indexOf(el)
+				if (at === 0) expect(to).toBe(0)
+				else if (at === rows.length - 1) expect(to).toBe(900)
+				else expect(to).not.toBe(900)
+			}
+			list.remove()
+		}
+	})
 	it('ignores a row outside the list', () => {
 		const el = list()
 		revealRow(el, document.createElement('div'))

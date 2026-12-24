@@ -296,6 +296,23 @@
 	let menuFor = $state<Id | undefined>()
 	const menuTab = $derived(items.find((t) => t.id === menuFor))
 	const menuIndex = $derived(indexOf(menuFor))
+
+	// ---- what each tab draws ----
+	/** A tab with all the row says of it. The same object while it says the same, so another choice wakes the two tabs it touches, not every one. */
+	type Drawn = { t: DocTab<Id>; id: Id; on: boolean; stop: boolean; lifted: boolean }
+	let last: Drawn[] = []
+	const drawn = $derived.by(() => {
+		const was = last
+		let byId: Map<Id, Drawn> | undefined
+		return (last = items.map((t, i) => {
+			const id = t.id
+			const old = was[i]?.id === id ? was[i] : (byId ??= new Map(was.map((d) => [d.id, d]))).get(id)
+			const on = id === value
+			const atStop = id === stop
+			const lifted = drag?.id === id
+			return old && old.t === t && old.on === on && old.stop === atStop && old.lifted === lifted ? old : { t, id, on, stop: atStop, lifted }
+		}))
+	})
 </script>
 
 <div class="parasol-dtabs {cls}" data-variant={variant} data-quiet={quiet || undefined} data-testid={testid}>
@@ -315,15 +332,14 @@
 			onwheel={(e) => list && wheelSideways(e, list)}
 			{onkeydown}
 		>
-			{#each items as t (t.id)}
-				{@const on = t.id === value}
+			{#each drawn as { t, id, on, stop, lifted } (id)}
 				<ContextMenu.Trigger value={t.id}>
 					{#snippet child({ props })}
 						<span
 							{...props}
 							class="parasol-dtab"
 							class:pinned={t.pinned}
-							class:lifted={drag?.id === t.id}
+							class:lifted={lifted}
 							data-id={t.id}
 							data-state={on ? 'on' : 'off'}
 							data-dirty={t.dirty ? '' : undefined}
@@ -354,7 +370,7 @@
 								aria-label={t.pinned ? t.label : undefined}
 								aria-describedby={t.dirty ? `${ids.tab(t.id)}-edited` : undefined}
 								aria-keyshortcuts={onclose && !t.pinned ? 'Delete' : undefined}
-								tabindex={t.id === stop ? 0 : -1}
+								tabindex={stop ? 0 : -1}
 								data-testid="doc-tab-{t.id}"
 								{@attach shellTooltip(t.tip ?? t.label)}
 								onclick={() => {

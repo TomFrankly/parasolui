@@ -1,7 +1,18 @@
 // The source browser's base: fuzzy finding, pages of groups, and the app's list of sources.
 import { describe, expect, it } from 'vitest'
-import { fuzzyCost, searchNames } from './find'
+import { fuzzyCost, searchNames, stem } from './find'
 import { addPage, localPages, pageOfGroups, sourceList } from './model'
+
+it('searchNames puts a word or any form of it before words that only start with it', () => {
+	const words = ['smile', 'smiles', 'smiled', 'smiling', 'smilax', 'bed', 'red', 'used', 'using', 'use', 'us', 'bus', 'buses', 'es', 's', 'ing', 'star', 'stars', 'starred', 'house', 'é', 'naïves']
+	for (const q of words) {
+		// Named by a number, so only the other word can match.
+		const items = words.map((word, i) => ({ name: String(i), words: [word] }))
+		const form = (o: string) => o === q || stem(o) === stem(q)
+		const plain = [...words.filter(form), ...words.filter((o) => !form(o) && o.startsWith(q))]
+		expect(searchNames(items, q).slice(0, plain.length).map((i) => i.words[0]), q).toEqual(plain)
+	}
+})
 
 describe('searchNames, fuzzy', () => {
 	const items = ['house', 'house-plus', 'mouse', 'rocket', 'trash', 'arrow-up'].map((name) => ({ name }))
