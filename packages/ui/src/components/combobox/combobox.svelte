@@ -85,6 +85,7 @@
 		size = "default",
 		triggerProps,
 		item: itemSnippet,
+		evenRows = false,
 		top,
 		footer,
 		onOpenChange,
@@ -149,6 +150,12 @@
 		triggerProps?: Record<string, unknown>;
 		/** One row's content (default: its label). */
 		item?: Snippet<[T, { selected: boolean; highlighted: boolean }]>;
+		/**
+		 * With `item`: every row is one line, and only its label makes it wider (an icon before the label,
+		 * say). A list of more than 150 options then draws the ones near its scroll position, as it does
+		 * with its own rows. Without this, a list with `item` draws them all. Default: false.
+		 */
+		evenRows?: boolean;
 		/** Above the search field (a list title). */
 		top?: Snippet;
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
@@ -225,8 +232,9 @@
 	});
 
 	// A long list draws the options near its scroll position and the highlighted one, with gaps for
-	// the rest. Only with the kit's own rows: they're all one line, and as wide as their labels.
-	const long = $derived(!itemSnippet && items.length > LONG);
+	// the rest. Only with rows that are all one line, and as wide as their labels: the kit's own, or
+	// an app's that says so (`evenRows`).
+	const long = $derived((!itemSnippet || evenRows) && items.length > LONG);
 	let near = $state.raw<Near>({ from: 0, to: 2 * OVERSCAN });
 	/** An option's height, px, until one is measured. */
 	let rowH = $state(28);
@@ -249,8 +257,8 @@
 		const top = tops[at] + (highlighted - sections[at].rows[0]) * rowH;
 		return top + rowH > near.from && top < near.to ? -1 : highlighted;
 	});
-	/** The labels that make a long list as wide as if it drew every option. */
-	let widest = $state.raw<string[]>([]);
+	/** The rows that make a long list as wide as if it drew every option. */
+	let widest = $state.raw<T[]>([]);
 	let holdEl: HTMLElement | null = $state(null);
 
 	/** Draws what's near the scroll position, once that's half the overscan from where it was. */
@@ -272,13 +280,16 @@
 	const charWidths = new Map<string, number>();
 	$effect(() => {
 		if (!long || !holdEl) return;
-		const text = holdEl.querySelector("[data-slot=menu-item-text]")!;
-		const labels = items.filter((row) => !header(row)).map(label);
+		const text = holdEl.querySelector("[data-slot=menu-item-text]") ?? holdEl;
+		const options = items.filter((row) => !header(row));
+		const labels = options.map(label);
 		untrack(() => {
-			widest = (measureText ??= measureAs(text)) ? widestLabels(labels, measureText, charWidths) : [];
+			if ((measureText ??= measureAs(text))) widest = widestLabels(labels, measureText, charWidths).map((at) => options[at]);
 			measure();
 		});
 	});
+	/** On a row that only holds the width: it can't be found by an id or a test id. */
+	const unnamed = (el: HTMLElement) => el.querySelectorAll("[id], [data-testid]").forEach((e) => (e.removeAttribute("id"), e.removeAttribute("data-testid")));
 	/** On the list and on one option while the list is long: a new size of either is measured. */
 	const resized = (el: HTMLElement) => {
 		if (typeof ResizeObserver === "undefined") return;
@@ -662,10 +673,16 @@
 				{#if long}
 					<!-- As tall as nothing: these hold the list's width, and an option's height is read from them. -->
 					<div bind:this={holdEl} aria-hidden="true" class="invisible h-0 overflow-hidden">
-						{#each widest.length ? widest : [""] as text, i (i)}
-							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized}>
+						{#each widest.length ? widest : items.slice(0, 1) as row, i (i)}
+							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized} {@attach unnamed}>
 								<span class={menuIndicatorClass}></span>
-								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)"><span class="truncate" data-slot="menu-item-text">{text}</span></span>
+								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
+									{#if itemSnippet}
+										{@render itemSnippet(row, { selected: false, highlighted: false })}
+									{:else}
+										<span class="truncate" data-slot="menu-item-text">{label(row)}</span>
+									{/if}
+								</span>
 							</div>
 						{/each}
 					</div>

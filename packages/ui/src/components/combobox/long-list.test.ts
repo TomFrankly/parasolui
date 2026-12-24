@@ -43,8 +43,8 @@ it('finds the widest labels, whatever their characters', () => {
 	const measure = (text: string) => [...text].reduce((w, c) => w + width(c), 0) + (text.includes('AV') ? -1.5 : 0) + (text.includes('To') ? 0.4 : 0)
 	for (let run = 0; run < 400; run++) {
 		const labels = Array.from({ length: rnd(300) }, () => Array.from({ length: rnd(20) }, () => chars[rnd(chars.length)]).join(''))
-		const plain = [...new Set(labels)].map(measure).sort((a, b) => b - a).slice(0, 4)
-		expect(widestLabels(labels, measure).map(measure)).toEqual(plain)
+		const plain = labels.map(measure).sort((a, b) => b - a).slice(0, 4)
+		expect(widestLabels(labels, measure).map((at) => measure(labels[at]))).toEqual(plain)
 	}
 })
 
@@ -113,5 +113,15 @@ describe('the list', () => {
 		await show({ items: rows(LONG + 50), item: createRawSnippet((row: () => string) => ({ render: () => `<b>${row()}</b>` })) })
 		expect(options()).toHaveLength(LONG + 50)
 		expect(document.querySelector('[aria-setsize]')).toBeNull()
+	})
+
+	it('draws a part of an app’s own rows when they are even, and gives the ones that hold the width no name', async () => {
+		const item = createRawSnippet((row: () => string) => ({ render: () => `<b id="own-${row()}" data-testid="row">${row()}</b>` }))
+		await show({ items: rows(1000), item, evenRows: true })
+		expect(options().length).toBeLessThan(LONG)
+		expect(document.querySelectorAll('[data-testid=row]')).toHaveLength(options().length)
+		const held = document.querySelectorAll('[aria-hidden=true] b')
+		expect(held.length).toBeGreaterThan(0)
+		for (const b of held) expect(b.id + (b.getAttribute('data-testid') ?? '')).toBe('')
 	})
 })

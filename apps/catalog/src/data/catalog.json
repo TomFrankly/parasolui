@@ -3345,7 +3345,7 @@
 			"kind": "part",
 			"name": "Combobox",
 			"group": "Inputs",
-			"summary": "A select you can type into. `onHighlight` reports the highlighted row and whether the keys, the pointer or the list moved it (to try a row before it’s picked); `onListEnd` asks for more rows near the end. On a phone (below 720px) it comes up from the bottom of the screen as a sheet, its search field at the top.",
+			"summary": "A select you can type into. `onHighlight` reports the highlighted row and whether the keys, the pointer or the list moved it (to try a row before it’s picked); `onListEnd` asks for more rows near the end. Past 150 options it draws the ones near its scroll position; with `item`, `evenRows` turns that on (rows of one line, as wide as their labels make them). On a phone (below 720px) it comes up from the bottom of the screen as a sheet, its search field at the top.",
 			"import": "@parasolui/ui/combobox",
 			"also": [
 				"nextComboboxIndex",

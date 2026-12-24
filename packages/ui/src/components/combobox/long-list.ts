@@ -46,23 +46,22 @@ const HOLD = 4
 /** Kerning can add a little to what a label's characters measure one by one. */
 const KERNING = 1.03
 
-/** Adds `text` to `best`, widest first and no more than HOLD of them. */
-function keep(best: { text: string; width: number }[], text: string, width: number) {
-	if (best.some((b) => b.text === text)) return
-	let at = best.length
-	while (at && best[at - 1].width < width) at--
-	best.splice(at, 0, { text, width })
+/** Adds a label (its place among the labels) to `best`, widest first and no more than HOLD of them. */
+function keep(best: { at: number; width: number }[], at: number, width: number) {
+	let to = best.length
+	while (to && best[to - 1].width < width) to--
+	best.splice(to, 0, { at, width })
 	if (best.length > HOLD) best.pop()
 }
 const least = (best: { width: number }[]) => (best.length < HOLD ? -1 : best[HOLD - 1].width)
 
 /**
- * The widest of `labels`, widest first. Each is worked out from its characters' widths (kept in
- * `chars`), and only the ones that could be widest are measured whole.
+ * The places of the widest of `labels`, widest first. Each is worked out from its characters' widths
+ * (kept in `chars`), and only the ones that could be widest are measured whole.
  */
-export function widestLabels(labels: readonly string[], measure: Measure, chars = new Map<string, number>()): string[] {
+export function widestLabels(labels: readonly string[], measure: Measure, chars = new Map<string, number>()): number[] {
 	const most = new Float64Array(labels.length)
-	const likely: { text: string; width: number }[] = []
+	const likely: { at: number; width: number }[] = []
 	for (let i = 0; i < labels.length; i++) {
 		let w = 0
 		for (const c of labels[i]) {
@@ -71,12 +70,13 @@ export function widestLabels(labels: readonly string[], measure: Measure, chars 
 			w += one
 		}
 		most[i] = w * KERNING
-		if (most[i] > least(likely)) keep(likely, labels[i], most[i])
+		if (most[i] > least(likely)) keep(likely, i, most[i])
 	}
-	const best: { text: string; width: number }[] = []
-	for (const { text } of likely) keep(best, text, measure(text))
-	for (let i = 0; i < labels.length; i++) if (most[i] > least(best)) keep(best, labels[i], measure(labels[i]))
-	return best.map((b) => b.text)
+	const best: { at: number; width: number }[] = []
+	for (const { at } of likely) keep(best, at, measure(labels[at]))
+	const done = new Set(likely.map((l) => l.at))
+	for (let i = 0; i < labels.length; i++) if (most[i] > least(best) && !done.has(i)) keep(best, i, measure(labels[i]))
+	return best.map((b) => b.at)
 }
 
 /** Measures text as `el` draws its own; null where there's no canvas (a test's DOM). */
