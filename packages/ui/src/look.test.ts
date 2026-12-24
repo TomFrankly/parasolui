@@ -38,8 +38,15 @@ describe('look.css', () => {
 			return !/[.[]|^:root/.test(last)
 		}
 		expect(['.a :is(.b, .c)', '.a > :not(.b)::after', '.a *'].filter(bare)).toHaveLength(3)
-		// What sits beside a docked pane is an app's own element, with nothing to name it by.
-		expect(selectors.filter((s) => bare(s) && !s.includes('[data-parasol-dock-row] > :not(.parasol-dock)'))).toEqual([])
+		// The cards beside a docked pane and the pane's own share their rules, in an `:is()` that gives both the same weight.
+		expect(selectors.filter((s) => bare(s) && !s.includes(':is([data-parasol-dock-beside], [data-parasol-dock-row]'))).toEqual([])
+	})
+
+	// Chromium restyles everything under an element whose attribute changes when a rule asks for a child by what it isn't.
+	it('asks for a child by a name, so a mark on its parent restyles only that child', () => {
+		const child = /\[data-parasol-(?!layout|edges)[^\]]*\][^ ]*( >)? (\*|:not\()/
+		expect(child.test(':root [data-parasol-dock-row] > :not(.parasol-dock)')).toBe(true)
+		expect(selectors.filter((s) => child.test(s))).toEqual([])
 	})
 })
 
