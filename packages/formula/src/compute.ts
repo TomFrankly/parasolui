@@ -150,7 +150,8 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 	const order: string[] = []
 	const loops = new Set<string>()
 	const state = new Map<string, 'visiting' | 'done'>()
-	const visit = (id: string, path: string[]) => {
+	const path: string[] = []
+	const visit = (id: string) => {
 		const s = state.get(id)
 		if (s === 'done') return
 		if (s === 'visiting') {
@@ -158,14 +159,36 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 			return
 		}
 		state.set(id, 'visiting')
-		for (const dep of reads.get(id) ?? []) if (parsed.has(dep)) visit(dep, [...path, id])
+		path.push(id)
+		for (const dep of reads.get(id) ?? []) if (parsed.has(dep)) visit(dep)
+		path.pop()
 		state.set(id, 'done')
 		order.push(id)
 	}
-	for (const id of parsed.keys()) visit(id, [])
+	for (const id of parsed.keys()) visit(id)
+	const place = new Map(order.map((id, i) => [id, i]))
+	/** These formulas in the order they can be computed, looking at no others. */
+	const inOrder = (ids: Iterable<string>) => {
+		const wanted = new Set(ids)
+		const places: number[] = []
+		for (const id of wanted) {
+			const at = place.get(id)
+			if (at === undefined) continue
+			// `order` is handed out, and an app that sorted it is followed.
+			if (order[at] !== id) return order.filter((other) => wanted.has(other))
+			places.push(at)
+		}
+		return places.sort((a, b) => a - b).map((i) => order[i])
+	}
 
 	const readers = new Map<string, string[]>()
-	for (const [id, deps] of reads) for (const d of deps) readers.set(d, [...(readers.get(d) ?? []), id])
+	for (const [id, deps] of reads) {
+		for (const d of deps) {
+			const list = readers.get(d)
+			if (list) list.push(id)
+			else readers.set(d, [id])
+		}
+	}
 
 	const types = new Map<string, FormulaValueType>()
 	const resultType = (id: string): FormulaValueType => {
@@ -198,11 +221,10 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 				const id = queue.pop()!
 				for (const r of readers.get(id) ?? []) if (!out.has(r)) (out.add(r), queue.push(r))
 			}
-			return order.filter((id) => out.has(id))
+			return inOrder(out)
 		},
 		computeRow(row, options = {}, only) {
 			const out: Record<string, Computed> = {}
-			const want = only ? new Set(only) : null
 			const toFormula = options.toFormula ?? ((v: unknown, p: FormulaProperty) => formulaValueOf(v, p.type))
 			const now = options.now
 			const resolveVariable = (key: string): FormulaValue => {
@@ -215,8 +237,7 @@ export function formulaSet(properties: readonly FormulaProperty[], registry: For
 				}
 				return toFormula(row[key], p)
 			}
-			for (const id of order) {
-				if (want && !want.has(id)) continue
+			for (const id of only ? inOrder(only) : order) {
 				if (loops.has(id)) {
 					out[id] = { value: null, error: `${byId.get(id)!.name} reads itself through another formula.` }
 					continue
