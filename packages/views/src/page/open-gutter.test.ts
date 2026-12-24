@@ -33,14 +33,15 @@ function page(bar: { room: number; late?: boolean }, size: { content: number }) 
 	article.append(el)
 	document.body.append(article)
 	let reads = 0
-	const closed = () => !el.hasAttribute('data-gutter-open') || el.style.getPropertyValue('scrollbar-gutter') === 'stable'
+	const open: boolean[] = []
+	const kept = () => !bar.late && (!el.hasAttribute('data-gutter-open') || el.style.getPropertyValue('scrollbar-gutter') === 'stable')
 	Object.defineProperties(el, {
-		offsetWidth: { get: () => (reads++, 300) },
-		clientWidth: { get: () => 300 - ((bar.late ? size.content > 500 : closed()) ? bar.room : 0) },
+		offsetWidth: { get: () => (reads++, open.push(el.hasAttribute('data-gutter-open')), 300) },
+		clientWidth: { get: () => 300 - (kept() || size.content > 500 ? bar.room : 0) },
 		clientHeight: { value: 500 },
 		scrollHeight: { get: () => Math.max(500, size.content) },
 	})
-	return { article, el, inner, room: () => article.style.getPropertyValue('--parasol-end-gutter'), open: () => el.hasAttribute('data-gutter-open'), reads: () => reads }
+	return { article, el, inner, room: () => article.style.getPropertyValue('--parasol-end-gutter'), open: () => el.hasAttribute('data-gutter-open'), reads: () => reads, readOpen: () => open.at(-1) }
 }
 /** A page seen before, whose scroll bar took `room` px: what the next one starts with. */
 function seen(room: number) {
@@ -142,4 +143,22 @@ it('reads the room as a scroll starts, where the browser keeps none until then',
 	report([p.el, p.inner])
 	expect(p.open()).toBe(false)
 	expect(p.room()).toBe('14px')
+	// Before the scroll was closed: a page laid out again half way through keeps a wrong column in WebKit.
+	expect(p.readOpen()).toBe(true)
+})
+
+it('leaves a page that grew as it was about to be measured to the browser’s own report', () => {
+	seen(14)
+	const size = { content: 400 }
+	const p = page({ room: 14, late: true }, size)
+	pageGutter(p.el)
+	report([p.el, p.inner])
+	report([p.el])
+	const before = [p.room(), p.reads()]
+	size.content = 900
+	vi.advanceTimersByTime(300)
+	expect([p.room(), p.reads()]).toEqual(before)
+	report([p.el, p.inner])
+	expect(p.room()).toBe('14px')
+	expect(p.open()).toBe(false)
 })

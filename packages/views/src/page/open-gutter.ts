@@ -42,19 +42,22 @@ export function pageGutter(el: HTMLElement) {
 
 	let zoom = devicePixelRatio
 	let timer: ReturnType<typeof setTimeout> | undefined
+	const fitting = () => el.scrollHeight <= el.clientHeight
 	const sizes = new ResizeObserver((entries) => {
-		const fits = el.scrollHeight <= el.clientHeight
+		const fits = fitting()
 		const was = isOpen()
 		const sized = entries.some((e) => e.target === el)
-		if (sized && !was) put(endGutter(el))
+		// Read before anything here is changed: laid out again in between, WebKit keeps the column's
+		// padding (a part of this width) as it was. One that just started to scroll has its bar by
+		// now, and in WebKit, which can keep no room without one, it's the first time it can be read.
+		if (sized && !(was && fits)) put(endGutter(el))
 		if (fits !== was) el.toggleAttribute('data-gutter-open', fits)
 		if (sized) {
 			clearTimeout(timer)
-			if (was) {
-				// Just closed. WebKit can keep no room until there's a bar, so this is the first time it can be read.
-				if (!fits) put(endGutter(el))
-				else if (zoom !== devicePixelRatio) put(closedRoom())
-				else timer = setTimeout(() => isOpen() && put(closedRoom()), SETTLED_MS)
+			if (was && fits) {
+				if (zoom !== devicePixelRatio) put(closedRoom())
+				// One that has grown since is about to be read above.
+				else timer = setTimeout(() => isOpen() && fitting() && put(closedRoom()), SETTLED_MS)
 			}
 			zoom = devicePixelRatio
 		}
