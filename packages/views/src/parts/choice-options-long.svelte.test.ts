@@ -12,7 +12,11 @@ import { loadAll } from '../load-all'
 
 beforeAll(loadAll)
 vi.setConfig({ testTimeout: 30_000 })
-afterEach(cleanup)
+afterEach(() => {
+	cleanup()
+	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
+})
 
 /** The same numbers each run. */
 function random(seed: number) {
@@ -112,6 +116,77 @@ describe('Edit property with a long list of options', () => {
 			cleanup()
 			scroller.remove()
 		}
+	})
+
+	it('keeps the lines where they were on the screen, wherever the options go', async () => {
+		vi.stubGlobal('CSS', { supports: () => true, escape: (s: string) => s })
+		const { scroller, field } = open(400, random(4))
+		// A layout jsdom doesn't have: each line where the ones and the gaps before it put it.
+		vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600)
+		vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(20_000)
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			const box = this.dataset.testid === 'prop-options'
+			const top = this.dataset.optionRow ? drawn().at.get(this.dataset.optionRow)! : box ? 0 : null
+			return new DOMRect(0, top === null ? 0 : top - scroller.scrollTop, 300, box ? drawn().height : 28)
+		})
+		const seen = () => new Map([...drawn().at].map(([id, y]) => [id, y - scroller.scrollTop] as const).filter(([id, y]) => id[0] !== '#' && y > -28 && y < 600))
+		const scroll = async (top: number) => {
+			scroller.scrollTop = top
+			await fireEvent.scroll(scroller)
+			await settle()
+		}
+		const change = async (to: (o: NonNullable<Field['options']>) => Field['options']) => {
+			field().options = to(field().options!)
+			await settle()
+		}
+		const more = (n: number, group?: string) => Array.from({ length: n }, (_, i) => ({ id: `new${n}-${i}`, label: `New ${i}`, group }))
+		await settle()
+		await scroll(6000)
+		let before = seen()
+		expect(before.size).toBeGreaterThan(15)
+		await change((o) => [...more(60), ...o])
+		expect(seen()).toEqual(before)
+		await change((o) => [...o, ...more(50, 'b')])
+		expect(seen()).toEqual(before)
+		// The top one goes to the start: the others stay.
+		const [top] = before.keys()
+		await change((o) => [{ ...o.find((x) => x.id === top)!, group: undefined }, ...o.filter((x) => x.id !== top)])
+		before.delete(top)
+		expect([...seen()]).toEqual(expect.arrayContaining([...before]))
+		// Down to a list that's drawn whole.
+		const kept = new Set(seen().keys())
+		before = seen()
+		let n = 0
+		await change((o) => o.filter((x) => kept.has(x.id) || n++ < 100))
+		expect(drawn().at.size).toBe(field().options!.length + 2)
+		expect([...before].filter(([id, y]) => seen().get(id) !== y)).toEqual([])
+		scroller.remove()
+	})
+
+	it('has the lines Tab goes to next drawn: the first and last, and those beside where it was', async () => {
+		const { scroller, field } = open(400, random(5))
+		await settle()
+		const scroll = async (top: number) => {
+			scroller.scrollTop = top
+			await fireEvent.scroll(scroller)
+			await settle()
+		}
+		const all = [...plain(field()).at.keys()]
+		const has = (...at: number[]) => expect([...drawn().at.keys()]).toEqual(expect.arrayContaining(at.map((i) => all[i])))
+		has(0, 401)
+		await scroll(6000)
+		has(0, 401)
+		const rows = screen.getAllByTestId('option-row').map((r) => all.indexOf(r.dataset.optionRow!)).filter((i) => i > 5 && i < 390)
+		const [focused, pressed] = [rows[4], rows[9]]
+		screen.getByTestId(`option-pill-${all[focused]}`).focus()
+		await settle()
+		await scroll(0)
+		has(0, focused - 1, focused, focused + 1, 401)
+		await scroll(6000)
+		await fireEvent.pointerDown(document.querySelector(`[data-option-row="${all[pressed]}"]`)!)
+		await scroll(0)
+		has(0, pressed - 1, pressed, pressed + 1, 401)
+		scroller.remove()
 	})
 
 	it('has the browser choose again which line it holds still once a jump has drawn new ones', async () => {

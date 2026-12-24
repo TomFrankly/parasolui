@@ -196,3 +196,22 @@ it('keeps no line it canâ€™t know: a list, a link, a picture, a kind of the appâ
 	expect(kept()(() => void (id = 'b'))[0]).toBe(true)
 	expect(kept()(() => void (vm = make()))[0]).toBe(false)
 })
+
+it('draws a line again when what may be done with it changes', () => {
+	const source = new MemorySource(structuredClone(FIELDS.slice(0, 5)), [{ id: 'a', values: { name: 'Alpha', n: 3, done: true, on: '2026-03-01', one: 'two' } }])
+	const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }))
+	const read = propLines(() => vm, () => 'a')
+	const lines = () => read(vm.source.fields.slice(1))
+	const all = source.can
+	let before = lines()
+	for (const can of [{ ...all, edit: false }, all, { ...all, editFields: false }, all]) {
+		source.can = can
+		const now = lines()
+		expect(now.some((l, i) => l === before[i])).toBe(false)
+		expect(lines()).toBe(now)
+		before = now
+	}
+	// An option's own name, changed in place.
+	source.fields[4].options![1].label = 'Renamed'
+	expect(lines().map((l, i) => l === before[i])).toEqual([true, true, true, false])
+})

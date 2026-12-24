@@ -546,6 +546,25 @@ export class RowWindow<T extends { key: string }> {
 		return { key: this.at(i).key, into: v - this.#geo.off(i) }
 	}
 
+	/**
+	 * For a list that changes under a scroll: which of the rows that were on the screen (`rows`, top first, each with its place in the list) stays where it was, or
+	 * undefined where none did. The first that didn't move itself, as a browser's own scroll anchoring has it: a row renamed in a sorted list, or listed first once it's
+	 * picked, isn't followed to its new place, and in a list turned round none is. `was` lists the ids before the change, `places` where each is now.
+	 */
+	static stays<R extends { id: string; index: number }>(rows: readonly R[], was: readonly string[], places: ReadonlyMap<string, number>): R | undefined {
+		if (!rows.some((r) => places.has(r.id))) return undefined
+		const now = Int32Array.from(was, (id) => places.get(id) ?? -1)
+		// How many rows each has changed sides with: all it went past for one that moved, that one for the others.
+		const crossed = rows.map(({ index }) => {
+			const at = now[index]
+			let n = at < 0 ? Infinity : 0
+			for (let i = 0; at >= 0 && i < now.length; i++) if (now[i] >= 0 && i !== index && now[i] < at !== i < index) n++
+			return n
+		})
+		const least = Math.min(...crossed)
+		return least * 4 > now.length ? undefined : rows[crossed.findIndex((n) => n <= least + 1)]
+	}
+
 	/** Scrolls so the item `key` is where `topKey` found it, if it's moved; the list's own scroll otherwise stays. */
 	toKey(key: string, into: number) {
 		const sc = this.#scroller

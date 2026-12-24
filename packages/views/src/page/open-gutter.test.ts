@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals(), vi.restoreAllMocks(), document.body.replaceChildren()))
 
 /** A page 300px wide whose scroll bar takes `bar.room` px, with `size.content` px of content in 500. A `late` bar keeps no room while nothing scrolls. */
-function page(bar: { room: number; late?: boolean }, size: { content: number }) {
+function page(bar: { room: number; late?: boolean }, size: { content: number; hidden?: boolean }) {
 	const article = document.createElement('article')
 	article.className = 'dv-page'
 	const el = document.createElement('div')
@@ -47,10 +47,10 @@ function page(bar: { room: number; late?: boolean }, size: { content: number }) 
 	const open: boolean[] = []
 	const kept = () => !bar.late && (!el.hasAttribute('data-gutter-open') || el.style.getPropertyValue('scrollbar-gutter') === 'stable')
 	Object.defineProperties(el, {
-		offsetWidth: { get: () => (reads++, open.push(el.hasAttribute('data-gutter-open')), 300) },
-		clientWidth: { get: () => 300 - (kept() || size.content > 500 ? bar.room : 0) },
-		clientHeight: { value: 500 },
-		scrollHeight: { get: () => Math.max(500, size.content) },
+		offsetWidth: { get: () => (reads++, open.push(el.hasAttribute('data-gutter-open')), size.hidden ? 0 : 300) },
+		clientWidth: { get: () => (size.hidden ? 0 : 300) - (size.hidden ? 0 : kept() || size.content > 500 ? bar.room : 0) },
+		clientHeight: { get: () => (size.hidden ? 0 : 500) },
+		scrollHeight: { get: () => (size.hidden ? 0 : Math.max(500, size.content)) },
 	})
 	return { article, el, inner, room: () => article.style.getPropertyValue('--parasol-end-gutter'), open: () => el.hasAttribute('data-gutter-open'), reads: () => reads, readOpen: () => open.at(-1) }
 }
@@ -156,6 +156,63 @@ it('leaves a page that grew as it was about to be measured to the browser’s ow
 	report([p.el, p.inner])
 	expect(p.room()).toBe('14px')
 	expect(p.open()).toBe(false)
+})
+
+it('measures nothing while the page is hidden, so it’s right as it shows again', async () => {
+	seen(14)
+	const size = { content: 400, hidden: false }
+	const p = page({ room: 14 }, size)
+	pageGutter(p.el)
+	report([p.el, p.inner])
+	// Hidden just after a resize, before it's measured again.
+	report([p.el])
+	size.hidden = true
+	vi.advanceTimersByTime(1000)
+	expect(p.room()).toBe('14px')
+	report([p.el, p.inner])
+	vi.advanceTimersByTime(1000)
+	expect(p.room()).toBe('14px')
+	size.hidden = false
+	report([p.el, p.inner])
+	expect([p.room(), p.open()]).toEqual(['14px', true])
+	// One that scrolls: another page started meanwhile has the bar's room too.
+	const long = { content: 900, hidden: false }
+	const scrolled = page({ room: 14 }, long)
+	pageGutter(scrolled.el)
+	report([scrolled.el, scrolled.inner])
+	long.hidden = true
+	report([scrolled.el, scrolled.inner])
+	expect([scrolled.room(), scrolled.open()]).toEqual(['14px', false])
+	const other = page({ room: 14 }, { content: 900 })
+	pageGutter(other.el)
+	expect(other.room()).toBe('14px')
+	// One that starts hidden isn't what the next page starts with.
+	await afresh()
+	size.hidden = true
+	pageGutter(p.el)
+	report([p.el, p.inner])
+	const next = page({ room: 14 }, { content: 900 })
+	pageGutter(next.el)
+	expect(next.room()).toBe('14px')
+})
+
+it('measures a short page at once when it takes the place of an app’s own viewer', () => {
+	seen(14)
+	const bar = { room: 0 }
+	const p = page(bar, { content: 400 })
+	p.el.setAttribute('data-empty', '')
+	pageGutter(p.el)
+	report([p.el, p.inner])
+	vi.advanceTimersByTime(1000)
+	expect(p.room()).toBe('0px')
+	p.el.removeAttribute('data-empty')
+	bar.room = 14
+	report([p.el, p.inner])
+	expect([p.room(), p.open()]).toEqual(['14px', true])
+	// Once: from then on it waits for a resize to stop, as any page does.
+	const reads = p.reads()
+	report([p.el])
+	expect(p.reads()).toBe(reads)
 })
 
 /** With nothing known yet of the browser or the last page, which the module keeps. */

@@ -143,27 +143,32 @@
 	const topOf = (el: Element) => el.getBoundingClientRect().top - ul!.getBoundingClientRect().top
 	let last: { list: typeof list; on: boolean } | null = null
 	/** A scrolled list's rows on the screen as it changes, and where they sat. */
-	let held: { id: string; top: number }[] | null = null
+	let held: { rows: { id: string; top: number; index: number }[]; was: string[] } | null = null
+	/** The row kept last, and the scroll position then: until the list is scrolled it's the one to keep again, so typing a letter and deleting it comes back to the same place. */
+	let again: { id: string; at: number } | null = null
 	$effect.pre(() => {
 		const now = { list, on: win.on }
 		const was = last
 		last = now
 		held = null
 		if (!was || was.list === now.list || !(was.on || now.on) || !ul?.scrollTop) return
-		held = []
+		const rows: { id: string; top: number; index: number }[] = []
 		for (const li of anchors ? ul.querySelectorAll<HTMLElement>('[data-index]') : []) {
 			const top = topOf(li)
 			const id = was.list.matches[Number(li.dataset.index)]?.id
-			if (top + li.offsetHeight > 0 && top < ul.clientHeight && id !== undefined) held.push({ id, top })
+			if (top + li.offsetHeight > 0 && top < ul.clientHeight && id !== undefined) rows.push({ id, top, index: Number(li.dataset.index) })
 		}
+		const first = again?.at === ul.scrollTop ? rows.findIndex((r) => r.id === again!.id) : -1
+		if (first > 0) rows.unshift(...rows.splice(first, 1))
+		held = { rows, was: rows.length ? was.list.matches.map((o) => o.id) : [] }
 	})
 	$effect(() => {
 		void list
 		if (!held || !ul) return
-		const rows = held
+		const { rows, was } = held
 		held = null
 		const places = new Map(list.matches.map((o, i) => [o.id, i]))
-		const kept = rows.find((r) => places.has(r.id))
+		const kept = RowWindow.stays(rows, was, places)
 		if (kept) {
 			const at = places.get(kept.id)!
 			if (win.on) win.toKey(rowAt(at).key, -kept.top)
@@ -171,6 +176,7 @@
 		}
 		// A shorter list leaves the scroller at its new end: read before the paint, not at the next scroll event.
 		else if (win.on) win.scrollTop = ul.scrollTop
+		again = kept ? { id: kept.id, at: ul.scrollTop } : null
 	})
 	const scroller = (el: HTMLElement) => {
 		const off = win.scroller(el)

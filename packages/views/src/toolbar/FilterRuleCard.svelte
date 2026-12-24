@@ -104,13 +104,14 @@
 		typing = false
 	}
 
+	let valueOpen = $state(false)
 	// What a choice or ref test picks from. The rows are made when a list shows them: a closed card
 	// needs only the picked ones.
 	const arg = $derived(f && opOf(f).arg)
 	const ids = $derived(pickedIds(rule.value ?? null))
 	const page = $derived(vm.view.page)
-	/** Asked for again at each pick: the app's resolver says nothing when its things change. */
-	const things = $derived(arg === 'ref' ? (void ids.join(), refThings(f!)) : undefined)
+	/** Asked for again at each pick, and as the list opens: the app's resolver says nothing when its things change. */
+	const things = $derived(arg === 'ref' ? (void ids.join(), void page, void valueOpen, refThings(f!)) : undefined)
 	/** The test picks from a list. Without one, a ref takes a typed name. */
 	const listed = $derived(arg === 'choice' || (arg === 'ref' && (!!things || !!page || ids.includes(THIS_PAGE))))
 	const own = $derived(arg === 'choice' ? choiceRows(f!) : (things ?? []).map((id) => refRow(id)))
@@ -121,7 +122,6 @@
 		rule.value = asRuleValue(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
 	}
 
-	let valueOpen = $state(false)
 	let valueInput: HTMLInputElement | null = $state(null)
 	/** Opens the value picker, or focuses the value field, once the picker that led here has closed. The editor's value is in place already, so there only a field takes the caret. */
 	function askValue() {

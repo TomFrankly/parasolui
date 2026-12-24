@@ -31,15 +31,23 @@
 	const palette = lazy(() => import('./command-palette'), 'The command bar', { pick: (m) => m.CommandPalette })
 	const settled = $derived(store.loaded > 0 || !!store.failed)
 	$effect(() => (settled ? whenIdle(palette) : undefined))
-	const openPalette = (at: string | null) =>
-		openLater(
+	const openPalette = (at: string | null) => {
+		// Escape while its code is on its way: not wanted any more.
+		let wanted = true
+		const cancel = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') wanted = false
+		}
+		addEventListener('keydown', cancel, true)
+		void openLater(
 			palette,
 			() => {
+				if (!wanted) return
 				paletteAt = at
 				paletteOpen = true
 			},
 			{ toaster },
-		)
+		).finally(() => removeEventListener('keydown', cancel, true))
+	}
 
 	// Settings: its code loads the first time it's opened, or as its row is pointed at.
 	let settingsOpen = $state(false)

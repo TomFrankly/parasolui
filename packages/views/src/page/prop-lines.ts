@@ -9,7 +9,7 @@
 import { untrack } from 'svelte'
 import type { DetailField } from '@parasolui/ui/desktop'
 import { isOverride, type CellData, type Field, type FieldType, type Value } from '../core/model'
-import { copyValueText } from '../core/commands'
+import { copyValueText, writable } from '../core/commands'
 import { optionOf } from '../core/types'
 import type { ViewModel } from '../view-model.svelte'
 
@@ -32,14 +32,14 @@ const OWN = new Set<FieldType>(['text', 'number', 'date', 'choice', 'checkbox', 
 const plain = (v: Value | undefined) => v === null || typeof v !== 'object'
 
 /**
- * What a line is drawn from, copied, or null when that can't be known: a list or a rich value may be
+ * What a line is drawn from (what may be done with it too), copied, or null when that can't be known: a list or a rich value may be
  * changed in place, and a kind's cell can read anything. Untracked: what draws the line tracks it.
  */
 const drawnFrom = (vm: ViewModel, f: Field, { value, origin, formula, error }: CellData): unknown[] | null =>
 	untrack(() => {
 		if (!OWN.has(f.type) || vm.kind(f) || !plain(value) || !plain(formula)) return null
 		const option = f.type === 'choice' && typeof value === 'string' ? optionOf(f, value) : undefined
-		const uses: unknown[] = [value, origin, formula, error, option?.label, option?.hue]
+		const uses: unknown[] = [value, origin, formula, error, option?.label, option?.hue, writable(vm.source, f.id), vm.canAddOption(f), vm.canEditOptions(f)]
 		for (const k of Object.keys(f) as (keyof Field)[]) uses.push(k, f[k])
 		return uses
 	})

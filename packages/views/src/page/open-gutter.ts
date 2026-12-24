@@ -83,14 +83,20 @@ export function pageGutter(el: HTMLElement) {
 		el.style.removeProperty('scrollbar-gutter')
 		return room
 	}
-	put(last ?? endGutter(el))
+	// (A page that isn't shown has no scroll bar to measure.)
+	if (last !== null || el.clientHeight) put(last ?? endGutter(el))
 
+	/** `empty`'s viewer was here: what's measured since is the first of a page. */
+	let blank = false
 	let zoom = devicePixelRatio
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const fitting = () => el.scrollHeight <= el.clientHeight
 	const sizes = new ResizeObserver((entries) => {
+		if (!el.clientHeight) return
 		const fits = fitting()
 		const was = isOpen()
+		const unsure = blank
+		blank = el.hasAttribute('data-empty')
 		const sized = entries.some((e) => e.target === el)
 		// Read before anything here is changed, so nothing is laid out again. One that just started to
 		// scroll has its bar by now.
@@ -99,9 +105,9 @@ export function pageGutter(el: HTMLElement) {
 		if (sized) {
 			clearTimeout(timer)
 			if (was && fits) {
-				if (zoom !== devicePixelRatio) put(closedRoom())
+				if (unsure || zoom !== devicePixelRatio) put(closedRoom())
 				// One that has grown since is about to be read above.
-				else timer = setTimeout(() => isOpen() && fitting() && put(closedRoom()), SETTLED_MS)
+				else timer = setTimeout(() => el.clientHeight && isOpen() && fitting() && put(closedRoom()), SETTLED_MS)
 			}
 			zoom = devicePixelRatio
 		}

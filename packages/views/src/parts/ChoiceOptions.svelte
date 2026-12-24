@@ -188,11 +188,20 @@
 	/** The options and groups that have had the focus, and the one being dragged, by id. */
 	let focused = $state.raw<string[]>([])
 	let dragged = $state<string | null>(null)
-	function onfocusin(e: FocusEvent) {
+	/** The last one focused or pressed: where Tab goes on from. */
+	let place = $state<string | null>(null)
+	const idAt = (e: Event) => {
 		const line = (e.target as HTMLElement).closest<HTMLElement>('[data-option-row], [data-group-row]')
-		const id = line?.dataset.optionRow ?? line?.dataset.groupRow
+		return line?.dataset.optionRow ?? line?.dataset.groupRow
+	}
+	function onfocusin(e: FocusEvent) {
+		const id = idAt(e)
 		// A tick later: a line focused while the list is being drawn can't set state then.
-		if (id !== undefined && !focused.includes(id)) queueMicrotask(() => focused.includes(id) || (focused = [...focused, id]))
+		if (id !== undefined)
+			queueMicrotask(() => {
+				place = id
+				if (!focused.includes(id)) focused = [...focused, id]
+			})
 	}
 	/** The line of a group or an option, by its id. */
 	function lineOf(id: string) {
@@ -200,7 +209,13 @@
 		const o = optionOf(f, id)
 		return o ? `${groupOf(o) ?? ''}/${id}` : null
 	}
-	const pins: (string | null)[] = $derived.by(() => (win.on ? [...[...focused, dragged, renaming].map((id) => (id === null ? null : lineOf(id))), adding ? `+${adding}` : null] : []))
+	const pins: (string | null)[] = $derived.by(() => {
+		if (!win.on) return []
+		// Tab goes from one line drawn to the next: into the list by its first or last line, and on from where it was by the one beside that.
+		const at = place === null ? -1 : win.keyIndex(lineOf(place) ?? '')
+		const beside = at < 0 ? [] : [at - 1, at, at + 1].map((i) => lines[i]?.key ?? null)
+		return [lines[0].key, lines[lines.length - 1].key, ...beside, ...[...focused, dragged, renaming].map((id) => (id === null ? null : lineOf(id))), adding ? `+${adding}` : null]
+	})
 	const win: RowWindow<Line> = new RowWindow<Line>(() => lines, (l) => LINE_H + after(l), { pins: () => pins })
 	/** Nothing scrolls around the list (an app's own page): then every line is drawn. */
 	let scrolls = $state(true)
@@ -228,12 +243,55 @@
 		// Untracked: the window reads and sets where the list starts as it places itself. After the
 		// scroller, which it measures from.
 		const offBody = untrack(() => win.body(el))
+		const press = (e: Event) => (place = idAt(e) ?? place)
+		el.addEventListener('pointerdown', press)
 		return () => {
+			el.removeEventListener('pointerdown', press)
 			offBody()
 			offScroll()
 			sc.style.overflowAnchor = was
 		}
 	}
+	// As the options change under a scroll, a browser keeps the first line on the screen where it is (scroll
+	// anchoring). A long list may not have that line drawn after the change, or only a line that's drawn
+	// wherever it goes, which the browser would follow there: so it keeps the line's place itself.
+	const anchors = typeof CSS !== 'undefined' && !!CSS.supports?.('overflow-anchor', 'auto')
+	let last: { lines: Line[]; on: boolean } | null = null
+	/** The options on the screen as the list changes, and where they sat. */
+	let held: { sc: HTMLElement; start: number; rows: { id: string; index: number; top: number }[]; was: string[] } | null = null
+	const lineId = (l: Line) => (l.adds ? l.key : (l.option?.id ?? l.key))
+	$effect.pre(() => {
+		const now = { lines, on: win.on }
+		const was = last
+		last = now
+		held = null
+		if (!anchors || !was || was.lines === lines || !(was.on || now.on) || !box) return
+		const sc = scrollParent(box)
+		if (!sc?.scrollTop) return
+		const from = sc.getBoundingClientRect().top + sc.clientTop
+		const ids = was.lines.map(lineId)
+		const places = new Map(ids.map((id, i) => [id, i]))
+		const rows: { id: string; index: number; top: number }[] = []
+		for (const el of box.querySelectorAll<HTMLElement>('[data-option-row]')) {
+			const { top, bottom } = el.getBoundingClientRect()
+			const index = places.get(el.dataset.optionRow!)
+			if (bottom > from && top < from + sc.clientHeight && index !== undefined) rows.push({ id: el.dataset.optionRow!, index, top: top - from })
+		}
+		if (rows.length) held = { sc, start: box.getBoundingClientRect().top - from + sc.scrollTop, rows, was: ids }
+	})
+	$effect(() => {
+		void lines
+		if (!held) return
+		const { sc, start, rows, was } = held
+		held = null
+		const kept = RowWindow.stays(rows, was, new Map(lines.map((l, i) => [lineId(l), i])))
+		if (kept && win.on) {
+			// (Measured as a popover grew into place, it may have been a little off.)
+			win.origin = start
+			win.toKey(lineOf(kept.id)!, -kept.top)
+		} else if (kept) sc.scrollTop += box!.querySelector(`[data-option-row="${CSS.escape(kept.id)}"]`)!.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientTop - kept.top
+		dropAnchor()
+	})
 	// A jump past every line drawn: the browser picks the line it holds still as the list changes above
 	// it (scroll anchoring) while the new ones have no place yet, so it holds the wrong one or none.
 	// Once they're laid out its pick is dropped, and the next change holds the line at the top, as in a

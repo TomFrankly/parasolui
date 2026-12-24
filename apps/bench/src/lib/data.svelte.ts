@@ -377,7 +377,12 @@ export class Store {
 	#asked: { id: string; from: string } | null = null
 	open = (id: string): void => {
 		// Which page has the row isn't known until its links are.
-		if (this.#started && !this.ready) return void (this.#asked = { id, from: location.hash })
+		if (this.#started && !this.ready) {
+			this.#asked = { id, from: location.hash }
+			// Gone to another page meanwhile: not wanted any more, back on this one either.
+			addEventListener('hashchange', () => (this.#asked = null), { once: true })
+			return
+		}
 		const href = this.hrefOf(id)
 		if (href) location.hash = href
 	}

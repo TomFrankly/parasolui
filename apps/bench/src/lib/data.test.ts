@@ -123,6 +123,25 @@ describe('the store, on bench v2', () => {
 		}
 	})
 
+	it('forgets a link pressed while the rest is loading once another page is opened, back on this one too', async () => {
+		serve(v2())
+		location.hash = '#/books'
+		await new Promise((done) => setTimeout(done))
+		const store = new Store()
+		const load = store.load(() => page('books'))
+		await vi.waitFor(() => expect(store.pages.books).toBeDefined(), { interval: 0 })
+		store.section = 'Books'
+		expect(store.ready).toBe(false)
+		store.open('person:Q36322')
+		for (const hash of ['#/films', '#/books']) {
+			location.hash = hash
+			dispatchEvent(new HashChangeEvent('hashchange'))
+		}
+		await load
+		expect(location.hash).toBe('#/books')
+		location.hash = ''
+	})
+
 	it('opens a link pressed while the rest is loading once it knows the page', async () => {
 		serve(v2())
 		location.hash = '#/books'

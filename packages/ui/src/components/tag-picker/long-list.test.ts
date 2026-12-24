@@ -105,6 +105,58 @@ describe('a long TagPicker', () => {
 	})
 })
 
+describe('a long TagPicker that’s scrolled', () => {
+	/** A layout of 26px rows in a 224px list, which jsdom doesn't have. */
+	function laidOut() {
+		vi.stubGlobal('CSS', { supports: () => true, escape: (s: string) => s })
+		vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(224)
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(26)
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			const list = this.closest('[role="listbox"]')
+			return new DOMRect(0, this.dataset.index && list ? Number(this.dataset.index) * 26 - list.scrollTop : 0, 100, 26)
+		})
+	}
+	afterEach(() => {
+		vi.unstubAllGlobals()
+		vi.restoreAllMocks()
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+	})
+	const at = () => {
+		const list = screen.getByRole('listbox')
+		return screen.getAllByRole('option').map((li) => [li.textContent!.trim(), Number(li.dataset.index) * 26 - list.scrollTop] as const).filter(([, top]) => top > -26 && top < 224)
+	}
+	const scroll = async (top: number) => {
+		screen.getByRole('listbox').scrollTop = top
+		await fireEvent.scroll(screen.getByRole('listbox'))
+	}
+	const options = Array.from({ length: 400 }, (_, i) => ({ id: `o${i}`, label: `${i % 3 ? 'even' : 'odd'} ${i}` }))
+
+	it('is at the same place again once a letter typed is deleted', async () => {
+		laidOut()
+		render(TagPicker, { options, label: 'Labels' })
+		for (const top of [2610, 5005, 9100]) {
+			await scroll(top)
+			const before = at()
+			await fireEvent.input(field(), { target: { value: 'odd' } })
+			const typed = at()
+			// The first row on the screen that's still listed hasn't moved.
+			const [kept, y] = before.find(([label]) => label.startsWith('odd'))!
+			expect(typed).toContainEqual([kept, y])
+			await fireEvent.input(field(), { target: { value: '' } })
+			expect(at()).toEqual(before)
+		}
+	})
+	it('doesn’t follow a row the app lists first once it’s picked', async () => {
+		laidOut()
+		const { rerender } = render(TagPicker, { options, label: 'Labels' })
+		await scroll(2610)
+		const before = at()
+		const [first] = before[0]
+		await rerender({ options: [...options.filter((o) => o.label === first), ...options.filter((o) => o.label !== first)] })
+		expect(at().slice(1)).toEqual(before.slice(1))
+	})
+})
+
 describe('widestRows', () => {
 	// A made-up font: each character's own width, pairs a little tighter (kerning).
 	const wide = (c: string) => 4 + (c.codePointAt(0)! % 13)
