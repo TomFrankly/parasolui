@@ -27,8 +27,10 @@
 		caretContext,
 		choiceQuery,
 		choiceRows,
+		definedNamesAt,
 		formulaListBlocks,
 		initialCollapsedSections,
+		listKeeper,
 		referenceRows,
 		type FormulaListRow,
 	} from './referenceFilter'
@@ -221,18 +223,25 @@
 		return ids
 	})
 	const context = $derived(caretContext(draft.source, caret))
+	// What the list is made from, as plain values: a caret move that changes none of them leaves the
+	// list, its rows and the docs beside it alone.
+	const mode = $derived(context.mode)
+	const word = $derived(context.mode === 'none' ? '' : context.word)
+	const receiverSource = $derived(context.mode === 'chain' ? context.receiverSource : '')
+	/** The names let() sets in scope at the caret, one a line (a name has no spaces). */
+	const namesInScope = $derived(
+		mode === 'none' || mode === 'word' ? definedNamesAt(draft.source, caret).join('\n') : '',
+	)
 	const receiverType = $derived.by(() => {
-		if (context.mode !== 'chain' || !context.receiverSource.trim()) return null
-		const run = runFormula(context.receiverSource, {
+		if (!receiverSource.trim()) return null
+		const run = runFormula(receiverSource, {
 			registry,
 			resolveVariable: resolved,
 		})
 		return run.value?.type ?? null
 	})
 
-	const filtering = $derived(
-		context.mode !== 'none' && context.word.length > 0,
-	)
+	const filtering = $derived(word.length > 0)
 
 	/**
 	 * Where the opened options list started. What is typed after it filters
@@ -274,27 +283,27 @@
 		}
 	})
 
+	const keep = listKeeper()
 	const rows = $derived(
-		choosing && choices ?
+		keep.rows(choosing && choices ?
 			choiceRows(choiceFound, choiceTyped ?? '', {
 				property: choices.property,
 				noun: choices.noun,
 				canCreate: !!choices.create,
 			})
 		:	referenceRows({
-				context,
+				context: { mode, word },
 				receiverType,
 				variables,
 				registry,
-				source: draft.source,
-				caret,
+				names: namesInScope ? namesInScope.split('\n') : [],
 				place,
 				choices,
-			}),
+			})),
 	)
 
 	const blocks = $derived(
-		choosing ? formulaListBlocks(rows, {}, true) : formulaListBlocks(rows, collapsed, filtering),
+		keep.blocks(choosing ? formulaListBlocks(rows, {}, true) : formulaListBlocks(rows, collapsed, filtering)),
 	)
 	const visibleRows = $derived(blocks.flatMap((block) => block.rows))
 
@@ -313,7 +322,8 @@
 
 	const hint = $derived(signatureHint(draft.source, caret, registry))
 	const formulaNow = useFormulaClock(() => draft.source)
-	let previewRun = $state(
+	// Raw: a run is replaced whole, and a long list in it needn't be watched item by item.
+	let previewRun = $state.raw(
 		runFormula(draft.source, {
 			registry,
 			resolveVariable: resolved,
@@ -563,8 +573,11 @@
 		}
 	})
 
+	/** The document last taken from the input. */
+	let taken: FormulaDocument | null = null
+
 	function onChange(next: FormulaDocument, nextCaret: number) {
-		draft = next
+		if (next !== taken) draft = taken = next
 		caret = nextCaret
 		onDraft?.(next)
 	}

@@ -7,7 +7,7 @@
  * one of those legacy levels in a single press.
  */
 
-import { blockCommentEnd, inFormulaComment } from '../lexer'
+import { blockCommentEnd, inFormulaComment, startsRef } from '../lexer'
 
 export const FORMULA_INDENT = '\t'
 
@@ -70,7 +70,7 @@ function leadingUnit(line: string): string {
 export function inString(src: string, pos: number): boolean {
 	let inside = false
 	for (let i = 0; i < pos && i < src.length; i++) {
-		if (!inside && src.startsWith('{{ref:', i)) {
+		if (!inside && startsRef(src, i)) {
 			const end = src.indexOf('}}', i + 6)
 			if (end === -1) break
 			i = end + 1
@@ -106,7 +106,7 @@ function scanOpen(src: string, pos: number): Frame[] {
 	const stack: Frame[] = []
 	let line = 0
 	for (let i = 0; i < pos && i < src.length; i++) {
-		if (src.startsWith('{{ref:', i)) {
+		if (startsRef(src, i)) {
 			const end = src.indexOf('}}', i + 6)
 			if (end === -1) break
 			line += src.slice(i, end + 2).split('\n').length - 1
@@ -152,7 +152,7 @@ function matchForward(src: string, opener: number): number {
 	const close = open === '(' ? ')' : ']'
 	let depth = 0
 	for (let i = opener; i < src.length; i++) {
-		if (src.startsWith('{{ref:', i)) {
+		if (startsRef(src, i)) {
 			const end = src.indexOf('}}', i + 6)
 			if (end === -1) return -1
 			i = end + 1

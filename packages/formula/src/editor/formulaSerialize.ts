@@ -77,7 +77,17 @@ export function attrsFromRef(
 	}
 }
 
+/** A document never changes, and one key press asks for its source many times over. */
+const maps = new WeakMap<PMNode, FormulaSourceMap>()
+
+/** The source a document stands for, and where each character of it is. Shared: read it, don't change it. */
 export function mapFormulaDoc(doc: PMNode): FormulaSourceMap {
+	let map = maps.get(doc)
+	if (!map) maps.set(doc, (map = readFormulaDoc(doc)))
+	return map
+}
+
+function readFormulaDoc(doc: PMNode): FormulaSourceMap {
 	let source = ''
 	const refs: Record<string, FormulaRef> = {}
 	const pmAt: number[] = []
@@ -112,8 +122,12 @@ export function mapFormulaDoc(doc: PMNode): FormulaSourceMap {
 }
 
 export function formulaDocumentFromDoc(doc: PMNode): FormulaDocument {
-	const mapped = mapFormulaDoc(doc)
-	return { version: 1, source: mapped.source, refs: mapped.refs }
+	// The refs go to the app, so they're its own.
+	const refs: Record<string, FormulaRef> = {}
+	doc.descendants((node) => {
+		if (node.type.name === 'formulaRef') refs[String(node.attrs.key || '')] = refFromAttrs(node.attrs)
+	})
+	return { version: 1, source: mapFormulaDoc(doc).source, refs }
 }
 
 export function docFromFormula(
@@ -147,10 +161,15 @@ export function docFromFormula(
 }
 
 export function sourceIndexFromPm(map: FormulaSourceMap, pm: number): number {
-	for (let i = 0; i < map.pmAt.length; i++) {
-		if (map.pmAt[i] >= pm) return i
+	const { pmAt } = map
+	let low = 0
+	let high = pmAt.length
+	while (low < high) {
+		const middle = (low + high) >> 1
+		if (pmAt[middle] >= pm) high = middle
+		else low = middle + 1
 	}
-	return map.source.length
+	return low < pmAt.length ? low : map.source.length
 }
 
 export function pmFromSourceIndex(map: FormulaSourceMap, index: number): number {

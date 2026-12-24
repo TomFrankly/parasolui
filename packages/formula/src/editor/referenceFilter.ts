@@ -2,11 +2,9 @@
 import type { FormulaChoices, FormulaVariableOption } from './types'
 import type { FormulaFunctionSpec, FormulaNode, FormulaRef, FormulaRegistry, FormulaValueType } from '../types'
 
-import { blockCommentEnd, inFormulaComment } from '../lexer'
+import { blockCommentEnd, inFormulaComment, isIdentCode } from '../lexer'
 import { parseFormula } from '../parser'
 import { FORMULA_CATEGORIES } from '../registry'
-
-const IDENT = /[A-Za-z0-9_]/
 
 export type CaretContext =
 	| { mode: 'none' }
@@ -106,13 +104,13 @@ function receiverStart(src: string, dot: number): number {
 				}
 			}
 			j = Math.max(k, 0)
-			while (j > 0 && IDENT.test(src[j - 1])) j--
+			while (j > 0 && isIdentCode(src.charCodeAt(j - 1))) j--
 		} else if (ch === '"') {
 			let k = j - 2
 			while (k >= 0 && src[k] !== '"') k--
 			j = Math.max(k, 0)
-		} else if (IDENT.test(ch)) {
-			while (j > 0 && IDENT.test(src[j - 1])) j--
+		} else if (isIdentCode(src.charCodeAt(j - 1))) {
+			while (j > 0 && isIdentCode(src.charCodeAt(j - 1))) j--
 		} else {
 			return j
 		}
@@ -123,9 +121,9 @@ export function caretContext(source: string, caret: number): CaretContext {
 	const c = Math.max(0, Math.min(caret, source.length))
 	if (inString(source, c) || inFormulaComment(source, c)) return { mode: 'none' }
 	let i = c
-	while (i > 0 && IDENT.test(source[i - 1])) i--
+	while (i > 0 && isIdentCode(source.charCodeAt(i - 1))) i--
 	let to = c
-	while (to < source.length && IDENT.test(source[to])) to++
+	while (to < source.length && isIdentCode(source.charCodeAt(to))) to++
 	const word = source.slice(i, c)
 	if (i > 0 && source[i - 1] === '@') {
 		return { mode: 'at', word, from: i - 1, to }
@@ -240,6 +238,7 @@ function uniqueNames(names: string[]): string[] {
 
 /** Names from let() and lets() that are in scope at the caret. */
 export function definedNamesAt(source: string, caret: number): string[] {
+	if (!/let/i.test(source)) return []
 	const parsed = parseFormula(source)
 	if (!parsed.ast) return []
 	const at = Math.max(0, Math.min(caret, source.length))
@@ -298,19 +297,21 @@ export function definedNamesAt(source: string, caret: number): string[] {
 }
 
 export function referenceRows(input: {
-	context: CaretContext
+	context: { mode: CaretContext['mode']; word?: string }
 	receiverType: FormulaValueType | null
 	variables: FormulaVariableOption[]
 	registry: FormulaRegistry
 	source?: string
 	caret?: number
+	/** The names in scope at the caret, when they're already known, in place of `source` and `caret`. */
+	names?: readonly string[]
 	tab?: string
 	place?: 'block' | 'inline'
 	/** The property whose options the list can open. */
 	choices?: Pick<FormulaChoices, 'property' | 'noun'>
 }): FormulaListRow[] {
 	const ctx = input.context
-	const query = (ctx.mode === 'none' ? '' : ctx.word).toLowerCase()
+	const query = (ctx.mode === 'none' ? '' : (ctx.word ?? '')).toLowerCase()
 	const matches = (name: string) =>
 		!query || name.toLowerCase().includes(query)
 	const rows: FormulaListRow[] = []
@@ -329,8 +330,11 @@ export function referenceRows(input: {
 		}
 	}
 	const repeated = repeatedNames(input.variables)
-	if (ctx.mode !== 'chain' && ctx.mode !== 'at' && input.source != null && input.caret != null) {
-		for (const name of definedNamesAt(input.source, input.caret)) {
+	if (ctx.mode !== 'chain' && ctx.mode !== 'at') {
+		const names =
+			input.names ??
+			(input.source != null && input.caret != null ? definedNamesAt(input.source, input.caret) : [])
+		for (const name of names) {
 			if (!matches(name)) continue
 			rows.push({
 				kind: 'binding',
@@ -435,6 +439,70 @@ export function formulaListBlocks(
 		if (block.open) block.rows.push(row)
 	}
 	return blocks
+}
+
+function sameFields(a: object, b: object): boolean {
+	const left = a as Record<string, unknown>
+	const right = b as Record<string, unknown>
+	const keys = Object.keys(left)
+	if (keys.length !== Object.keys(right).length) return false
+	return keys.every(
+		(key) =>
+			key in right &&
+			(left[key] === right[key] ||
+				// A field's ref is made again with its option, and says the same.
+				(key === 'ref' && !!left.ref && !!right.ref && sameFields(left.ref as object, right.ref as object))),
+	)
+}
+
+/** Names a row among the rows it's listed with: the same row keeps its name when others come and go. */
+export function listRowKeys(rows: readonly FormulaListRow[]): string[] {
+	const seen = new Map<string, number>()
+	return rows.map((row) => {
+		const name = `${row.kind}-${row.name}`
+		const count = seen.get(name) ?? 0
+		seen.set(name, count + 1)
+		// The count comes first, where no name can look like one.
+		return `${count}-${name}`
+	})
+}
+
+/**
+ * Hands back last time's rows and blocks where they say the same, so what is drawn from them (the
+ * list, the docs of the highlighted row) isn't drawn again on every key.
+ */
+export function listKeeper() {
+	let kept = new Map<string, FormulaListRow>()
+	let lastRows: FormulaListRow[] = []
+	let lastBlocks: FormulaListBlock[] = []
+	return {
+		rows(next: FormulaListRow[]): FormulaListRow[] {
+			const names = listRowKeys(next)
+			const now = new Map<string, FormulaListRow>()
+			const rows = next.map((row, index) => {
+				const was = kept.get(names[index])
+				const same = was && sameFields(was, row) ? was : row
+				now.set(names[index], same)
+				return same
+			})
+			kept = now
+			if (!sameItems(rows, lastRows)) lastRows = rows
+			return lastRows
+		},
+		blocks(next: FormulaListBlock[]): FormulaListBlock[] {
+			const was = new Map(lastBlocks.map((block) => [block.section, block]))
+			const blocks = next.map((block) => {
+				const old = was.get(block.section)
+				return old && old.open === block.open && sameItems(old.rows, block.rows) ? old : block
+			})
+			if (!sameItems(blocks, lastBlocks)) lastBlocks = blocks
+			return lastBlocks
+		},
+	}
+}
+
+function sameItems(a: readonly unknown[], b: readonly unknown[]): boolean {
+	return a.length === b.length && a.every((item, index) => item === b[index])
 }
 
 export function referenceTabIds(
