@@ -200,8 +200,8 @@
 		const o = optionOf(f, id)
 		return o ? `${groupOf(o) ?? ''}/${id}` : null
 	}
-	const pins = $derived(win.on ? [...[...focused, dragged, renaming].map((id) => (id === null ? null : lineOf(id))), adding ? `+${adding}` : null] : [])
-	const win = new RowWindow<Line>(() => lines, (l) => LINE_H + after(l), { pins: () => pins })
+	const pins: (string | null)[] = $derived.by(() => (win.on ? [...[...focused, dragged, renaming].map((id) => (id === null ? null : lineOf(id))), adding ? `+${adding}` : null] : []))
+	const win: RowWindow<Line> = new RowWindow<Line>(() => lines, (l) => LINE_H + after(l), { pins: () => pins })
 	/** Nothing scrolls around the list (an app's own page): then every line is drawn. */
 	let scrolls = $state(true)
 	const parts = $derived(scrolls ? win.parts : lines.map((l) => ({ key: l.key, item: l })))
@@ -233,6 +233,24 @@
 			offScroll()
 			sc.style.overflowAnchor = was
 		}
+	}
+	// A jump past every line drawn: the browser picks the line it holds still as the list changes above
+	// it (scroll anchoring) while the new ones have no place yet, so it holds the wrong one or none.
+	// Once they're laid out its pick is dropped, and the next change holds the line at the top, as in a
+	// whole list. A frame later, as WebKit holds none from then on if the layout is asked for here.
+	let drawnAt = 0
+	$effect(() => {
+		void parts
+		const top = untrack(() => win.scrollTop)
+		const jumped = win.on && Math.abs(top - drawnAt) > win.overscan
+		drawnAt = top
+		if (jumped) requestAnimationFrame(() => requestAnimationFrame(dropAnchor))
+	})
+	function dropAnchor() {
+		if (!box) return
+		box.style.overflowAnchor = 'none'
+		void getComputedStyle(box).overflowAnchor
+		box.style.overflowAnchor = ''
 	}
 	/** Measures a line once it's drawn. Not while it's being named: its field is taller, and the lines not drawn would be guessed as tall as it. */
 	const measured = (id: string, l: Line) => win.on && renaming !== id && win.measure(l.key, after(l))

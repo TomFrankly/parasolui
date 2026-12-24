@@ -113,4 +113,32 @@ describe('Edit property with a long list of options', () => {
 			scroller.remove()
 		}
 	})
+
+	it('has the browser choose again which line it holds still once a jump has drawn new ones', async () => {
+		const { scroller } = open(500, random(3))
+		await settle()
+		const set: string[] = []
+		Object.defineProperty(screen.getByTestId('prop-options').style, 'overflowAnchor', { set: (v: string) => void set.push(v) })
+		const frames: FrameRequestCallback[] = []
+		const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => frames.push(fn))
+		const frame = () => frames.splice(0).forEach((fn) => fn(0))
+		const scroll = async (top: number) => {
+			scroller.scrollTop = top
+			await fireEvent.scroll(scroller)
+			await settle()
+		}
+		await scroll(6000)
+		frame()
+		// Not before the new lines are laid out.
+		expect(set).toEqual([])
+		frame()
+		expect(set).toEqual(['none', ''])
+		// The line held is still drawn: nothing to choose again.
+		await scroll(6100)
+		frame()
+		frame()
+		expect(set).toEqual(['none', ''])
+		raf.mockRestore()
+		scroller.remove()
+	})
 })
