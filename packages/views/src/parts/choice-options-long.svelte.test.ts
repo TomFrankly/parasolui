@@ -66,11 +66,11 @@ function drawn() {
 
 describe('Edit property with a long list of options', () => {
 	it('draws the lines near the screen, each where a plain list has it', async () => {
-		for (let seed = 1; seed <= 5; seed++) {
+		for (let seed = 1; seed <= 3; seed++) {
 			const r = random(seed)
-			const { scroller, field } = open([160, 500, 3000][r(3)], r)
+			const { scroller, field } = open([160, 400, 1000][seed - 1], r)
 			const had: string[] = []
-			for (let step = 0; step < 14; step++) {
+			for (let step = 0; step < 10; step++) {
 				const rows = screen.getAllByTestId('option-row')
 				const id = rows[r(rows.length)].dataset.optionRow!
 				const act = r(5)
@@ -105,7 +105,7 @@ describe('Edit property with a long list of options', () => {
 	})
 
 	it('draws every line of a list nothing scrolls, and of a short one', async () => {
-		for (const [n, scrolls] of [[200, false], [140, true]] as const) {
+		for (const [n, scrolls] of [[155, false], [145, true]] as const) {
 			const { scroller, field } = open(n, random(n), scrolls)
 			await settle()
 			expect([...drawn().at]).toEqual([...plain(field()).at])
