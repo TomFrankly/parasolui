@@ -35,7 +35,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte'
 	import type { Extension } from '@codemirror/state'
-	import { textChange } from './text-change'
+	import { lineEndOf, plainLines, textChange } from './text-change'
 	import type { MarkdownSourceEdit, MarkdownSourceHandle } from './types'
 
 	let {
@@ -164,13 +164,19 @@
 		if (ready) untrack(() => made?.setExtensions(next))
 	})
 
-	/** The plain text field's text before what's being typed in it. */
-	let before = ''
+	/** The plain text field's lines end in `\n`, whatever the file's do. */
+	const plain = $derived(plainLines(value))
+	/** Its text before what's being typed in it. */
+	let before = $derived(plain)
 	function typed(field: HTMLTextAreaElement) {
-		const edit = onedit && textChange(before, field.value)
+		const eol = lineEndOf(value)
+		const inFile = (text: string) => (eol === '\n' ? text : text.replaceAll('\n', eol))
+		const { from, to, insert } = textChange(before, field.value)
+		const at = (pos: number) => inFile(before.slice(0, pos)).length
+		const edit = onedit && { from: at(from), to: at(to), insert: inFile(insert) }
 		before = field.value
-		onchange?.(field.value)
-		if (edit) onedit?.([edit], () => field.value)
+		onchange?.(inFile(field.value))
+		if (edit) onedit?.([edit], () => inFile(field.value))
 	}
 
 	onDestroy(() => {
@@ -182,7 +188,7 @@
 
 <div class="parasol-source {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
 	{#if failed}
-		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} {value} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
+		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} value={plain} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
 	{:else}
 		<div bind:this={host} class="parasol-source-host"></div>
 		{#if !ready}

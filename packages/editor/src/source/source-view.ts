@@ -13,7 +13,7 @@ import { closeSearchPanel, highlightSelectionMatches, openSearchPanel, search, s
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { tags as t } from '@lezer/highlight'
-import { textChange } from './text-change'
+import { lineEndOf, plainLines, textChange } from './text-change'
 import type { MarkdownSourceEdit, MarkdownSourceHandle, MarkdownSourceOptions } from './types'
 
 /** The Markdown's own colours: marks muted, headings and links in the syntax colours, HTML as HTML. */
@@ -185,9 +185,8 @@ export function createSourceView(
 	// CodeMirror's own lines end in \n: a file whose lines end the Windows way is handed back that way.
 	let eol = '\n'
 	const read = (text: string): string => {
-		const windows = text.split('\r\n').length - 1
-		eol = windows > text.split('\n').length - 1 - windows ? '\r\n' : '\n'
-		return text.replace(/\r\n?/g, '\n')
+		eol = lineEndOf(text)
+		return plainLines(text)
 	}
 	const write = (doc: Text): string => (eol === '\n' ? doc.toString() : doc.toString().replaceAll('\n', eol))
 	/** The text the app last gave or took back (or the document of it), and what it was handed since (or, saving, a moment ago). */
