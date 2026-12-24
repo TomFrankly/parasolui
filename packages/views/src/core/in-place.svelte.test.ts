@@ -115,7 +115,7 @@ describe('what an app changes in place', () => {
 		}
 	})
 
-	it('a property’s settings show in what reads them, from the next change on', () => {
+	it('a property’s settings changed in place show in what reads them, once the rows are others', () => {
 		seed = 72
 		for (let round = 0; round < 2; round++) {
 			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, values: values() })))
@@ -129,6 +129,7 @@ describe('what an app changes in place', () => {
 				])()
 				s.write([{ row: pick(s.data).id, field: 'n', value: 100 + k }])
 				if (rnd(2)) step(s)
+				s.addRow(rnd(s.data.length))
 				expect(says(s, all), `${round}.${k}`).toEqual(says(afresh(s), all))
 			}
 		}

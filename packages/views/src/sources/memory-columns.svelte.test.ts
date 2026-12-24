@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import { changeSince, steadyVersion } from '../core/changes'
 import { summaryValue } from '../core/summary'
-import type { Field, FormulaRunner } from '../core/model'
+import type { Field, FormulaRunner, Value } from '../core/model'
 
 let seed = 11
 const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
@@ -112,6 +112,34 @@ describe('MemorySource columns', () => {
 		expect(read).toEqual([])
 		expect(before.n[1]).toBe(1)
 		expect(s.column('name')).toBe(before.name)
+	})
+
+	it('stay through a change to a property, but for the values it rewrote and what an app changed in place', () => {
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'k', name: 'K', type: 'choice', options: ['a', 'b', 'c'].map((id) => ({ id, label: id })) }, { id: 'n', name: 'N', type: 'number' }, { id: 'on', name: 'On', type: 'number', kind: 'steps' }, { id: 'says', name: 'Says', type: 'text', formula: '{Name} is {K}' }]
+		const s = new MemorySource(fields, Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, values: { name: `R${i}`, k: 'abc'[i % 3], n: i, on: i } })))
+		const ids = ['name', 'k', 'n', 'on', 'says']
+		const cells = (f: string) => s.rows.map((r) => s.cell(r, f).value)
+		/** The rows a column says changed since `was`; null when it was made afresh. */
+		const since = (f: string, was: readonly Value[]) => changeSince(steadyVersion(was)!, steadyVersion(s.column(f))!)?.came ?? null
+		const step = (change: () => void) => {
+			const was = Object.fromEntries(ids.map((f) => [f, s.column(f)]))
+			change()
+			for (const f of ids) expect(s.column(f), f).toEqual(cells(f))
+			return Object.fromEntries(ids.map((f) => [f, since(f, was[f])]))
+		}
+		expect(step(() => s.updateField('k', { name: 'Kind', options: [...s.fields[1].options!, { id: 'd', label: 'D' }] }))).toEqual({ name: [], k: [], n: [], on: null, says: null })
+		expect(step(() => s.undo())).toEqual({ name: [], k: [], n: [], on: null, says: null })
+		expect(step(() => s.updateField('k', { options: s.fields[1].options!.slice(1) }))).toMatchObject({ name: [], k: [0, 3, 6, 9], n: [] })
+		expect(step(() => s.updateField('n', { type: 'text' }))).toMatchObject({ name: [], k: [], n: null })
+		s.data[4].values.name = 'changed in place'
+		expect(step(() => s.updateField('n', { name: 'M' }))).toMatchObject({ name: null, k: [] })
+	})
+
+	it('of a formula an app’s runner works out: again after a change to any property, which it may read', () => {
+		const s = new MemorySource(structuredClone(FIELDS), [{ id: 'r', values: { n: 1 } }], { formulas: { run: (_f, all) => ({ value: all.find((x) => x.id === 'n')!.name }) } })
+		expect(s.column('label')).toEqual(['N'])
+		s.updateField('n', { name: 'Count' })
+		expect(s.column('label')).toEqual(['Count'])
 	})
 
 	it('of a formula: worked out for the written rows alone, a look at what the others hold, and the same list when it doesn’t read the field written', () => {

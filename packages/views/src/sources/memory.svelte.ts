@@ -602,7 +602,7 @@ export class MemorySource implements DataSource {
 		}
 		const epoch = untrack(() => this.#epoch)
 		// The columns that say what the rows before hold, for the rows that are the same.
-		const sure = new Set(change && !fields ? [...this.#columns.keys()].filter((id) => untrack(() => this[SURE](this.#fieldById.get(id)!, null))) : [])
+		const sure = new Set(change && !fields ? [...this.#columns.keys()].filter((id) => untrack(() => { const f = this.#fieldById.get(id); return f && this[SURE](f, null) })) : [])
 		if (fields) this.fields = fields
 		this.data = rows
 		if (change && this.#still) {
@@ -987,8 +987,10 @@ export class MemorySource implements DataSource {
 		const ver = (formula ? this.#colVer['\u0000'] : this.#colVer[field]) ?? 0
 		return untrack((): readonly Value[] => {
 			const c = this.#columns.get(field)
-			const kept = c && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver
-			const same = kept && c.rows === rows
+			const kept = c && c.epoch === epoch && c.formula === formula && c.type === type && c.ver === ver
+			/** Whether no property has changed since. */
+			const settled = kept && c.all === all
+			const same = settled && c.rows === rows
 			// While a step is under way what it wrote is noted nowhere yet (and raw rows are copies elsewhere): read those, keep nothing.
 			if (this.#copies.size || (same && this.#pending.size)) {
 				const was = same && !formula && this.#caughtUp(c, f)
@@ -1008,7 +1010,7 @@ export class MemorySource implements DataSource {
 			const data = this.#data
 			const valueOf = this.#valuesOf(f)
 			const clock = formula ? clockKey() : ''
-			const adds = kept && grownFrom(rows) === c.rows
+			const adds = settled && grownFrom(rows) === c.rows
 			// A formula's after a write, or of other rows: only if it was worked out from what the rows hold now. One that can't say has rows to read again from `recalculate` alone, which names them all.
 			const from = kept && formula && c.from && (c.late || !adds) ? this.#fromNow(c, f) : null
 			const stands = kept && c.clock === clock && (!formula || !!from || !c.from || (adds && !c.late))
@@ -1206,9 +1208,15 @@ export class MemorySource implements DataSource {
 	/** After a step: the written fields' columns note the rows to read again, and their versions bump. */
 	#patchColumns(changes: RowChange[], fieldsChanged: boolean) {
 		if (fieldsChanged) {
-			this.#columns.clear()
-			this.#colAll = untrack(() => this.#colAll) + 1
-			return
+			// The rows a step wrote are named below (a removed option's, a retype's). What the others store is as
+			// it was, so a column of stored values stays, to be looked over when it's next asked for.
+			untrack(() => {
+				for (const [id, c] of this.#columns) {
+					const f = this.#fieldById.get(id)
+					if (!this.#still || !f || c.formula || f.kind !== undefined) this.#columns.delete(id)
+				}
+				this.#colAll++
+			})
 		}
 		// A change names a row by its id: with two of one id, which one it was isn't told.
 		if (this.raw && this.#columns.size && !this.#placesNow().once) this.#columns.clear()
