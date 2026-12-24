@@ -181,10 +181,16 @@
 	const optionId = (index: number) => `${uid}-opt-${index}`;
 
 	let highlighted = $state(-1);
+	/** The highlighted index as one flag a row, so moving it wakes the row it left and the one it reached, not all of them. */
+	const lit: Record<number, boolean> = $state({});
 
 	function highlight(index: number, how: "keys" | "pointer" | "list") {
 		if (index === highlighted && how !== "list") return;
-		highlighted = index;
+		if (index !== highlighted) {
+			lit[highlighted] = false;
+			lit[index] = true;
+			highlighted = index;
+		}
 		onHighlight?.(index >= 0 ? (items[index] ?? null) : null, how);
 		if (how === "keys" && index >= items.length - 5) onListEnd?.();
 	}
@@ -500,7 +506,7 @@
 				{#snippet optionRow(index: number)}
 					{@const row = items[index]}
 					{@const isSelected = selected(row)}
-					{@const isHighlighted = index === highlighted}
+					{@const isHighlighted = lit[index] === true}
 					<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
 					<!-- svelte-ignore a11y_click_events_have_key_events -->
 					<div
