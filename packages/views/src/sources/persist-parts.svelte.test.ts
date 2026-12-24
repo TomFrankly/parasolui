@@ -304,6 +304,20 @@ describe('two tabs', () => {
 		}
 	})
 
+	it('saves what taking in another tab’s change made of a row, though nothing named it', () => {
+		const fields = [...FIELDS, { id: 'ed', name: 'Edited', type: 'date', auto: 'edited' } as Field]
+		const mine = persist(new MemorySource(structuredClone(fields), rows(3)))
+		mine.source.updateField('n', { name: 'Number' })
+		const saved = JSON.parse(text()) as Stored
+		saved.rows[1].values.name = 'Theirs'
+		localStorage.setItem('app', JSON.stringify({ ...saved, at: saved.at! + 1, by: 'elsewhere' }))
+		// Heard of only as this tab saves next.
+		mine.source.write([{ row: 'r2', field: 'n', value: 9 }])
+		// (Its Last edited time, as the row came without one.)
+		expect(mine.source.cell('r1', 'ed').value).toBeTruthy()
+		expect((JSON.parse(text()) as Stored).rows).toEqual(copy(mine.source.data))
+	})
+
 	/** Channels that tell each other at once (the real ones need real time). */
 	const channels = () => {
 		const all = new Set<{ onmessage?: (e: { data: unknown }) => void }>()
@@ -408,6 +422,160 @@ describe('two tabs', () => {
 		expect(s.loads).toBe(2)
 		other.close()
 	})
+})
+
+describe('a tab told what another saved', () => {
+	/** Channels that tell each other at once, or as `way` says, and a store that counts how often it's asked. */
+	const setUp = (way: () => number | null = () => 0) => {
+		vi.useFakeTimers()
+		const all = new Set<{ onmessage?: (e: { data: unknown }) => void }>()
+		vi.stubGlobal(
+			'BroadcastChannel',
+			class {
+				onmessage?: (e: { data: unknown }) => void
+				constructor() {
+					all.add(this)
+				}
+				postMessage(data: unknown) {
+					for (const c of all) {
+						const wait = c === this ? null : way()
+						const got = structuredClone(data)
+						if (wait !== null) setTimeout(() => all.has(c) && c.onmessage?.({ data: got }), wait)
+					}
+				}
+				close() {
+					all.delete(this)
+				}
+			},
+		)
+		const lines = new Map<string, Promise<unknown>>()
+		vi.stubGlobal('navigator', {
+			locks: {
+				request: (name: string, work: () => Promise<unknown>) => {
+					const mine = (lines.get(name) ?? Promise.resolve()).then(work)
+					lines.set(name, mine.catch(() => {}))
+					return mine
+				},
+			},
+		})
+		const it = { kept: null as Stored | null, loads: 0 }
+		const tab = async (start: MemoryRow[]) => {
+			const store: SourceStore = {
+				load: () => (it.loads++, copy(it.kept)),
+				save: (_, saved) => void (it.kept = copy(saved as Stored)),
+			}
+			const p = persist(new MemorySource(structuredClone(FIELDS), structuredClone(start)), { store })
+			await vi.runAllTimersAsync()
+			return p
+		}
+		return { it, tab }
+	}
+	const shows = ({ source }: { source: MemorySource }) => copy({ rows: source.data, fields: source.fields, bodies: source.bodies, trash: source.trash })
+	const has = (saved: Stored) => ({ rows: saved.rows, fields: saved.fields, bodies: saved.bodies ?? {}, trash: saved.trash ?? [] })
+
+	it('shows it without asking the store, whatever it was', async () => {
+		const { it: s, tab } = setUp()
+		const mine = await tab(rows(6))
+		mine.source.setBody('r0', page('first'))
+		await vi.runAllTimersAsync()
+		const other = await tab([])
+		const acts: Record<string, () => unknown> = {
+			'a number': () => mine.source.write([{ row: 'r1', field: 'n', value: 7 }]),
+			'a page': () => mine.source.setBody('r0', page('second')),
+			'a page that’s new': () => mine.source.setBody('r2', page('new')),
+			'a page taken away': () => mine.source.setBody('r2', null),
+			'a new row': () => mine.source.addRow(2),
+			'a row’s place': () => mine.source.moveRows(['r1'], 5),
+			'a row deleted': () => mine.source.removeRows(['r0']),
+			'and gone for good': () => mine.source.purgeRows(['r0']),
+			'a property': () => mine.source.updateField('n', { name: 'Number' }),
+			undo: () => mine.source.undo(),
+		}
+		for (const [what, act] of Object.entries(acts)) {
+			s.loads = 0
+			act()
+			await vi.runAllTimersAsync()
+			// (The one is this tab’s own, before its save.)
+			expect(s.loads, what).toBe(1)
+			expect(shows(other), what).toEqual(has(s.kept!))
+			expect(shows(mine), what).toEqual(has(s.kept!))
+		}
+		// And back: what the other tab changes is over the very save it was told of.
+		s.loads = 0
+		other.source.write([{ row: 'r3', field: 'name', value: 'From the other' }])
+		await vi.runAllTimersAsync()
+		expect([s.loads, mine.source.cell('r3', 'name').value]).toEqual([1, 'From the other'])
+	})
+	it('asks the store where it missed one, or something else was saved in between', async () => {
+		let lost = false
+		const { it: s, tab } = setUp(() => (lost ? null : 0))
+		const mine = await tab(rows(4))
+		const type = async (value: Value, row = 'r1') => {
+			mine.source.write([{ row, field: 'n', value }])
+			s.loads = 0
+			await vi.runAllTimersAsync()
+			return s.loads
+		}
+		await type(1)
+		const other = await tab([])
+		expect(await type(2)).toBe(1)
+		lost = true
+		await type(3, 'r2')
+		lost = false
+		expect(await type(4)).toBe(2)
+		expect(shows(other)).toEqual(has(s.kept!))
+		// Another device's save.
+		s.kept = { ...copy(s.kept!), at: s.kept!.at! + 1, by: 'elsewhere' }
+		s.kept.rows[3].values.name = 'Elsewhere'
+		expect(await type(5)).toBe(2)
+		expect(shows(other)).toEqual(has(s.kept!))
+		expect(other.source.cell('r3', 'name').value).toBe('Elsewhere')
+		// A value the store has no word for: what it made of it.
+		expect(await type(NaN)).toBe(2)
+		expect(other.source.cell('r1', 'n').value).toBe(null)
+	})
+	it('loses nothing three tabs type, when messages are lost, late and out of turn', async () => {
+		for (let seed = 1; seed <= 25; seed++) {
+			const r = random(seed)
+			let calm = false
+			const { it: s, tab } = setUp(() => (calm ? 0 : r() < 0.25 ? null : Math.floor(r() * 900)))
+			const tabs = [await tab(rows(6)), await tab(rows(6)), await tab(rows(6))]
+			const typed: Record<string, Value> = {}
+			const pages: Record<string, unknown> = {}
+			for (let n = 0; n < 25; n++) {
+				const who = Math.floor(r() * 3)
+				const { source } = tabs[who]
+				const act = r()
+				// Each to its own: a column of every row, a page, and rows it adds.
+				const field = ['name', 'n', 'fav'][who]
+				if (act < 0.5) {
+					const row = `r${Math.floor(r() * 6)}`
+					source.write([{ row, field, value: n }])
+					typed[`${row} ${field}`] = n
+				} else if (act < 0.7) source.setBody(`r${who}`, (pages[`r${who}`] = page(`${who} ${n}`)))
+				else if (act < 0.8) {
+					source.put([{ id: `new ${n}`, values: { [field]: n } }])
+					typed[`new ${n} ${field}`] = n
+				}
+				await vi.advanceTimersByTimeAsync(Math.floor(r() * 700))
+			}
+			// The last save, which every tab hears of.
+			await vi.runAllTimersAsync()
+			calm = true
+			tabs[0].source.write([{ row: 'r5', field: 'name', value: (typed['r5 name'] = 'last') }])
+			await vi.runAllTimersAsync()
+			const saved = new Map(s.kept!.rows.map((x) => [x.id, x.values]))
+			const why = `seed ${seed}`
+			for (const [at, value] of Object.entries(typed)) {
+				const [row, field] = [at.slice(0, at.lastIndexOf(' ')), at.slice(at.lastIndexOf(' ') + 1)]
+				expect(saved.get(row)?.[field], `${why}: ${at}`).toEqual(value)
+			}
+			for (const [row, body] of Object.entries(pages)) expect(s.kept!.bodies?.[row], why).toEqual(body)
+			for (const t of tabs) expect(shows(t), why).toEqual(has(s.kept!))
+			for (const p of open.splice(0)) p.stop()
+			localStorage.clear()
+		}
+	}, 30_000)
 })
 
 describe('another tab’s text, read by where it differs', () => {

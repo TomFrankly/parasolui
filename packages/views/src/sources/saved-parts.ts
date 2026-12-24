@@ -43,6 +43,22 @@ export function movesOf(was: readonly MemoryRow[], now: readonly MemoryRow[]): M
 	return { from, changed: [...changed, ...after.reverse()], gone: [...places.values()] }
 }
 
+/** What one save has that the one before hadn't: `rows` new or replaced, by place, each row's place before (`Moves.from`), the `pages` (undefined: none now), and the fields and trash where they changed. */
+export type Part = { rows: Iterable<[number, MemoryRow]>; from: readonly number[] | null; pages: Iterable<[string, unknown]>; fields?: SavedSource['fields']; trash?: SavedSource['trash'] }
+/** Puts a part into `of`, whose lists it changes. */
+export function putPart(of: SavedSource, { rows, from, pages, fields, trash }: Part): SavedSource {
+	const fresh = new Map(rows)
+	if (from) of.rows = from.map((p, i) => fresh.get(i) ?? of.rows[p])
+	else for (const [i, r] of fresh) of.rows[i] = r
+	for (const [id, doc] of pages) {
+		if (doc === undefined) delete of.bodies![id]
+		else setOwn(of.bodies!, id, doc)
+	}
+	if (fields) of.fields = fields
+	if (trash) of.trash = trash
+	return of
+}
+
 /** A list in a text, its items one comma apart: where it starts and ends, and how long each item is. */
 type List = { start: number; end: number; lengths: number[] }
 /** The list with the items of `fresh` (by place) in place of theirs. With `from`, the rest are the items at those places before. */
