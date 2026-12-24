@@ -16,8 +16,9 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirr
 import { AttrStep, ReplaceAroundStep } from 'prosemirror-transform';
 import { announce } from '@parasolui/ui/a11y';
 import type { Extension } from '../core/extension';
-import { containerAt } from '../model/blocks';
+import { containerAt, nodesIn } from '../model/blocks';
 import { blocksInSpan, changedSpan } from '../model/changes';
+import { changesIn } from '../model/together';
 import { blockKind, MOVED_RANGE, TURN_INTO, type MovedRange } from '../extensions/block-commands';
 import { selectedBlocks } from '../extensions/box-select';
 
@@ -86,14 +87,14 @@ function checked(tr: Transaction, before: PMNode): string | null {
 	return once(tr, before, 'check', checkedNow);
 }
 function checkedNow(tr: Transaction, before: PMNode): string | null {
-	if (!tr.steps.length || !tr.steps.every((s) => s instanceof ReplaceAroundStep || s instanceof AttrStep)) return null;
+	if (!tr.steps.length || !tr.steps.flatMap(changesIn).every((s) => s instanceof ReplaceAroundStep || s instanceof AttrStep)) return null;
 	let on = 0;
 	let off = 0;
 	// Only the blocks the change touched, as `turned` does.
 	const span = changedSpan([tr]);
 	if (!span) return null;
 	const grew = tr.doc.content.size - before.content.size;
-	before.nodesBetween(span.from, span.to - grew, (node, pos) => {
+	nodesIn(before, span.from, span.to - grew, (node, pos) => {
 		if (node.type.name !== 'flat_list_item' || node.attrs.kind !== 'todo') return !node.isTextblock;
 		const now = tr.doc.nodeAt(tr.mapping.map(pos));
 		if (now && now.attrs.kind === 'todo' && !!now.attrs.checked !== !!node.attrs.checked) now.attrs.checked ? on++ : off++;

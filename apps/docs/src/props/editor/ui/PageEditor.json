@@ -52,16 +52,16 @@
 		{
 			"name": "onchange",
 			"kind": "event",
-			"type": "(doc: unknown | null, id: string) => void",
+			"type": "(doc: unknown | null, id: string, change?: PageChange) => void",
 			"required": true,
-			"description": "Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes."
+			"description": "Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes.\n`change` is which of its top-level blocks changed, for an app that sends or stores only those: put\n`change.blocks` in place of blocks `from` to `to` (`to` not included) of the page the last call gave\n(the first: the one it opened with). With no `change`, or when your stored page isn't that one, save `doc`."
 		},
 		{
 			"name": "onexit",
 			"kind": "event",
-			"type": "(doc: unknown | null, id: string, reason: PageLeaveReason) => void",
+			"type": "(doc: unknown | null, id: string, reason: PageLeaveReason, change?: PageChange) => void",
 			"required": false,
-			"description": "The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app\nwhose save is a request should send one the browser finishes after the page is gone\n(fetch with keepalive). Without it, `onchange` gets it, which may not finish.\n`reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab\nhidden, often only another tab in front: the page is still there, so the app's ordinary\nsave works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing)."
+			"description": "The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app\nwhose save is a request should send one the browser finishes after the page is gone\n(fetch with keepalive). Without it, `onchange` gets it, which may not finish.\n`reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab\nhidden, often only another tab in front: the page is still there, so the app's ordinary\nsave works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing).\n`change` as in `onchange`: a browser takes only 64 KB from a page that's closing, less than a long page."
 		},
 		{
 			"name": "onconflict",
@@ -173,7 +173,7 @@
 			"type": "'json' | 'node'",
 			"required": false,
 			"default": "'json'",
-			"description": "What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or\n`'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app\nthat keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,\nwhich writes again only the blocks that changed). The node holds blocks this editor can't\nshow as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.\nRead when the editor is made."
+			"description": "What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or\n`'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app\nthat keeps the page as Markdown writes it straight from the node (`openMarkdown`, which\nwrites again only the blocks that changed). The node holds blocks this editor can't\nshow as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.\nRead when the editor is made."
 		},
 		{
 			"name": "find",

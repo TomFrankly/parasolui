@@ -21,6 +21,7 @@ export const markdownChanges = async (file: string, schema: Schema, options?: Re
 
 export { fromMarkdown, inlineMarkdown, markdownToNodes, type LineBreaks, type ReadOptions } from './read';
 export { markdownFormat, toMarkdown, writeMarkdown, writeMarkdownCached, type MarkdownFormat, type WriteOptions } from './write';
+export { openMarkdown, type OpenMarkdown } from './open';
 export type { MarkdownChange, MarkdownChanges } from './changes';
 export { looksLikeMarkdown, standaloneUrl } from './parse';
 export { mergeRules, rulesOf } from './rules';

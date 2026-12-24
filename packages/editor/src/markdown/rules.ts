@@ -26,6 +26,11 @@ export type Rules = {
 /** Highest priority first; equal ones keep their order (stable sort). */
 const byPriority = <T extends { priority?: number }>(list: T[]) => list.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
+const local = new WeakSet<(blocks: Node[]) => Node[]>();
+/** Marks a `settle` that starts over at every block that isn't nested, so a part of a page can be settled by itself (open.ts). */
+export const settlesInPart = (settle: (blocks: Node[]) => Node[]) => (local.add(settle), settle);
+export const isSettledInPart = (rules: Rules) => rules.settle.every((settle) => local.has(settle));
+
 /** The rules of these extensions' `markdown`, merged. */
 export function mergeRules(all: readonly (MarkdownRules | undefined)[]): Rules {
 	const rules: Rules = { blocks: [], inline: new Map(), write: new Map(), marks: new Map(), column: new Map(), tight: [], settle: [], prepare: [] };

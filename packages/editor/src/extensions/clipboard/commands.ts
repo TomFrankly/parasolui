@@ -10,6 +10,7 @@ import { Selection, type EditorState } from 'prosemirror-state';
 import { CellSelection } from 'prosemirror-tables';
 import type { EditorView } from 'prosemirror-view';
 import type { CommandSpec, EditorContext } from '../../core/extension';
+import { nodesAt } from '../../model/blocks';
 import { selectedBlocks } from '../box-select';
 import { removeSelection } from '../selection-delete';
 import { BLOCKS_TYPE } from './blocks-type';
@@ -18,10 +19,7 @@ import { writeClipboard } from './write';
 
 /** What a copy takes: the box-selected blocks, or the selection's blocks cut to it. */
 export function copiedNodes(state: EditorState): PMNode[] {
-	const boxed = selectedBlocks(state).flatMap((pos): PMNode[] => {
-		const n = state.doc.nodeAt(pos);
-		return n ? [n] : [];
-	});
+	const boxed = nodesAt(state.doc, selectedBlocks(state));
 	if (boxed.length) return boxed;
 	if (state.selection instanceof CellSelection) return [cellsTable(state.selection)];
 	const { from, to } = state.selection;

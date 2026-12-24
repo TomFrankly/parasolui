@@ -8,9 +8,10 @@
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { Decoration, type EditorView } from 'prosemirror-view';
 import { toggleTodosAt } from './todo';
-import { decorateAll, forView, redecorate } from '../../core/decorations';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
+import { nodesIn } from '../../model/blocks';
 
 function box(checked: boolean) {
 	return (view: EditorView, getPos: () => number | undefined) => {
@@ -34,7 +35,7 @@ function box(checked: boolean) {
 /** The to-do boxes in a span of the page (only the blocks a change touched). */
 function boxes(doc: PMNode, span: { from: number; to: number }): Decoration[] {
 	const decos: Decoration[] = [];
-	doc.nodesBetween(span.from, span.to, (node, pos) => {
+	nodesIn(doc, span.from, span.to, (node, pos) => {
 		if (node.type.name !== 'flat_list_item') return !node.isTextblock;
 		if (node.attrs.kind === 'todo') {
 			const checked = !!node.attrs.checked;
@@ -46,8 +47,8 @@ function boxes(doc: PMNode, span: { from: number; to: number }): Decoration[] {
 }
 
 /** The to-do rows' checkboxes. */
-export function todoBoxPlugin(): Plugin<DecorationSet> {
-	return new Plugin<DecorationSet>({
+export function todoBoxPlugin(): Plugin<BlockDecorations> {
+	return new Plugin<BlockDecorations>({
 		state: {
 			init: (_, state) => decorateAll(state.doc, boxes),
 			apply: (tr, prev) => redecorate(prev, tr, boxes),

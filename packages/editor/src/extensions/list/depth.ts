@@ -8,9 +8,10 @@
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { NodeSelection, type EditorState, type Transaction } from 'prosemirror-state';
+import { blockPos } from '../../model/blocks';
 import { nests } from '../../model/depth';
 import { depthChange, rangeDepthChange } from '../../model/flat';
-import { childStarts, isFlatListItem, rowContext, rowsOf } from './rows';
+import { groupEnd, isFlatListItem, rowContext, rowsOf } from './rows';
 
 type Dispatch = ((tr: Transaction) => void) | undefined;
 
@@ -53,22 +54,25 @@ export function changeBlockDepth(state: EditorState, dispatch: Dispatch, action:
 /** The blocks `first`…`last` of a container (its content starting at `start`) a level in or out, with what's nested under them. */
 export function changeDepthOf(state: EditorState, dispatch: Dispatch, action: 'indent' | 'outdent', range: { container: PMNode; start: number; first: number; last: number }): boolean {
 	const { container, start, first, last } = range;
-	const rows = rowsOf(container);
+	// The rows this can turn on: the one above, these with what's nested under them, and the one after.
+	const from = Math.max(0, first - 1);
+	let end = last + 1;
+	for (let i = first; i <= last; end = Math.max(end, i)) i = groupEnd(container, i);
+	const rows = rowsOf(container, from, Math.min(container.childCount, end + 1));
 	let moves: { index: number; depth: number }[] | null;
 	if (first === last) {
-		const change = depthChange(rows, first, action);
-		moves = change && [{ index: first, depth: change.depth }, ...change.children];
+		const change = depthChange(rows, first - from, action);
+		moves = change && [{ index: first - from, depth: change.depth }, ...change.children];
 	} else {
-		moves = rangeDepthChange(rows, first, last, action);
+		moves = rangeDepthChange(rows, first - from, last - from, action);
 	}
 	if (!moves) return false;
 	if (!dispatch) return true;
 
-	const starts = childStarts(container, start);
 	const tr = state.tr;
 	for (const move of moves) {
-		const node: PMNode = container.child(move.index);
-		if (nests(node)) tr.setNodeMarkup(starts[move.index], undefined, { ...node.attrs, depth: move.depth });
+		const node: PMNode = container.child(from + move.index);
+		if (nests(node)) tr.setNodeMarkup(start + blockPos(container, from + move.index), undefined, { ...node.attrs, depth: move.depth });
 	}
 	dispatch(tr.scrollIntoView());
 	return true;

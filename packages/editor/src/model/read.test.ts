@@ -37,6 +37,18 @@ describe('readDoc', () => {
 		expect(withoutIds(docJSON(read.doc))).toEqual(withoutIds(page(oldPage.content![0], table, toggle, calloutBack)));
 	});
 
+	it('leaves the page’s JSON as it was, and keeps nothing of it: the app may change it later', () => {
+		const json = { type: 'doc', content: [{ type: 'mystery', attrs: { a: 1 }, content: [{ type: 'text', text: 'kept' }] }, { type: 'paragraph', content: [{ type: 'text', text: 'read' }] }] };
+		const was = structuredClone(json);
+		const { doc } = readDoc(schema, json);
+		expect(json).toEqual(was);
+		const saved = JSON.stringify(docJSON(doc));
+		json.content[0].content[0].text = 'changed';
+		json.content[0].content.push({ type: 'text', text: 'more' });
+		json.content.pop();
+		expect(JSON.stringify(docJSON(doc))).toBe(saved);
+	});
+
 	it('shows a kept node’s text, and an older mention as {{name}}', () => {
 		const { doc } = readDoc(schema, oldPage);
 		expect(doc.textBetween(0, doc.content.size, '\n', (n) => n.type.spec.leafText?.(n) ?? '')).toBe('Intro  and {{app_name}}\nStarry Night Paintings\nMore\nhidden\nTip');

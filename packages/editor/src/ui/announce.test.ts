@@ -2,6 +2,7 @@
 // selected are said through the kit's live region; typing and undo say nothing here. A to-do's
 // box is a checkbox with its state, and a screen reader's press on it checks the to-do.
 import { describe, expect, it } from 'vitest'
+import { setAttributes } from '../model/together'
 import { doc, editorWith, p, press, todo } from '../testing'
 
 /** What the kit's polite live region says after `act` (it fills a moment after the change). */
@@ -24,6 +25,12 @@ describe('announcements', () => {
 		const v = editorWith(doc(todo('milk<>')))
 		expect(await heard(() => press(v, 'Mod-Enter'))).toBe('Checked')
 		expect(await heard(() => press(v, 'Mod-Enter'))).toBe('Unchecked')
+	})
+	it('says how many to-dos were checked, more of them than are taken one step each', async () => {
+		const v = editorWith(doc(...Array.from({ length: 20 }, (_, i) => todo(`row ${i}`))))
+		const rows: { pos: number; value: boolean }[] = []
+		v.state.doc.forEach((_, pos) => rows.push({ pos, value: true }))
+		expect(await heard(() => v.dispatch(setAttributes(v.state.tr, 'checked', rows)))).toBe('Checked 20 to-dos')
 	})
 	it('says how many blocks are selected', async () => {
 		const v = editorWith(doc(p('one<>'), p('two')))

@@ -28,8 +28,10 @@ export type MovedRange = { from: number; to: number; start: number };
 export function withGroups(parent: PMNode, indices: Iterable<number>): number[] {
 	const set = new Set<number>();
 	for (const i of indices) {
-		if (i < 0 || i >= parent.childCount) continue;
-		for (let j = i; j < groupEnd(parent, i); j++) set.add(j);
+		// One in another's group brings nothing: its own is part of that one.
+		if (i < 0 || i >= parent.childCount || set.has(i)) continue;
+		const end = groupEnd(parent, i);
+		for (let j = i; j < end; j++) set.add(j);
 	}
 	return [...set].sort((a, b) => a - b);
 }

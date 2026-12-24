@@ -4,7 +4,9 @@
  * the smallest one that still fails, and helpers to compare pages. No dependency: the same seed
  * makes the same page, so a failure's seed is all it takes to see it again.
  */
-import type { Node, Schema } from 'prosemirror-model';
+import { Fragment, Slice, type Node, type Schema } from 'prosemirror-model';
+import type { EditorState, Transaction } from 'prosemirror-state';
+import { canJoin, canSplit, findWrapping, liftTarget } from 'prosemirror-transform';
 import { docJSON, readDoc } from '../model/read';
 
 export type Json = { type: string; attrs?: Record<string, unknown>; content?: Json[]; marks?: { type: string; attrs?: Record<string, unknown> }[]; text?: string };
@@ -294,3 +296,100 @@ export function written(node: Node): string {
 export const inked = (node: Node): string => written(node).replace(/[\s\u200b\ufeff\u2028]+/g, '');
 
 export const savedJSON = (node: Node): Json => docJSON(node) as Json;
+
+/** A random change to the page, of one to three steps: text typed or taken out, blocks split, joined, moved, copied, given another attribute, mark or type. Null when the one picked can't be made there. */
+export function randomEdit(rng: Rng, state: EditorState): Transaction | null {
+	const { tr, schema } = state;
+	for (let n = rng.chance(0.75) ? 1 : 2 + rng.int(2); n > 0; n--) {
+		const { doc } = tr;
+		const all: { node: Node; pos: number }[] = [];
+		const near = rng.int(doc.childCount);
+		// top-level-ok: a test picks near one of the page's blocks, so a long page is no slower to pick from
+		doc.forEach((node, pos, i) => {
+			if (Math.abs(i - near) > 6) return;
+			all.push({ node, pos });
+			node.descendants((inner, at) => (inner.isInline ? false : void all.push({ node: inner, pos: pos + 1 + at })));
+		});
+		const { node, pos } = rng.pick(all);
+		const top = rng.pick(all.filter((b) => doc.resolve(b.pos).depth === 0));
+		const text = all.filter((b) => b.node.isTextblock);
+		const inside = (b: { node: Node; pos: number }) => b.pos + 1 + rng.int(b.node.content.size + 1);
+		try {
+			switch (rng.int(15)) {
+				case 0:
+				case 1:
+				case 2:
+					tr.insertText(rng.pick(['a', 'x ', '日', 'the end', '👩‍👩‍👧']), inside(rng.pick(text)));
+					break;
+				case 3: {
+					const at = inside(rng.pick(text));
+					tr.delete(Math.max(1, at - 1 - rng.int(3)), at);
+					break;
+				}
+				case 4: {
+					const [a, b] = [inside(rng.pick(text)), inside(rng.pick(text))].sort((x, y) => x - y);
+					tr.delete(a, b);
+					break;
+				}
+				case 5: {
+					const at = inside(rng.pick(text));
+					if (canSplit(doc, at)) tr.split(at);
+					break;
+				}
+				case 6:
+					if (canJoin(doc, top.pos)) tr.join(top.pos);
+					break;
+				case 7: {
+					const to = rng.pick(all.filter((b) => doc.resolve(b.pos).depth === 0));
+					tr.delete(top.pos, top.pos + top.node.nodeSize).insert(tr.mapping.maps.at(-1)!.map(to.pos), top.node);
+					break;
+				}
+				case 8: {
+					const [a, b] = [inside(rng.pick(text)), inside(rng.pick(text))].sort((x, y) => x - y);
+					const at = rng.chance(0.5) ? top.pos : inside(rng.pick(text));
+					tr.replace(at, at, at === top.pos ? new Slice(Fragment.from(top.node), 0, 0) : doc.slice(a, b));
+					break;
+				}
+				case 9: {
+					const name = rng.pick(['color', 'depth', 'checked', 'level', 'align'].filter((k) => k in node.attrs));
+					if (name) tr.setNodeAttribute(pos, name, name === 'color' ? rng.pick([null, 'red', 'blue']) : name === 'checked' ? rng.chance(0.5) : name === 'align' ? 'center' : 1 + rng.int(2));
+					break;
+				}
+				case 10: {
+					const b = rng.pick(text);
+					tr.addMark(b.pos + 1, inside(b), schema.marks[rng.pick(['strong', 'em', 'code'])].create());
+					break;
+				}
+				case 11: {
+					const b = rng.pick(text);
+					tr.setBlockType(b.pos, b.pos + 1, schema.nodes[rng.pick(['paragraph', 'heading', 'flat_list_item'])]);
+					break;
+				}
+				case 12: {
+					const range = doc.resolve(pos + 1).blockRange(doc.resolve(rng.pick(all).pos + 1)) ?? doc.resolve(pos + 1).blockRange();
+					const into = range && findWrapping(range, schema.nodes[rng.pick(['blockquote', 'callout'])]);
+					if (into) tr.wrap(range, into);
+					break;
+				}
+				case 13: {
+					const range = doc.resolve(pos + 1).blockRange();
+					const depth = range && liftTarget(range);
+					if (range && depth !== null && depth !== undefined) tr.lift(range, depth);
+					break;
+				}
+				case 14: {
+					const from = rng.int(doc.childCount);
+					const to = Math.min(doc.childCount, from + 1 + rng.int(5));
+					let start = 0;
+					for (let i = 0; i < from; i++) start += doc.child(i).nodeSize;
+					let end = start;
+					for (let i = from; i < to; i++) end += doc.child(i).nodeSize;
+					tr.delete(start, end);
+				}
+			}
+		} catch {
+			return null;
+		}
+	}
+	return tr.docChanged ? tr : null;
+}

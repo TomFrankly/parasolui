@@ -222,6 +222,56 @@ describe('gap classes', () => {
 		expect(wrong(view)).toEqual([]);
 	});
 
+	it('are drawn before the selection is put on the page, so the browser lays it out once', () => {
+		const view = editorWith(doc(bullet('a'), bullet('b'), p('c')));
+		view.focus();
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+		const page = (view as unknown as { docView: { setSelection(...args: unknown[]): void } }).docView;
+		const put = page.setSelection;
+		const then: string[] = [];
+		page.setSelection = function (...args) {
+			then.push([...view.dom.children].map((el) => Number(el.classList.contains('pm-after-row'))).join(''));
+			return put.apply(this, args);
+		};
+		view.dispatch(view.state.tr.split(2));
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size - 3, view.state.schema.nodes.flat_list_item.create()));
+		expect(then).toEqual(['0110', '01110']);
+	});
+
+	it('of a block that was there wait until the page is laid out: a margin of its own that changes with the blocks above it would lose the reading place', () => {
+		const view = editorWith(doc(p('a'), bullet('b'), bullet('c'), h2('d'), p('e'), p('f')));
+		view.focus();
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+		const page = (view as unknown as { docView: { setSelection(...args: unknown[]): void } }).docView;
+		const put = page.setSelection;
+		let then: string[] = [];
+		page.setSelection = function (...args) {
+			then = [...view.dom.children].map(gaps);
+			return put.apply(this, args);
+		};
+		const now = () => [...view.dom.children].map(gaps);
+		const { doc: old, schema } = view.state;
+		// The first row goes: the second no longer follows one.
+		view.dispatch(view.state.tr.delete(before(old, 1), before(old, 2)));
+		expect(then).toEqual(['', 'pm-after-row', '', 'pm-after-heading', '']);
+		expect(now()).toEqual(['', '', '', 'pm-after-heading', '']);
+		// A row before it again: the new one's gap is there at once, the old one's after.
+		view.dispatch(view.state.tr.insert(before(view.state.doc, 1), [schema.nodes.flat_list_item.create(), schema.nodes.flat_list_item.create()]));
+		expect(then).toEqual(['', '', 'pm-after-row', '', '', 'pm-after-heading', '']);
+		expect(now()).toEqual(['', '', 'pm-after-row', 'pm-after-row', '', 'pm-after-heading', '']);
+		// With nothing to select again, the page is asked to lay itself out first, only while someone is writing in it.
+		const asked: string[] = [];
+		Object.defineProperty(view.dom, 'offsetHeight', { configurable: true, get: () => asked.push(now().join()) });
+		const drop = () => view.dispatch(view.state.tr.delete(before(view.state.doc, 1), before(view.state.doc, 2)));
+		drop();
+		expect(asked).toEqual([',pm-after-row,pm-after-row,,pm-after-heading,']);
+		expect(now()).toEqual(['', '', 'pm-after-row', '', 'pm-after-heading', '']);
+		view.dom.blur();
+		drop();
+		expect(asked).toHaveLength(1);
+		expect(wrong(view)).toEqual([]);
+	});
+
 	it('need the view’s DOM observer to pause around their class writes (else ProseMirror reads each as an edit, forever)', () => {
 		const view = editorWith(doc(p('a')));
 		const observer = (view as unknown as { domObserver?: { stop?: unknown; start?: unknown } }).domObserver;

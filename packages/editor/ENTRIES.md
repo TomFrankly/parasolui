@@ -104,6 +104,7 @@ Anything else in the package is private and can move.
 - `type MentionSource`
 - `type OpenRequest`
 - `PLAIN_TEXT`
+- `type PageChange`
 - `type PageConflict`
 - `PageEditor`
 - `type PageEditorHandle`
@@ -502,6 +503,7 @@ Anything else in the package is private and can move.
 - `type MarkdownReader`
 - `type MarkdownRules`
 - `type MarkdownWriter`
+- `type OpenMarkdown`
 - `type ReadOptions`
 - `type WriteOptions`
 - `attributeOf`
@@ -530,6 +532,7 @@ Anything else in the package is private and can move.
 - `markdownSyntax`
 - `markdownToNodes`
 - `mergeRules`
+- `openMarkdown`
 - `readAttributes`
 - `readDetails`
 - `readDirective`
@@ -656,5 +659,6 @@ Anything else in the package is private and can move.
 ## `@parasolui/editor/source`
 
 - `MarkdownSource`
+- `type MarkdownSourceEdit`
 - `type MarkdownSourceHandle`
 - `type MarkdownSourceOptions`

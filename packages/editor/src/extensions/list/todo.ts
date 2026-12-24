@@ -8,6 +8,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { closeHistory } from 'prosemirror-history';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
+import { nodeAt } from '../../model/blocks';
 import { isFlatListItem } from './rows';
 
 /** Marks a toggle: the list plugin closes the undo step after it too, so typing next starts a new one. */
@@ -19,7 +20,7 @@ const isTodo = (node: PMNode | null | undefined): node is PMNode => isFlatListIt
 export function toggleTodosAt(state: EditorState, positions: Iterable<number>): Transaction | null {
 	const todos: { pos: number; node: PMNode }[] = [];
 	for (const pos of positions) {
-		const node = state.doc.nodeAt(pos);
+		const node = nodeAt(state.doc, pos);
 		if (isTodo(node)) todos.push({ pos, node });
 	}
 	if (!todos.length) return null;

@@ -3,7 +3,8 @@
  * bar (ui/FindBar.svelte) runs. Off unless an app asks for it (PageEditor's `find`), so ⌘F stays
  * the browser's everywhere else.
  *
- * The matches live in the plugin's own state and are found again after a change; a match may
+ * The matches live in the plugin's own state; after a change only the blocks it touched are
+ * searched again. A match may
  * cross a mark (`half**bold**`), not only sit in one text node; Replace keeps the marks of the
  * text it replaces; Replace All is one undo step. Also:
  * ⌘G and ⇧⌘G step from the page too (the bar's own keys cover the bar and the rest of the window),
@@ -11,8 +12,11 @@
  */
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { Decoration, type EditorView } from 'prosemirror-view';
+import { decorateAll, forView, rebuilt, redecorate, type BlockDecorations, type BuildDecorations } from '../../core/decorations';
 import type { Extension } from '../../core/extension';
+import { nodesIn } from '../../model/blocks';
+import { changedSpan } from '../../model/changes';
 import { atomic } from '../history';
 import { scrollerOf, scrollToPos } from '../scroll';
 
@@ -33,32 +37,61 @@ const OBJECT = '￼';
  * anything that isn't text, but may cross marks (`half**bold**`).
  */
 export function findMatches(doc: Node, query: string, caseSensitive = false): Match[] {
+	return matchesIn(doc, 0, doc.content.size, query, caseSensitive);
+}
+
+/** The matches in the blocks between two places in the page. */
+function matchesIn(doc: Node, from: number, to: number, query: string, caseSensitive: boolean): Match[] {
 	if (!query) return [];
 	const want = caseSensitive ? query : query.toLowerCase();
 	const out: Match[] = [];
-	doc.descendants((node, pos) => {
+	nodesIn(doc, from, to, (node, pos) => {
 		if (!node.isTextblock) return true;
-		// The block's text, with a stand-in for anything that isn't text, and where each character sits.
+		// The block's text, with a stand-in for anything that isn't text.
 		let text = '';
-		const at: number[] = [];
-		node.forEach((child, offset) => {
-			const start = pos + 1 + offset;
-			if (child.isText) {
-				const t = child.text ?? '';
-				for (let k = 0; k < t.length; k++) at.push(start + k);
-				text += t;
-			} else {
-				at.push(start);
-				text += OBJECT;
-			}
-		});
+		node.forEach((child) => (text += child.isText ? child.text! : OBJECT));
 		const hay = caseSensitive ? text : text.toLowerCase();
 		// Lower-casing can change a string's length (İ); then the positions are no longer one per character.
 		if (hay.length !== text.length) return false;
-		for (let i = hay.indexOf(want); i !== -1; i = hay.indexOf(want, i + want.length)) out.push({ from: at[i], to: at[i + want.length - 1] + 1 });
+		let i = hay.indexOf(want);
+		if (i === -1) return false;
+		// Where each character sits: one after another, unless something in the block is wider than the one that stands in for it.
+		let at = (k: number) => pos + 1 + k;
+		if (text.length !== node.content.size) {
+			const places: number[] = [];
+			node.forEach((child, offset) => {
+				for (let k = 0; k < (child.isText ? child.text!.length : 1); k++) places.push(pos + 1 + offset + k);
+			});
+			at = (k) => places[k];
+		}
+		for (; i !== -1; i = hay.indexOf(want, i + want.length)) out.push({ from: at(i), to: at(i + want.length - 1) + 1 });
 		return false;
 	});
 	return out;
+}
+
+/** The first of `matches` (in order, none over another) that ends after `pos`; how many there are when none does. */
+function firstPast(matches: readonly Match[], pos: number): number {
+	let lo = 0;
+	let hi = matches.length;
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (matches[mid].to > pos) hi = mid;
+		else lo = mid + 1;
+	}
+	return lo;
+}
+
+/** The matches after `tr`: found again in the blocks it touched (a match is never in two), the ones after them moved along. */
+function matchesAfter(was: Match[], tr: Transaction, query: string, caseSensitive: boolean): Match[] {
+	const span = changedSpan([tr]);
+	if (!span) return was;
+	const grew = tr.doc.content.size - tr.before.content.size;
+	const first = firstPast(was, span.from);
+	const next = firstPast(was, span.to - grew);
+	const found = matchesIn(tr.doc, span.from, span.to, query, caseSensitive);
+	const after = grew ? was.slice(next).map((m) => ({ from: m.from + grew, to: m.to + grew })) : was.slice(next);
+	return was.slice(0, first).concat(found, after);
 }
 
 export const findKey = new PluginKey<FindState>('find');
@@ -69,9 +102,20 @@ type FindMeta = { query?: string; caseSensitive?: boolean; index?: number };
 /** The first match at or after `pos`, so a new search starts where the reader is. */
 const nearest = (matches: Match[], pos: number) => {
 	if (!matches.length) return -1;
-	const i = matches.findIndex((m) => m.to > pos);
-	return i < 0 ? 0 : i;
+	const i = firstPast(matches, pos);
+	return i === matches.length ? 0 : i;
 };
+
+/** The matches' highlights in the blocks between two places. */
+const highlights =
+	({ matches, index }: FindState): BuildDecorations =>
+	(_doc, { from, to }) => {
+		const out: Decoration[] = [];
+		for (let i = firstPast(matches, from); i < matches.length && matches[i].from < to; i++) out.push(Decoration.inline(matches[i].from, matches[i].to, { class: i === index ? 'pm-find-match pm-find-current' : 'pm-find-match' }));
+		return out;
+	};
+/** Each search's highlights, kept so the next change or step draws only the blocks it touches. */
+const drawn = new WeakMap<FindState, BlockDecorations>();
 
 /** Who wants to know when a view's search changes (the find bar's count). */
 const listeners = new WeakMap<EditorView, Set<() => void>>();
@@ -100,7 +144,8 @@ export function findPlugin(): Plugin<FindState> {
 				const query = meta?.query ?? old.query;
 				const caseSensitive = meta?.caseSensitive ?? old.caseSensitive;
 				if (!query) return old.query || old.caseSensitive !== caseSensitive ? { ...EMPTY, caseSensitive } : old;
-				const matches = findMatches(next.doc, query, caseSensitive);
+				const same = query === old.query && caseSensitive === old.caseSensitive;
+				const matches = !same ? findMatches(next.doc, query, caseSensitive) : tr.docChanged ? matchesAfter(old.matches, tr, query, caseSensitive) : old.matches;
 				let index: number;
 				if (meta?.index !== undefined) index = matches.length ? ((meta.index % matches.length) + matches.length) % matches.length : -1;
 				else if (meta) index = nearest(matches, next.selection.from);
@@ -109,17 +154,25 @@ export function findPlugin(): Plugin<FindState> {
 					const was = old.matches[old.index];
 					index = was ? nearest(matches, tr.mapping.map(was.from, -1)) : nearest(matches, next.selection.from);
 				}
-				return { query, caseSensitive, matches, index };
+				const now: FindState = { query, caseSensitive, matches, index };
+				const before = same ? drawn.get(old) : undefined;
+				if (before && matches.length) {
+					const build = highlights(now);
+					let set = redecorate(before, tr, build);
+					// The blocks the current mark left and went to.
+					for (const at of [old.matches[old.index] && tr.mapping.map(old.matches[old.index].from), matches[index].from]) if (at !== undefined) set = rebuilt(set, at, at + 1, build);
+					drawn.set(now, set);
+				}
+				return now;
 			},
 		},
 		props: {
 			decorations(state) {
 				const s = findKey.getState(state);
 				if (!s?.matches.length) return null;
-				return DecorationSet.create(
-					state.doc,
-					s.matches.map((m, i) => Decoration.inline(m.from, m.to, { class: i === s.index ? 'pm-find-match pm-find-current' : 'pm-find-match' })),
-				);
+				let set = drawn.get(s);
+				if (!set) drawn.set(s, (set = decorateAll(state.doc, highlights(s))));
+				return forView(set);
 			},
 		},
 	});
@@ -166,7 +219,7 @@ export function replaceCurrent(view: EditorView, text: string): boolean {
 	const tr = view.state.tr;
 	replaceAt(tr, m, text);
 	// The next match is the first after what was put in.
-	const matches = findMatches(tr.doc, s.query, s.caseSensitive);
+	const matches = matchesAfter(s.matches, tr, s.query, s.caseSensitive);
 	tr.setMeta(findKey, { index: nearest(matches, m.from + text.length) } satisfies FindMeta);
 	view.dispatch(atomic(tr, 'Replace'));
 	revealCurrent(view);
