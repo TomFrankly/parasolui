@@ -9,12 +9,14 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from './Card.svelte'
 	import { pressItem } from '../parts/items'
+	import { keptItems } from '../parts/kept-items'
 	import { RowWindow } from '@parasolui/ui/list'
 
 	let {
 		vm,
 		group,
 		ids,
+		placeOf,
 		scroller,
 		root,
 		reveals,
@@ -24,6 +26,8 @@
 		group: string
 		/** This column's rows, top to bottom. */
 		ids: string[]
+		/** Where a card is in it, -1 when it isn't: from the group's order, not a map of the column's own. */
+		placeOf: (id: string) => number
 		/** The gallery's scroll. */
 		scroller: HTMLElement | undefined
 		root: HTMLElement | undefined
@@ -39,10 +43,11 @@
 		if (el) gap = parseFloat(getComputedStyle(el).rowGap) || 0
 	})
 
+	const cards = keptItems((it: { key: string }) => it.key, (key) => ({ key }))
 	const win = new RowWindow(
-		() => ids.map((id) => ({ key: id })),
+		() => cards()(ids),
 		() => (vm.view.gallery.cover || vm.view.gallery.preview ? 300 : 120),
-		{ threshold: 30 },
+		{ threshold: 30, places: () => placeOf },
 	)
 	$effect(() => (scroller ? win.scroller(scroller) : undefined))
 

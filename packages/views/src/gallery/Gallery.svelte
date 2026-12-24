@@ -78,11 +78,30 @@
 	const masonry = $derived(!!vm.view.gallery.masonry)
 	/** Each masonry column's reveal, by column. */
 	const reveals = new Map<string, (id: string) => boolean>()
+	/** Each masonry group's columns last dealt: one with the same cards is the same list, so a row added isn't every column's to work out again. */
+	const dealtTo = new Map<string, string[][]>()
 	/** A group's rows dealt across the columns in turn. */
-	function deal(ids: string[]) {
-		const out = Array.from({ length: cols }, (): string[] => [])
-		ids.forEach((id, i) => out[i % cols].push(id))
+	function deal(group: string, ids: string[]) {
+		const was = dealtTo.get(group)
+		const out = Array.from({ length: cols }, (_, c) => {
+			const n = Math.max(0, Math.ceil((ids.length - c) / cols))
+			const old = was?.[c]
+			let k = 0
+			if (old?.length === n) while (k < n && old[k] === ids[c + k * cols]) k++
+			if (old && k === n && old.length === n) return old
+			const col = new Array<string>(n)
+			for (let k = 0; k < n; k++) col[k] = ids[c + k * cols]
+			return col
+		})
+		// Only ever the groups there are, or a few gone since.
+		if (dealtTo.size > (vm.result.groups?.length ?? 1) * 2) dealtTo.clear()
+		dealtTo.set(group, out)
 		return out
+	}
+	/** Where a card is in a masonry column: its place among the group's, `cols` cards apart. */
+	const inColumn = (ids: readonly string[], c: number, id: string) => {
+		const at = placeIn(ids, id)
+		return at >= 0 && at % cols === c ? Math.floor(at / cols) : -1
 	}
 	const fit = (el: HTMLElement) => {
 		const read = () => {
@@ -213,7 +232,7 @@
 {#snippet cards(group: string, ids: string[])}
 	{#if masonry}
 		<div class="dv-masonry" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))" data-drop-group={group} {@attach masonryOrder(ids, cols)}>
-			{#each deal(ids) as col, i (i)}<MasonryColumn {vm} {group} ids={col} scroller={root} {root} {reveals} width={cardWidth} />{/each}
+			{#each deal(group, ids) as col, i (i)}<MasonryColumn {vm} {group} ids={col} placeOf={(id) => inColumn(ids, i, id)} scroller={root} {root} {reveals} width={cardWidth} />{/each}
 		</div>
 	{:else}{@render lines(group)}{/if}
 {/snippet}
