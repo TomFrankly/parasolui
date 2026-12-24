@@ -138,6 +138,10 @@ export class MemorySource implements DataSource {
 	#deep = $state<MemoryRow[]>([])
 	/** Raw: the rows' signal, bumped with each other list of them. */
 	#flat = $state(0)
+	/** Wakes what reads the rows, and not who changes them: an app may from an effect of its own. */
+	#tellRows() {
+		untrack(() => this.#flat++)
+	}
 	get #data(): MemoryRow[] {
 		if (!this.raw) return this.#deep
 		void this.#flat
@@ -145,7 +149,7 @@ export class MemorySource implements DataSource {
 	}
 	set #data(rows: MemoryRow[]) {
 		if (this.raw) {
-			if (rows !== this.#list || this.#added.length) this.#flat++
+			if (rows !== this.#list || this.#added.length) this.#tellRows()
 			this.#added = []
 			this.#list = rows
 			this.#places = null
@@ -174,7 +178,7 @@ export class MemorySource implements DataSource {
 		for (; k > 0 && this.#added[k - 1].at >= at; k--) this.#added[k - 1].at++
 		this.#added.splice(k, 0, { at, row })
 		this.#places = null
-		this.#flat++
+		this.#tellRows()
 	}
 	/** Raw: the list with the rows added put in. */
 	#putIn() {
@@ -532,7 +536,7 @@ export class MemorySource implements DataSource {
 		if (!this.#ownArray) {
 			// The same ids in the same places, in an array that can be written to.
 			this.#list = this.#idsFrom = was.slice()
-			this.#flat++
+			this.#tellRows()
 			this.#ownArray = true
 			this.#places = places
 		}

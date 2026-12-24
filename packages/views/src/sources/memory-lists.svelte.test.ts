@@ -176,3 +176,30 @@ describe('MemorySource load', () => {
 		expect(s.column('tags')[4]).toEqual(tags)
 	})
 })
+
+describe('an effect of an app’s that brings the source up to date', () => {
+	const rows = () => Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, values: { name: `R${i}`, n: i } }))
+	const calls: Record<string, (s: MemorySource) => void> = {
+		refresh: (s) => s.refresh(rows().slice(1)),
+		'put a value': (s) => s.put({ id: 'r3', values: { name: 'P' } }),
+		'put a row': (s) => s.put({ id: 'new', values: { name: 'P' } }),
+		drop: (s) => s.drop(['r2']),
+		recalculate: (s) => s.recalculate(),
+	}
+	for (const [name, call] of Object.entries(calls))
+		it(`runs once (${name}), and not for a row written after`, () => {
+			const s = new MemorySource(structuredClone(FIELDS), rows())
+			let ran = 0
+			const stop = $effect.root(() => {
+				$effect(() => {
+					if (ran++ < 9) call(s)
+				})
+			})
+			flushSync()
+			expect(ran).toBe(1)
+			s.write([{ row: 'r1', field: 'name', value: 'after' }])
+			flushSync()
+			expect(ran).toBe(1)
+			stop()
+		})
+})
