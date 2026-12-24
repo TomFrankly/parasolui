@@ -21,6 +21,8 @@ function someSteps(rng: Rng, state: EditorState): Step[] {
 	const out: Step[] = [];
 	for (let n = 1 + rng.int(6); n > 0; n--) {
 		const [from, to] = [rng.int(doc.content.size + 1), rng.int(doc.content.size + 1)].sort((a, b) => a - b);
+		// A mark on no letters is a step to ProseMirror, and nothing to do here.
+		if (from === to) continue;
 		const kind = rng.int(3);
 		if (kind < 2) {
 			const worked = new Transform(doc);
@@ -188,5 +190,50 @@ describe('a long selection', () => {
 		expect(made((tr) => removeMark(tr, 0, size, strong))).toBe(1);
 		expect(made((tr) => setAttributes(tr, 'color', long(300).children.map((_, i, blocks) => ({ pos: blocks.slice(0, i).reduce((at, b) => at + b.nodeSize, 0), value: 'red' }))))).toBe(1);
 		expect(stepTogether(new Transform(long(3)), []).steps).toEqual([]);
+	});
+
+	it('goes through a long quote or table once too', () => {
+		const lines = long(300).toJSON().content;
+		const cell = (text: string) => ({ type: 'table_cell', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+		for (const [type, block] of [
+			['blockquote', { type: 'blockquote', content: lines }],
+			['table', { type: 'table', content: Array.from({ length: 300 }, (_, i) => ({ type: 'table_row', content: [cell(`a${i}`), cell('b')] })) }],
+		] as const) {
+			const { doc } = readPage({ type: 'doc', content: [{ type: 'paragraph' }, block, { type: 'paragraph' }] });
+			const steps: Step[] = [];
+			doc.descendants((node, pos) => {
+				if (node.type.name === 'paragraph') steps.push(new AttrStep(pos, 'id', `id-${pos}`));
+			});
+			expect(steps.length).toBeGreaterThan(300);
+			const each = new Transform(doc);
+			for (const step of steps) each.step(step);
+			const kind = schema.nodes[type];
+			const { create } = kind;
+			let lists = 0;
+			kind.create = function (...args) {
+				lists++;
+				return create.apply(this, args);
+			};
+			try {
+				const tr = stepTogether(new Transform(doc), steps);
+				expect(lists).toBe(1);
+				expect(tr.doc.eq(each.doc)).toBe(true);
+				const back = tr.steps[0].invert(doc);
+				expect(lists).toBe(2);
+				expect(back.apply(tr.doc).doc!.eq(doc)).toBe(true);
+			} finally {
+				kind.create = create;
+			}
+		}
+	});
+
+	it('leaves out what ProseMirror would refuse: a place with no block, or in a list that breaks its own rules', () => {
+		const text = schema.nodes.paragraph.create(null, schema.text('one'));
+		const broken = schema.nodes.doc.create(null, [schema.nodes.column_list.create(null, text), text]);
+		const inside = new AttrStep(1, 'color', 'red');
+		const beside = new AttrStep(broken.child(0).nodeSize, 'color', 'red');
+		expect(inside.apply(broken).doc).toBeNull();
+		const got = new Together([inside, beside, new AttrStep(broken.content.size, 'color', 'red')]).apply(broken).doc!;
+		expect(got.eq(beside.apply(broken).doc!)).toBe(true);
 	});
 });

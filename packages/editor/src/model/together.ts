@@ -7,8 +7,8 @@
  *
  * The changes in it are ProseMirror's own steps, each for the page before any of them, and only ones
  * that move nothing (marks and attributes: their step maps are empty). So the page they make, how
- * positions map and what undo gives back are the same as when they run one after another; each runs
- * on a page of just the blocks it's about.
+ * positions map and what undo gives back are the same as when they run one after another; a mark's
+ * runs on a page of just the blocks it's about.
  */
 import { Fragment, type Mark, type MarkType, type Node, type Schema } from 'prosemirror-model';
 import { AttrStep, Step, StepMap, StepResult, Transform, type Mappable } from 'prosemirror-transform';
@@ -30,15 +30,15 @@ export function placeOf(step: Step): { from: number; to: number } | null {
 	return typeof s.pos === 'number' ? { from: s.pos, to: s.pos + 1 } : null;
 }
 
-/** A run of the page's blocks, and the steps about it, in order. */
+/** A run of a node's children, and the steps about it, in order. */
 type Run = { first: number; last: number; steps: Step[] };
 
-/** The steps by the blocks they're about, in the page's order: those whose blocks overlap are one run. */
-function runsOf(doc: Node, steps: readonly Step[]): Run[] {
+/** The steps by the children they're about, in order: those whose children overlap are one run. `at`: where the node's content starts on the page. */
+function runsOf(node: Node, at: number, steps: readonly Step[]): Run[] {
 	const about = steps.map((step) => {
 		const { from, to } = placeOf(step)!;
-		const first = childIndexAt(doc, from);
-		return { step, first, last: Math.max(first, childIndexAt(doc, to - 1)) };
+		const first = childIndexAt(node, from - at);
+		return { step, first, last: Math.max(first, childIndexAt(node, to - at - 1)) };
 	});
 	const out: Run[] = [];
 	for (const { first, last } of [...about].sort((a, b) => a.first - b.first)) {
@@ -46,35 +46,75 @@ function runsOf(doc: Node, steps: readonly Step[]): Run[] {
 		if (run && first <= run.last) run.last = Math.max(run.last, last);
 		else out.push({ first, last, steps: [] });
 	}
-	const byBlock = new Map(out.flatMap((run) => Array.from({ length: run.last - run.first + 1 }, (_, i) => [run.first + i, run] as const)));
-	for (const { step, first } of about) byBlock.get(first)!.steps.push(step);
+	const byChild = new Map(out.flatMap((run) => Array.from({ length: run.last - run.first + 1 }, (_, i) => [run.first + i, run] as const)));
+	for (const { step, first } of about) byChild.get(first)!.steps.push(step);
 	return out;
 }
 
-/** Runs the steps on the page `doc`, telling `took` each one that could, and the page before it. Null when none could. */
-function take(doc: Node, steps: readonly Step[], took?: (step: Step, before: Node, start: number) => void): Node | null {
-	const starts = startsOf(doc);
-	const blocks: Node[] = [];
+const valid = (node: Node): boolean => node.type.validContent(node.content);
+
+/** The steps on a page of just these blocks, which start at `start` on the real one; `undo` gets what takes each back. */
+function takeEach(page: Node, blocks: readonly Node[], start: number, steps: readonly Step[], undo?: Step[]): Node | null {
+	const there = StepMap.offset(-start);
+	const back = StepMap.offset(start);
+	let part = page.copy(Fragment.fromArray([...blocks]));
 	let any = false;
-	for (const run of runsOf(doc, steps)) {
-		while (blocks.length < Math.min(run.first, doc.childCount)) blocks.push(doc.child(blocks.length));
-		if (run.last >= doc.childCount) break;
-		const start = starts[run.first];
-		const there = StepMap.offset(-start);
-		let part = doc.copy(Fragment.fromArray(Array.from({ length: run.last - run.first + 1 }, (_, i) => doc.child(run.first + i))));
-		for (const step of run.steps) {
-			const here = step.map(there);
-			// A place an undo comes back to can be gone by then: that change is left out, as it is on its own.
-			const next = here?.apply(part).doc;
+	for (const step of steps) {
+		const here = step.map(there);
+		// A place an undo comes back to can be gone by then: that change is left out, as it is on its own.
+		const next = here?.apply(part).doc;
+		if (!next) continue;
+		if (undo) for (const one of [...changesIn(here.invert(part))].reverse()) undo.push(one.map(back)!);
+		part = next;
+		any = true;
+	}
+	return any ? part : null;
+}
+
+/**
+ * Runs the steps on `node`, whose content starts at `at` on the page `page`: its list of children is
+ * made once, and so is the list of each one that has a change inside (a quote's lines, a table's
+ * cells). `undo` gets what takes each change back. Null when no step could be taken.
+ */
+function take(page: Node, node: Node, at: number, steps: readonly Step[], undo?: Step[]): Node | null {
+	const starts = startsOf(node);
+	let children = [...node.children];
+	/** As ProseMirror checks it for each attribute set. */
+	let sound: boolean | null = null;
+	let any = false;
+	for (const { first, last, steps: about } of runsOf(node, at, steps)) {
+		if (last >= node.childCount) break;
+		const start = at + starts[first];
+		let child = children[first];
+		const end = start + child.nodeSize;
+		const own: AttrStep[] = [];
+		const inside: Step[] = [];
+		for (const step of first === last ? about : []) {
+			const { from, to } = placeOf(step)!;
+			if (step instanceof AttrStep && step.pos === start) own.push(step);
+			else if (from > start && to < end) inside.push(step);
+		}
+		if (own.length + inside.length < about.length) {
+			// Something over more than one child, or about the child in another way.
+			const next = node === page ? takeEach(page, children.slice(first, last + 1), start, about, undo) : takeEach(page, [node.copy(Fragment.fromArray(children))], at - 1, about, undo)?.firstChild;
 			if (!next) continue;
-			took?.(here, part, start);
-			part = next;
+			if (node === page) for (let i = first; i <= last; i++) children[i] = next.child(i - first);
+			else children = [...next.children];
+			any = true;
+			continue;
+		}
+		if (own.length && (sound ??= valid(node)) && valid(child)) {
+			for (const { attr, value } of own) {
+				undo?.push(new AttrStep(start, attr, child.attrs[attr]));
+				child = child.type.create({ ...child.attrs, [attr]: value }, child.content, child.marks);
+			}
 			any = true;
 		}
-		part.forEach((block) => blocks.push(block));
+		const next = !inside.length ? null : child.inlineContent ? takeEach(page, [child], start, inside, undo)?.firstChild : take(page, child, start + 1, inside, undo);
+		if (next) any = true;
+		children[first] = next ?? child;
 	}
-	while (blocks.length < doc.childCount) blocks.push(doc.child(blocks.length));
-	return any ? doc.type.create(doc.attrs, blocks, doc.marks) : null;
+	return any ? node.type.create(node.attrs, children, node.marks) : null;
 }
 
 /** The steps in it, each for the page before any of them. Make one with `stepTogether`. */
@@ -84,15 +124,13 @@ export class Together extends Step {
 	}
 
 	apply(doc: Node): StepResult {
-		const next = take(doc, this.steps);
+		const next = take(doc, doc, 0, this.steps);
 		return next ? StepResult.ok(next) : StepResult.fail('No change in this step has a place on the page');
 	}
 
 	invert(doc: Node): Step {
 		const back: Step[] = [];
-		take(doc, this.steps, (step, before, start) => {
-			for (const undo of [...changesIn(step.invert(before))].reverse()) back.push(undo.map(StepMap.offset(start))!);
-		});
+		take(doc, doc, 0, this.steps, back);
 		return new Together(back.reverse());
 	}
 
