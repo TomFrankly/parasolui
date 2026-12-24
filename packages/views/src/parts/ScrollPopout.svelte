@@ -20,6 +20,7 @@
 	import { fixedFrameOf, toFixedFrame, type FixedFrame } from '@parasolui/ui/overlay'
 	import type { ViewModel } from '../view-model.svelte'
 	import { placeInGroup } from '../core/group-places'
+	import { onceRows } from '../core/once-rows'
 	import { placeOf } from '../core/query'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()
@@ -34,7 +35,13 @@
 	// Only the row at the thumb is looked up, never a Map of every row made for it. Ungrouped, a
 	// positional window's item's place is its ordinal; else a row's place is found in the view's rows
 	// (an item can be a heading, or a line of cards), and its group among the groups.
-	const placeIn = $derived(placeOf(vm.result.rows))
+	const placeIn = $derived.by((): ((id: string) => number) => {
+		const { rows, groups } = vm.result
+		if (!groups || onceRows.has(rows)) return placeOf(rows)
+		// A row in several groups counts by its last place, in the group it's named with (`labelOf`).
+		const last = new Map(rows.map((id, i) => [id, i]))
+		return (id) => last.get(id) ?? -1
+	})
 	/** Up to this many groups are looked through for a row's, a frame of the scroll. */
 	const FEW_GROUPS = 200
 	const groupOf = $derived.by(() => {
