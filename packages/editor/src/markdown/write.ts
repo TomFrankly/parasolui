@@ -118,6 +118,16 @@ function writeInline(block: Node, br: string, md: MarkdownWriter, rules: Rules, 
 	});
 
 	let out = '';
+	/** What's written before `out`. Only the last few characters are looked at again, so a long block's text isn't gone through for each piece of it. */
+	let done = '';
+	const putBy = () => {
+		if (out.length < 2048) return;
+		let at = out.length - 64;
+		// Not from within a run of backslashes, which are counted.
+		while (at > 0 && out[at] === '\\') at--;
+		done += out.slice(0, at);
+		out = out.slice(at);
+	};
 	let stack: Mark[] = [];
 	const open = (m: Mark) => {
 		const o = mw(m).open;
@@ -132,23 +142,42 @@ function writeInline(block: Node, br: string, md: MarkdownWriter, rules: Rules, 
 	};
 	/** A `!` written as text right before a `[` would read back as a picture (`![a](b)`): it's escaped. */
 	const add = (next: string) => {
-		if (next[0] === '[' && /(^|[^\\])(\\\\)*!$/.test(out)) out = out.slice(0, -1) + '\\!';
+		if (next[0] === '[' && out.endsWith('!') && /(^|[^\\])(\\\\)*!$/.test(out)) out = out.slice(0, -1) + '\\!';
 		out += next;
 	};
 	/** The last piece that isn't a line break: one after it ends no line, so it's a `<br>`. */
 	let last = pieces.length - 1;
 	while (last >= 0 && 'br' in pieces[last]) last--;
-	const textAfter = (k: number) => pieces.slice(k + 1).map((q) => ('br' in q ? '' : q.text)).join('');
 	const inTag = (ms: readonly Mark[]) => ms.some((m) => open(m).startsWith('<'));
+	/** The last piece that `test`s true, or -1: whether one comes after piece `k`, for any `k`. */
+	const lastWith = (test: (piece: Exclude<Piece, { br: true }>) => boolean) => {
+		let k = pieces.length - 1;
+		for (; k >= 0; k--) {
+			const piece = pieces[k];
+			if (!('br' in piece) && test(piece)) break;
+		}
+		return k;
+	};
+	let lastTag: number | undefined;
+	let lastDollar: number | undefined;
+	const textAfter = (k: number) => pieces.slice(k + 1).map((q) => ('br' in q ? '' : q.text)).join('');
 	/** What's after this piece, for what in it could pair with something there. Text in a tag of its own (a color) keeps every tag escaped. */
 	const contextOf = (text: string, k: number, ms: readonly Mark[]) => {
-		const after = /[$<]/.test(text) ? textAfter(k) : '';
-		// A table cell's paragraphs are written one by one onto one line: a tag there may end in the next.
-		const inCell = br !== '\\\n' && block.type.name === 'paragraph';
-		const tags = inCell || pieces.slice(k + 1).some((q) => !('br' in q) && inTag(q.marks)) ? '</u></span></mark>' : '';
-		return { more: k < pieces.length - 1, highlighted: ms.some((m) => open(m) === '=='), dollarAfter: after.includes('$'), tag: inTag(ms) ? undefined : (at: number) => readsAsMarkup(text + after + tags, at, md.schema) };
+		let rest: string | undefined;
+		const after = () => {
+			// A table cell's paragraphs are written one by one onto one line: a tag there may end in the next.
+			const inCell = br !== '\\\n' && block.type.name === 'paragraph';
+			return textAfter(k) + (inCell || (lastTag ??= lastWith((q) => inTag(q.marks))) > k ? '</u></span></mark>' : '');
+		};
+		return {
+			more: k < pieces.length - 1,
+			highlighted: ms.some((m) => open(m) === '=='),
+			dollarAfter: text.includes('$') && (lastDollar ??= lastWith((q) => q.text.includes('$'))) > k,
+			tag: inTag(ms) ? undefined : (at: number) => readsAsMarkup(text + (rest ??= after()), at, md.schema),
+		};
 	};
 	for (const [k, p] of pieces.entries()) {
+		putBy();
 		if ('br' in p) {
 			closeTo(0);
 			const next = pieces[k + 1];
@@ -183,6 +212,7 @@ function writeInline(block: Node, br: string, md: MarkdownWriter, rules: Rules, 
 		if (p.code) stack = stack.filter((m) => !mw(m).span);
 	}
 	closeTo(0);
+	out = done + out;
 	return br === '\\\n' ? keepIndent(out) : out;
 }
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { withoutIds } from '../testing/editor';
-import type { Node as PMNode } from 'prosemirror-model';
+import type { Mark, Node as PMNode } from 'prosemirror-model';
 import { fromMarkdown as read, writeMarkdown as toMarkdown } from '.';
 import { docsSchema as schema } from '../testing/markdown-nodes';
 
@@ -236,6 +236,33 @@ describe('markdown for the page editor', () => {
 				'',
 			].join('\n'),
 		);
+	});
+});
+
+describe('a long block', () => {
+	it('is written as a short one is, wherever its pieces fall', () => {
+		const { link, highlight, textColor, strong } = schema.marks;
+		const t = (text: string, ...marks: Mark[]) => schema.text(text, marks);
+		const a = link.create({ href: 'https://e.com' });
+		const br = schema.nodes.hard_break.create();
+		const written = (nodes: PMNode[]) => toMarkdown(schema.node('doc', null, [schema.node('paragraph', null, nodes)]));
+		// What a piece's text is depends on how the text before it ends, and on what comes after it.
+		const ends = [
+			[t('!'), t('b', a)],
+			[t('\\!'), t('b', a)],
+			[t('\\\\\\!'), t('b', a)],
+			[t('b', a), t('{x=1} (y)')],
+			[t('b]'), t('(y)', strong.create())],
+			[t('=x=', highlight.create({ color: 'yellow' })), t('$5')],
+			[t('$1 <u>'), t('$2', strong.create()), br, t('</u> red', textColor.create({ color: 'red' }))],
+		];
+		for (const end of ends)
+			for (const between of [[], [t('\\'.repeat(70), strong.create())]])
+				for (let n = 2030; n < 2052; n++) {
+					const long = written([t('a'.repeat(n)), ...between, ...end, t('z'.repeat(2200), strong.create()), ...end]);
+					const short = written([t('aa'), ...between, ...end, t('zz', strong.create()), ...end]);
+					expect(long).toBe('a'.repeat(n - 2) + short.replace('zz', 'z'.repeat(2200)));
+				}
 	});
 });
 

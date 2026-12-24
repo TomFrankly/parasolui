@@ -280,8 +280,33 @@ function indentedCode(lines: string[], at: number, indent: number, open: number[
 /** Which of the lines to read, for a file read in parts (`readPart`): `at` is called before each block and blank line, with how many blocks there are. */
 type Part = { from: number; until: number; under: boolean; at(line: number, blocks: number): void };
 
+/** A run of lines indented by `indent` or more, up to line `end`, with that taken off: `lines`, from line `at` on. */
+type Inside = { indent: number; at: number; end: number; lines: string[] };
+
+/**
+ * The lines an indented block at line `i` reads from: its own, up to the first one indented less,
+ * with its indent off. A block's lines are the rest of those the one before it in the same run had,
+ * so `runs` keeps them: a long list under one row is gone through once, not once for each row.
+ */
+function linesInside(runs: Inside[], lines: string[], i: number, indent: number): string[] {
+	while (runs.length && (runs[runs.length - 1].end <= i || runs[runs.length - 1].indent > indent)) runs.pop();
+	const run = runs[runs.length - 1];
+	if (run?.indent === indent) {
+		if (i - run.at === 1) run.lines.shift();
+		else run.lines.splice(0, i - run.at);
+		run.at = i;
+		return run.lines;
+	}
+	let end = i + 1;
+	while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) >= indent)) end++;
+	const inside = lines.slice(i, end).map((line) => dedent(line, indent));
+	runs.push({ indent, at: i, end, lines: inside });
+	return inside;
+}
+
 function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine = false, part?: Part): Node[] {
 	const out: Node[] = [];
+	const runs: Inside[] = [];
 	/** The indents of the blocks above that are still open (the ones a block can nest under), outermost first. */
 	const open: number[] = [];
 	/** Blank lines since the last block. */
@@ -318,16 +343,7 @@ function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine 
 			i += got.lines;
 			continue;
 		}
-		// An indented block reads from its own lines, up to the first one indented less, with its indent off.
-		let end = i + 1;
-		while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) >= indent)) end++;
-		const got = readBlock(
-			lines.slice(i, end).map((line) => dedent(line, indent)),
-			0,
-			md,
-			rules,
-			eachLine,
-		);
+		const got = readBlock(linesInside(runs, lines, i, indent), 0, md, rules, eachLine);
 		add(got.nodes.map((node) => withDepth(node, depth + depthOf(node))));
 		i += got.lines;
 	}

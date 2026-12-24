@@ -7,6 +7,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Node as PMNode } from 'prosemirror-model';
 import { fromMarkdown as read, writeMarkdown } from '.';
+import type { Extension } from '../core/extension';
+import { buildSchema } from '../core/schema';
+import { pageExtensions } from '../presets/page';
+import { Rng } from '../testing/arbitrary';
 import { docsSchema as schema } from '../testing/markdown-nodes';
 
 const fromMarkdown = (md: string) => read(md, schema);
@@ -68,5 +72,34 @@ describe('nested blocks in Markdown', () => {
 
 	it('reads an indent deeper than one level as one level', () => {
 		expect(shape(fromMarkdown('a\n\n   b\n\n  c'))).toEqual(['paragraph:0', 'paragraph:1', 'paragraph:1']);
+	});
+
+	it('gives an indented block’s rule its own lines: up to the first one indented less, with its indent off', () => {
+		let seen: string[] = [];
+		// Looks at the lines of every block that starts with an `@`, and takes that one line.
+		const spy: Extension = { name: 'spy', markdown: { blocks: [{ name: 'spy', priority: 1000, starts: (lines, at) => lines[at].startsWith('@'), parse: (lines, at) => (seen.push(lines.slice(at).join('\n')), { node: null, lines: 1 }) }] } };
+		const spied = buildSchema([...pageExtensions, spy]);
+		const width = (line: string) => /^[ \t]*/.exec(line)![0].replace(/\t/g, '    ').length;
+		const without = (line: string, indent: number) => {
+			let k = 0;
+			for (let n = 0; n < indent && /[ \t]/.test(line[k] ?? ''); k++) n += line[k] === '\t' ? 4 : 1;
+			return line.slice(k);
+		};
+		for (let seed = 1; seed <= 300; seed++) {
+			const rng = new Rng(seed);
+			const lines = Array.from({ length: 1 + rng.int(30) }, (_, i) => (rng.chance(0.2) ? rng.pick(['', '  ', '\t']) : rng.pick(['', '', ' ', '  ', '  ', '  ', '\t', '    ', '   ', ' \t', '      ']) + `@${i}`));
+			seen = [];
+			read(lines.join('\n'), spied);
+			const expected = lines.flatMap((line, i) => {
+				if (!line.trim()) return [];
+				const less = width(line) ? lines.findIndex((l, k) => k > i && l.trim() && width(l) < width(line)) : -1;
+				return [lines.slice(i, less < 0 ? undefined : less).map((l) => without(l, width(line))).join('\n')];
+			});
+			// Four spaces in, a line can be code instead: its rule isn't asked.
+			expect(expected).toEqual(expect.arrayContaining(seen));
+			const code = lines.filter((line) => line.trim() && width(line) >= 4).length;
+			expect(seen.length).toBeGreaterThanOrEqual(expected.length - code);
+			if (!code) expect(seen).toEqual(expected);
+		}
 	});
 });
