@@ -88,9 +88,12 @@
 
 	let hi = $state(0)
 	const needle = $derived(query.trim().toLowerCase())
-	const lower = $derived(options.map((o) => o.label.toLowerCase()))
-	const matches = $derived(options.filter((_, i) => lower[i].includes(needle)))
-	const canCreate = $derived(!!oncreate && !!needle && !lower.includes(needle))
+	// Each label in lower case, kept while the label at that place is the same: an app may rename or add one in place.
+	const labels: string[] = []
+	const lowered: string[] = []
+	const lower = ({ label }: TagOption, i: number) => (labels[i] === label ? lowered[i] : ((labels[i] = label), (lowered[i] = label.toLowerCase())))
+	const matches = $derived(options.filter((o, i) => lower(o, i).includes(needle)))
+	const canCreate = $derived(!!oncreate && !!needle && !options.some((o, i) => lower(o, i) === needle))
 	/** What's listed: the matches, then the Add row. Its rows are made as they're drawn, so a long list costs only those. */
 	const list = $derived({ matches, add: canCreate ? query.trim() : null, rows: new Map<number, Row>(), at: new Map<string, number>() })
 	const count = $derived(list.matches.length + (list.add === null ? 0 : 1))
@@ -187,7 +190,7 @@
 		if (!win.on || !ul) return void (widest = [])
 		tagText ??= drawnAs('.parasol-tag')
 		noteText ??= drawnAs('.parasol-tag-picker-new')
-		if (tagText) widest = widestRows(list.matches, picks, tagText, noteText ?? tagText)
+		if (tagText) widest = widestRows(list.matches, picks, tagText, noteText ?? tagText).map((o) => ({ ...o }))
 	})
 
 	function set(ids: string[]) {
@@ -272,7 +275,8 @@
 				{@const o = p.item.option}
 				<!-- svelte-ignore a11y_click_events_have_key_events (the keys are the find field's: ↑ ↓ Enter) -->
 				<li role="option" id={optionId(i)} tabindex="-1" aria-selected={picks.has(o?.id ?? '')} aria-setsize={win.on ? count : undefined} aria-posinset={win.on ? i + 1 : undefined} class:hi={i === hi} data-index={i} onclick={() => choose(i)} {@attach win.on && (!o || o.note ? measureNoted(o?.id ?? '') : win.measure(o.id))}>
-					{@render content(o, p.item.add)}
+					<!-- Through the row, not the option: a row made again reads an option its app changed in place. -->
+					{@render content(p.item.option, p.item.add)}
 				</li>
 			{/if}
 		{/each}

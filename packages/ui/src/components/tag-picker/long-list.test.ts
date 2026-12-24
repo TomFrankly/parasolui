@@ -80,6 +80,29 @@ describe('a long TagPicker', () => {
 		expect(screen.getAllByRole('option').at(-1)).toBe(active())
 		expect(screen.getAllByRole('option').length).toBeLessThan(120)
 	})
+
+	it('finds options an app renamed, added or took out of its own list while it was open', async () => {
+		for (const n of [20, 400]) {
+			const r = random(n)
+			const options = optionsOf(n, r)
+			const { unmount } = render(TagPicker, { options, label: 'Labels', oncreate: vi.fn() })
+			for (let step = 0; step < 12; step++) {
+				options[r(options.length)].label = `New ${WORDS[r(WORDS.length)]} ${step}`
+				options[r(options.length)].note = r(2) ? 'Group' : undefined
+				if (r(2)) options.splice(r(options.length), 1)
+				if (r(2)) options.splice(r(options.length), 0, { id: `x${step}`, label: `${WORDS[r(WORDS.length)]} x` })
+				const query = ['new', 'x', 'WWWW', `New 0 ${step}`, 'e', 'none'][step % 6]
+				await fireEvent.input(field(), { target: { value: query } })
+				const q = query.toLowerCase()
+				const want = options.filter((o) => o.label.toLowerCase().includes(q)).map((o) => [o.label, o.note].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim())
+				if (!options.some((o) => o.label.toLowerCase() === q)) want.push(`Add ${query}`)
+				const got = drawn()
+				expect(got[0].setsize ?? `${got.length}`).toBe(`${want.length}`)
+				for (const o of got) expect(o.text, `${n} options, step ${step}, row ${o.at}`).toBe(want[o.at])
+			}
+			unmount()
+		}
+	})
 })
 
 describe('widestRows', () => {
