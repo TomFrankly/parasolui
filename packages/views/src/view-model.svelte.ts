@@ -207,11 +207,14 @@ const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows
  * makes. A read-only view's (ViewHost's `readOnly`) is without every way to change anything
  * (WRITES) and says so in `can`, so each control that edits is left out by the check it already
  * makes for a source that can't. Read when the view model is made: set both before the view is drawn.
+ * An app's own source that isn't Svelte state is asked for `can.addRow` as `addRow` is read (`tracked`
+ * does it): every read of it wakes on every change, so asked here, whatever makes the model (ViewHost's
+ * $derived) would make it again on each one, and what's selected or being typed would be lost.
  *
  * In development `updateField` also says when the app's source (`own`) ignores what it was sent.
  */
 function asViewed<S extends DataSource>(source: S, readOnly: boolean, own: DataSource): S {
-	const hide = readOnly ? WRITES : source.can.addRow === false && source.addRow ? new Set<PropertyKey>(['addRow']) : null
+	const hide = readOnly ? WRITES : source === own && source.can.addRow === false && source.addRow ? new Set<PropertyKey>(['addRow']) : null
 	const updateField = import.meta.env?.DEV && !readOnly && own.updateField ? warnDropped(own) : null
 	if (!hide && !updateField) return source
 	const bound = boundOn(source)
@@ -817,7 +820,7 @@ export class ViewModel {
 		options: { readOnly?: boolean } = {},
 	) {
 		this.readOnly = !!options.readOnly
-		this.source = asViewed(tracked(source), this.readOnly, source)
+		this.source = asViewed(tracked(source, !this.readOnly), this.readOnly, source)
 		this.sel = new Selection(
 			() => this.order,
 			() => this.fieldIds,
