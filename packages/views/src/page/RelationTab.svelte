@@ -96,8 +96,8 @@
 		const q = query.trim().toLowerCase()
 		const out: string[] = []
 		for (const row of rows.rows) {
-			if (idsOf(rows.cell(row, back.id).value).includes(self)) continue
 			if (q && !titleOf(row).toLowerCase().includes(q)) continue
+			if (idsOf(rows.cell(row, back.id).value).includes(self)) continue
 			out.push(row)
 			if (out.length >= 50) break
 		}
