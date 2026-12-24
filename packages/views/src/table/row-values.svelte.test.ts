@@ -99,7 +99,7 @@ for (const kind of ['table', 'gallery'] as const)
 		]
 		const values: Record<string, Value> = { name: 'Alpha', n: 5, one: 'one' }
 		const kinds = new FieldKinds([{ id: 'money', type: 'number', label: 'Money', def: { format: (v) => `${Number(v) * rate} coins` } }])
-		const source: DataSource = { reactive: true, kinds, can: {}, fields, get rows() { return (void version, ['a']) }, cell: (_, field) => (void version, { value: values[field], origin: 'typed' }) }
+		const source: DataSource = { reactive: true, kinds, can: {}, fields, get rows() { return (void version, ['a']) }, cell: (_, field) => (void version, { value: values[field], origin: 'typed' }), write: () => {}, writeText: () => {} }
 		const view = $state(makeView(fields, { kind }))
 		const { container } = render(ViewHost, { source, view })
 		await tick()
