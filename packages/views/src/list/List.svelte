@@ -28,14 +28,16 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { edgeFadeOptions, listFade, RowWindow } from '@parasolui/ui/list'
+	import { edgeFadeOptions, listFade, RowWindow, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { frameStyle } from '@parasolui/ui/picture'
 	import { initialOf, listCard, listOwnFields, listPlaceholder, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
-	import { rowCount } from '../core/query'
+	import { placeOf as placeOfRow, rowCount } from '../core/query'
+	import type { RowGroup } from '../core'
+	import { placeInGroup } from '../core/group-places'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
@@ -170,18 +172,25 @@
 	 * are arithmetic (DataSource's `total`, `rowAt`, `positionOf`). Fixed for the view model.
 	 */
 	const positional = $derived(vm.positional)
-	/** Grouped and drawn by place, as rows come in parts (ViewModel.fills): headings, rows and New placed from the groups. */
-	const placed = $derived(positional && vm.result.groups ? new GroupedOrder(vm.result.groups, () => (vm.source.addRow ? 1 : 0)) : null)
+	/** The groups by place: each one's heading, rows, Load more (`moreOf`) and New. */
+	const order = $derived(vm.result.groups ? new GroupedOrder(vm.result.groups, (g) => (moreOf(g) ? 1 : 0) + (vm.source.addRow ? 1 : 0)) : null)
+	/** Whether a group's Load more line counts among the items: not as rows come in parts (ViewModel.fills). */
+	const moreOf = (g: RowGroup) => !positional && !g.collapsed && !!g.more
+	const count = $derived(order ? order.count : positional ? vm.order.length : vm.result.rows.length + (vm.result.more ? 1 : 0) + (vm.source.addRow ? 1 : 0))
 	let made = new Map<string, Item>()
 	function itemAt(i: number): Item {
-		if (placed) {
-			const { k, j } = placed.at(i)
-			const g = placed.groups[k]
+		if (order) {
+			const { k, j } = order.at(i)
+			const g = order.groups[k]
 			if (j < 0) return remember({ key: `h\u0000${g.key}`, kind: 'head' })
-			if (j >= rowsOf(g).length) return remember({ key: `n\u0000${g.key}`, kind: 'new' })
+			const after = j - rowsOf(g).length
+			if (after >= 0) return remember(after === 0 && moreOf(g) ? { key: `m\u0000${g.key}`, kind: 'more' } : { key: `n\u0000${g.key}`, kind: 'new' })
 			return remember({ key: `${g.key}\u0000${g.rows[j]}`, kind: 'row', id: g.rows[j] })
 		}
-		return remember({ key: `\u0000${vm.order.at(i)!}`, kind: 'row', id: vm.order.at(i)! })
+		const { rows, more } = vm.result
+		if (!positional && i >= rows.length) return remember(i === rows.length && more ? { key: 'm\u0000', kind: 'more' } : { key: 'n\u0000', kind: 'new' })
+		const id = positional ? vm.order.at(i)! : rows[i]
+		return remember({ key: `\u0000${id}`, kind: 'row', id })
 	}
 	/** The same object for an item while it's drawn, so it isn't drawn again. */
 	function remember(it: Item): Item {
@@ -191,46 +200,44 @@
 		made.set(it.key, it)
 		return it
 	}
-	/** Where an item is by its key, drawn by place. */
+	/** Where an item is by its key: at once, never a look through the rows. */
 	function placeOf(key: string): number {
 		const cut = key.indexOf('\u0000')
-		if (!placed) return vm.order.indexOf(key.slice(cut + 1))
 		const a = key.slice(0, cut)
 		const b = key.slice(cut + 1)
-		// A row (its group's key, then its id), else a heading or a group's New.
-		const k = placed.group(a)
-		const row = k < 0 ? -1 : placed.rowIn(k, b)
+		if (!order) {
+			if (positional) return vm.order.indexOf(b)
+			const { rows, more } = vm.result
+			if (!a) return placeOfRow(rows)(b)
+			return b ? -1 : a === 'm' && more ? rows.length : a === 'n' && vm.source.addRow ? rows.length + (more ? 1 : 0) : -1
+		}
+		// A row (its group's key, then its id), else a group's heading, Load more or New.
+		const k = order.group(a)
+		const row = k < 0 ? -1 : order.rowIn(k, b)
 		if (row >= 0) return row
-		const g = placed.group(b)
+		const g = order.group(b)
 		if (g < 0) return -1
-		return a === 'h' ? placed.head(g) : a === 'n' ? placed.head(g) + 1 + rowsOf(placed.groups[g]).length : -1
+		if (a === 'h') return order.head(g)
+		const [end, more] = [order.head(g) + 1 + rowsOf(order.groups[g]).length, moreOf(order.groups[g])]
+		return a === 'm' && more ? end : a === 'n' && vm.source.addRow ? end + (more ? 1 : 0) : -1
 	}
 	/** The key a row is drawn by: in the first group that shows it. */
 	function keyOfRow(id: string): string {
-		if (!placed) return `\u0000${id}`
-		const k = placed.firstGroupOf(id)
-		return `${k < 0 ? '' : placed.groups[k].key}\u0000${id}`
+		if (!order) return `\u0000${id}`
+		const k = order.firstGroupOf(id)
+		return `${k < 0 ? '' : order.groups[k].key}\u0000${id}`
 	}
-	const flat = $derived.by(() => {
-		const items: Item[] = []
-		const spans = new Map<string, [number, number]>()
-		if (positional) return { items, spans }
-		const add = (group: string, ids: string[], head: boolean, more: boolean) => {
-			if (head) items.push({ key: `h\u0000${group}`, kind: 'head' })
-			const a = items.length
-			for (const id of ids) items.push({ key: `${group}\u0000${id}`, kind: 'row', id })
-			spans.set(group, [a, items.length])
-			if (more) items.push({ key: `m\u0000${group}`, kind: 'more' })
-			if (vm.source.addRow) items.push({ key: `n\u0000${group}`, kind: 'new' })
-		}
-		if (vm.result.groups) for (const g of vm.result.groups) add(g.key, g.collapsed ? [] : g.rows, true, !g.collapsed && !!g.more)
-		else add('', vm.result.rows, false, !!vm.result.more)
-		return { items, spans }
-	})
-	/** A group's rows' places, drawn by place. */
+	/** The key a row shows by first, undefined when it isn't listed (its groups are folded). */
+	function shownKey(id: string): string | undefined {
+		if (positional) return keyOfRow(id)
+		const groups = vm.result.groups
+		const g = groups ? groups.find((g) => !g.collapsed && placeInGroup(g.rows, id) >= 0) : placeOfRow(vm.result.rows)(id) >= 0 ? { key: '' } : undefined
+		return g && `${g.key}\u0000${id}`
+	}
+	/** A group's rows' places, or an ungrouped list's. */
 	function groupSpan(group: string, n: number): [number, number] {
-		const k = placed!.group(group)
-		const a = k < 0 ? 0 : placed!.head(k) + 1
+		const k = order ? order.group(group) : -1
+		const a = k < 0 ? 0 : order!.head(k) + 1
 		return [a, a + n]
 	}
 	/** The space between items, which the window counts after each one so the gaps match (rule 86). */
@@ -240,13 +247,21 @@
 		if (items) gap = parseFloat(getComputedStyle(items).rowGap) || 0
 	})
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : card ? 40 + 18 * cardLines : rows.lines === 3 ? 86 : vm.listFields.length > 1 ? 58 : 40)
+	/** Worked out once, not once a row. */
+	const estimate = $derived(rowEstimate())
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
 	const whileFilling = windowWhileFilling(() => vm, () => win)
-	const win = new RowWindow(
-		() => flat.items,
-		(it) => (it.kind === 'row' ? rowEstimate() : 36),
+	/** The list by place. */
+	const listed = $derived.by((): Positional<Item> => {
+		const n = positional ? count : vm.result.rows.length
+		return { count, at: itemAt, indexOf: placeOf, estimate, odd: order ? order.odd(36, () => 36) : Array.from({ length: count - n }, (_, i) => [n + i, 36] as const) }
+	})
+	const win = new RowWindow<Item>(
+		() => [],
+		() => 0,
 		{
-			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowEstimate(), odd: placed?.odd(36, () => 36) } : null),
+			positional: () => (positional ? listed : null),
+			whole: () => listed,
 			windowed: whileFilling.windowed,
 			overscanNow: whileFilling.overscan,
 		},
@@ -257,19 +272,12 @@
 	 * count off the screen changes unseen, and rolling every heading's count on each part cost the
 	 * page more than the part itself.
 	 */
-	const groupIndex = $derived(new Map((vm.result.groups ?? []).map((g, k) => [g.key, k])))
-	function groupOfItem(i: number): number {
-		if (placed) return placed.at(i).k
-		const it = win.at(i)
-		const cut = it.key.indexOf('\u0000')
-		return groupIndex.get(it.kind === 'row' ? it.key.slice(0, cut) : it.key.slice(cut + 1)) ?? -1
-	}
 	const nearGroups = $derived.by((): [number, number] | null => {
 		const n = win.count
-		if (!vm.result.groups || !win.on || !n) return null
+		if (!order || !win.on || !n) return null
 		const { start, end } = win.range
-		const from = groupOfItem(Math.min(start, n - 1))
-		const last = groupOfItem(Math.max(0, Math.min(end, n) - 1))
+		const from = order.at(Math.min(start, n - 1)).k
+		const last = order.at(Math.max(0, Math.min(end, n) - 1)).k
 		return from < 0 || last < from ? null : [from, last]
 	})
 	// A server-paged source (sources/paged) fetches the rows near the screen. It never groups, so
@@ -300,8 +308,8 @@
 		// The cleanup clears this model, not the next one the prop already gives.
 		const m = vm
 		const reveal = (id: string) => {
-			const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
-			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			const key = shownKey(id)
+			if (key !== undefined) return win.reveal(key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {
@@ -317,10 +325,10 @@
 		})
 	})
 	async function placeOpened(id: string, y: number | null) {
-		const it = positional ? { key: keyOfRow(id) } : flat.items.find((x) => x.id === id)
+		const key = shownKey(id)
 		const find = () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
-		if (!it || !root) return
-		await win.reveal(it.key, find)
+		if (key === undefined || !root) return
+		await win.reveal(key, find)
 		// A row the window wasn't drawing comes in with the scroll, a frame later.
 		if (!find()) await new Promise(requestAnimationFrame)
 		const el = find()
@@ -329,11 +337,11 @@
 </script>
 
 {#snippet items(ids: string[], group: string, more: boolean)}
-	{@const [a, b] = placed ? groupSpan(group, ids.length) : positional ? [0, win.count] : (flat.spans.get(group) ?? [0, ids.length])}
+	{@const [a, b] = positional && !order ? [0, win.count] : groupSpan(group, ids.length)}
 	{@const sp = win.span(a, b)}
 	<div class="dv-items" role="rowgroup" data-drop-group={group}>
 		{#if sp.top}<div class="dv-gap-top" style:height="{sp.top}px" aria-hidden="true"></div>{/if}
-		{#each positional && !placed ? win.visible.map((it) => it.id!) : win.on ? ids.slice(sp.start - a, sp.end - a) : ids as id (id)}
+		{#each positional && !order ? win.visible.map((it) => it.id!) : win.on ? ids.slice(sp.start - a, sp.end - a) : ids as id (id)}
 			{#if vm.isPending(id)}
 			<!-- A row a server-paged source hasn't fetched yet (sources/paged): grey bars until it comes. -->
 			<div class="dv-item dv-pending" class:fixed={!!rows.lines || rows.inline} role="row" aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)}>

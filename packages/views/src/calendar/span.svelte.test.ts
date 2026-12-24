@@ -87,6 +87,8 @@ function drawn(weeks: string[][], span: CalSpan, events: readonly CalEvent[], la
 	if (span === 'month')
 		return {
 			weeks: weeks.map((w, i) => weekKey(lay(w, perWeek ? perWeek[i] : events, lanes))),
+			// Every event in its lane, which the room is measured against.
+			full: weeks.map((w, i) => weekKey(lay(w, perWeek ? perWeek[i] : events, events.length))),
 			// "+N more" lists every event on its day.
 			lists: days.map((d) => events.filter((e) => e.start <= d && e.end >= d).map((e) => e.id)),
 		}

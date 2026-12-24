@@ -19,7 +19,7 @@
   a week on in a month), the month following.
 -->
 <script lang="ts">
-	import { tick } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as Popover from '@parasolui/ui/popover'
@@ -31,6 +31,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { calendarOf } from '../core/view'
 	import { dayOf, optionOf } from '../core/types'
+	import { placeOf } from '../core/query'
 	import { asHue } from '../hue'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import ItemFields from '../parts/ItemFields.svelte'
@@ -38,7 +39,9 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, fitLanes, isWeekend, LANE_GAP, laneTops, layWeek, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { keepBars, keepEvents, keepSame, perPlace, sameList } from './keep'
+	import { KeptDates, KeptEvents } from './kept-dates'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -62,16 +65,27 @@
 		vm.dateSpan = shownSpan
 	})
 
-	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar and the arrow keys.
+	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar.
 	const dates = new DateReads()
-	const values = $derived(cal.field ? rowDates(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null) : null)
+	const kept = new KeptDates()
+	const values = $derived(cal.field ? kept.read(vm.result.rows, vm.source, cal.field.id, cal.end?.id ?? null) : null)
 	function eventsFor(span: readonly [string, string] | null): CalEvent[] {
 		if (!values) return []
 		dates.fit(values.rows.length)
 		return eventsIn(values.rows, atRow(values), values.field, values.endField, span, dates)
 	}
-	const events = $derived(shownSpan ? eventsFor(shownSpan) : [])
-	const allEvents = $derived(eventsFor(null))
+	// Each one that reads as it did is the one from before, and the list too when they all do (keep.ts):
+	// a row added elsewhere, or one of these moved a day, draws only what it changed.
+	let eventsWas: readonly CalEvent[] = []
+	const [shownEvents, everyEvent] = [new KeptEvents(dates), new KeptEvents(dates)]
+	const keptFor = (on: KeptEvents, span: readonly [string, string] | null) => {
+		if (!values) return []
+		dates.fit(values.rows.length)
+		return on.read(values, span)
+	}
+	const events = $derived((eventsWas = keepEvents(eventsWas, shownSpan ? keptFor(shownEvents, shownSpan) : [])))
+	const allEvents = $derived(keptFor(everyEvent, null))
+	const hidden = $derived(new Set(vm.view.hiddenRows))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
 	/** A row's event, wherever it falls. */
 	const eventOf = (id: string): CalEvent | undefined => byId.get(id) ?? (cal.field ? eventsIn([id], columnReader(vm.source), cal.field.id, cal.end?.id ?? null, null, dates)[0] : undefined)
@@ -94,36 +108,117 @@
 	const MORE = 24
 	const auto = $derived(cal.titleLines === 'auto')
 	let barH = $state(0)
+	let probe = $state.raw<HTMLElement>()
 	const BAR = $derived(barH || 22)
 	const LANE = $derived(BAR + LANE_GAP)
-	/** Each week's height, by week. */
-	let weekHs = $state<number[]>([])
-	/** On Auto: each bar's height, by week and row. */
-	let barHs = $state<Record<string, number>>({})
+	/** Each week's height, by week. Read together: each one set alone would draw its week before the next is read. */
+	let weekHs = $state.raw<readonly number[]>([])
+	function takeWeeks(box: Element) {
+		const now = [...box.children].filter((el) => el.classList.contains('dv-cal-week')).map((el) => el.clientHeight)
+		// An event's height with them: a week that knew only its own would draw as many as fit at the guess first.
+		if (probe) barH = probe.clientHeight
+		takeNew()
+		if (now.length !== weekHs.length || now.some((h, i) => h !== weekHs[i])) weekHs = now
+	}
+	let weekSizes: ResizeObserver | undefined
+	const measureWeek = (el: Element) => {
+		untrack(() => takeWeeks(el.parentElement!))
+		weekSizes ??= new ResizeObserver((entries) => {
+			const box = entries.find((e) => e.target.isConnected)?.target.parentElement
+			if (box) takeWeeks(box)
+		})
+		weekSizes.observe(el)
+		return () => weekSizes!.unobserve(el)
+	}
+	/** On Auto: each measured bar's height, by week and row. Taken together: every one set works the weeks out again. */
+	let barHs = $state.raw<ReadonlyMap<string, number>>(new Map())
 	const barKey = (week: number, id: string) => `${week}\u0000${id}`
-	const byWeek = $derived(eventsByWeek(weeks, events))
+	const barKeys = new Map<Element, () => string>()
+	const barsNew = new Set<Element>()
+	/** A new object for each bar drawn, for the effect that takes them. */
+	let barAdded = $state.raw({})
+	let barSizes: ResizeObserver | undefined
+	function takeHeights(bars: Iterable<Element>) {
+		const next = new Map(barHs)
+		let changed = false
+		for (const el of bars) {
+			const [key, h] = [barKeys.get(el)?.(), el.clientHeight]
+			if (key === undefined || next.get(key) === h) continue
+			next.set(key, h)
+			changed = true
+		}
+		if (changed) barHs = next
+	}
+	/** `key` is asked as a height is taken: a bar whose week moves up or down a row is taken again only when its size changes. */
+	const measureBar = (key: () => string) => (el: Element) => {
+		barKeys.set(el, key)
+		barsNew.add(el)
+		barAdded = {}
+		barSizes ??= new ResizeObserver((entries) => takeHeights(entries.map((e) => e.target)))
+		barSizes.observe(el)
+		return () => {
+			barSizes!.unobserve(el)
+			barKeys.delete(el)
+			barsNew.delete(el)
+		}
+	}
+	/** Takes the bars drawn since the last time: once they all are, and before a week first knows its height and draws what fits. */
+	function takeNew() {
+		if (!barsNew.size) return
+		untrack(() => takeHeights(barsNew))
+		barsNew.clear()
+	}
+	$effect(() => {
+		void barAdded
+		takeNew()
+	})
+	const weekWas = perPlace<readonly CalEvent[]>()
+	const byWeek = $derived(eventsByWeek(weeks, events).map((evs, i) => weekWas(i, evs, () => evs)))
 	/** Every event of each week in its lane, as if all fit: the lanes the room is measured against. */
-	const full = $derived(weeks.map((w, i) => layWeek(w, byWeek[i], byWeek[i].length)))
+	const fullWas = perPlace<ReturnType<typeof layWeek>>()
+	const full = $derived(weeks.map((w, i) => fullWas(i, [w, byWeek[i]], (was) => keepBars(was, layWeek(w, byWeek[i], byWeek[i].length)))))
+	const topsOf = $derived.by(() => {
+		const [heights, plain] = [auto ? barHs : null, BAR]
+		return weeks.map((_, i) => laneTops(full[i].bars, (b) => heights?.get(barKey(i, b.ev.id)) || plain))
+	})
+	// On Auto: how many of each week's lanes are drawn unseen to be measured. Before a week is measured
+	// its room is its share of the window; a lane once measured stays so while the week shows. A week the
+	// month before or after shows too has every bar measured as it comes, since it's kept on the way there.
+	const lanesWas = new Map<string, number>()
+	const shared = $derived(new Set(auto ? [-1, 1].flatMap((n) => weeksFor(stepAnchor(anchor, 'month', n), 'month', cal.weekStart, cal.weekends).map((w) => w[0])) : []))
+	const toMeasure = $derived.by((): readonly number[] => {
+		if (!auto) return []
+		const now = weeks.map((w, i) => {
+			const room = (weekHs[i] || window.innerHeight / weeks.length) - HEAD - 4
+			return [w[0], shared.has(w[0]) ? Infinity : Math.max(lanesThatCould(topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
+		})
+		lanesWas.clear()
+		for (const [day, n] of now) lanesWas.set(day, n)
+		return now.map(([, n]) => n)
+	})
+	type Laid = ReturnType<typeof layWeek> & { days: string[]; tops: number[]; need: number }
+	const laidWas = perPlace<Laid>()
 	const laid = $derived(
 		weeks.map((w, i) => {
-			const tops = laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)
+			const tops = topsOf[i]
 			const { lanes, keep } = fitLanes(tops, (weekHs[i] ?? 0) - HEAD - 4, MORE)
 			// The room a week needs: its day's number and two lanes, however tall they are.
-			return { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }
+			return laidWas(i, [w, byWeek[i], lanes, keep, ...tops], (was) => keepBars(was, { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }))
 		}),
 	)
 
-	const LONG = $derived(new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))
+	const LONG = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+	const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+	const MONTH_DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 	// The bar fits itself (rule 58): Month / Week drops its labels, then the month's name shortens.
 	let step = $state(0)
 	const title = $derived.by(() => {
 		if (span === 'month') return new Intl.DateTimeFormat(undefined, { month: step >= 2 ? 'short' : 'long', year: 'numeric' }).format(dayDate(`${month}-01`))
 		if (span === 'day') return new Intl.DateTimeFormat(undefined, { weekday: step >= 2 ? undefined : 'long', month: step >= 2 ? 'short' : 'long', day: 'numeric', year: 'numeric' }).format(dayDate(anchor))
 		const [a, b] = [dayDate(weeks[0][0]), dayDate(weeks[0].at(-1)!)]
-		const md = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
-		return `${md.format(a)} – ${md.format(b)}, ${b.getFullYear()}`
+		return `${MONTH_DAY.format(a)} – ${MONTH_DAY.format(b)}, ${b.getFullYear()}`
 	})
-	const weekdays = $derived(weeks[0].map((d) => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(dayDate(d))))
+	const weekdays = $derived(weeks[0].map((d) => WEEKDAY.format(dayDate(d))))
 	const unit = $derived({ month: 'month', week: 'week', '3day': '3 days', day: 'day' }[span])
 
 	const SPANS: { value: CalSpan; label: string; icon: 'lucide:calendar' | 'lucide:calendar-range' | 'lucide:columns-3' | 'lucide:calendar-1' }[] = [
@@ -150,7 +245,12 @@
 			queueMicrotask(() => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }))
 		}
 		// The arrows follow the calendar: in a month, ↓ is a week on.
-		vm.arrow = (from, key) => calendarArrow(allEvents, from, key, span, cal.weekStart, cal.weekends)
+		vm.arrow = (from, key) => {
+			const e = values && placeOf(values.rows)(from) >= 0 ? eventOf(from) : undefined
+			if (!e) return undefined
+			const near = eventsNear(e, key, { span, weekStart: cal.weekStart, weekends: cal.weekends, shown: events, days: shownSpan, next: (day, by) => nextDay(values!, day, by, dates, cal.weekends), on: eventsFor })
+			return calendarArrow(near, from, key, span, cal.weekStart, cal.weekends)
+		}
 		return () => {
 			if (m.root === root) m.root = null
 			if (m.keys === keys) m.keys = null
@@ -193,7 +293,9 @@
 				ghost?.move(m)
 				const over = dayAt(m.clientX, m.clientY)?.dataset.day
 				by = over ? daysBetween(grabbed, over) : 0
-				drop = over ? { from: addDays(ev.start, by), to: addDays(ev.end, by) } : null
+				const from = over ? addDays(ev.start, by) : null
+				// The same days while the pointer stays on one: every day drawn asks whether it's among them.
+				if (from !== (drop?.from ?? null)) drop = from ? { from, to: addDays(ev.end, by) } : null
 			},
 			end: (dragged, _, cancelled) => {
 				for (const el of root?.querySelectorAll(`.${LIFTED}`) ?? []) el.classList.remove(LIFTED)
@@ -294,20 +396,26 @@
 
 	// --- The sidebar: every row by day, then the rows with no date.
 	const setSidebar = (open: boolean) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined })
+	let listedWas: readonly { day: string; events: readonly CalEvent[] }[] = []
 	const listed = $derived.by(() => {
-		const sorted = [...allEvents].sort((a, b) => a.start.localeCompare(b.start) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
+		const sorted = [...allEvents].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
 		const groups: { day: string; events: CalEvent[] }[] = []
 		for (const e of sorted) {
 			const g = groups.at(-1)
 			if (g?.day === e.start) g.events.push(e)
 			else groups.push({ day: e.start, events: [e] })
 		}
-		return groups
+		// A day with the events it had is the one from before, so the list of every row draws only the days that changed.
+		return (listedWas = keepSame(listedWas, groups, (g) => g.day, (a, b) => sameList(a.events, b.events)))
 	})
+	/** The first day from today with rows. */
+	const ahead = $derived(listed.find((g) => g.day >= today)?.day)
+	let undatedWas: readonly string[] = []
 	const undated = $derived.by(() => {
 		if (!values) return []
 		const { rows, start } = values
-		return rows.filter((_, i) => !dates.read(start[i]).day)
+		const now = rows.filter((_, i) => !dates.read(start[i]).day)
+		return sameList(undatedWas, now) ? undatedWas : (undatedWas = now)
 	})
 	const shown = $derived(new Set(weeks.flat()))
 	const DAY_NAME = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -353,7 +461,7 @@
 		class="dv-cal-item"
 		class:on={vm.showsSelected(e.id)}
 		class:current={vm.opened === e.id}
-		class:hidden-row={vm.view.hiddenRows.includes(e.id)}
+		class:hidden-row={hidden.has(e.id)}
 		class:in-list={inList}
 		class:draggable={editable}
 		class:rows={hasProps || cal.titleLines !== 1}
@@ -382,7 +490,7 @@
 {#snippet measured(b: Bar, week: number)}
 	<!-- A bar as the month draws it on Auto, with its title's text alone (a title being typed would be a second field). -->
 	<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:--span={b.span}>
-		<div class="dv-cal-item rows" bind:clientHeight={() => barHs[barKey(week, b.ev.id)] ?? 0, (h) => (barHs[barKey(week, b.ev.id)] = h)}>
+		<div class="dv-cal-item rows" {@attach measureBar(() => barKey(week, b.ev.id))}>
 			<span class="dv-cal-top">
 				<RowIcon {vm} id={b.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
 				<span class="dv-cal-title block truncate font-medium"><span class="dv-cal-measure-text" style:-webkit-line-clamp={MAX_TITLE_LINES}><BreakText text={vm.title(b.ev.id)} /></span></span>
@@ -397,7 +505,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
 <div bind:this={root} class="dv-cal" class:hours class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
-	<div class="dv-cal-probe" aria-hidden="true" bind:clientHeight={barH}></div>
+	<div class="dv-cal-probe" aria-hidden="true" bind:this={probe} bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
 			<Button variant="ghost" size="icon-sm" aria-label={cal.sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={cal.sidebar} onclick={() => setSidebar(!cal.sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: cal.sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
@@ -423,7 +531,7 @@
 		{#if cal.sidebar}
 			<nav class="dv-cal-side parasol-scroll-inset" aria-label="{vm.words.Rows} by day" data-testid="calendar-sidebar" {@attach atToday} {@attach markScrolls()}>
 				{#each listed as g (g.day)}
-					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day >= today && !listed.some((o) => o.day >= today && o.day < g.day) ? '' : undefined}>
+					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day === ahead ? '' : undefined}>
 						<h3 class="dv-cal-side-head" class:today={g.day === today}>{dayName(g.day)}</h3>
 						{#each g.events as e (e.id)}
 							{@const t = timeOf(e)}
@@ -461,13 +569,13 @@
 				</div>
 				<div class="dv-cal-weeks">
 					{#if auto}
-						<!-- Every bar of each week at its width, unseen, for its height (`barHs`). -->
+						<!-- The bars of each week that could fit (toMeasure), at their width, unseen, for their height (`barHs`). -->
 						<div class="dv-cal-measure" aria-hidden="true" inert>
 							{#each full as wk, wi (weeks[wi][0])}
 								<div class="dv-cal-measure-week">
 									{#each weeks[wi] as day, c (day)}
 										<div class="dv-cal-measure-day">
-											{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}{@render measured(b, wi)}{/each}
+											{#each wk.bars.filter((b) => b.col === c && b.lane < toMeasure[wi]) as b (b.ev.id)}{@render measured(b, wi)}{/each}
 										</div>
 									{/each}
 								</div>
@@ -475,7 +583,7 @@
 						</div>
 					{/if}
 					{#each laid as wk, wi (wk.days[0])}
-						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} bind:clientHeight={() => weekHs[wi] ?? 0, (h) => (weekHs[wi] = h)}>
+						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} {@attach measureWeek}>
 							{#each wk.days as day, c (day)}
 								<div
 									class="dv-cal-day"
@@ -489,7 +597,7 @@
 									data-testid="calendar-day"
 								>
 									<div class="dv-cal-date">
-										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dayDate(day)) : dayNum(day)}</span>
+										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? MONTH_DAY.format(dayDate(day)) : dayNum(day)}</span>
 										{#if canAdd}
 											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="New on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" /></Button>
 										{/if}

@@ -40,19 +40,20 @@
 	import { cellAt, rowAt } from './drag'
 	import { tableKey } from './keys'
 	import { liftGhost } from '../parts/ghost'
-	import { isRowMenuKey, tapOrHold } from '../parts/items'
+	import { isRowMenuKey, pickedInOrder, tapOrHold } from '../parts/items'
 	type Ghost = ReturnType<typeof liftGhost>
 	import { paneEasing } from '@parasolui/ui/motion'
 	import { BARE_GUTTER, columns, GUTTER, OPEN_FULL_MIN, tableWidth, template, type Column } from './layout'
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
-	import { RowWindow } from '@parasolui/ui/list'
+	import { RowWindow, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
-	import { readDrawn, stuckGroup } from '../parts/stuck-group'
+	import { drawnIn, stuckGroup } from '../parts/stuck-group'
+	import { onceRows } from '../core/once-rows'
 	import { flushSync, untrack } from 'svelte'
-	import { rowCount, type RowGroup } from '../core/query'
+	import { placeOf as placeOfRow, rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { GroupedOrder } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
@@ -95,16 +96,24 @@
 	$effect(() => {
 		if (!scroller) return
 		const el = scroller
-		const ro = new ResizeObserver(() => (measured = el.clientWidth))
+		const ro = new ResizeObserver(() => {
+			measured = el.clientWidth
+			// Here rather than in the effect below, which finds nothing left to do: a value set in an
+			// effect has Svelte run every block of every row under it, changed or not.
+			if (!paneEasing.on || !room) fitTo(measured)
+		})
 		ro.observe(el)
 		return () => ro.disconnect()
 	})
 	$effect(() => {
 		const w = measured
 		if (paneEasing.on && room) return
-		const peeking = untrack(() => (!!vm.opened && vm.openAs === 'side' && vm.rowIn === 'pane') || (vm.rowIn === 'app' && vm.beside))
-		room = peeking && room ? Math.max(room, w) : w
+		untrack(() => fitTo(w))
 	})
+	function fitTo(w: number) {
+		const peeking = (!!vm.opened && vm.openAs === 'side' && vm.rowIn === 'pane') || (vm.rowIn === 'app' && vm.beside)
+		room = peeking && room ? Math.max(room, w) : w
+	}
 	/** The row gutter holds the row numbers or the checkboxes (ViewHost's `rowNumbers`, `checkboxes`); with neither it's a bare margin (a read-only table's). */
 	const gutterOn = $derived(vm.rowNumbers || vm.checkboxes)
 	const gutter = $derived(gutterOn ? GUTTER : BARE_GUTTER)
@@ -113,6 +122,7 @@
 	// change, so a pane easing open beside the table (a new `room` every frame) moves the grid's
 	// template and the frozen edges, and doesn't draw every cell again (it did: six times an open).
 	let shapes = new Map<string, Shape>()
+	let shapeWas: Shape[] = []
 	const shape = $derived.by(() => {
 		const next = new Map<string, Shape>()
 		const out = cols.map((c) => {
@@ -124,10 +134,18 @@
 			return s
 		})
 		shapes = next
-		return out
+		if (out.length === shapeWas.length && out.every((s, i) => s === shapeWas[i])) return shapeWas
+		return (shapeWas = out)
 	})
 	const lefts = $derived(cols.map((c) => c.left))
 	const tpl = $derived(template(cols, gutter))
+	/**
+	 * The columns when one's edge was taken, while it's dragged: then the rows drawn carry the columns
+	 * themselves (`rowTpl`) and the variable waits. Everything in a row inherits the variable, so
+	 * moving it with the pointer had the browser style every value again on each move, not the rows.
+	 */
+	let sizing = $state<string | null>(null)
+	const rowTpl = $derived(sizing === null ? undefined : tpl)
 	const width = $derived(tableWidth(cols, gutter))
 	// The title's Open button is its icon alone in a narrow title column (a phone), so it doesn't
 	// cover the start of the title and the sub-items arrow beside it; its tooltip still says Open.
@@ -141,11 +159,24 @@
 	const positional = $derived(vm.positional)
 	/** Grouped and drawn by place, as rows come in parts (ViewModel.fills): headings and rows placed from the groups. */
 	const placed = $derived(positional && vm.result.groups ? new GroupedOrder(vm.result.groups) : null)
-	const rowIndex = $derived(positional ? null : new Map(vm.rows.map((r, i) => [r, i])))
+	const placeIn = $derived(positional ? null : placeOfRow(vm.rows))
 	/** A row's place in the view (its aria-rowindex, number and place in a range). */
-	const indexOf = (id: string) => (rowIndex ? (rowIndex.get(id) ?? -1) : vm.order.indexOf(id))
+	const indexOf = (id: string) => (placeIn ? placeIn(id) : vm.order.indexOf(id))
 	const colIndex = $derived(new Map(vm.fieldIds.map((f, i) => [f, i])))
 	const rect = $derived(vm.sel.rect)
+	// What the rows and values read of the selection, in parts that stay the same while it moves
+	// elsewhere: an arrow key wakes the row it leaves and the row it reaches, not every drawn value.
+	const r0 = $derived(rect ? rect.r0 : -1)
+	const r1 = $derived(rect ? rect.r1 : -1)
+	const c0 = $derived(rect ? rect.c0 : -1)
+	const c1 = $derived(rect ? rect.c1 : -1)
+	const focusRow = $derived(vm.sel.focus?.row ?? null)
+	const focusField = $derived(vm.sel.focus?.field ?? null)
+	const editRow = $derived(vm.sel.editing?.row ?? null)
+	const editField = $derived(vm.sel.editing?.field ?? null)
+	/** Any row selected: with none (every arrow key sets a new empty list), no row asks. */
+	const anyRow = $derived(vm.sel.count > 0 || vm.sel.all)
+
 	const hiddenSet = $derived(new Set(vm.view.hiddenRows))
 	/** The fill handle only shows where values can be written. */
 	const canFill = $derived(!!vm.source.can.edit)
@@ -163,39 +194,35 @@
 	const striped = $derived(rowStyleOf(vm.view) === 'stripes')
 	/** The rows Alternating colors tints: every other one as drawn, so group headings, a collapsed group's rows and the summary row don't count. */
 	const odd = $derived.by(() => {
+		// A row that shows once has its place among the rows drawn; only one that can show twice is counted by its showings.
+		if (!striped || positional || !vm.result.groups || onceRows.has(vm.result.rows)) return null
 		const out = new Set<string>()
-		if (!striped || positional) return out
 		let n = 0
 		for (const it of items) if (it.kind === 'row' && n++ % 2) out.add(it.key)
 		return out
 	})
-	const isOdd = (key: string, i: number) => striped && (positional ? i % 2 === 1 : odd.has(key))
+	const isOdd = (key: string, i: number) => striped && (odd ? odd.has(key) : i % 2 === 1)
 
+	/** The key of the Load more line after an ungrouped view's rows. */
+	const MORE = 'm\u0000'
 	/** The body in order: group headers and the rows under them (a row in two groups shows twice). */
 	type Item = { key: string; kind: 'group'; g: RowGroup } | { key: string; kind: 'row'; id: string; gkey: string } | { key: string; kind: 'more'; group?: string }
+	/** The items one by one, for groups that can show a row twice; any other table's are worked out by place (`byPlace`). */
 	const items = $derived.by((): Item[] => {
 		const out: Item[] = []
-		if (positional) return out
-		const groups = vm.result.groups
 		// A row's key is its id (headers and Load more carry a NUL, which ids don't): a key built by
 		// joining strings costs Chrome a fresh hash on its first Map lookup, about 1 s for 387k rows,
 		// where an id was hashed when the source indexed it. Only a row's second showing (in a second
 		// group) gets a joined key.
-		if (!groups) {
-			for (const id of vm.result.rows) out.push({ key: id, kind: 'row', id, gkey: '' })
-			// The view's load limit keeps rows back: Load more, where the rows end (ViewConfig.loadLimit).
-			if (vm.result.more) out.push({ key: 'm\u0000', kind: 'more' })
-		} else {
-			const seen = new Set<string>()
-			for (const g of groups) {
-				out.push({ key: `g\u0000${g.key}`, kind: 'group', g })
-				if (g.collapsed) continue
-				for (const id of g.rows) {
-					const again = seen.size === seen.add(id).size
-					out.push({ key: again ? `${g.key}\u0000${id}` : id, kind: 'row', id, gkey: g.key })
-				}
-				if (g.more) out.push({ key: `m\u0000${g.key}`, kind: 'more', group: g.key })
+		const seen = new Set<string>()
+		for (const g of vm.result.groups ?? []) {
+			out.push({ key: `g\u0000${g.key}`, kind: 'group', g })
+			if (g.collapsed) continue
+			for (const id of g.rows) {
+				const again = seen.size === seen.add(id).size
+				out.push({ key: again ? `${g.key}\u0000${id}` : id, kind: 'row', id, gkey: g.key })
 			}
+			if (g.more) out.push({ key: `m\u0000${g.key}`, kind: 'more', group: g.key })
 		}
 		return out
 	})
@@ -243,6 +270,51 @@
 		const k = placed.firstGroupOf(id)
 		return k < 0 ? id : placedKey(placed.groups[k].key, id)
 	}
+	/** The keys a listed row is drawn by: its id where it first shows, then one for each other group with it. */
+	const keysOfRow = (id: string): string[] => [id, ...(vm.result.groups ?? []).map((g) => `${g.key}\u0000${id}`)].filter((k) => win.keyIndex(k) >= 0)
+	/** The key a row shows by first, undefined when it isn't listed (its groups are folded). */
+	const shownKey = (id: string): string | undefined => ((positional ? vm.order.indexOf(id) : win.keyIndex(id)) >= 0 ? (positional ? keyOfRow(id) : id) : undefined)
+	/**
+	 * The table by place, so a row added costs the rows drawn and not every row: null where a row can
+	 * show twice, as the key it then has depends on the rows above it. A row's key is its id.
+	 */
+	const byPlace = $derived.by((): Positional<Item> | null => {
+		const { groups, more, rows } = vm.result
+		if (!placeIn || (groups && !onceRows.has(rows))) return null
+		const estimate = rowH + 1
+		if (!groups)
+			// The view's load limit keeps rows back: Load more, where the rows end (ViewConfig.loadLimit).
+			return {
+				count: rows.length + (more ? 1 : 0),
+				at: (i) => (i < rows.length ? { key: rows[i], kind: 'row', id: rows[i], gkey: '' } : { key: MORE, kind: 'more' }),
+				indexOf: (key) => (key === MORE ? (more ? rows.length : -1) : placeIn(key)),
+				estimate,
+				odd: more ? [[rows.length, MORE_H]] : [],
+			}
+		const order = new GroupedOrder(groups, (g) => (!g.collapsed && g.more ? 1 : 0))
+		return {
+			count: order.count,
+			at(i) {
+				const { k, j } = order.at(i)
+				const g = groups[k]
+				if (j < 0) return { key: `g\u0000${g.key}`, kind: 'group', g }
+				if (j >= g.rows.length) return { key: `m\u0000${g.key}`, kind: 'more', group: g.key }
+				return { key: g.rows[j], kind: 'row', id: g.rows[j], gkey: g.key }
+			},
+			indexOf(key) {
+				const line = key.startsWith('m\u0000')
+				if (!line && !key.startsWith('g\u0000')) {
+					const p = placeIn(key)
+					return p < 0 ? -1 : order.row(p)
+				}
+				const k = order.group(key.slice(2))
+				if (k < 0 || !line) return k < 0 ? -1 : order.head(k)
+				return order.after(groups[k]) ? order.head(k) + 1 + groups[k].rows.length : -1
+			},
+			estimate,
+			odd: order.odd(GROUP_H, () => MORE_H),
+		}
+	})
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
 	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
@@ -251,7 +323,8 @@
 		{
 			// With no wrapped column every item is exactly as tall as counted: nothing to measure.
 			fixed: () => !shape.some((c) => c.wrap),
-			pins: () => (!vm.sel.editing ? [] : positional ? [keyOfRow(vm.sel.editing.row)] : items.flatMap((it) => (it.kind === 'row' && it.id === vm.sel.editing?.row ? [it.key] : []))),
+			pins: () => (editRow === null ? [] : positional ? [keyOfRow(editRow)] : keysOfRow(editRow)),
+			whole: () => byPlace,
 			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowH + 1, odd: placed?.odd(GROUP_H, () => MORE_H) } : null),
 			anchor: true,
 			windowed: whileFilling.windowed,
@@ -296,7 +369,7 @@
 	const full = $derived.by((): Set<string> | null => {
 		// Every row is drawn already (no window): a scroll brings none in.
 		if (!positional && !win.on) return null
-		const vis = win.visible
+		const { start: first, end } = win.near
 		const keep = new Set<string>()
 		const must = new Set([vm.sel.focus?.row, vm.sel.editing?.row, vm.opened])
 		const want: { id: string; d: number }[] = []
@@ -307,19 +380,21 @@
 		const filling = (top !== fullTop && !clamped) || fullLeft
 		fullTop = top
 		const mid = win.indexAt(top + win.viewH / 2)
-		const first = win.range.start
 		// With every row drawn (fewer than the window's threshold), only those within a screen of it
 		// are drawn full; a scroll brings the rest in as it would in a window. Each batch repaints
 		// the whole table, so a hundred rows off the screen would cost a frame each two rows.
 		const near = win.on ? Infinity : Math.ceil(win.viewH / (rowH + 1)) + 2
 		fullFar = 0
-		vis.forEach((it, k) => {
-			if (it.kind !== 'row' || vm.isPending(it.id)) return
-			const d = Math.abs(first + k - mid)
+		for (let i = first; i < end; i++) {
+			const it = win.at(i)
+			if (it.kind !== 'row' || vm.isPending(it.id)) continue
+			const d = Math.abs(i - mid)
 			if (fullNow.has(it.id) || must.has(it.id)) keep.add(it.id)
 			else if (d <= near) want.push({ id: it.id, d })
 			else fullFar++
-		})
+		}
+		// The row in edit, drawn on its own wherever the table is scrolled.
+		if (editRow !== null) keep.add(editRow)
 		want.sort((a, b) => a.d - b.d)
 		// A batch is the frame callback's (fullTick); a scroll's own frame draws full only a row or
 		// two coming in, so a frame never pays for two batches.
@@ -336,7 +411,12 @@
 	$effect(() => {
 		const f = full
 		if (!f) return
-		const left = win.visible.filter((it) => it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)).length - fullFar
+		const { start, end } = win.near
+		let left = -fullFar
+		for (let i = start; i < end; i++) {
+			const it = win.at(i)
+			if (it.kind === 'row' && !vm.isPending(it.id) && !f.has(it.id)) left++
+		}
 		if (left <= 0 || fullFrame) return
 		fullFrame = requestAnimationFrame(function up() {
 			// A part went in since the last frame, or the rest of the rows are being let out a step a
@@ -415,8 +495,8 @@
 		const m = vm
 		if (behind) return
 		const reveal = (id: string) => {
-			const it = positional ? { key: keyOfRow(id) } : items.find((x) => x.kind === 'row' && x.id === id)
-			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			const key = positional ? keyOfRow(id) : shownKey(id)
+			if (key !== undefined) return win.reveal(key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 		}
 		vm.reveal = reveal
 		return () => {
@@ -425,8 +505,10 @@
 	})
 
 	/** A drag in progress: columns (with where it would drop) or rows. */
-	let colDrag = $state<{ id: string; at: number; x: number } | null>(null)
-	let rowDrag = $state<{ ids: string[]; at: number; y: number } | null>(null)
+	let colDrag = $state.raw<{ id: string; at: number; x: number } | null>(null)
+	let rowDrag = $state.raw<{ ids: string[]; at: number; y: number } | null>(null)
+	/** The column being dragged, set at the drag's start and end only, as `movingRows` is: every value reads it. */
+	let movingCol = $state<string | null>(null)
 	/** The rows being dragged, set at the drag's start and end only: each row reads it, and a row
 	 * shouldn't redraw on every pointer move (at 1,000 rows that was the drag's lag). */
 	let movingRows = $state.raw<Set<string> | null>(null)
@@ -600,7 +682,7 @@
 				const box = scroller?.getBoundingClientRect()
 				if (!ref || !box || !scroller) return
 				const y = (at >= els.length ? ref.bottom : ref.top) - box.top + scroller.scrollTop
-				rowDrag = { ids, at, y }
+				if (rowDrag?.at !== at || rowDrag.y !== y) rowDrag = { ids, at, y }
 			},
 			end: (dragged, _, cancelled) => {
 				const d = rowDrag
@@ -630,6 +712,7 @@
 			scroller,
 			start: () => {
 				colDrag = { id, at: -1, x: 0 }
+				movingCol = id
 				const box = view()
 				const cells = [root?.querySelector<HTMLElement>(`[data-col-head="${CSS.escape(id)}"]`), ...(root?.querySelectorAll<HTMLElement>(`[data-cell][data-field="${CSS.escape(id)}"]`) ?? [])].filter(
 					(el): el is HTMLElement => !!el && (!box || (el.getBoundingClientRect().bottom > box.top && el.getBoundingClientRect().top < box.bottom)),
@@ -643,11 +726,13 @@
 				const ref = els[Math.min(at, els.length - 1)]?.getBoundingClientRect()
 				const box = scroller?.getBoundingClientRect()
 				if (!ref || !box || !scroller) return
-				colDrag = { id, at, x: (at >= els.length ? ref.right : ref.left) - box.left + scroller.scrollLeft }
+				const x = (at >= els.length ? ref.right : ref.left) - box.left + scroller.scrollLeft
+				if (colDrag?.at !== at || colDrag.x !== x) colDrag = { id, at, x }
 			},
 			end: (dragged, _, cancelled) => {
 				const d = colDrag
 				colDrag = null
+				movingCol = null
 				if (!dragged || !d || d.at < 0 || cancelled) return ghost?.drop('start')
 				ghost?.drop(() => root?.querySelector(`[data-col-head="${CSS.escape(id)}"]`))
 				moveFieldBefore(vm.view, id, vm.fieldIds[d.at] ?? null)
@@ -711,7 +796,7 @@
 				const r = scroller?.querySelector(`[data-row="${CSS.escape(at.row)}"][data-field="${CSS.escape(at.field)}"]`)?.getBoundingClientRect()
 				if (r) vm.menu = { x: r.left + 8, y: r.bottom, row: at.row, field: at.field, keyboard: true }
 			} else {
-				const row = vm.rows.find((id) => vm.sel.isRow(id)) ?? vm.sel.rows[0]
+				const row = pickedInOrder(vm)[0] ?? vm.sel.rows[0]
 				const r = root?.querySelector(`[data-row-id="${CSS.escape(row)}"] [data-testid="row-pick"]`)?.getBoundingClientRect()
 				if (r) vm.menu = { x: r.left + 4, y: r.bottom, row, keyboard: true }
 			}
@@ -745,15 +830,15 @@
 		const editing = !!vm.sel.editing
 		if (!f || !root) return
 		const r = root
-		const it = untrack(() => (positional ? (vm.order.indexOf(f.row) >= 0 ? { key: keyOfRow(f.row) } : undefined) : items.find((x) => x.kind === 'row' && x.id === f.row)))
+		const key = untrack(() => shownKey(f.row))
 		const find = () => r.querySelector<HTMLElement>(`[data-cell][data-row="${CSS.escape(f.row)}"][data-field="${CSS.escape(f.field)}"]`)
 		// An editor wider or taller than its cell (a long text's, a choice list, a date panel) comes
 		// into view whole, once it's drawn.
 		const card = () => editing && requestAnimationFrame(() => find()?.querySelector('.dv-edit, .dv-choose')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
-		if (!it) return void (find()?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), card())
+		if (key === undefined) return void (find()?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), card())
 		// Scrolled to once a pane's width has eased (the row a side page closed on, off screen), so
 		// drawing the rows it scrolls to doesn't hold up the ease's first frame. At once otherwise.
-		return paneEasing.after(() => void win.reveal(it.key, find).then(card))
+		return paneEasing.after(() => void win.reveal(key, find).then(card))
 	})
 
 	// A group's heading stays under the header while its rows scroll past, pushed up by the next
@@ -768,13 +853,15 @@
 		holdFrame = requestAnimationFrame(() => {
 			holdFrame = 0
 			if (!vm.result.groups || !bodyEl || !headRow) return void (held = null)
-			const h = bodyEl.querySelector<HTMLElement>('[data-group-head]')?.offsetHeight ?? 40
-			const next = stuckGroup(readDrawn(bodyEl), headRow.getBoundingClientRect().bottom, h)
+			const drawn = drawnIn(bodyEl.querySelector('.dv-drawn'))
+			const h = drawn.find((el) => el.dataset.groupHead !== undefined)?.offsetHeight ?? 40
+			const next = stuckGroup(drawn, headRow.getBoundingClientRect().bottom, h)
 			if (next?.key !== held?.key || next?.shift !== held?.shift) held = next
 		})
 	}
 	$effect(() => {
-		void win.visible
+		void win.range
+		void win.drawn
 		void vm.result.groups
 		// Behind a list (a page open beside it in a narrow space) nothing of it shows: no heading to hold, nor a layout to read each part.
 		if (vm.layout !== vm.view.kind) return
@@ -790,10 +877,25 @@
 		wasEditing = now
 	})
 
-	const edges = (i: number, j: number) => {
-		if (!rect || i < rect.r0 || i > rect.r1 || j < rect.c0 || j > rect.c1) return ''
-		return ['in', i === rect.r0 && 't', i === rect.r1 && 'b', j === rect.c0 && 'l', j === rect.c1 && 'r'].filter(Boolean).join(' ')
-	}
+	/** Where row `i` is in the selected range: 0 outside it, else IN, with TOP and BOTTOM for its first and last row. */
+	const IN = 1
+	const TOP = 2
+	const BOTTOM = 4
+	const inRange = (i: number) => (!rect || i < r0 || i > r1 ? 0 : IN | (i === r0 ? TOP : 0) | (i === r1 ? BOTTOM : 0))
+	const LEFT = 8
+	const RIGHT = 16
+	const FOCUS = 32
+	const EDITING = 64
+	const FILL = 128
+	/**
+	 * How the selection shows on a value, as one number, so a value has one thing to watch and draws
+	 * again only when it changes: its part of the range's frame (its row's, `at` from inRange, and its
+	 * column's), and whether it's the selected value, the one in edit, or the one with the fill handle.
+	 */
+	const lookOf = (at: number, j: number, focus: boolean, editing: boolean, fill: boolean) =>
+		(at && j >= c0 && j <= c1 ? at | (j === c0 ? LEFT : 0) | (j === c1 ? RIGHT : 0) : 0) | (focus ? FOCUS : 0) | (editing ? EDITING : 0) | (fill ? FILL : 0)
+	/** The range's frame on a value, as classes, by its look's part in it. */
+	const FRAME = Array.from({ length: FOCUS }, (_, n) => (n & IN ? `in${n & TOP ? ' t' : ''}${n & BOTTOM ? ' b' : ''}${n & LEFT ? ' l' : ''}${n & RIGHT ? ' r' : ''}` : ''))
 	/** The summary row only draws the frozen edge once a column has a calculation. */
 	const hasSummaries = $derived(Object.keys(vm.view.summaries).length > 0)
 	const ariaRows = $derived((positional ? vm.order.length : vm.result.rows.length) + 1)
@@ -818,78 +920,92 @@
 <!-- A row waiting its turn to draw full (`full`): its values as text, in the same cells, as tall as the full row was when last drawn. -->
 {#snippet lightRow(id: string, gkey: string, key: string)}
 	{@const i = indexOf(id)}
+	{@const picked = anyRow && vm.sel.isRow(id)}
 	{@const h = win.heightOf(key)}
-	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
+	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} style:grid-template-columns={rowTpl} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
 <!-- A row a server-paged source hasn't fetched yet (sources/paged): a grey bar in each cell until it comes. -->
 {#snippet pendingRow(id: string, key: string)}
 	{@const i = indexOf(id)}
-	<div class="dv-row dv-pending" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
+	<div class="dv-row dv-pending" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-busy="true" style:grid-template-columns={rowTpl} data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
 {/snippet}
 
 {#snippet shownRow(id: string, gkey: string, key: string)}
+	<!-- What every value of the row reads, read once for the row: a list of thousands of readers is slow to leave. -->
+	{@const m = vm}
+	{@const source = m.source}
+	{@const kinds = m.kinds}
+	{@const lifted = movingCol}
 	{@const i = indexOf(id)}
 	{@const hidden = hiddenSet.has(id)}
+	{@const picked = anyRow && vm.sel.isRow(id)}
+	<!-- With nothing selected a value doesn't ask its row's place, so rows sorted or added elsewhere don't have every value checked. -->
+	{@const at = rect ? inRange(i) : 0}
+	{@const onField = focusRow === id ? focusField : null}
+	{@const typing = editRow === id ? editField : null}
+	<!-- The slot on its own: a signal isn't followed by the derived that made it, only by one that reads it after. -->
+	{@const spot = slot(id)}
+	{@const over = copyOn ? spot.field : null}
+	<!-- The range's last value, where the fill handle is. -->
+	{@const fillAt = canFill && at & BOTTOM && editRow === null ? c1 : -1}
 	<!-- A row with nothing reaching past its edges (no selection frame, fill handle or editor near
 	     it) is `still`: off screen, the browser skips its style and layout (1,000 rows). -->
-	{@const still = !win.on && !(rect && i >= rect.r0 - 1 && i <= rect.r1 + 1) && vm.sel.editing?.row !== id && !vm.sel.isRow(id) && vm.opened !== id && !movingRows?.has(id)}
-	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={vm.sel.isRow(id) ? 'true' : 'false'} class:selected={vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
+	{@const still = !win.on && !(rect && i >= r0 - 1 && i <= r1 + 1) && editRow !== id && !picked && vm.opened !== id && !movingRows?.has(id)}
+	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} style:grid-template-columns={rowTpl} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
 		>{#if gutterOn}<div class="dv-sticky dv-gut" role="rowheader"
-			><RowGutter {vm} {id} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
+			><RowGutter {vm} {id} on={picked} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
 		>{:else}<div class="dv-sticky dv-gut" role="gridcell"></div>{/if}
 		<!-- A cell is drawn with as little as it can be: no space between its parts, and what most cells
 		     never show (the copy button, the typed-over mark, the save mark, the fill handle and the title's
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
-			{@const d = vm.cell(id, c.field.id)}
-			{@const edge = edges(i, j)}
-			{@const focus = vm.sel.isFocus(id, c.field.id)}
-			{@const editing = vm.sel.isEditing(id, c.field.id)}
+			{@const d = m.cell(id, c.field.id)}
+			{@const look = lookOf(at, j, onField === c.field.id, typing === c.field.id, fillAt === j)}
 			<div
 				role="gridcell"
 				id="dv-{id}-{c.field.id}"
-				class="dv-cell {edge}"
+				class="dv-cell {FRAME[look & (FOCUS - 1)]}"
 				class:dv-sticky={c.frozen}
 				class:lastfrozen={c.lastFrozen}
-				class:focus
-				class:hasfill={canFill && !!rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
-				class:editing
+				class:focus={!!(look & FOCUS)}
+				class:hasfill={!!(look & FILL)}
+				class:editing={!!(look & EDITING)}
 				class:formula={d.origin === 'formula'}
 				class:end={c.end}
 				class:wrap={c.wrap}
-				class:lifted={colDrag?.id === c.field.id}
+				class:lifted={lifted === c.field.id}
 				class:primary={c.field.primary}
 				style:left={c.frozen ? `${lefts[j]}px` : undefined}
-				aria-selected={edge ? 'true' : 'false'}
+				aria-selected={look & IN ? 'true' : 'false'}
 				aria-readonly={c.field.readOnly || undefined}
 				data-cell
 				data-row={id}
 				data-field={c.field.id}
 				data-origin={d.origin}
 				data-testid="cell"
-				>{#if editing}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
-					>{#if c.field.primary}<RowIcon {vm} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} kinds={vm.kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(vm.source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
-				>{#if (c.field.primary && vm.canOpen) || (copyOn && !editing && (focus || slot(id).field === c.field.id)) || isOverride(d) || vm.source.sync?.cellState(id, c.field.id) || (canFill && rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing)}
-					{#if c.field.primary && !editing && vm.canOpen && vm.opens !== 'row'}
+				>{#if look & EDITING}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
+					>{#if c.field.primary}<RowIcon vm={m} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} {kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
+				>{#if (c.field.primary && m.canOpen) || (!(look & EDITING) && ((look & FOCUS && copyOn) || over === c.field.id)) || isOverride(d) || source.sync?.cellState(id, c.field.id) || look & FILL}
+					{#if c.field.primary && !(look & EDITING) && vm.canOpen && vm.opens !== 'row'}
 						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
 					{/if}
-					{#if copyOn && !editing && (focus || slot(id).field === c.field.id)}
+					{#if copyOn && !(look & EDITING) && (look & FOCUS || over === c.field.id)}
 						{@const text = copyOf(id, c.field)}
 						{#if text}
 							<!-- A press here leaves the selection and the grid's focus where they are. -->
-							<span class="dv-copy" class:focus class:end={c.end}><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
+							<span class="dv-copy" class:focus={!!(look & FOCUS)} class:end={c.end}><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
 						{/if}
 					{/if}
 					{#if isOverride(d)}
 						<span class="dv-typed" data-testid="typed-over" {@attach shellTooltip({ text: 'Typed over the formula. Delete goes back to it.' })}></span>
 					{/if}
-					<SyncMark source={vm.source} row={id} field={c.field.id} />
-					{#if !canFill}{:else if focus && rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
+					<SyncMark {source} row={id} field={c.field.id} />
+					{#if look & FILL && look & FOCUS}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle" {@attach shellTooltip({ text: 'Drag to fill down (or up) from these values. Hold ⌥ to only select.' })}></div>
-					{:else if rect && i === rect.r1 && j === rect.c1 && !vm.sel.editing}
+					{:else if look & FILL}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle"></div>
 					{/if}
@@ -925,7 +1041,7 @@
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
-		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={tpl}>
+		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={sizing ?? tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>
 				<div class="dv-sticky dv-gut dv-all" class:bare={!gutterOn} role={vm.checkboxes ? 'columnheader' : 'gridcell'}>
@@ -934,8 +1050,8 @@
 					>{/if}
 				</div>
 				{#each cols as c (c.field.id)}
-					<div role="columnheader" class="dv-hcell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} class:dragging={colDrag?.id === c.field.id} style:left={c.frozen ? `${c.left}px` : undefined} data-col-head={c.field.id}>
-						<HeaderCell {vm} col={c} ongrab={(e) => headerGrab(e, c.field.id)} onpin={() => cols.forEach((x) => setWidth(vm.view, x.field.id, x.width))} />
+					<div role="columnheader" class="dv-hcell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} class:dragging={movingCol === c.field.id} style:left={c.frozen ? `${c.left}px` : undefined} data-col-head={c.field.id}>
+						<HeaderCell {vm} col={c} ongrab={(e) => headerGrab(e, c.field.id)} onpin={() => cols.forEach((x) => setWidth(vm.view, x.field.id, x.width))} onsizing={(on) => (sizing = on ? tpl : null)} />
 					</div>
 				{/each}
 				<!-- A header cell when it holds the add button, else a plain cell (a header must have a name). -->
@@ -976,19 +1092,22 @@
 			<div class="dv-body" bind:this={bodyEl} {@attach win.body} onpointerdown={cellDown} ondblclick={cellDouble} oncontextmenu={cellMenu}>
 				{#if win.range.top}<div class="dv-gap" style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 				<div class="dv-drawn" class:holds={!!hold} class:filling={vm.filling} style:top={hold ? `${hold.top}px` : undefined} style:bottom={hold ? `${hold.bottom}px` : undefined}>
-					{#each win.visible as it (it.key)}
-						{#if it.kind === 'group'}
+					{#each win.drawn as p (p.key)}
+						{#if 'gap' in p}<div class="dv-gap" style:height="{p.gap}px" aria-hidden="true"></div>
+						{:else if p.item.kind === 'group'}
+							{@const it = p.item}
 							{@const g = it.g}
 							<div class="dv-grouprow" data-testid="group-row" data-group-head={g.key} data-flip-key="group:{g.key}" {@attach win.on && win.measure(it.key)}>
 								<div class="dv-sticky dv-grouplabel" style:left="0px" style:min-width="{frozenWidth}px">
 									{@render groupHeading(g, `group-${g.key}`)}
 								</div>
 							</div>
-						{:else if it.kind === 'more'}
+						{:else if p.item.kind === 'more'}
+							{@const it = p.item}
 							<!-- A row of the grid of its own, as New row is. -->
 							<div class="dv-newline dv-moreline" role="row" data-testid="load-more-row" {@attach win.on && win.measure(it.key)}><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><LoadMore {vm} group={it.group} class="dv-newrow px-1.5" /></span></div></div>
 						{:else}
-							{@render row(it.id, it.gkey, it.key)}
+							{@render row(p.item.id, p.item.gkey, p.key)}
 						{/if}
 					{/each}
 				</div>

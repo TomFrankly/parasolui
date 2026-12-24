@@ -9,10 +9,13 @@
 	import NoMatches from '../parts/NoMatches.svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
-	import { itemCopy, itemKey, lineStep, pressItem } from '../parts/items'
+	import { itemCopy, itemKey, pressItem } from '../parts/items'
+	import { gridStep } from '../parts/line-step'
 	import Card from './Card.svelte'
 	import LoadMore from '../parts/LoadMore.svelte'
-	import { rowCount } from '../core/query'
+	import { placeOf, rowCount } from '../core/query'
+	import { placeInGroup } from '../core/group-places'
+	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import MasonryColumn from './MasonryColumn.svelte'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -76,12 +79,6 @@
 	const masonry = $derived(!!vm.view.gallery.masonry)
 	/** Each masonry column's reveal, by column. */
 	const reveals = new Map<string, (id: string) => boolean>()
-	/** A group's rows dealt across the columns in turn. */
-	function deal(ids: string[]) {
-		const out = Array.from({ length: cols }, (): string[] => [])
-		ids.forEach((id, i) => out[i % cols].push(id))
-		return out
-	}
 	const fit = (el: HTMLElement) => {
 		const read = () => {
 			const cs = getComputedStyle(el)
@@ -98,30 +95,57 @@
 	/**
 	 * Every group header and line of cards in order; each group draws its own drawn lines (`win.span`).
 	 * The gallery is a grid whose rows are these (a header, or a line of cards, each card a cell), so
-	 * a screen reader moves line by line as the eye does; `row` is each one's aria-rowindex, which
-	 * says where a drawn row sits among them all when the window leaves some out.
+	 * a screen reader moves line by line as the eye does; each one's place here is its aria-rowindex,
+	 * which says where a drawn row sits among them all when the window leaves some out.
 	 */
 	type Item = { key: string; kind: 'head' | 'line'; ids: string[] }
-	const flat = $derived.by(() => {
-		const items: Item[] = []
-		const row = new Map<string, number>()
-		const spans = new Map<string, [number, number]>()
-		const add = (group: string, ids: string[], head: boolean) => {
-			if (head) items.push({ key: `h\u0000${group}`, kind: 'head', ids: [] })
-			const a = items.length
-			// A masonry gallery's columns window themselves; the gallery lists its headers only.
-			if (!masonry) for (let i = 0; i < ids.length; i += cols) items.push({ key: `${group}\u0000${i / cols}`, kind: 'line', ids: ids.slice(i, i + cols) })
-			spans.set(group, [a, items.length])
-		}
-		if (vm.result.groups) for (const g of vm.result.groups) add(g.key, g.collapsed ? [] : g.rows, true)
-		else add('', vm.result.rows, false)
-		items.forEach((it, i) => row.set(it.key, i + 1))
-		return { items, spans, row }
-	})
-	const win = new RowWindow(
-		() => flat.items,
-		(it) => (it.kind === 'head' ? 68 : vm.view.gallery.cover || vm.view.gallery.preview ? 280 : 140),
-		{ threshold: 40 },
+	const linesIn = (ids: readonly string[]) => (masonry ? 0 : Math.ceil(ids.length / cols))
+	/** The groups by place: a heading, then its lines (none in a masonry gallery, whose columns window themselves). */
+	const order = $derived(vm.result.groups ? new GroupedOrder(vm.result.groups, undefined, linesIn) : null)
+	const count = $derived(order ? order.count : linesIn(vm.result.rows))
+	/** The lines drawn lately: one with the same cards is the same object, so it isn't drawn again. */
+	let made = new Map<string, Item>()
+	function lineAt(group: string, ids: readonly string[], j: number): Item {
+		const key = `${group}\u0000${j}`
+		const now = ids.slice(j * cols, (j + 1) * cols)
+		const was = made.get(key)
+		if (was && was.ids.length === now.length && was.ids.every((id, k) => id === now[k])) return was
+		if (made.size > 4000) made = new Map()
+		const line: Item = { key, kind: 'line', ids: now }
+		made.set(key, line)
+		return line
+	}
+	const win = new RowWindow<Item>(
+		() => [],
+		() => 0,
+		{
+			threshold: 40,
+			// By place, so a card added to a long gallery costs the lines drawn, not every line.
+			whole: () => {
+				const rows = vm.result.rows
+				const groups = order
+				return {
+					count,
+					at(i) {
+						if (!groups) return lineAt('', rows, i)
+						const { k, j } = groups.at(i)
+						const g = groups.groups[k]
+						return j < 0 ? { key: `h\u0000${g.key}`, kind: 'head', ids: [] } : lineAt(g.key, g.rows, j)
+					},
+					indexOf(key) {
+						const cut = key.lastIndexOf('\u0000')
+						const [a, b] = [key.slice(0, cut), key.slice(cut + 1)]
+						const k = groups ? groups.group(a) : a ? -1 : 0
+						const n = k < 0 ? 0 : linesIn(groups ? rowsOf(groups.groups[k]) : rows)
+						if (Number(b) < n) return (groups ? groups.head(k) + 1 : 0) + Number(b)
+						const head = a === 'h' && groups ? groups.group(b) : -1
+						return head < 0 ? -1 : groups!.head(head)
+					},
+					estimate: vm.view.gallery.cover || vm.view.gallery.preview ? 280 : 140,
+					odd: groups?.odd(68, () => 0),
+				}
+			},
+		},
 	)
 	// The opened card stays under the pointer as a page opening beside the view narrows it (rule 103).
 	const hold = {
@@ -131,6 +155,10 @@
 		relaid: (changed: (() => void) | null) => (relaid = changed),
 	}
 	let relaid: (() => void) | null = null
+	/** The cards shown, group by group (a folded group shows none). */
+	const shownIds = (): [string, string[]][] => (vm.result.groups ? vm.result.groups.map((g) => [g.key, g.collapsed ? [] : g.rows]) : [['', vm.result.rows]])
+	/** Where a card is among its group's, -1 when it isn't there. */
+	const placeIn = (ids: readonly string[], id: string) => (vm.result.groups ? placeInGroup(ids, id) : placeOf(ids)(id))
 	let wasPinned: string | null = null
 	// The cards just took a width the gallery's own doesn't show (or let it go): the opened card stays put through it.
 	$effect(() => {
@@ -147,8 +175,10 @@
 				for (const r of reveals.values()) if (r(id)) return
 				return
 			}
-			const it = flat.items.find((x) => x.ids.includes(id))
-			if (it) return win.reveal(it.key, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			for (const [group, ids] of shownIds()) {
+				const at = placeIn(ids, id)
+				if (at >= 0) return win.reveal(`${group}\u0000${Math.floor(at / cols)}`, () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
+			}
 		}
 		return () => (m.reveal = null)
 	})
@@ -159,10 +189,7 @@
 		const m = vm
 		const arrow = (from: string, key: string) => {
 			if (key !== 'ArrowDown' && key !== 'ArrowUp') return undefined
-			const lines: string[][] = []
-			const groups = vm.result.groups ? vm.result.groups.map((g) => (g.collapsed ? [] : g.rows)) : [vm.result.rows]
-			for (const ids of groups) for (let i = 0; i < ids.length; i += cols) lines.push(ids.slice(i, i + cols))
-			return lineStep(lines, from, key === 'ArrowDown' ? 1 : -1)
+			return gridStep(shownIds().map(([, ids]) => ids), cols, from, key === 'ArrowDown' ? 1 : -1, placeIn)
 		}
 		vm.arrow = arrow
 		return () => {
@@ -188,18 +215,18 @@
 {#snippet cards(group: string, ids: string[])}
 	{#if masonry}
 		<div class="dv-masonry" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))" data-drop-group={group} {@attach masonryOrder(ids, cols)}>
-			{#each deal(ids) as col, i (i)}<MasonryColumn {vm} {group} ids={col} scroller={root} {root} {reveals} width={cardWidth} />{/each}
+			{#each { length: cols }, i (i)}<MasonryColumn {vm} {group} {ids} at={i} {cols} placeOf={(id) => placeIn(ids, id)} scroller={root} {root} {reveals} width={cardWidth} />{/each}
 		</div>
-	{:else}{@render lines(group)}{/if}
+	{:else}{@render lines(group, ids)}{/if}
 {/snippet}
 
-{#snippet lines(group: string)}
-	{@const [a, b] = flat.spans.get(group) ?? [0, 0]}
-	{@const sp = win.span(a, b)}
+{#snippet lines(group: string, ids: string[])}
+	{@const a = order ? order.head(order.group(group)) + 1 : 0}
+	{@const sp = win.span(a, a + linesIn(ids))}
 	<!-- Each line of cards is a grid row (its cards the cells), laid out on the same columns as every other line. -->
 	<div class="dv-grid" style:padding-block-start={sp.top ? `${sp.top}px` : null} style:padding-block-end={sp.bottom ? `${sp.bottom}px` : null} data-drop-group={group}>
-		{#each flat.items.slice(win.on ? sp.start : a, win.on ? sp.end : b) as line (line.key)}
-			<div class="dv-line" role="row" aria-rowindex={flat.row.get(line.key)} style:grid-template-columns={columns} {@attach win.on && win.measure(line.key, gap)}>
+		{#each Array.from({ length: sp.end - sp.start }, (_, k) => lineAt(group, ids, sp.start - a + k)) as line (line.key)}
+			<div class="dv-line" role="row" aria-rowindex={win.keyIndex(line.key) + 1} style:grid-template-columns={columns} {@attach win.on && win.measure(line.key, gap)}>
 				{#each line.ids as id (id)}<Card {vm} {id} {group} fields={vm.fields} width={cardWidth} onpick={(e) => pressItem(e, vm, id, root, 'grid')} />{/each}
 			</div>
 		{/each}
@@ -216,13 +243,13 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : flat.items.length + (vm.empty || !vm.result.rows.length ? 1 : 0) + newRows} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : count + (vm.empty || !vm.result.rows.length ? 1 : 0) + newRows} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach fit} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div {@attach win.body}></div>
 	{#if vm.result.groups}
 		{#each vm.result.groups as g (g.key)}
 			<!-- A group is a row group: its header a row of its own, then its lines. -->
 			<div class="dv-group" role="rowgroup" data-testid="gallery-group">
-				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : flat.row.get(`h\u0000${g.key}`)} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
+				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : win.keyIndex(`h\u0000${g.key}`) + 1} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
 					<div class="min-w-0" role="gridcell">
 						<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}" />
 					</div>
@@ -239,14 +266,14 @@
 	{#if vm.empty && !vm.result.groups}
 		<!-- Nothing yet: a card-shaped Add row where the first card will go (design rule 91). -->
 		<div class="dv-grid">
-			<div class="dv-line" role="row" aria-rowindex={flat.items.length + 1} style:grid-template-columns={columns}>
+			<div class="dv-line" role="row" aria-rowindex={count + 1} style:grid-template-columns={columns}>
 				<div class="dv-mock-cell" role="gridcell">
 					<Button variant="ghost" class="dv-mock font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="gallery-new"><ParasolIcon name="lucide:plus" class="size-3.5" />Add {vm.words.row}</Button>
 				</div>
 			</div>
 		</div>
 	{:else if !vm.result.rows.length}
-		<div role="row" aria-rowindex={flat.items.length + 1}><div class="dv-empty" role="gridcell"><NoMatches {vm} /></div></div>
+		<div role="row" aria-rowindex={count + 1}><div class="dv-empty" role="gridcell"><NoMatches {vm} /></div></div>
 	{/if}
 </div>
 <ScrollPopout {win} {vm} rowOf={(it) => it.ids[0]} />

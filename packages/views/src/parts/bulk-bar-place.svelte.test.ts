@@ -28,13 +28,14 @@ describe('the selection bar over the toolbar', () => {
 	it('starts after the view tabs, follows the toolbar, and keeps its room', async () => {
 		document.elementFromPoint ??= () => null
 		let shift = 0
+		let button = 40
 		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 			const el = this as HTMLElement
 			if (el.dataset?.testid === 'toolbar') return new DOMRect(shift, 0, 800, 40)
 			if (el.classList?.contains('dv-lead')) return new DOMRect(shift + 12, 6, 28, 28)
 			if (el.hasAttribute?.('data-bulk-after')) return new DOMRect(shift + 48, 6, 300, 28)
 			if (el.classList?.contains('dv-bulk-room')) return new DOMRect(parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0, parseFloat(el.style.width) || 0, 36)
-			return new DOMRect(0, 0, 40, 28)
+			return new DOMRect(0, 0, el.classList?.contains('dv-bulk') ? 200 + button : button, 28)
 		})
 		const source = new MemorySource(structuredClone(FIELDS), ['a', 'b'].map((id) => ({ id, values: { name: id, kind: 'x' } })))
 		const lead = createRawSnippet(() => ({ render: () => '<button type="button">Menu</button>' }))
@@ -55,5 +56,16 @@ describe('the selection bar over the toolbar', () => {
 		await frame()
 		await frame()
 		expect(room.style.left).toBe('196px')
+		// With nothing changed a frame reads no styles; once the bar is another width, the room kept for it is worked out again.
+		const styles = vi.spyOn(window, 'getComputedStyle')
+		await frame()
+		await frame()
+		expect(styles).not.toHaveBeenCalled()
+		const kept = () => parseFloat(screen.getByTestId('toolbar').style.getPropertyValue('--dv-bulk-least'))
+		const was = kept()
+		button = 50
+		await frame()
+		await frame()
+		expect(kept()).toBeGreaterThan(was)
 	})
 })

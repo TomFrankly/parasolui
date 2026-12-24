@@ -23,12 +23,15 @@
 		col,
 		ongrab,
 		onpin,
+		onsizing,
 	}: {
 		vm: ViewModel
 		col: Column
 		ongrab: (e: PointerEvent) => void
 		/** Sizes every column as it shows (grown to fill the pane), so the one dragged is the only one that moves. */
 		onpin?: () => void
+		/** Its edge was taken to drag it wider or narrower (true), or let go. */
+		onsizing?: (on: boolean) => void
 	} = $props()
 
 	const f = $derived(col.field)
@@ -81,6 +84,7 @@
 		const el = e.currentTarget as HTMLElement
 		el.setPointerCapture(e.pointerId)
 		resizing = true
+		onsizing?.(true)
 		measureLine(el)
 		const move = (ev: PointerEvent) => {
 			setWidth(vm.view, f.id, w + ev.clientX - start)
@@ -93,6 +97,7 @@
 		watchPointerEnd(window, () => {
 			el.removeEventListener('pointermove', move)
 			resizing = false
+			onsizing?.(false)
 		})
 	}
 

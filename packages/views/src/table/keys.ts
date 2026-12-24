@@ -9,7 +9,9 @@
  * (Table.svelte). Esc closes an open page first, keeping the selection, then lets go of it.
  */
 import type { ViewModel } from '../view-model.svelte'
+import { placeOf } from '../core/query'
 import { passedByEditor } from '../parts/edit-keys'
+import { pickedInOrder } from '../parts/items'
 
 const mod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey
 
@@ -35,7 +37,7 @@ export function tableKey(e: KeyboardEvent, vm: ViewModel): boolean {
 		// From selected rows, arrows step to a value in the first one.
 		if (!sel.focus && sel.rows.length) sel.pick({ row: sel.rows[0], field: vm.fieldIds[0] })
 		// From the open page's row, or after one closes, the arrows go on from its row.
-		else if (!sel.focus && back && vm.rows.includes(back) && !mod(e)) {
+		else if (!sel.focus && back && placeOf(vm.rows)(back) >= 0 && !mod(e)) {
 			sel.pick({ row: back, field: vm.fieldIds[0] })
 			sel.move(arrows[k][0], arrows[k][1])
 		}
@@ -59,7 +61,7 @@ export function tableKey(e: KeyboardEvent, vm: ViewModel): boolean {
 		// Whole rows ticked in the gutter: delete them (Notion's Delete). Values: clear them (an edit).
 		if (!sel.size && sel.rows.length) {
 			if (!vm.canRemove) return false
-			vm.removeRows(vm.rows.filter((r) => sel.isRow(r)))
+			vm.removeRows(pickedInOrder(vm))
 			return true
 		}
 		if (!sel.size) return false
@@ -68,7 +70,7 @@ export function tableKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	}
 
 	// ⌘↵ with rows ticked in the gutter opens the first (with a value selected, Table.svelte opens its row).
-	if (k === 'Enter' && mod(e) && !sel.focus && sel.rows.length && vm.canOpen) return (vm.open(vm.rows.find((r) => sel.isRow(r)) ?? sel.rows[0]), true)
+	if (k === 'Enter' && mod(e) && !sel.focus && sel.rows.length && vm.canOpen) return (vm.open(pickedInOrder(vm)[0] ?? sel.rows[0]), true)
 	const f = sel.focus && vm.field(sel.focus.field)
 	if (!sel.focus || !f) return false
 	// A view whose rows open with a click on them (ViewHost's `open="row"`): ↵ opens the row too.

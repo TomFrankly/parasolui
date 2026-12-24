@@ -63,6 +63,31 @@ describe('RowWindow offsets', () => {
 		}
 	})
 
+	it('keeps the parts of `drawn` when the list is made again, but for the items that changed', () => {
+		const made = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `k${i}`, n: i % 7 }) as { key: string; n: number; group?: string })
+		let list = $state.raw(made(1000))
+		const win = new RowWindow(() => list, () => 20, { overscan: 100 })
+		win.viewH = 400
+		win.scrollTop = 4000
+		const was = win.drawn
+		// A row added past the screen: every item is another object, and what is drawn stays the same.
+		list = [...made(1000), { key: 'new', n: 0 }]
+		expect(win.drawn).toBe(was)
+		// One drawn item says something else, or something more: only its part is new.
+		for (const change of [{ n: 9 }, { group: 'a' }, { group: undefined }, {}]) {
+			const before = win.drawn
+			list = made(1000).map((it, i) => (i === 205 ? { ...it, ...change } : it))
+			const other = win.drawn.filter((p, k) => p !== before[k])
+			expect(other.map((p) => p.key)).toEqual(['k205'])
+			expect(other[0]).toEqual({ key: 'k205', item: list[205] })
+		}
+		// A row added above: the same rows, one place on.
+		const before = win.drawn
+		list = [{ key: 'first', n: 0 }, ...made(1000)]
+		const kept = win.drawn.filter((p) => before.includes(p))
+		expect(kept.length).toBe(before.length - 1)
+	})
+
 	/** A scroller as far as the window reads it; `writes` lists every scroll position the window sets. */
 	const scroller = (clientHeight: number) => {
 		let top = 0

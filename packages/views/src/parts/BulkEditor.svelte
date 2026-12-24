@@ -11,6 +11,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import type { Value } from '../core/model'
+	import { placeOf } from '../core/query'
 	import { editText } from '../core/types'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellEditor from './CellEditor.svelte'
@@ -21,7 +22,11 @@
 
 	const s = $derived(vm.setting)
 	const f = $derived(s ? vm.field(s.field) : undefined)
-	const rows = $derived(s ? s.rows.filter((r) => vm.source.rows.includes(r)) : [])
+	const rows = $derived.by(() => {
+		if (!s) return []
+		const place = placeOf(vm.source.rows)
+		return s.rows.filter((r) => place(r) >= 0)
+	})
 	const anchor = $derived(s ? { getBoundingClientRect: () => s.at } : null)
 	const where = $derived(rows.length === 1 ? `this ${vm.words.row}` : `${rows.length} ${vm.words.rows}`)
 	/** An app's editor (a field kind's, or its ref picker; ./field-kinds, ./ref-editor) brings its own surface; it only needs a place to hang from. */

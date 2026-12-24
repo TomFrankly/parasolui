@@ -26,9 +26,13 @@ export function refsOf(v: Value): string[] {
 export function edgesOf(rows: string[], refs: (row: string) => string[]): Edge[] {
 	const out: Edge[] = []
 	const seen = new Set<string>()
+	// Each row's place, so a ref finds its row without going through them all.
+	const place = new Map<string, number>()
+	for (let i = 0; i < rows.length; i++) if (!place.has(rows[i])) place.set(rows[i], i)
 	for (const to of rows) {
 		for (const r of refs(to)) {
-			const from = rows.find((id) => refIs(r, id))
+			const at = placeOfRef(r, place)
+			const from = at < 0 ? '' : rows[at]
 			if (!from || from === to) continue
 			const key = `${from}\u0000${to}`
 			if (seen.has(key)) continue
@@ -39,6 +43,22 @@ export function edgesOf(rows: string[], refs: (row: string) => string[]): Edge[]
 	return out
 }
 
+/** The place of the first row a ref names (`refIs`), or -1. */
+function placeOfRef(ref: string, place: ReadonlyMap<string, number>): number {
+	const whole = place.get(ref) ?? -1
+	const i = ref.indexOf(':')
+	const bare = i < 0 ? -1 : (place.get(ref.slice(i + 1)) ?? -1)
+	return whole < 0 ? bare : bare < 0 ? whole : Math.min(whole, bare)
+}
+
+/** `next`, or the arrows drawn before (`was`) where they're the same ones: the list when nothing changed, else each arrow. */
+export function keepEdges(was: Edge[], next: Edge[]): Edge[] {
+	const same = (a: Edge, b: Edge) => a.from === b.from && a.to === b.to
+	if (was.length === next.length && next.every((e, i) => same(e, was[i]))) return was
+	const kept = new Map(was.map((e) => [`${e.from}\u0000${e.to}`, e]))
+	return next.map((e) => kept.get(`${e.from}\u0000${e.to}`) ?? e)
+}
+
 /**
  * Each row's column: 0 for a row nothing points into, else one more than the deepest row that
  * points into it (the longest way in). A loop doesn't push its rows on forever: a row met again
@@ -46,7 +66,11 @@ export function edgesOf(rows: string[], refs: (row: string) => string[]): Edge[]
  */
 export function depthsOf(rows: string[], edges: Edge[]): Map<string, number> {
 	const into = new Map<string, string[]>()
-	for (const e of edges) into.set(e.to, [...(into.get(e.to) ?? []), e.from])
+	for (const e of edges) {
+		const from = into.get(e.to)
+		if (from) from.push(e.from)
+		else into.set(e.to, [e.from])
+	}
 	const depth = new Map<string, number>()
 	const busy = new Set<string>()
 	const walk = (id: string): number => {
@@ -70,9 +94,11 @@ export type Placement = { at: Map<string, Point>; width: number; height: number 
  * Every card's top-left corner: its column across (`colWidth` apart), stacked down the column in
  * the view's order by each card's height (`heightOf`) with `gap` between. A row with a saved
  * place (`saved`, dragged there) sits there instead. `width` and `height` are the room it all takes.
+ * `depth`: the rows' columns when they're worked out already. `was`: the placement before, whose
+ * points are kept for the cards that stay where they were, so only those that moved are drawn again.
  */
-export function placeAll(rows: string[], edges: Edge[], opts: { card: number; colGap: number; gap: number; heightOf: (id: string) => number; saved?: Record<string, Point> }): Placement {
-	const depth = depthsOf(rows, edges)
+export function placeAll(rows: string[], edges: Edge[], opts: { card: number; colGap: number; gap: number; heightOf: (id: string) => number; saved?: Record<string, Point>; depth?: ReadonlyMap<string, number>; was?: ReadonlyMap<string, Point> }): Placement {
+	const depth = opts.depth ?? depthsOf(rows, edges)
 	const tops: number[] = []
 	const at = new Map<string, Point>()
 	let width = 0
@@ -87,7 +113,8 @@ export function placeAll(rows: string[], edges: Edge[], opts: { card: number; co
 			p = { x: col * (opts.card + opts.colGap), y: tops[col] ?? 0 }
 			tops[col] = p.y + h + opts.gap
 		}
-		at.set(id, p)
+		const q = opts.was?.get(id)
+		at.set(id, q && q.x === p.x && q.y === p.y ? q : p)
 		width = Math.max(width, p.x + opts.card)
 		height = Math.max(height, p.y + h)
 	}
