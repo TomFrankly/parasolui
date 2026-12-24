@@ -4,10 +4,12 @@
  * time, so nothing is.
  */
 
-/** What Svelte asks an object by, to tell its own: `$state` leaves one that has it as it is. */
-let mark: PropertyKey | undefined
-const asked = $state(new Proxy({}, { has: (_, key) => ((mark ??= key), true) }))
-void asked
+/** What Svelte asks an object by, to tell its own: `$state` leaves one that has it as it is. False on the server, where there is no state and nothing asks. */
+function marked(): PropertyKey | false {
+	let key: PropertyKey | false = false
+	const asked = $state(new Proxy({}, { has: (_, k) => ((key ||= k), true) }))
+	return asked && key
+}
+let mark: PropertyKey | false | undefined
 
-/** On the server there is no state, and nothing asks. */
-export const isState = (v: unknown): boolean => typeof v === 'object' && v !== null && mark !== undefined && mark in v
+export const isState = (v: unknown): boolean => typeof v === 'object' && v !== null && (mark ??= marked()) !== false && mark in v

@@ -6,12 +6,12 @@
 import type { Hue } from '@parasolui/tokens/hues'
 import type { Choice, ChoiceGroup, Field, FieldType, Value } from './model'
 import type { KindDefs } from './kinds'
-import { iconCellText, isIconCell } from './model'
 import { parseRef, refInfo, refResolver } from './refs'
 import { fromEditorText, isRich, plainText, richText } from './rich'
 import { isPicture } from './picture'
 import { dateGroup } from './date-groups'
 import { utcMoment } from './iso'
+import { collator, text } from './as-text'
 import { dateRange, RELATIVE_DAYS, RELATIVE_SPANS, relativeDay, relativeSpan, relativeSpanLabel } from './relative-dates'
 
 export type FilterOp = {
@@ -86,14 +86,6 @@ export type TypeDef = {
 export const NO_GROUP = '__none'
 
 export const isEmpty = (v: Value) => v === null || v === '' || (Array.isArray(v) && v.length === 0) || (isRich(v) && !plainText(v)) || (isPicture(v) && !v.src)
-
-// Rich text reads as its plain text (./rich), for format, copy, sort, filters and groups.
-// A framed picture reads as its address.
-const text = (v: Value) => (v === null ? '' : Array.isArray(v) ? v.join(', ') : isRich(v) ? plainText(v) : isIconCell(v) ? iconCellText(v) : isPicture(v) ? v.src : String(v))
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-/** The text a property is sorted by, and how two compare, where text is all it's sorted by; null for any other. */
-export const sortsAsText = (f: Field) => (f.kind === undefined && AS_TEXT.has(f.type) ? { text, compare: collator.compare } : null)
-const AS_TEXT = new Set<string>(['text', 'url', 'email', 'phone'])
 
 /**
  * Values that read as numbers (`x`, `y`: NaN where one doesn't) in order, before those that don't
