@@ -865,8 +865,20 @@
 	const TOP = 2
 	const BOTTOM = 4
 	const inRange = (i: number) => (!rect || i < r0 || i > r1 ? 0 : IN | (i === r0 ? TOP : 0) | (i === r1 ? BOTTOM : 0))
-	/** A value's part of the selection's frame, as classes: its row's (`at`, inRange) and its column's. */
-	const edges = (at: number, j: number) => (!at || j < c0 || j > c1 ? '' : `in${at & TOP ? ' t' : ''}${at & BOTTOM ? ' b' : ''}${j === c0 ? ' l' : ''}${j === c1 ? ' r' : ''}`)
+	const LEFT = 8
+	const RIGHT = 16
+	const FOCUS = 32
+	const EDITING = 64
+	const FILL = 128
+	/**
+	 * How the selection shows on a value, as one number, so a value has one thing to watch and draws
+	 * again only when it changes: its part of the range's frame (its row's, `at` from inRange, and its
+	 * column's), and whether it's the selected value, the one in edit, or the one with the fill handle.
+	 */
+	const lookOf = (at: number, j: number, focus: boolean, editing: boolean, fill: boolean) =>
+		(at && j >= c0 && j <= c1 ? at | (j === c0 ? LEFT : 0) | (j === c1 ? RIGHT : 0) : 0) | (focus ? FOCUS : 0) | (editing ? EDITING : 0) | (fill ? FILL : 0)
+	/** The range's frame on a value, as classes, by its look's part in it. */
+	const FRAME = Array.from({ length: FOCUS }, (_, n) => (n & IN ? `in${n & TOP ? ' t' : ''}${n & BOTTOM ? ' b' : ''}${n & LEFT ? ' l' : ''}${n & RIGHT ? ' r' : ''}` : ''))
 	/** The summary row only draws the frozen edge once a column has a calculation. */
 	const hasSummaries = $derived(Object.keys(vm.view.summaries).length > 0)
 	const ariaRows = $derived((positional ? vm.order.length : vm.result.rows.length) + 1)
@@ -933,53 +945,50 @@
 		     Open button) under one test, so a plain value costs three blocks, not eight (scrolling draws
 		     every cell of each row that comes into view). -->{#each shape as c, j (c.field.id)}
 			{@const d = read(c.field.id)}
-			{@const edge = at ? edges(at, j) : ''}
-			{@const focus = onField === c.field.id}
-			{@const editing = typing === c.field.id}
-			{@const fill = fillAt === j}
+			{@const look = lookOf(at, j, onField === c.field.id, typing === c.field.id, fillAt === j)}
 			<div
 				role="gridcell"
 				id="dv-{id}-{c.field.id}"
-				class="dv-cell {edge}"
+				class="dv-cell {FRAME[look & (FOCUS - 1)]}"
 				class:dv-sticky={c.frozen}
 				class:lastfrozen={c.lastFrozen}
-				class:focus
-				class:hasfill={fill}
-				class:editing
+				class:focus={!!(look & FOCUS)}
+				class:hasfill={!!(look & FILL)}
+				class:editing={!!(look & EDITING)}
 				class:formula={d.origin === 'formula'}
 				class:end={c.end}
 				class:wrap={c.wrap}
 				class:lifted={lifted === c.field.id}
 				class:primary={c.field.primary}
 				style:left={c.frozen ? `${lefts[j]}px` : undefined}
-				aria-selected={edge ? 'true' : 'false'}
+				aria-selected={look & IN ? 'true' : 'false'}
 				aria-readonly={c.field.readOnly || undefined}
 				data-cell
 				data-row={id}
 				data-field={c.field.id}
 				data-origin={d.origin}
 				data-testid="cell"
-				>{#if editing}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
+				>{#if look & EDITING}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
 					>{#if c.field.primary}<RowIcon vm={m} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} {kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
-				>{#if (c.field.primary && m.canOpen) || (!editing && ((focus && copyOn) || over === c.field.id)) || isOverride(d) || source.sync?.cellState(id, c.field.id) || fill}
-					{#if c.field.primary && !editing && vm.canOpen && vm.opens !== 'row'}
+				>{#if (c.field.primary && m.canOpen) || (!(look & EDITING) && ((look & FOCUS && copyOn) || over === c.field.id)) || isOverride(d) || source.sync?.cellState(id, c.field.id) || look & FILL}
+					{#if c.field.primary && !(look & EDITING) && vm.canOpen && vm.opens !== 'row'}
 						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
 					{/if}
-					{#if copyOn && !editing && (focus || over === c.field.id)}
+					{#if copyOn && !(look & EDITING) && (look & FOCUS || over === c.field.id)}
 						{@const text = copyOf(id, c.field)}
 						{#if text}
 							<!-- A press here leaves the selection and the grid's focus where they are. -->
-							<span class="dv-copy" class:focus class:end={c.end}><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
+							<span class="dv-copy" class:focus={!!(look & FOCUS)} class:end={c.end}><CopyButton {text} variant="outline" size="icon-xs" class="dv-copy-button rounded-lg" aria-label="Copy {c.field.name}" tabindex={-1} onpointerdown={(e: PointerEvent) => (e.stopPropagation(), e.preventDefault())} ondblclick={(e: MouseEvent) => e.stopPropagation()} data-testid="copy-cell" /></span>
 						{/if}
 					{/if}
 					{#if isOverride(d)}
 						<span class="dv-typed" data-testid="typed-over" {@attach shellTooltip({ text: 'Typed over the formula. Delete goes back to it.' })}></span>
 					{/if}
 					<SyncMark {source} row={id} field={c.field.id} />
-					{#if fill && focus}
+					{#if look & FILL && look & FOCUS}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle" {@attach shellTooltip({ text: 'Drag to fill down (or up) from these values. Hold ⌥ to only select.' })}></div>
-					{:else if fill}
+					{:else if look & FILL}
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div class="dv-fill" onpointerdown={fillDown} data-testid="fill-handle"></div>
 					{/if}
