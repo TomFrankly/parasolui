@@ -5,7 +5,7 @@ import type { Field, Value } from '../core/model'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import { persistSource, type PersistOptions, type SavedChange, type SourceStore } from './persist.svelte'
 import { changesOf, withChanges, type SavedSource, type Stored } from './saved-source'
-import { movesOf, readAgain, textOf } from './saved-parts'
+import { changedInPlace, movesOf, readAgain, textOf } from './saved-parts'
 
 const FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
@@ -396,6 +396,42 @@ describe('what an app changes in place, with no event', () => {
 			expect(JSON.stringify([next.data, next.bodies])).toContain('mine')
 		})
 	}
+
+	it('stays where another tab saves next, whatever this one did before and since', async () => {
+		vi.useFakeTimers()
+		for (const before of ['opened', 'saved', 'took a save in'])
+			for (const row of ['r0', 'r1'])
+				for (const theirs of ['r1', 'r2'])
+					for (const [saveAfter, wait] of [[0, 0], [0, 250], [200, 10]]) {
+						for (const p of open.splice(0)) p.stop()
+						localStorage.clear()
+						persist(new MemorySource(structuredClone(FIELDS), rows(4))).save()
+						const [mine, other] = [new MemorySource(structuredClone(FIELDS), []), new MemorySource(structuredClone(FIELDS), [])]
+						await persist(mine, { saveAfter }).ready
+						await persist(other, { saveAfter: 0 }).ready
+						const settle = async () => {
+							for (let n = 0; n < 2; n++) (await vi.advanceTimersByTimeAsync(3000), told())
+						}
+						if (before !== 'opened') (before === 'saved' ? mine : other).write([{ row: 'r1', field: 'n', value: 8 }])
+						await settle()
+						mine.data[1].values.name = 'mine'
+						mine.write([{ row, field: 'n', value: 9 }])
+						await vi.advanceTimersByTimeAsync(wait)
+						other.write([{ row: theirs, field: 'more', value: 'theirs' }])
+						await settle()
+						const now = [text(), JSON.stringify(mine.data), JSON.stringify(other.data)]
+						for (const has of ['mine', 'theirs', ':9']) expect(now.map((t) => t.includes(has)), `${has}: ${before}, ${row}, ${theirs}, ${saveAfter}, ${wait}`).toEqual([true, true, true])
+					}
+	})
+	it('is found in the row that was saved, where another has taken its place since', () => {
+		const of: SavedSource = { rows: rows(2), fields: FIELDS }
+		const was = { of, rows: of.rows, text: textOf(1, of, { shipped: [], at: 0 })! }
+		const now = { rows: [of.rows[0], { id: 'r1', values: { name: 'Row 1', n: 5 } }] }
+		const found = () => [...changedInPlace(now, was, (id) => id === 'r1')].filter(Boolean)
+		expect(found()).toEqual([])
+		of.rows[1].values.name = 'mine'
+		expect(found()).toEqual([{ row: 'r1', fields: ['name'], at: 1, was: rows(2)[1] }])
+	})
 
 	it('isn’t saved again as the page goes where the save on its way has it', async () => {
 		const { store, saved } = changes()
