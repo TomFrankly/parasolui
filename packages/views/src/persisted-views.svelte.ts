@@ -133,10 +133,10 @@ const isStored = (v: unknown): v is Stored => !!v && typeof v === 'object' && Ar
 /** The views in a list, and the rest with their places. */
 const readable = (list: unknown[]) => ({ all: list.filter(isView), unread: list.flatMap((view, at) => (isView(view) ? [] : [{ at, view }])) })
 /** The list with what couldn't be read back in its place. */
-function withUnread(all: ViewConfig[], unread: Unread[] = []): ViewConfig[] {
+function withUnread<T = ViewConfig>(all: T[], unread: Unread[] = []): T[] {
 	const out: unknown[] = [...all]
 	for (const u of unread) out.splice(u.at, 0, u.view)
-	return out as ViewConfig[]
+	return out as T[]
 }
 
 /** The parts of a view that are one choice each: two changes to them are never mixed. */
@@ -223,9 +223,23 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 		const s = state.saved?.[v.id]
 		if (s) applyDraft(v, s)
 	}
-	const savedAll = (): ViewConfig[] => state.all.map((v) => savedCopy(v, drafts ? state.saved?.[v.id] : undefined))
+	const asSaved = (v: ViewConfig): ViewConfig => savedCopy(v, drafts ? state.saved?.[v.id] : undefined)
+	const savedAll = (): ViewConfig[] => state.all.map(asSaved)
 	/** What the store is sent: the views as saved, and what couldn't be read as it was. */
 	const toStore = () => withUnread(savedAll(), state.unread)
+	/** Each view as saved, in text, worked out again only when that view changes. */
+	const texts = new WeakMap<ViewConfig, () => string>()
+	const textOf = (v: ViewConfig): string => {
+		// (In a root of its own: an effect doesn't follow what's derived inside it.)
+		if (!texts.has(v))
+			$effect.root(() => {
+				const text = $derived(sameText(asSaved(v)))
+				texts.set(v, () => text)
+			})
+		return texts.get(v)!()
+	}
+	/** `sameText(toStore())`. */
+	const textNow = () => `[${withUnread(state.all.map(textOf), state.unread?.map(({ at, view }) => ({ at, view: sameText(view) })))}]`
 	/** Shows views from the store, as saved there. */
 	const show = (list: ViewConfig[]) => {
 		const next = list.map((s) => {
@@ -244,7 +258,7 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 	}
 
 	/** The views as this visit began. */
-	const opened = sameText(toStore())
+	const opened = textNow()
 
 	let line: SaveLine | undefined
 	let refresh = async () => {}
@@ -296,7 +310,7 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 		}
 		/** Notes that everything here is in the store, or that it isn't. */
 		const settle = () => {
-			dirty = sameText(toStore()) !== sent
+			dirty = textNow() !== sent
 			if (dirty) {
 				// Noted at once (in this browser), so a reload before the save keeps the change.
 				state.had ??= structuredClone(had)
@@ -355,8 +369,10 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 			if (failed) throw failed.error
 		}
 		$effect.root(() => {
+			// (Only what the store keeps: a search typed here puts no save off.)
+			const now = $derived(textNow())
 			$effect(() => {
-				const text = sameText(toStore())
+				const text = now
 				untrack(() => {
 					// Before the store has answered, only a change made in this visit is one to send.
 					if (sent === null ? text === opened || dirty : text === sent) return
@@ -373,7 +389,7 @@ export function persistedViews(key: string, fields: () => Field[], starters: () 
 	$effect.root(() => {
 		$effect(() => {
 			if (!box.error) return
-			return askBeforeLeaving(() => !!box.error && sameText(toStore()) !== opened && (!line || line.error !== null || line.busy))
+			return askBeforeLeaving(() => !!box.error && textNow() !== opened && (!line || line.error !== null || line.busy))
 		})
 	})
 

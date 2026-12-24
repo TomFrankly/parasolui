@@ -89,6 +89,15 @@ describe('persistedViews with a store', () => {
 		await change(() => (a.view.name = 'Renamed here'), 1000)
 		expect(s.all!.map((v) => v.name)).toContain('Made on the phone')
 	})
+	it('a search typed after a change doesn’t put its save off', async () => {
+		const { s, store } = server([named('All')])
+		const a = make(store)
+		await change(() => {}, 1000)
+		await change(() => (a.view.name = 'Mine'), 100)
+		for (let i = 1; i < 5; i++) await change(() => (a.view.search = 'x'.repeat(i)), 100)
+		await change(() => {}, 5)
+		expect(s.all![0].name).toBe('Mine')
+	})
 	it('an older save never lands after a newer one', async () => {
 		const { s, store } = server([named('All')])
 		const a = make(store)
