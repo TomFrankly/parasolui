@@ -44,14 +44,20 @@ export function pageGutter(el: HTMLElement) {
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const sizes = new ResizeObserver((entries) => {
 		const fits = el.scrollHeight <= el.clientHeight
-		if (entries.some((e) => e.target === el)) {
+		const was = isOpen()
+		const sized = entries.some((e) => e.target === el)
+		if (sized && !was) put(endGutter(el))
+		if (fits !== was) el.toggleAttribute('data-gutter-open', fits)
+		if (sized) {
 			clearTimeout(timer)
-			if (!isOpen()) put(endGutter(el))
-			else if (zoom !== devicePixelRatio) put(closedRoom())
-			else timer = setTimeout(() => isOpen() && put(closedRoom()), SETTLED_MS)
+			if (was) {
+				// Just closed. WebKit can keep no room until there's a bar, so this is the first time it can be read.
+				if (!fits) put(endGutter(el))
+				else if (zoom !== devicePixelRatio) put(closedRoom())
+				else timer = setTimeout(() => isOpen() && put(closedRoom()), SETTLED_MS)
+			}
 			zoom = devicePixelRatio
 		}
-		if (fits !== isOpen()) el.toggleAttribute('data-gutter-open', fits)
 	})
 	const watch = () => {
 		for (const child of el.children) sizes.observe(child)

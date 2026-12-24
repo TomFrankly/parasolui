@@ -23,8 +23,8 @@ beforeEach(() => {
 })
 afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals(), document.body.replaceChildren()))
 
-/** A page 300px wide whose scroll bar takes `bar.room` px, with `size.content` px of content in 500. */
-function page(bar: { room: number }, size: { content: number }) {
+/** A page 300px wide whose scroll bar takes `bar.room` px, with `size.content` px of content in 500. A `late` bar keeps no room while nothing scrolls. */
+function page(bar: { room: number; late?: boolean }, size: { content: number }) {
 	const article = document.createElement('article')
 	article.className = 'dv-page'
 	const el = document.createElement('div')
@@ -36,7 +36,7 @@ function page(bar: { room: number }, size: { content: number }) {
 	const closed = () => !el.hasAttribute('data-gutter-open') || el.style.getPropertyValue('scrollbar-gutter') === 'stable'
 	Object.defineProperties(el, {
 		offsetWidth: { get: () => (reads++, 300) },
-		clientWidth: { get: () => 300 - (closed() ? bar.room : 0) },
+		clientWidth: { get: () => 300 - ((bar.late ? size.content > 500 : closed()) ? bar.room : 0) },
 		clientHeight: { value: 500 },
 		scrollHeight: { get: () => Math.max(500, size.content) },
 	})
@@ -128,4 +128,18 @@ it('watches what’s added to the page, and an app’s own viewer isn’t the ne
 	pageGutter(next.el)
 	expect(next.room()).toBe('14px')
 	expect(next.reads()).toBe(0)
+})
+
+it('reads the room as a scroll starts, where the browser keeps none until then', () => {
+	seen(0)
+	const size = { content: 400 }
+	const p = page({ room: 14, late: true }, size)
+	pageGutter(p.el)
+	report([p.el, p.inner])
+	expect(p.room()).toBe('0px')
+	expect(p.open()).toBe(true)
+	size.content = 900
+	report([p.el, p.inner])
+	expect(p.open()).toBe(false)
+	expect(p.room()).toBe('14px')
 })
