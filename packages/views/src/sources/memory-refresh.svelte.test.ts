@@ -19,74 +19,72 @@ const listen = (source: MemorySource) => {
 }
 
 describe('MemorySource refresh', () => {
-	it('ends as load does, names what differs and draws only that', () => {
+	it.each([true, false])('ends as load does, names what differs and draws only that (raw %s)', (raw) => {
 		let seed = 3
 		const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
-		for (const raw of [true, false]) {
-			const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => row(i)), { raw })
-			const told = listen(source)
-			const drawn = new Map<string, string>()
-			let draws: string[] = []
-			const stop = $effect.root(() => {
-				$effect(() => void drawn.set('rows', source.rows.join()))
-				for (let i = 0; i < 40; i++)
-					for (const f of FIELDS) {
-						$effect(() => {
-							drawn.set(`r${i} ${f.id}`, JSON.stringify(source.cell(`r${i}`, f.id).value))
-							draws.push(`r${i}`)
-						})
-					}
-			})
-			flushSync()
-			for (let step = 0; step < 70; step++) {
-				const was = copy(source.data)
-				const held = new Map(source.data.map((r) => [r.id, r]))
-				let next = copy(source.data)
-				for (let k = rnd(4); k > 0; k--) {
-					const at = rnd(next.length)
-					const kind = rnd(7)
-					if (kind === 0) next.splice(at, 1)
-					else if (kind === 1 || kind === 2) {
-						const i = rnd(40)
-						if (!next.some((r) => r.id === `r${i}`)) next.splice(kind === 1 ? at : next.length, 0, row(i, step))
-					} else if (kind === 3) next.unshift(...next.splice(at, 1))
-					else if (kind === 4) delete next[at].values.n
-					else if (kind === 5) next[at].values = Object.fromEntries(Object.entries({ ...next[at].values, tags: rnd(2) ? ['a', 'b'] : ['b'] }).reverse())
-					else next[at].values.n = step
+		const source = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => row(i)), { raw })
+		const told = listen(source)
+		const drawn = new Map<string, string>()
+		let draws: string[] = []
+		const stop = $effect.root(() => {
+			$effect(() => void drawn.set('rows', source.rows.join()))
+			for (let i = 0; i < 40; i++)
+				for (const f of FIELDS) {
+					$effect(() => {
+						drawn.set(`r${i} ${f.id}`, JSON.stringify(source.cell(`r${i}`, f.id).value))
+						draws.push(`r${i}`)
+					})
 				}
-				if (next.length < 5) next = Array.from({ length: 30 }, (_, i) => row(i))
-				told.length = 0
-				draws = []
-				const undo = source.past.length
-				source.refresh(next)
-				flushSync()
-				const plain = new MemorySource(structuredClone(FIELDS), next)
-				expect(source.rows).toEqual(plain.rows)
-				expect(copy(source.data)).toEqual(copy(plain.data))
-				for (const f of FIELDS) expect(source.column(f.id)).toEqual(plain.column(f.id))
-				expect(drawn.get('rows')).toBe(plain.rows.join())
-				for (const id of plain.rows) for (const f of FIELDS) expect(drawn.get(`${id} ${f.id}`)).toBe(JSON.stringify(plain.cell(id, f.id).value))
-
-				const old = new Map(was.map((r) => [r.id, JSON.stringify(Object.entries(r.values).sort())]))
-				const changed = next.filter((r) => old.has(r.id) && old.get(r.id) !== JSON.stringify(Object.entries(r.values).sort())).map((r) => r.id)
-				const came = next.filter((r) => !old.has(r.id)).map((r) => r.id)
-				const gone = was.filter((r) => !next.some((x) => x.id === r.id)).map((r) => r.id)
-				const kept = (rows: MemoryRow[]) => rows.map((r) => r.id).filter((id) => old.has(id) && !gone.includes(id)).join()
-				const moved = kept(was) !== kept(next)
-				if (!changed.length && !came.length && !gone.length && !moved) {
-					expect(told).toEqual([])
-					expect(source.past.length).toBe(undo)
-				} else {
-					expect(told).toHaveLength(1)
-					expect(told[0].outside).toBe(true)
-					expect(told[0].order ?? false).toBe(moved)
-					for (const [kind, ids] of [['update', changed], ['add', came], ['remove', gone]] as const) expect(told[0].changes!.filter((c) => c.kind === kind).map((c) => c.row).sort()).toEqual([...ids].sort())
-				}
-				if (raw) for (const r of source.data) if (held.has(r.id) && !changed.includes(r.id)) expect(r).toBe(held.get(r.id))
-				if (raw) for (const id of draws) expect([...changed, ...came, ...gone]).toContain(id)
+		})
+		flushSync()
+		for (let step = 0; step < 70; step++) {
+			const was = copy(source.data)
+			const held = new Map(source.data.map((r) => [r.id, r]))
+			let next = copy(source.data)
+			for (let k = rnd(4); k > 0; k--) {
+				const at = rnd(next.length)
+				const kind = rnd(7)
+				if (kind === 0) next.splice(at, 1)
+				else if (kind === 1 || kind === 2) {
+					const i = rnd(40)
+					if (!next.some((r) => r.id === `r${i}`)) next.splice(kind === 1 ? at : next.length, 0, row(i, step))
+				} else if (kind === 3) next.unshift(...next.splice(at, 1))
+				else if (kind === 4) delete next[at].values.n
+				else if (kind === 5) next[at].values = Object.fromEntries(Object.entries({ ...next[at].values, tags: rnd(2) ? ['a', 'b'] : ['b'] }).reverse())
+				else next[at].values.n = step
 			}
-			stop()
+			if (next.length < 5) next = Array.from({ length: 30 }, (_, i) => row(i))
+			told.length = 0
+			draws = []
+			const undo = source.past.length
+			source.refresh(next)
+			flushSync()
+			const plain = new MemorySource(structuredClone(FIELDS), next)
+			expect(source.rows).toEqual(plain.rows)
+			expect(copy(source.data)).toEqual(copy(plain.data))
+			for (const f of FIELDS) expect(source.column(f.id)).toEqual(plain.column(f.id))
+			expect(drawn.get('rows')).toBe(plain.rows.join())
+			for (const id of plain.rows) for (const f of FIELDS) expect(drawn.get(`${id} ${f.id}`)).toBe(JSON.stringify(plain.cell(id, f.id).value))
+
+			const old = new Map(was.map((r) => [r.id, JSON.stringify(Object.entries(r.values).sort())]))
+			const changed = next.filter((r) => old.has(r.id) && old.get(r.id) !== JSON.stringify(Object.entries(r.values).sort())).map((r) => r.id)
+			const came = next.filter((r) => !old.has(r.id)).map((r) => r.id)
+			const gone = was.filter((r) => !next.some((x) => x.id === r.id)).map((r) => r.id)
+			const kept = (rows: MemoryRow[]) => rows.map((r) => r.id).filter((id) => old.has(id) && !gone.includes(id)).join()
+			const moved = kept(was) !== kept(next)
+			if (!changed.length && !came.length && !gone.length && !moved) {
+				expect(told).toEqual([])
+				expect(source.past.length).toBe(undo)
+			} else {
+				expect(told).toHaveLength(1)
+				expect(told[0].outside).toBe(true)
+				expect(told[0].order ?? false).toBe(moved)
+				for (const [kind, ids] of [['update', changed], ['add', came], ['remove', gone]] as const) expect(told[0].changes!.filter((c) => c.kind === kind).map((c) => c.row).sort()).toEqual([...ids].sort())
+			}
+			if (raw) for (const r of source.data) if (held.has(r.id) && !changed.includes(r.id)) expect(r).toBe(held.get(r.id))
+			if (raw) for (const id of draws) expect([...changed, ...came, ...gone]).toContain(id)
 		}
+		stop()
 	})
 
 	it('keeps the undo steps when nothing differs or rows are only added at the end', () => {

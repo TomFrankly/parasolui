@@ -161,8 +161,8 @@ describe('a view kept up to date', () => {
 		}
 	})
 
-	it('wakes its reader for every column it goes by, read just now or for the answer it was made from', () => {
-		for (let round = 0; round < 50; round++) {
+	it.each([1, 2])('wakes its reader for every column it goes by, read just now or for the answer it was made from (%i)', () => {
+		for (let round = 0; round < 25; round++) {
 			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: pick([1, 3, 6]) }, (_, i) => row(`r${i}`)), { raw: true })
 			const v = $state(makeView(s.fields, { sorts: [{ field: 'n', dir: 'asc' }], filters: [rule(1), rule(2)], match: pick(['all', 'any'] as const) }))
 			let shown: string[] = []

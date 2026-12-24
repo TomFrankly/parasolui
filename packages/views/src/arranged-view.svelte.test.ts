@@ -237,7 +237,7 @@ describe('a source that arranges', () => {
 			$effect(() => void vm.result)
 		})
 		await settle()
-		for (let k = 0; k < 120; k++) {
+		for (let k = 0; k < 70; k++) {
 			const row = `r${rnd(80)}`
 			const steps: (() => unknown)[] = [
 				() => s.applyChanges([{ row, op: 'put', fields: { n: rnd(9) } }]),

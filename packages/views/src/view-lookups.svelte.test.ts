@@ -86,8 +86,10 @@ describe('a row looked up in a view', () => {
 			flushSync()
 			const from = [any(), any()]
 			const under: string[] = []
+			const rows = [...s.rows]
+			const parents = rows.map(parent)
 			const walk = (id: string) => {
-				for (const r of s.rows) if (parent(r) === id && !under.includes(r) && !from.includes(r)) (under.push(r), walk(r))
+				rows.forEach((r, i) => { if (parents[i] === id && !under.includes(r) && !from.includes(r)) (under.push(r), walk(r)) })
 			}
 			from.forEach(walk)
 			expect(new Set(vm.subtreeOf(from)), `${k} ${step}`).toEqual(new Set(under))
