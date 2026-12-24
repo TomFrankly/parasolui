@@ -26,7 +26,7 @@ export function lineStep<T>(lines: readonly (readonly T[])[], from: T, by: 1 | -
 }
 
 /** Where an item is on a line, -1 when it isn't: a line that can say so at once isn't looked through. */
-type PlaceIn = (line: readonly string[], id: string) => number
+export type PlaceIn = (line: readonly string[], id: string) => number
 
 /** `lineStep` by each item's index, for lines as long as a board's columns: only where `from` is and where it goes are read. */
 export function columnStep(lines: readonly (readonly string[])[], from: string, by: 1 | -1, placeIn: PlaceIn): string | undefined {
