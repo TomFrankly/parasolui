@@ -199,7 +199,7 @@ export type FieldMenuItem = {
 /** What a read-only view leaves out of its source: every way to change the rows, the properties or a page. */
 const WRITES = new Set<PropertyKey>(['addRow', 'removeRows', 'moveRows', 'reorder', 'restoreRows', 'purgeRows', 'trashed', 'addField', 'updateField', 'removeField', 'moveField', 'duplicateField', 'setFormula', 'setReverse', 'setBody', 'putImage', 'uploadFile', 'undo', 'redo'])
 /** A read-only view's abilities: nothing to edit, move, add or undo; opening rows as the source says. */
-const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, moveRows: false, addRow: false, removeRows: false, undo: false }
+const READ_ONLY: Partial<Abilities> = { edit: false, editFields: false, addOptions: false, moveRows: false, addRow: false, removeRows: false, undo: false }
 
 /**
  * The source as the views see it. One that says `can.addRow: false` is without `addRow`, so every way
@@ -1549,8 +1549,8 @@ export class ViewModel {
 		const said = text.length > 40 ? `${text.slice(0, 40)}…` : text
 		this.tell(writable(this.source, f.id) ? `“${said}” doesn’t fit ${f.name}, so the old value stays` : `${f.name} can’t be changed`, null)
 	}
-	/** Whether a name that isn't one of a choice's options may be added as one: the source lets its properties change. */
-	canAddOption = (f: Field) => !f.readOnly && !!this.source.can.editFields
+	/** Whether a name that isn't one of a choice's options may be added as one (Abilities.addOptions). */
+	canAddOption = (f: Field) => !f.readOnly && !!(this.source.can.addOptions ?? this.source.can.editFields)
 
 	/** The fields a value can be set in from a menu or the bulk bar: the ones that show first, in the view's order, then the hidden ones. */
 	get settableFields(): Field[] {

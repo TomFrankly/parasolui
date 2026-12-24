@@ -164,6 +164,8 @@ With `can.editFields` set to `false`, the views don't offer to edit properties o
 
 Save it as above. If you don't want to, set `can.coverHeight` to `false` and the page leaves those controls out. A `coverHeight` you give the property yourself still applies.
 
+To let people add a tag by typing its name while everything else about the property stays fixed, set `can.addOptions` to `true` as well. A name they paste or import is added too.
+
 ### A SQLite store in the browser
 
 SQLite runs in the browser as WebAssembly (`@sqlite.org/sqlite-wasm`) and keeps its file in the origin private file system, a private folder the browser gives your site. It has to run in a worker, which is also where your own tables go. Install version 3.54.1-build1 or newer:

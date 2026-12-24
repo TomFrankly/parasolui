@@ -39,6 +39,7 @@ describe('a read-only view model', () => {
 		expect(vm.readOnly).toBe(true)
 		expect(vm.source.can.edit).toBe(false)
 		expect(vm.source.can.editFields).toBe(false)
+		expect(vm.source.can.addOptions).toBe(false)
 		expect(vm.source.can.addRow).toBe(false)
 		expect(vm.source.can.moveRows).toBe(false)
 		for (const k of ['addRow', 'removeRows', 'addField', 'removeField', 'updateField', 'moveRows', 'setFormula', 'undo'] as const) {

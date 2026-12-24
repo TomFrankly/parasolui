@@ -130,7 +130,9 @@ starters and let people pick it, or keep a phone's views under a key of their ow
   back. Setting `source.data` does the same.
 - `source.can` says what people can do. `edit` is for values, and rows can be deleted when it's on;
   `removeRows` sets deleting by itself, either way. Without `editFields` the properties stay as they
-  are, and no new options are made from a name someone types, pastes or imports.
+  are, and no new options are made from a name someone types, pastes or imports. `addOptions` sets
+  that by itself: with `{ editFields: false, addOptions: true }` people can add a new tag by typing
+  it, and change nothing else about the property.
 - A deleted row is in the trash (`source.trashed()`, `restoreRows`, `purgeRows`). So is a new row
   that had a page or values typed in it when undo went back past adding it.
 

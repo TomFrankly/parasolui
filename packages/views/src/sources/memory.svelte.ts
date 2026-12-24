@@ -947,8 +947,8 @@ export class MemorySource implements DataSource {
 			const r = this.#byId().get(e.row)
 			const clear = !e.text.trim() && f?.type !== 'checkbox'
 			const p = !f || !r || f.readOnly ? null : clear ? { value: null } : typeOf(f, this.kinds).parse(e.text, f)
-			// A new option is a change to the property, which `editFields` says whether people may make.
-			if (!p || (p.value === undefined && !(p.create && this.can.editFields))) left.push(e)
+			// A new option is a change to the property, which `addOptions` (else `editFields`) says whether people may make.
+			if (!p || (p.value === undefined && !(p.create && (this.can.addOptions ?? this.can.editFields)))) left.push(e)
 			else writes.push({ e, f: f!, r: r!, clear })
 		}
 		if (!writes.length) return left
