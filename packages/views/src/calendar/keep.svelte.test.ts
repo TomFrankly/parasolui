@@ -11,9 +11,10 @@ import { loadAll } from '../load-all'
 import { keepBars, keepEvents, perPlace } from './keep'
 import { layWeek, type CalEvent } from './place'
 
-// The clock stands still, or a minute that passes between the two moves the line at the time now.
+// The clock stands still, or a minute that passes between the two moves the line at the time now; on
+// one day, or the rows made from it are others tomorrow.
 beforeAll(() => {
-	vi.useFakeTimers({ toFake: ['Date'], now: new Date() })
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-12T10:20') })
 	return loadAll()
 })
 afterAll(() => void vi.useRealTimers())
@@ -74,7 +75,7 @@ for (const [span, sidebar, titleLines] of [['month', false, 1], ['week', false, 
 		const shows = (root: HTMLElement) =>
 			[...root.querySelectorAll<HTMLElement>('[data-testid="calendar"] *')]
 				.filter((el) => !el.closest('svg, .dv-cal-measure'))
-				.map((el) => `${el.tagName} ${el.className} ${el.getAttribute('style') ?? ''} ${el.dataset.rowId ?? ''} ${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('aria-selected') ?? ''} ${[...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')}`)
+				.map((el) => `${el.tagName} ${[...el.classList].sort().join(' ')} ${el.getAttribute('style') ?? ''} ${el.dataset.rowId ?? ''} ${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('aria-selected') ?? ''} ${[...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')}`)
 		for (let step = 0; step < 25; step++) {
 			const id = source.rows[rnd(source.rows.length)]
 			const what = ['date', 'date', 'end', 'title', 'add', 'remove', 'move', 'hide', 'undo', 'weekends'][rnd(10)]

@@ -1,6 +1,6 @@
 // What a month measures and draws first. On Auto title lines it draws the lanes that fit with every bar
 // as tall as its title makes it, measuring only the bars that could show, each once.
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import { addDays, todayKey } from '@parasolui/ui/date-picker'
@@ -10,7 +10,12 @@ import { makeView, type Field } from '../core'
 import { loadAll } from '../load-all'
 import { fitLanes, laneTops, type Bar } from './place'
 
-beforeAll(loadAll)
+// On one day: how many weeks a month has, and which days share one, change with it.
+beforeAll(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-12T10:20') })
+	return loadAll()
+})
+afterAll(() => void vi.useRealTimers())
 afterEach(() => {
 	cleanup()
 	vi.restoreAllMocks()
