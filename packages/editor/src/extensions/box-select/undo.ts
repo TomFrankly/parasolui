@@ -28,7 +28,8 @@ function positions(doc: PMNode, list: Mark[]): number[] {
 	const out: number[] = []
 	for (const m of list) {
 		const pos = m.startsWith('#') ? Number(m.slice(1)) : findBlockById(doc, m)?.pos
-		if (pos !== undefined && pos !== null && doc.nodeAt(pos)) out.push(pos)
+		// (Past the end when text above a block without an id was taken out elsewhere: `nodeAt` throws there.)
+		if (pos !== undefined && pos !== null && pos < doc.content.size && doc.nodeAt(pos)) out.push(pos)
 	}
 	return out.sort((a, b) => a - b)
 }
