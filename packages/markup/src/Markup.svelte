@@ -181,10 +181,12 @@
 		flashTimer = setTimeout(() => (flash = null), 2200);
 	}
 
+	/** Words, a tooltip or a style are being changed: the marks change with every letter. */
+	const typing = $derived(!!editing || !!tipEdit || !!styling);
 	$effect(() => {
 		// Reads every mark whole, so it runs again for any change to one.
 		saveMarkup();
-		live.refresh();
+		live.refresh(typing);
 	});
 
 	/** Shown by the toolbar for as long as it's true, not for a moment. */

@@ -1,7 +1,8 @@
 /** Duplicate's copies in the page: put after their element, kept there, and taken out with their mark. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { BLANK_ATTR, copyText, copyWordsNode, keepEdits } from './live';
-import { COPY_ATTR, type Mark } from './state.svelte';
+import { sourceOf } from './source';
+import { configureMarkup, COPY_ATTR, markupConfig, type Mark } from './state.svelte';
 
 const dup = (id: string, to: string, more: Partial<Mark> = {}): Mark => ({
 	id,
@@ -93,11 +94,92 @@ describe('a page is gone through once', () => {
 		for (const to of ['Newe', 'Newer', 'Newer ', 'Newer w']) {
 			for (const p of document.querySelectorAll('p')) if (p.textContent === mark.to) p.firstChild!.nodeValue = to;
 			mark.to = to;
-			live.refresh();
+			live.refresh(true);
+			// The first letter goes through the page.
+			if (to === 'Newe') looked = 0;
 		}
 		expect(looked).toBeLessThan(20);
 		expect([...document.querySelectorAll('p')].slice(-2).map((p) => p.textContent)).toEqual(['Newer w', 'Newer w']);
 		live.stop();
+	});
+
+	it('and at every other change to a mark, for a part that got its source with nothing added to the page', () => {
+		document.body.innerHTML = '<p>Old</p>';
+		const p = document.querySelector('p')!;
+		let marks = [edit(1, 'Old', 'New')];
+		const live = keepEdits(() => marks);
+		live.refresh(true);
+		live.refresh(true);
+		expect(p.textContent).toBe('Old');
+		// Svelte takes over a part drawn on the server.
+		Object.assign(p, { __svelte_meta: { loc: { file: FILE, line: 1, column: 0 }, parent: null } });
+		marks = [...marks, edit(2, 'Other', 'Another')].slice(0, 1);
+		live.refresh();
+		expect(p.textContent).toBe('New');
+		live.stop();
+	});
+
+	it('leaves alone words that aren’t for reading, and those in a copy', () => {
+		document.body.append(part('p', 1, 'Old'), part('div', 1, Object.assign(document.createElement('style'), { textContent: 'Old' }), Object.assign(document.createElement('template'), { textContent: 'Old' })));
+		const copy = part('p', 1, 'Old');
+		copy.setAttribute(COPY_ATTR, 'x');
+		document.body.append(copy);
+		const live = keepEdits(() => [edit(1, 'Old', 'New')]);
+		expect([...document.querySelectorAll('p, style, template')].map((el) => el.textContent)).toEqual(['New', 'Old', 'Old', 'Old']);
+		live.stop();
+	});
+
+	it('takes in a part that came since the last change, for every mark', async () => {
+		let marks = [edit(1, 'Old', 'New')];
+		const live = keepEdits(() => marks);
+		// Added and not told of yet when a mark is changed: its other words are found in their turn.
+		const late = part('div', 1, 'Old', part('p', 2, 'Older'));
+		document.body.append(late);
+		marks = [edit(1, 'Old', 'New'), edit(2, 'Older', 'Newer')];
+		live.refresh(true);
+		late.append('Old');
+		await settle();
+		expect(late.textContent).toBe('NewNewerNew');
+		live.stop();
+	});
+
+	it('puts a note on one part and a copy in once, whatever comes together', async () => {
+		const note: Mark = { ...edit(1, '', ''), id: 'note', kind: 'note', note: 'Too long', quote: 'Words' };
+		const marks = [note, { ...dup('copy', 'Copied', { at: `${FILE}:1:1`, quote: 'Words' }) }];
+		const live = keepEdits(() => marks);
+		const [first, second] = [part('p', 1, 'Words'), part('p', 1, 'Words')];
+		document.body.append(first, second);
+		await settle();
+		expect(live.anchor('note')).toBe(first);
+		expect([...document.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Words', 'Copied', 'Words']);
+		live.stop();
+	});
+
+	it('takes a property off a part once its mark no longer sets it', () => {
+		const p = part('p', 1, 'Words');
+		document.body.append(p);
+		const style = (styles: string[]): Mark => ({ ...edit(1, '', ''), id: 'style', kind: 'style', styles: Object.fromEntries(styles.map((prop) => [prop, { from: '', to: prop === 'color' ? 'red' : '4px' }])) });
+		let marks = [style(['color', 'margin-top'])];
+		const live = keepEdits(() => marks);
+		expect([p.style.color, p.style.marginTop]).toEqual(['red', '4px']);
+		marks = [style(['color'])];
+		live.refresh(true);
+		expect([p.style.color, p.style.marginTop]).toEqual(['red', '']);
+		live.stop();
+		expect(p.style.color).toBe('');
+	});
+
+	it('names a part’s file by the settings as they are now', () => {
+		const p = part('p', 1, 'Old');
+		document.body.append(p);
+		const was = markupConfig.base;
+		try {
+			expect(sourceOf(p)?.at).toBe(`${FILE}:1:1`);
+			configureMarkup({ base: 'apps/web' });
+			expect(sourceOf(p)?.at).toBe(`apps/web/${FILE}:1:1`);
+		} finally {
+			markupConfig.base = was;
+		}
 	});
 
 	it('and again after any change that can bring a part, take one away or say it’s another’s', async () => {
@@ -140,7 +222,7 @@ describe('a page is gone through once', () => {
 				else if (what === 5) one?.replaceChildren('Old', make(2));
 				else marks = [edit(1, 'Old', 'New'), ...[2, 3].filter(() => int(2)).map((line) => edit(line, ['Old', 'Older'][int(2)], 'Newest'))];
 				// At once, before the page's changes are told, or in their turn.
-				live.refresh();
+				live.refresh(!!int(3));
 				expect(missed(marks)).toEqual([]);
 				if (int(2)) await settle();
 			}

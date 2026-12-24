@@ -16,8 +16,8 @@ const OWN_ATTRS = ['data-markup-ui', 'data-markup-popover'];
 type Live = {
 	/** Where each mark sits now (its first node still on the page). */
 	anchor(id: string): Element | null;
-	/** Run again after marks change: applies new ones and puts removed ones back. */
-	refresh(): void;
+	/** Run again after marks change: applies new ones and puts removed ones back. `typing`: an edit is being typed, so it's run for every letter. */
+	refresh(typing?: boolean): void;
 	/** A node a mark was just made on, so its pin shows before the next scan. */
 	pin(id: string, node: Node): void;
 	/** Puts a duplicate mark's copy in the page, right after `after` (before it, for a mark `before`), and returns it. */
@@ -280,7 +280,9 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 
 	/**
 	 * The page's parts at the marks' source lines, kept from one letter typed to the next: gone
-	 * through again when a part has come, gone or moved, or a mark is about another line.
+	 * through again when a part has come, gone or moved, or a mark is about another line. Never
+	 * longer than the typing: a part can get its source with nothing added to the page (Svelte takes
+	 * over one drawn on the server, `configureMarkup` names the files another way).
 	 */
 	let onPage: { lines: Set<string>; parts: Placed[] } | null = null;
 	function placedOnPage(by: Map<string, Looking>): Placed[] {
@@ -349,7 +351,10 @@ export function keepEdits(getMarks: () => Mark[]): Live {
 		}
 	}
 
-	function refresh() {
+	let typingNow = false;
+	function refresh(typing = false) {
+		if (!typing || !typingNow) onPage = null;
+		typingNow = typing;
 		const marks = getMarks();
 		const ids = new Set(marks.map((m) => m.id));
 		revert(ids);

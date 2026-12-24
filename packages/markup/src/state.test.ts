@@ -102,6 +102,22 @@ describe('two windows on one queue', () => {
 		saveMarkup()
 		expect([markup.unsaved, notes(stored().marks)]).toEqual([false, ['a: One']])
 	})
+
+	it('keeps a mark the browser wouldn’t when another window stores one of its own', () => {
+		configureMarkup({ storageKey: KEY })
+		markup.marks = [mark('a', 'One', 1)]
+		saveMarkup()
+		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('Full', 'QuotaExceededError')
+		})
+		markup.marks.push(mark('b', 'Two', 2))
+		saveMarkup()
+		set.mockRestore()
+		elsewhere((marks) => [...marks, mark('c', 'Three', 3)])
+		saveMarkup()
+		expect(notes(stored().marks)).toEqual(['a: One', 'b: Two', 'c: Three'])
+		expect(notes(markup.marks)).toEqual(['a: One', 'b: Two', 'c: Three'])
+	})
 })
 
 describe('what another window stored', () => {
