@@ -37,7 +37,7 @@
 	import { Button } from '../components/button'
 	import ParasolIcon from '../icon.svelte'
 	import ShortcutKeys from '../ShortcutKeys.svelte'
-	import { bindingKeys, hostPlatform, keySearchText, keyWords, labelOf, type ActionRegistry, type KeyOverrides, type KeySource, type Platform } from '../actions'
+	import { bindingKeys, hostPlatform, keySearchText, keyWords, labelOf, normalBinding, type Action, type ActionRegistry, type KeyOverrides, type KeySource, type Platform } from '../actions'
 	import { keyWarning, recordKey, type ReservedKey } from '../shortcut-record'
 	import { search } from '../palette-search'
 	import { announce } from '../announce'
@@ -113,9 +113,25 @@
 		return out
 	})
 
+	/** The actions on each shortcut, once for all the rows: each asking the registry would read every action's keys for every row. */
+	const users = $derived.by(() => {
+		void changes
+		const out = new Map<string, Action[]>()
+		for (const a of actions.list()) {
+			for (const want of new Set(actions.keysOf(a, platform).map((k) => normalBinding(k, platform)))) {
+				const list = out.get(want)
+				if (list) list.push(a)
+				else out.set(want, [a])
+			}
+		}
+		return out
+	})
 	/** What a row's shortcut clashes with: other actions with the same keys, and keys to warn about. */
 	function conflicts(id: string, keys: string[]): string[] {
-		const out = actions.conflictsOf(id, platform).map((c) => `${keyWords(c.binding, mac)}: also ${c.actions.map((a) => labelOf(a)).join(', ')}`)
+		const out = keys.flatMap((k) => {
+			const others = (users.get(normalBinding(k, platform)) ?? []).filter((a) => a.id !== id)
+			return others.length ? [`${keyWords(k, mac)}: also ${others.map((a) => labelOf(a)).join(', ')}`] : []
+		})
 		for (const k of keys) {
 			const w = keyWarning(k, platform, warn)
 			if (w) out.push(`${keyWords(k, mac)}: ${w}`)

@@ -1,10 +1,10 @@
 // Rebinding shortcuts: record by clicking a row, refused keys with a reason, conflicts,
 // Mac and Windows separately, Reset / Clear / Reset all, and where each binding comes from.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import ShortcutSettings from './ShortcutSettings.svelte'
-import { ActionRegistry, type KeyOverrides } from '../actions'
+import { ActionRegistry, keyWords, normalBinding, type KeyOverrides } from '../actions'
 import { setKitHost } from '../host'
 
 setKitHost({ os: () => 'mac', animationDuration: () => 0 })
@@ -98,6 +98,33 @@ describe('ShortcutSettings', () => {
 		expect(row('bold').querySelector('.parasol-ss-conflicts')?.textContent).toContain('also Italic')
 		expect(row('italic').querySelector('.parasol-ss-conflicts')?.textContent).toContain('also Bold')
 		expect(row('link').querySelector('.parasol-ss-conflicts')?.textContent).toBe('')
+	})
+
+	it('says what the registry says of every clash, reading each action’s keys a few times however many there are', () => {
+		let r = 7
+		const rnd = (n: number) => ((r = (r * 1664525 + 1013904223) >>> 0), Math.floor((r / 2 ** 32) * n))
+		const key = () => `${['Mod', 'Ctrl', 'Mod+Shift', 'Shift+Mod', 'Alt+Mod'][rnd(5)]}+${['a', 'A', 'b', '1', 'Enter'][rnd(5)]}`
+		// No shortcut twice on one action.
+		const some = (n: number) => [...new Map(Array.from({ length: n }, key).map((k) => [normalBinding(k, 'mac'), k])).values()]
+		const per = (n: number) => {
+			const actions = new ActionRegistry({ platform: () => 'mac' }).register(...Array.from({ length: n }, (_, i) => ({ id: `a${i}`, label: `Action ${i}`, keys: some(rnd(4)), run: noop })))
+			for (let i = 0; i < 5; i++) actions.setKeys(`a${rnd(n)}`, 'mac', some(2))
+			const asked = vi.spyOn(actions, 'keysOf')
+			const { unmount } = render(ShortcutSettings, { actions, warn: [] })
+			const reads = asked.mock.calls.length / n
+			asked.mockRestore()
+			for (const a of actions.list()) {
+				const want = actions.conflictsOf(a, 'mac').map((c) => `${keyWords(c.binding, true)}: also ${c.actions.map((o) => o.label).join(', ')}`)
+				const drawn = row(a.id).querySelector('.parasol-ss-conflicts')!.textContent!
+				expect(row(a.id).hasAttribute('data-conflict')).toBe(want.length > 0)
+				for (const w of want) expect(drawn).toContain(w)
+				if (!want.length) expect(drawn.trim()).toBe('')
+			}
+			unmount()
+			return reads
+		}
+		const few = per(15)
+		expect(per(150)).toBeLessThanOrEqual(few)
 	})
 
 	it('sets Mac and Windows separately', async () => {
