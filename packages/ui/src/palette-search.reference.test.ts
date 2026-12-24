@@ -120,7 +120,11 @@ describe('search gives what the reference gives', () => {
 				if (!r.next(4)) rows = change(r, rows, made)
 				query = nextQuery(r, rows, query)
 				const options = randomOptions(r)
-				expect(search(rows, query, options), `seed ${seed}, key ${key}, “${query}”`).toStrictEqual(referenceSearch(rows, query, options))
+				const want = referenceSearch(rows, query, options)
+				expect(search(rows, query, options), `seed ${seed}, key ${key}, “${query}”`).toStrictEqual(want)
+				const limit = r.next(12)
+				const limited = typeof options === 'function' ? { byName: options, limit } : { ...options, limit }
+				expect(search(rows, query, limited), `seed ${seed}, key ${key}, “${query}”, limit ${limit}`).toStrictEqual(want.slice(0, limit))
 				compared++
 			}
 		}
