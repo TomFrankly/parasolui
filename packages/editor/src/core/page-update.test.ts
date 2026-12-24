@@ -1,7 +1,8 @@
 // A page drawn by the blocks a change touched, beside the same page drawn by ProseMirror's own whole
 // update after each random change: the same DOM, and the same place in it for every place in the page.
-import type { Node } from 'prosemirror-model';
+import { NodeRange, type Node } from 'prosemirror-model';
 import { Plugin, TextSelection } from 'prosemirror-state';
+import { findWrapping } from 'prosemirror-transform';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { find, findKey } from '../extensions/find';
@@ -30,6 +31,29 @@ const strange = () =>
 			},
 		},
 	});
+
+/** An app's highlights and marks as most plugins keep them: mapped through each change, and now and then a few taken away and others put in. */
+const mapped = (rng: Rng) => {
+	const some = (doc: Node, chance: number) => {
+		const out: Decoration[] = [];
+		doc.descendants((node, pos) => {
+			if (node.isTextblock && node.content.size > 2 && rng.chance(chance)) out.push(Decoration.inline(pos + 1, pos + 3, { class: `lit${rng.int(3)}` }));
+			else if (node.isBlock && rng.chance(chance / 3)) out.push(Decoration.node(pos, pos + node.nodeSize, { class: 'lit-block' }));
+		});
+		return out;
+	};
+	const plugin: Plugin<DecorationSet> = new Plugin<DecorationSet>({
+		state: {
+			init: (_, { doc }) => DecorationSet.create(doc, some(doc, 0.6)),
+			apply(tr, was) {
+				const set = was.map(tr.mapping, tr.doc);
+				return tr.getMeta('light') ? set.remove(set.find().filter(() => rng.chance(0.2))).add(tr.doc, some(tr.doc, 0.15)) : set;
+			},
+		},
+		props: { decorations: (state) => plugin.getState(state) },
+	});
+	return plugin;
+};
 
 /** What shows, without the ids a menu counts up, and an element's classes in one order. */
 const shown = (view: EditorView) =>
@@ -110,6 +134,29 @@ describe('a page drawn by the blocks a change touched', () => {
 				const tr = randomEdit(rng, view.state);
 				if (tr) view.dispatch(tr);
 				expectSame(view, plain, `seed ${seed}, step ${step}`);
+			}
+			plain.destroy();
+		}
+	}, 30_000);
+
+	it('shows the same with highlights mapped through several blocks being wrapped, and changed after', () => {
+		for (let seed = 201; seed <= 212; seed++) {
+			const { rng, view, plain } = pages(seed, { name: 'mapped', plugins: () => [mapped(new Rng(seed))] });
+			for (let step = 0; step < 25; step++) {
+				const { doc, tr, schema } = view.state;
+				const op = rng.pick(['wrap', 'edit', 'light', 'light']);
+				if (op === 'wrap') {
+					const from = rng.int(doc.childCount);
+					const to = Math.min(doc.childCount - 1, from + 1 + rng.int(5));
+					const at = (i: number) => Array.from({ length: i }, (_, k) => doc.child(k).nodeSize).reduce((a, b) => a + b, 0);
+					const range = new NodeRange(doc.resolve(at(from)), doc.resolve(at(to + 1)), 0);
+					const into = findWrapping(range, schema.nodes[rng.pick(['blockquote', 'callout'])]);
+					if (into) view.dispatch(tr.wrap(range, into));
+				} else if (op === 'edit') {
+					const some = randomEdit(rng, view.state);
+					if (some) view.dispatch(some);
+				} else view.dispatch(tr.setMeta('light', true));
+				expectSame(view, plain, `seed ${seed}, step ${step} (${op})`);
 			}
 			plain.destroy();
 		}

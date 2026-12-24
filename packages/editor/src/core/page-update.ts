@@ -79,9 +79,12 @@ function sparseOf(set: Source, doc: Node): Sparse | null {
 			entries.set(i, { own: [...at(i).own, d], inside: at(i).inside });
 		}
 	}
+	const starts = startsOf(doc);
 	if (out) for (let k = 0; k < set.children.length; k += 3) {
-		const i = childIndexAt(doc, set.children[k] as number);
-		entries.set(i, { own: at(i).own, inside: set.children[k + 2] as DecorationSet });
+		const from = set.children[k] as number;
+		const i = childIndexAt(doc, from);
+		// (A set mapped through blocks being wrapped keeps places for the ones in the middle, which are inside a block now and draw nothing.)
+		if (starts[i] === from && at(i).inside === DecorationSet.empty) entries.set(i, { own: at(i).own, inside: set.children[k + 2] as DecorationSet });
 	}
 	sparse.set(set, out);
 	return out;
