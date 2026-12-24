@@ -128,6 +128,8 @@
 		{@attach listAttach}
 		{@attach pointerIntent({
 			rows: '.row[data-index]',
+			// A click that inserts can filter the list too: its rows stay, so the pointer starts over.
+			resetOn: query,
 			onhover: (row) => {
 				pointed = Number(row.dataset.index)
 				if (pointed === highlight) keyboard = false

@@ -82,4 +82,30 @@ describe('the reference list', () => {
 		watch.disconnect()
 		done()
 	})
+
+	it('follows the pointer back to a row it was on before a click filtered the list', () => {
+		const keep = listKeeper()
+		const listed = (word: string) => keep.blocks(formulaListBlocks(keep.rows(rowsFor(word, 'Year')), {}, !!word))
+		const took: string[] = []
+		const rowOf = (name: string) => [...target.querySelectorAll<HTMLElement>('.row')].find((row) => row.textContent?.includes(name))!
+		const props: Props = $state({ blocks: listed('date'), highlight: 0, query: 'date', onToggle: noop, onInsert: noop, onDocs: noop, onHighlight: (index) => took.push(target.querySelector(`[data-index="${index}"]`)!.textContent!.trim()) })
+		const { target, done } = drawn(props)
+		let at = 5000
+		const point = (name: string) => {
+			at += 50
+			rowOf(name).dispatchEvent(new MouseEvent('pointermove', { bubbles: true, cancelable: true, screenX: at, screenY: at, clientX: at, clientY: at }))
+		}
+		point('dateAdd')
+		point('dateAdd')
+		const row = rowOf('dateAdd')
+		expect(took).toHaveLength(1)
+		props.blocks = listed('da')
+		props.query = 'da'
+		flushSync()
+		expect(rowOf('dateAdd')).toBe(row)
+		point('dateAdd')
+		expect(took).toHaveLength(2)
+		expect(took[1]).toBe(took[0])
+		done()
+	})
 })
