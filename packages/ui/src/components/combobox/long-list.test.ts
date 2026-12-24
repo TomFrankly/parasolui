@@ -1,0 +1,117 @@
+// What a long Combobox draws, against the plain way: every option, each at its place.
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render } from '@testing-library/svelte'
+import { createRawSnippet, tick } from 'svelte'
+import Combobox from './combobox.svelte'
+import { LONG, partsOf, widestLabels } from './long-list'
+import { setKitHost } from '../../host'
+
+setKitHost({ os: () => 'mac', animationDuration: () => 0 })
+
+let seed = 3
+const rnd = (n: number) => ((seed = (seed * 48271) % 2147483647), seed % n)
+
+it('draws the options near the scroll position and the highlighted one, with gaps as tall as the rest', () => {
+	for (let run = 0; run < 3000; run++) {
+		const count = rnd(400)
+		const rowH = [24, 28, 27.984375, 33.5][rnd(4)]
+		const top = rnd(3) ? rnd(9000) : 0
+		const from = rnd(12000)
+		const near = { from, to: from + rnd(1500) }
+		const pinned = rnd(3) ? -1 : rnd(count + 1) - 1
+		const { parts, gaps } = partsOf(count, top, rowH, near, pinned)
+		let at = 0
+		const drawn: number[] = []
+		for (const part of parts) {
+			if (part < 0) at += gaps[-part - 1]
+			else {
+				expect(Math.abs(at - part * rowH)).toBeLessThan(0.001)
+				drawn.push(part)
+				at += rowH
+			}
+		}
+		expect(Math.abs(at - count * rowH)).toBeLessThan(0.001)
+		const plain = Array.from({ length: count }, (_, i) => i).filter((i) => i === pinned || (top + (i + 1) * rowH > near.from && top + i * rowH < near.to))
+		expect(drawn).toEqual(plain)
+		expect(gaps.length).toBeLessThanOrEqual(3)
+	}
+})
+
+it('finds the widest labels, whatever their characters', () => {
+	const chars = [...'iIlWMm .,aAVTo', 'é', '日', '👩‍👩‍👧', 'ع', '\u0301']
+	const width = (c: string) => 2 + (c.codePointAt(0)! % 17)
+	const measure = (text: string) => [...text].reduce((w, c) => w + width(c), 0) + (text.includes('AV') ? -1.5 : 0) + (text.includes('To') ? 0.4 : 0)
+	for (let run = 0; run < 400; run++) {
+		const labels = Array.from({ length: rnd(300) }, () => Array.from({ length: rnd(20) }, () => chars[rnd(chars.length)]).join(''))
+		const plain = [...new Set(labels)].map(measure).sort((a, b) => b - a).slice(0, 4)
+		expect(widestLabels(labels, measure).map(measure)).toEqual(plain)
+	}
+})
+
+describe('the list', () => {
+	afterEach(cleanup)
+	const settle = async () => {
+		for (let i = 0; i < 4; i++) {
+			await tick()
+			await new Promise((r) => setTimeout(r, 20))
+		}
+	}
+	const rows = (count: number, headers = 0) => Array.from({ length: count }, (_, i) => (headers && i % headers === 0 ? `# ${i}` : `Option ${i}`))
+	const show = async (props: Record<string, unknown>) => {
+		const view = render(Combobox, { open: true, search: true, header: (o: string) => o.startsWith('#'), key: (o: string) => o, label: (o: string) => o, onSelect: () => {}, ...props } as never)
+		await settle()
+		return view
+	}
+	const options = () => [...document.querySelectorAll<HTMLElement>('[role=option]')]
+	const input = () => document.querySelector<HTMLInputElement>('input[role=combobox]')!
+	const active = () => document.getElementById(input().getAttribute('aria-activedescendant')!)
+
+	it('says where each option is among all of its section', async () => {
+		await show({ items: rows(1000, 100) })
+		expect(options().length).toBeLessThan(LONG)
+		for (const option of options()) {
+			const i = Number(option.textContent!.trim().split(' ')[1])
+			expect(option.ariaSetSize ?? option.getAttribute('aria-setsize')).toBe('99')
+			expect(option.getAttribute('aria-posinset')).toBe(String(i % 100))
+			expect(option.closest('[role=group]')!.querySelector('[role=presentation]')!.textContent).toBe(`# ${i - (i % 100)}`)
+		}
+	})
+
+	it('draws the highlighted option wherever the keys take it', async () => {
+		await show({ items: rows(1000, 100) })
+		const go = async (key: string, text: string) => {
+			await fireEvent.keyDown(input(), { key })
+			await settle()
+			expect(active()?.textContent?.trim()).toBe(text)
+			expect(document.querySelectorAll('[data-highlighted]')).toHaveLength(1)
+		}
+		await go('ArrowDown', 'Option 2')
+		await go('ArrowUp', 'Option 1')
+		await go('ArrowUp', 'Option 999')
+		await go('ArrowUp', 'Option 998')
+	})
+
+	it('draws the options it is scrolled to, and only those', async () => {
+		await show({ items: rows(5000) })
+		const list = document.querySelector<HTMLElement>('[role=listbox]')!
+		list.scrollTop = 28 * 3000
+		await fireEvent.scroll(list)
+		await settle()
+		const drawn = options().map((o) => o.textContent!.trim())
+		expect(drawn).toContain('Option 3000')
+		// The first is still the highlighted one, so it's still drawn.
+		expect(drawn[0]).toBe('Option 0')
+		expect(drawn).not.toContain('Option 200')
+		expect(drawn.length).toBeLessThan(LONG)
+	})
+
+	it('draws every option up to its limit, and with rows an app draws itself', async () => {
+		await show({ items: rows(LONG) })
+		expect(options()).toHaveLength(LONG)
+		expect(document.querySelector('[aria-setsize]')).toBeNull()
+		cleanup()
+		await show({ items: rows(LONG + 50), item: createRawSnippet((row: () => string) => ({ render: () => `<b>${row()}</b>` })) })
+		expect(options()).toHaveLength(LONG + 50)
+		expect(document.querySelector('[aria-setsize]')).toBeNull()
+	})
+})

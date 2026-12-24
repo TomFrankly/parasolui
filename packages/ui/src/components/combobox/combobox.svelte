@@ -14,8 +14,9 @@
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { popupBoundary } from "../../portal.js";
 	import type { Snippet } from "svelte";
-	import { tick } from "svelte";
-	import { listFade, revealRow } from "../../list-fade";
+	import { flushSync, tick, untrack } from "svelte";
+	import { listEdge, listFade, revealRow } from "../../list-fade";
+	import { revealSpan } from "../../virtual";
 	import { cn } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
@@ -50,6 +51,7 @@
 	} from "../menu/menu.variants.js";
 	import { listKeyMove, moveIndex } from "../../listbox-combobox";
 	import { nextComboboxIndex, typeaheadIndex } from "./combobox.keys.js";
+	import { ALL, GAP_KEYS, LONG, measureAs, OVERSCAN, partsOf, widestLabels, type Measure, type Near } from "./long-list.js";
 
 	type Side = "top" | "right" | "bottom" | "left";
 	type Align = "start" | "center" | "end";
@@ -197,6 +199,7 @@
 
 	function onListScroll() {
 		if (listEl && listEl.scrollTop + listEl.clientHeight > listEl.scrollHeight - 200) onListEnd?.();
+		look();
 	}
 	let listEl: HTMLElement | null = $state(null);
 	let inputEl: HTMLInputElement | null = $state(null);
@@ -220,6 +223,78 @@
 		});
 		return out;
 	});
+
+	// A long list draws the options near its scroll position and the highlighted one, with gaps for
+	// the rest. Only with the kit's own rows: they're all one line, and as wide as their labels.
+	const long = $derived(!itemSnippet && items.length > LONG);
+	let near = $state.raw<Near>({ from: 0, to: 2 * OVERSCAN });
+	/** An option's height, px, until one is measured. */
+	let rowH = $state(28);
+	/** Each header's height, px, in the order of `sections` (0 for the rows before the first). */
+	let headerH = $state.raw<number[]>([]);
+	/** How far down the list each section's first option is. */
+	const tops = $derived.by(() => {
+		let at = 0;
+		return sections.map((section, i) => {
+			const top = at + (section.header < 0 ? 0 : (headerH[i] ?? rowH));
+			at = top + section.rows.length * rowH;
+			return top;
+		});
+	});
+	/** The highlighted option when it's out of the part drawn near the scroll position: it's drawn too, for `aria-activedescendant`. */
+	const far = $derived.by(() => {
+		if (!long || highlighted < 0) return -1;
+		const at = sections.findLastIndex((section) => section.rows.length > 0 && section.rows[0] <= highlighted);
+		if (at < 0) return -1;
+		const top = tops[at] + (highlighted - sections[at].rows[0]) * rowH;
+		return top + rowH > near.from && top < near.to ? -1 : highlighted;
+	});
+	/** The labels that make a long list as wide as if it drew every option. */
+	let widest = $state.raw<string[]>([]);
+	let holdEl: HTMLElement | null = $state(null);
+
+	/** Draws what's near the scroll position, once that's half the overscan from where it was. */
+	function look() {
+		if (!long || !listEl) return;
+		const { scrollTop, clientHeight } = listEl;
+		const bottom = scrollTop + clientHeight;
+		if (Math.max(0, scrollTop - OVERSCAN / 2) >= near.from && bottom + OVERSCAN / 2 <= near.to) return;
+		near = { from: Math.max(0, scrollTop - OVERSCAN), to: bottom + OVERSCAN };
+	}
+	function measure() {
+		const height = (el: Element | null | undefined) => (el ? parseFloat(getComputedStyle(el).height) || 0 : 0);
+		rowH = height(holdEl?.firstElementChild) || rowH;
+		const headers = sections.map((section) => (section.header < 0 ? 0 : height(document.getElementById(headerId(section.header)))));
+		if (headers.some((h, i) => h !== headerH[i])) headerH = headers;
+		look();
+	}
+	let measureText: Measure | null = null;
+	const charWidths = new Map<string, number>();
+	$effect(() => {
+		if (!long || !holdEl) return;
+		const text = holdEl.querySelector("[data-slot=menu-item-text]")!;
+		const labels = items.filter((row) => !header(row)).map(label);
+		untrack(() => {
+			widest = (measureText ??= measureAs(text)) ? widestLabels(labels, measureText, charWidths) : [];
+			measure();
+		});
+	});
+	/** On the list and on one option while the list is long: a new size of either is measured. */
+	const resized = (el: HTMLElement) => {
+		if (typeof ResizeObserver === "undefined") return;
+		const sizes = new ResizeObserver(() => {
+			const at = listEl?.scrollTop;
+			const [was, headers] = [rowH, headerH];
+			measure();
+			if (!listEl || at === undefined || (rowH === was && headerH === headers)) return;
+			// The gaps take their new heights without moving the list, as if every option was in it.
+			flushSync();
+			listEl.scrollTop = at;
+			look();
+		});
+		sizes.observe(el);
+		return () => sizes.disconnect();
+	};
 
 	const selectable = (index: number) => {
 		const row = items[index];
@@ -253,7 +328,26 @@
 
 	function scrollToHighlighted() {
 		if (highlighted < 0) return;
-		revealRow(listEl, listEl?.querySelector(`#${CSS.escape(optionId(highlighted))}`), '[role="option"]');
+		const row = listEl?.querySelector<HTMLElement>(`#${CSS.escape(optionId(highlighted))}`);
+		if (!long) return revealRow(listEl, row, '[role="option"]');
+		if (!listEl || !row) return;
+		// As revealRow does, where the first and last options drawn may not be the list's.
+		if (!row.matches(":hover")) {
+			const options = sections.filter((section) => section.rows.length);
+			if (highlighted === options[0].rows[0]) listEl.scrollTop = 0;
+			else if (highlighted === options.at(-1)!.rows.at(-1)) listEl.scrollTop = listEl.scrollHeight;
+			else {
+				const { scrollTop, clientHeight: viewport } = listEl;
+				const box = listEl.getBoundingClientRect();
+				const at = row.getBoundingClientRect();
+				const toLayout = box.height > 0 ? listEl.offsetHeight / box.height : 1;
+				const top = scrollTop + (at.top - box.top) * toLayout;
+				const bottom = scrollTop + (at.bottom - box.top) * toLayout;
+				const to = revealSpan({ top, bottom, scrollTop, viewport, fade: listEdge(listEl), max: listEl.scrollHeight - viewport });
+				if (to !== null) listEl.scrollTop = to;
+			}
+		}
+		look();
 	}
 
 	function choose(index: number) {
@@ -502,8 +596,9 @@
 				{@attach pointerIntent()}
 				{@attach searchScrollsToTop(query)}
 				{@attach listFade()}
+				{@attach long && resized}
 			>
-				{#snippet optionRow(index: number)}
+				{#snippet optionRow(index: number, at: number, count: number)}
 					{@const row = items[index]}
 					{@const isSelected = selected(row)}
 					{@const isHighlighted = lit[index] === true}
@@ -515,6 +610,8 @@
 						tabindex="-1"
 						aria-selected={isSelected}
 						aria-disabled={disabled(row) || undefined}
+						aria-setsize={long ? count : undefined}
+						aria-posinset={long ? at + 1 : undefined}
 						data-slot="combobox-item"
 						data-highlighted={isHighlighted ? "" : undefined}
 						data-disabled={disabled(row) ? "" : undefined}
@@ -538,17 +635,23 @@
 						</span>
 					</div>
 				{/snippet}
-				{#each sections as section (section.header < 0 ? "" : key(items[section.header]))}
+				{#snippet options(rows: number[], section: number)}
+					{@const { parts, gaps } = partsOf(rows.length, long ? tops[section] : 0, rowH, long ? near : ALL, far < 0 ? -1 : rows.indexOf(far))}
+					{#each parts as at (at < 0 ? GAP_KEYS[-at - 1] : key(items[rows[at]]))}
+						{#if at < 0}
+							<div role="presentation" class="[overflow-anchor:none]" style:height="{gaps[-at - 1]}px"></div>
+						{:else}
+							{@render optionRow(rows[at], at, rows.length)}
+						{/if}
+					{/each}
+				{/snippet}
+				{#each sections as section, i (section.header < 0 ? "" : key(items[section.header]))}
 					{#if section.header < 0}
-						{#each section.rows as index (key(items[index]))}
-							{@render optionRow(index)}
-						{/each}
+						{@render options(section.rows, i)}
 					{:else}
 						<div role="group" aria-labelledby={headerId(section.header)}>
 							<div id={headerId(section.header)} role="presentation" class={menuLabelClass}>{label(items[section.header])}</div>
-							{#each section.rows as index (key(items[index]))}
-								{@render optionRow(index)}
-							{/each}
+							{@render options(section.rows, i)}
 						</div>
 					{/if}
 				{:else}
@@ -556,6 +659,17 @@
 						{emptyText}
 					</div>
 				{/each}
+				{#if long}
+					<!-- As tall as nothing: these hold the list's width, and an option's height is read from them. -->
+					<div bind:this={holdEl} aria-hidden="true" class="invisible h-0 overflow-hidden">
+						{#each widest.length ? widest : [""] as text, i (i)}
+							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized}>
+								<span class={menuIndicatorClass}></span>
+								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)"><span class="truncate" data-slot="menu-item-text">{text}</span></span>
+							</div>
+						{/each}
+					</div>
+				{/if}
 			</div>
 			{#if footer}<div class={menuPartClass}>{@render footer()}</div>{/if}
 		</PopoverPrimitive.Content>

@@ -39,8 +39,12 @@ async function arrows(count: number) {
 	return signals
 }
 
-it('does as much for an arrow key with 400 options as with 20', async () => {
+it('does as much for an arrow key with 150 options as with 20', async () => {
 	const few = await arrows(20)
 	expect(few).toBeGreaterThan(0)
-	expect(await arrows(400)).toBeLessThanOrEqual(few + 5)
+	expect(await arrows(150)).toBeLessThanOrEqual(few + 5)
+})
+
+it('does as much for an arrow key with 4,000 options as with 200, past where the list draws a part of them', async () => {
+	expect(await arrows(4000)).toBeLessThanOrEqual((await arrows(200)) + 5)
 })
