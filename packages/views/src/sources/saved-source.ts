@@ -103,7 +103,10 @@ export function mergeSaved(base: SavedSource, mine: SavedSource, theirs: SavedSo
 	if (fields) saved.fields = fields
 	if (mine.trash || theirs.trash) {
 		const items = (s: SavedSource) => (s.trash ?? []).map((item) => ({ id: item.row.id, item }))
-		saved.trash = mergeList(items(base), items(mine), items(theirs), (_, m) => m)
+		// (Deleted in both, a moment apart: the later one, or two tabs would each put its own back for as long as they're open.)
+		const one = (b: { item: TrashItem } | undefined, m: { id: string; item: TrashItem }, t: { id: string; item: TrashItem }) =>
+			(b && sameValue(b.item, m.item)) || (!(b && sameValue(b.item, t.item)) && t.item.deleted > m.item.deleted) ? t : m
+		saved.trash = mergeList(items(base), items(mine), items(theirs), one)
 			.map((t) => t.item)
 			.filter((t) => !here.has(t.row.id))
 	}

@@ -304,6 +304,24 @@ describe('two tabs', () => {
 		}
 	})
 
+	it('that deleted the same row a moment apart agree on when, and stop saving', () => {
+		vi.useFakeTimers()
+		const tabs = [0, 1].map(() => persist(new MemorySource(structuredClone(FIELDS), rows(3))))
+		// (Neither hears of the other in time.)
+		tabs[0].source.removeRows(['r1'])
+		vi.advanceTimersByTime(10)
+		tabs[1].source.removeRows(['r1'])
+		const later = Date.now()
+		told()
+		const kept = text()
+		for (let i = 0; i < 5; i++) {
+			vi.advanceTimersByTime(1000)
+			told()
+		}
+		expect(text()).toBe(kept)
+		for (const { source } of tabs) expect(source.trash.map((t) => [t.row.id, t.deleted])).toEqual([['r1', later]])
+	})
+
 	it('saves what taking in another tab’s change made of a row, though nothing named it', () => {
 		const fields = [...FIELDS, { id: 'ed', name: 'Edited', type: 'date', auto: 'edited' } as Field]
 		const mine = persist(new MemorySource(structuredClone(fields), rows(3)))
