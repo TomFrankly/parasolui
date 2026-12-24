@@ -168,7 +168,7 @@ describe('what a change asks again, and what it wakes', () => {
 	function board(fields = MORE) {
 		const src = new MemorySource(structuredClone(MORE), Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, n: i, st: 'ab'[i % 2] } })), { raw: true })
 		const asked: string[] = []
-		const it = { down: false, says: true }
+		const it = { down: false, says: true, besides: null as Record<string, Value> | null }
 		const s = new QuerySource(
 			'x',
 			fields,
@@ -180,6 +180,10 @@ describe('what a change asks again, and what it wakes', () => {
 				},
 				write: async ({ edits }) => {
 					for (const e of edits) src.write([e])
+					if (it.besides) {
+						for (const { row } of edits) src.write(Object.entries(it.besides).map(([field, value]) => ({ row, field, value })))
+						return { rows: edits.map((e) => ({ id: e.row, values: { ...src.data.find((r) => r.id === e.row)!.values } })), labels: {} }
+					}
 					return { rows: it.says ? edits.map((e) => ({ id: e.row, values: { [e.field]: e.value ?? null } })) : [], labels: {} }
 				},
 			},
@@ -291,6 +295,113 @@ describe('what a change asks again, and what it wakes', () => {
 		await since()
 		expect(theirs('r1', { n: 5 })).toBe(true)
 		expect(await since()).toEqual(['groups'])
+	})
+	const NOTED: Field[] = [...MORE, { id: 'note', name: 'Note', type: 'text' }]
+	it('groups in the order of a sum: when that property changes', async () => {
+		const { s, theirs, since } = board(NOTED)
+		s.arrange({ query: Q(), group: { field: 'st', order: { by: 'summary', field: 'n', kind: 'sum', dir: 'desc' } }, limit: 100 })
+		await since()
+		expect(s.arranged!.groups!.map((g) => g.key)).toEqual(['b', 'a'])
+		expect(theirs('r0', { n: 5000 })).toBe(true)
+		expect(await since()).toEqual(['groups'])
+		expect(s.arranged!.groups!.map((g) => g.key)).toEqual(['a', 'b'])
+		expect(theirs('r0', { note: 'x' })).toBe(false)
+	})
+	it('what rests on a relation: at any change, as it may be to the record it names', async () => {
+		const { s, theirs, since } = board(NOTED)
+		s.arrange({ query: Q(), group: { field: 'to' }, limit: 100 })
+		await since()
+		expect(theirs('r1', { name: 'Renamed' })).toBe(true)
+		expect(await since()).toEqual(['groups'])
+		const named = Q({ filters: [{ id: 'f', field: 'to', op: 'contains', value: 'row 0' }] })
+		s.unarrange()
+		s.summarize(named, SUMS)
+		await since()
+		theirs('r1', { name: 'Again' })
+		s.summarize(named, SUMS)
+		expect(await since()).toEqual(['sums'])
+	})
+	it('a value the server changed besides the one saved, and a change that doesn’t say what it was', async () => {
+		const { s, it: server, theirs, since } = board(NOTED)
+		s.arrange({ query: Q(), group: { field: 'st' }, limit: 100 })
+		await since()
+		s.summarize(Q(), SUMS)
+		await since()
+		const look = async () => (s.summarize(Q(), SUMS), await since())
+		// The whole row in the answer, with nothing else changed, moves nothing.
+		server.besides = {}
+		s.write([{ row: 'r1', field: 'note', value: 'one' }])
+		await since()
+		expect(theirs('r2', { note: 'two' })).toBe(false)
+		expect(await look()).toEqual([])
+		server.besides = { st: 'a', n: 500 }
+		s.write([{ row: 'r1', field: 'note', value: 'three' }])
+		await since()
+		expect(theirs('r2', { note: 'four' })).toBe(true)
+		expect(await look()).toEqual(['groups', 'sums'])
+		expect(s.arranged!.groups!.map((g) => g.count)).toEqual([31, 29])
+		expect(s.summarize(Q(), SUMS)).toEqual({ 'n:sum': '2,269' })
+		expect(s.applyChanges([{ row: 'r2', op: 'put' }])).toBe(true)
+		expect(await look()).toEqual(['groups', 'sums'])
+		expect(theirs('r2', { note: 'five' })).toBe(false)
+		expect(await look()).toEqual([])
+	})
+	it('what failed, at the next change; what’s searched, at any; what’s filtered, when that changes', async () => {
+		const { s, it: server, theirs, since } = board(NOTED)
+		const look = async (q: PageQuery) => (s.summarize(q, SUMS), await since())
+		s.arrange({ query: Q(), group: { field: 'st' }, limit: 100 })
+		await since()
+		server.down = true
+		theirs('r1', { st: 'a' })
+		expect(await since()).toEqual(['groups'])
+		expect(await look(Q())).toEqual(['sums'])
+		server.down = false
+		expect(theirs('r2', { note: 'x' })).toBe(true)
+		expect(await look(Q())).toEqual(['groups', 'sums'])
+		expect(theirs('r2', { note: 'y' })).toBe(false)
+		expect(await look(Q())).toEqual([])
+		s.unarrange()
+		const found = Q({ search: 'row' })
+		expect(await look(found)).toEqual(['sums'])
+		theirs('r2', { note: 'row' })
+		expect(await look(found)).toEqual(['sums'])
+		const inA = Q({ filters: [{ id: 'f', field: 'st', op: 'is', value: 'a' }] })
+		expect(await look(inA)).toEqual(['sums'])
+		theirs('r2', { note: 'z' })
+		expect(await look(inA)).toEqual([])
+		theirs('r2', { st: 'b' })
+		expect(await look(inA)).toEqual(['sums'])
+	})
+	it('a calculation shown ends on the newest values, with changes before its answer and answers out of order', async () => {
+		const src = new MemorySource(structuredClone(FIELDS), [1, 2, 3].map((n) => ({ id: `r${n}`, values: { name: `row ${n}`, n } })), { raw: true })
+		const waiting: (() => void)[] = []
+		const query = (req: QueryRequest) => {
+			const a = answerFromSource(src, req)
+			return req.summaries ? new Promise<typeof a>((r) => waiting.push(() => r(a))) : Promise.resolve(a)
+		}
+		const s = new QuerySource('x', FIELDS, { query }, { pageSize: 50, prefetch: 0 })
+		s.want(0, 3)
+		await tick()
+		let shown: string | undefined
+		const stop = $effect.root(() => {
+			$effect(() => void (shown = s.summarize(Q(), SUMS)?.['n:sum']))
+		})
+		const theirs = (n: number) => {
+			src.write([{ row: 'r1', field: 'n', value: n }])
+			s.applyChanges([{ row: 'r1', op: 'put', fields: { n } }])
+			flushSync()
+		}
+		flushSync()
+		theirs(10)
+		theirs(20)
+		expect(waiting.length).toBe(3)
+		for (const i of [0, 2, 1]) {
+			waiting[i]()
+			await tick()
+			flushSync()
+		}
+		expect(shown).toBe('25')
+		stop()
 	})
 	it('one value wakes the cells of its row, once; the same rows again wake nothing', async () => {
 		const { s, theirs, since } = board()

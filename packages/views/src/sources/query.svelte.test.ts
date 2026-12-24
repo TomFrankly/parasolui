@@ -73,6 +73,32 @@ describe('QuerySource', () => {
 		expect(asked[asked.length - 1].windows).toEqual([{ offset: 250, limit: 100 }])
 	})
 
+	it('a server that sends fewer rows than asked for (a limit of its own): the rest is asked for too', async () => {
+		// Whole pages, and one cut in the middle.
+		for (const most of [100, 130]) {
+			const src = data(400)
+			const asked: QueryRequest[] = []
+			const cut = async (req: QueryRequest) => {
+				asked.push(req)
+				const a = answerFromSource(src, req)
+				return { ...a, windows: a.windows.map((w) => ({ ...w, rows: w.rows.slice(0, most) })) }
+			}
+			const s = new QuerySource('x', FIELDS, { query: cut }, { pageSize: 50, prefetch: 0 })
+			const want = runQuery(src, makeView(FIELDS, {})).rows
+			const shown = () => Array.from({ length: 400 }, (_, i) => s.rowAt(i))
+			s.want(0, 400)
+			for (let i = 0; i < 9; i++) await tick()
+			expect(shown(), String(most)).toEqual(want)
+			expect(asked.length, String(most)).toBe(4)
+			expect(s.inFlight).toBe(0)
+			// Asked again in place, no page keeps the rows it had before.
+			src.drop('r390')
+			src.put({ id: 'new', values: { name: 'a', n: 1 } }, { at: 0 })
+			s.applyChanges([{ row: 'r390', op: 'del' }])
+			for (let i = 0; i < 9; i++) await tick()
+			expect(shown(), String(most)).toEqual(runQuery(src, makeView(FIELDS, {})).rows)
+		}
+	})
 	it('remembers view states: going back shows the rows at once without asking', async () => {
 		const { t, asked } = transport(data(300))
 		const s = new QuerySource('x', FIELDS, t, { pageSize: 50 })

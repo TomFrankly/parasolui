@@ -381,7 +381,9 @@ export class QuerySource implements DataSource {
 	#sumsAt = -1
 	#arrangeCtl = new AbortController()
 	/** Calculations of a flat (positional) view, by request key (`summarize`). */
-	#sums = $state.raw<{ key: string; value: Record<string, string> } | null>(null)
+	#sums = $state.raw<{ key: string; value: Record<string, string> | undefined } | null>(null)
+	/** How many times they were asked for, and which of those `#sums` answers. */
+	#sumsTurn = { asked: 0, taken: 0 }
 	#sumsAsked = ''
 	/** What `#sumsAsked` asked. */
 	#sumsOf: { query: PageQuery; list: { field: string; kind: string }[] } | null = null
@@ -677,18 +679,24 @@ export class QuerySource implements DataSource {
 			e.total = answer.total
 			this.total = answer.total
 		}
+		const got = new Set<number>()
 		runs.forEach(([a], i) => {
 			const rows = answer.windows[i]?.rows ?? []
 			for (let k = 0; k * this.pageSize < rows.length; k++) {
 				const chunk = rows.slice(k * this.pageSize, (k + 1) * this.pageSize)
+				for (const r of chunk) this.#windowed(token, r)
+				// A page cut short is asked for again too, now first in its window.
+				if (k > 0 && e.total !== null && chunk.length < Math.min(this.pageSize, e.total - (a + k) * this.pageSize)) break
 				e.pages.delete(a + k)
 				e.pages.set(a + k, chunk)
-				for (const r of chunk) this.#windowed(token, r)
+				got.add(a + k)
 			}
 		})
-		// Nothing there, though the count says there is (rows gone since), or there's no count (its request failed): held as it is, or it
-		// would be asked for again at each answer, for good. The count is asked for once more instead.
-		const none = pages.filter((p) => !e.pages.has(p) && (e.total === null || p * this.pageSize < e.total))
+		// A server may send fewer rows than asked for (a limit of its own): the pages left out are asked for again (`#load`).
+		for (const p of pages) if (!got.has(p)) e.pages.delete(p)
+		// Nothing at all there, though the count says there is (rows gone since), or there's no count (its request failed): held as it is,
+		// or it would be asked for again at each answer, for good. The count is asked for once more instead.
+		const none = got.size ? [] : pages.filter((p) => e.total === null || p * this.pageSize < e.total)
 		for (const p of none) e.pages.set(p, [])
 		this.#end(token)
 		this.#shown = null
@@ -1665,6 +1673,11 @@ export class QuerySource implements DataSource {
 		this.#settled('values', refused)
 		if (!a) return
 		if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
+		// What the server changed besides (a trigger's value) moves what rests on it too.
+		for (const r of a.rows) {
+			const held = this.#values.get(r.id)
+			for (const [k, v] of Object.entries(r.values ?? {})) if (!held || !sameJSON(held[k] ?? null, v ?? null)) this.#changes.fields.set(k, ++this.#changes.n)
+		}
 		for (const r of a.rows)
 			if (this.#values.has(r.id)) {
 				for (const k of Object.keys(r.values ?? {})) this.#cut.get(r.id)?.delete(k)
@@ -1741,11 +1754,13 @@ export class QuerySource implements DataSource {
 		all.n++
 		for (const f of fields) all.fields.set(f, all.n)
 		if (membership) all.rows = all.n
+		if (changes.some((c) => c.op === 'put' && !c.fields)) all.unsaid = all.n
 		// An arrangement's groups, counts and calculations: asked again where they may have moved, and where its rows may have more to
 		// say than the change did (a value the server works out, the name of a record one now points at). Shown as it was until the answer.
 		const a = this.#arrange?.req
-		const told = all.unsaid <= this.#arrangeAt && this.fields.every((f) => (fields.has(f.id) ? f.type !== 'ref' : !this.#workedOut(f.id)))
-		const again = !!a && (!told || this.#movedSince(this.#arrangeAt, a.query, [...(a.group ? [a.group.field] : []), ...(a.summaries ?? []).map((x) => x.field)]))
+		const told = this.fields.every((f) => (fields.has(f.id) ? f.type !== 'ref' : !this.#workedOut(f.id)))
+		const order = a?.group?.order
+		const again = !!a && (!told || this.#movedSince(this.#arrangeAt, a.query, [...(a.group ? [a.group.field] : []), ...(order?.by === 'summary' && order.field ? [order.field] : []), ...(a.summaries ?? []).map((x) => x.field)]))
 		if (again) this.#arrangeNow(a, this.#arrange!.key)
 		const sums = this.#sumsOf
 		if (!sums || this.#movedSince(this.#sumsAt, sums.query, sums.list.map((x) => x.field))) this.#staleSums()
@@ -1758,12 +1773,15 @@ export class QuerySource implements DataSource {
 		const f = this.fields.find((x) => x.id === id)
 		return !f || !!(f.formula || f.computed || f.auto || f.readOnly)
 	}
-	/** Whether anything `q` and the fields `more` rest on changed after change number `at`. */
+	/**
+	 * Whether anything `q` and the fields `more` rest on changed after change number `at`, or may have: a change that didn't say
+	 * all it did, or a relation, which rests on the names of other records (this table's or another's) as well as on its own values.
+	 */
 	#movedSince(at: number, q: PageQuery, more: string[]): boolean {
-		const { n, fields, rows } = this.#changes
-		if (at < 0 || rows > at || (q.search && n > at)) return true
+		const { n, fields, rows, unsaid } = this.#changes
+		if (at < 0 || rows > at || unsaid > at || (q.search && n > at)) return true
 		const inFilters = (items: FilterItem[]): string[] => items.flatMap((r) => ('rules' in r ? inFilters(r.rules) : [r.field]))
-		return [...q.sorts.map((x) => x.field), ...inFilters(q.filters), ...more].some((f) => (fields.get(f) ?? 0) > at || this.#workedOut(f))
+		return [...q.sorts.map((x) => x.field), ...inFilters(q.filters), ...more].some((id) => (fields.get(id) ?? 0) > at || this.#workedOut(id) || this.fields.some((f) => f.id === id && f.type === 'ref'))
 	}
 
 	/** Asks the view state shown again, keeping its rows on screen until the answer: the windows on screen and the count. */
@@ -1909,7 +1927,8 @@ export class QuerySource implements DataSource {
 	/** Calculations shown go on showing, and are asked again when next read. */
 	#staleSums() {
 		this.#sumsAsked = ''
-		if (this.#sums?.key) this.#sums = { ...this.#sums, key: '' }
+		// (Said again for each change: what asks again then may have asked before this one, with the answer still to come.)
+		if (this.#sumsOf) this.#sums = { key: '', value: this.#sums?.value }
 	}
 
 	/**
@@ -1926,9 +1945,13 @@ export class QuerySource implements DataSource {
 				this.#sumsAsked = key
 				this.#sumsOf = { query, list }
 				const at = (this.#sumsAt = this.#changes.n)
+				const turn = ++this.#sumsTurn.asked
 				this.#t.query({ db: this.db, query, count: true, windows: [], labels: false, summaries: list }, new AbortController().signal).then(
 					(a) => {
-						if (this.#sumsAsked === key) this.#sums = { key, value: a.summaries ?? {} }
+						// (Answers can come out of order.)
+						if (this.#sumsAsked !== key || turn < this.#sumsTurn.taken) return
+						this.#sumsTurn.taken = turn
+						this.#sums = { key, value: a.summaries ?? {} }
 					},
 					() => {
 						if (this.#sumsAsked === key && this.#sumsAt === at) this.#sumsAt = -1
