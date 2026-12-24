@@ -870,7 +870,8 @@ What keeps a change's cost to the blocks it touched:
   change to the selection, the document or the editor's size. A scroll moves the layer with the page.
 - **The room for a numbered row's number** comes from two hidden samples a page
   (`extensions/list/number-width.ts`), reported by a ResizeObserver before the browser paints, so no
-  row is measured and no layout is forced.
+  row is measured and no layout is forced. The next page opens with the last widths, since writing
+  them restyles every block.
 - NodeViews: every one (picture, media, mention, sub-page) is an atom with no content, so its
   `ignoreMutation: true` and `stopEvent` only ever cover its own UI; nothing to change.
 - `content-visibility: auto` for far-off blocks was measured (`?cv=1`, `EDITOR_BENCH_CV=1`) and
