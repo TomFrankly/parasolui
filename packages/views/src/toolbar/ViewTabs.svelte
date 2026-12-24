@@ -45,6 +45,7 @@
 	import { deleteView } from '../delete-view.svelte'
 	import type { ViewModel } from '../view-model.svelte'
 	import { quiet, quietIcon } from '../parts/button-looks'
+	import { drawsPagePreview, pagePreview } from '../gallery/page-preview'
 
 	let {
 		vm,
@@ -227,13 +228,21 @@
 		views?.saveAsNew?.(vm.view)
 		rename()
 	}
+	/** A view pointed at or reached by the keyboard: its layout's code comes now, so the view draws whole when it's picked. */
+	function ahead(id: string) {
+		const v = byId.get(id)
+		if (!v) return
+		layoutOf(v.kind).preload()
+		if (drawsPagePreview(v) && !pagePreview.failed) pagePreview.preload()
+	}
 	/** The view's tab is the menu's button: it says it opens one, and whether it's open. */
 	function tabProps(o: { value: string }, on: boolean): Record<string, unknown> {
 		const right = (e: MouseEvent) => {
 			e.preventDefault()
 			void openAt(o.value)
 		}
-		return on ? { 'aria-haspopup': 'menu', 'aria-expanded': menu, 'data-testid': 'view-options', oncontextmenu: right } : { oncontextmenu: right }
+		const near = () => ahead(o.value)
+		return on ? { 'aria-haspopup': 'menu', 'aria-expanded': menu, 'data-testid': 'view-options', oncontextmenu: right } : { oncontextmenu: right, onpointerenter: near, onfocus: near }
 	}
 </script>
 
@@ -289,7 +298,7 @@
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start" class="min-w-56">
 				{#each hidden as v (v.id)}
-					<DropdownMenu.Item onSelect={() => pickHidden(v.id)}>{@render viewRow(v)}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => pickHidden(v.id)} onpointerenter={() => ahead(v.id)} onfocus={() => ahead(v.id)}>{@render viewRow(v)}</DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
@@ -312,7 +321,7 @@
 			{#if tabs && collapsed && (list.length > 1 || addInMenu)}
 				{#if list.length > 1}
 				<DropdownMenu.RadioGroup value={vm.view.id} onValueChange={(id) => id !== vm.view.id && views?.select(id)}>
-					{#each list as v (v.id)}<DropdownMenu.RadioItem value={v.id} data-value={v.id}>{@render viewRow(v)}</DropdownMenu.RadioItem>{/each}
+					{#each list as v (v.id)}<DropdownMenu.RadioItem value={v.id} data-value={v.id} onpointerenter={() => ahead(v.id)} onfocus={() => ahead(v.id)}>{@render viewRow(v)}</DropdownMenu.RadioItem>{/each}
 				</DropdownMenu.RadioGroup>
 				{/if}
 				{#if addInMenu}
