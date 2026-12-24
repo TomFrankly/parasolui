@@ -815,7 +815,8 @@ export class ViewModel {
 
 	/** What's selected, for the app's actions (ViewHost's `selection()`). */
 	selection = $derived.by((): ViewSelection => {
-		const rows = this.sel.among(this.rows)
+		// With none selected it doesn't read the view's rows, so a change to them wakes nothing.
+		const rows = this.sel.rows.length ? this.sel.among(this.rows) : []
 		const cursor = this.cursor
 		const targets = rows.length ? rows : this.sel.size ? this.sel.block.rows : cursor ? [cursor] : []
 		return { rows, cursor, targets }

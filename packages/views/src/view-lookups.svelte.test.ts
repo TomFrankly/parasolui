@@ -97,3 +97,26 @@ describe('a row looked up in a view', () => {
 		stop()
 	})
 })
+
+describe('what is selected', () => {
+	it('is told again when the rows change only while some are selected', () => {
+		const { vm, stop } = model()
+		let told = 0
+		const off = $effect.root(() => {
+			$effect(() => void (vm.selection, told++))
+		})
+		flushSync()
+		const after = (change: () => void) => {
+			told = 0
+			change()
+			flushSync()
+			return told
+		}
+		expect(after(() => (vm.view.sorts = [{ field: 'name', dir: 'desc' }]))).toBe(0)
+		expect(after(() => vm.sel.pickRow('r7'))).toBe(1)
+		expect(vm.selection.rows).toEqual(['r7'])
+		expect(after(() => (vm.view.sorts = []))).toBe(1)
+		off()
+		stop()
+	})
+})
