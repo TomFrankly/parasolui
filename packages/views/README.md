@@ -133,6 +133,9 @@ starters and let people pick it, or keep a phone's views under a key of their ow
   again, `subscribe` hears only of the rows that changed, and when nothing did it hears nothing and
   undo stays. Give a changed row as a new object. `load` is for data that has nothing to do with
   what was there.
+- `source.recalculate()` works every formula out again, for one that reads something outside the
+  source (another source's rows, a rate). `recalculate({ fields, rows })` works out only those
+  properties, in only those rows, when the app knows which.
 - `source.can` says what people can do. `edit` is for values, and rows can be deleted when it's on;
   `removeRows` sets deleting by itself, either way. Without `editFields` the properties stay as they
   are, and no new options are made from a name someone types, pastes or imports.

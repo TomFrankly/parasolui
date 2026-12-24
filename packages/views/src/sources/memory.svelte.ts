@@ -644,11 +644,42 @@ export class MemorySource implements DataSource {
 	 *     void rates.current
 	 *     source.recalculate()
 	 *   })
+	 *
+	 * `only` says where it's read, so the rest isn't worked out again: `fields`, the ids of the properties
+	 * whose formula (or kind) reads it (those that read one of these follow by themselves), and `rows`, the
+	 * ids of the rows in which its value changed. What isn't named keeps the value it had.
+	 *
+	 *   source.recalculate({ fields: ['total'], rows: orders.of(rates.changed) })
 	 */
-	recalculate() {
+	recalculate(only: { fields?: readonly string[]; rows?: readonly string[] } = {}) {
+		const { fields, rows } = only
 		// Read without tracking, so an effect that calls this doesn't run again for it.
-		this.#epoch = untrack(() => this.#epoch) + 1
+		untrack((): void => {
+			// Deep rows have no signal of their own, and a step under way keeps no columns.
+			if (!this.raw || (!fields && !rows) || this.#copies.size) {
+				this.#epoch++
+				return
+			}
+			if (rows) for (const id of rows) this.#bump(id)
+			else for (const f of fields!) this.#again[f] = (this.#again[f] ?? 0) + 1
+			const any = (this.#colVer['\u0000'] ?? 0) + 1
+			for (const f of this.fields) {
+				const c = this.#columns.get(f.id)
+				if (!f.formula && f.kind === undefined && f.type !== 'ref') continue
+				const hit = !fields || fields.includes(f.id) || (!!f.formula && (!c?.reads || fields.some((id) => c.reads!.has(id))))
+				const ver = f.formula ? any : (this.#colVer[f.id] ?? 0) + (hit ? 1 : 0)
+				if (c && c.ver === (this.#colVer[f.formula ? '\u0000' : f.id] ?? 0)) {
+					if (!hit) c.ver = ver
+					else if (rows) this.#noteLate(f.id, c, true, rows, ver)
+					else this.#columns.delete(f.id)
+				}
+				if (!f.formula && hit) this.#colVer[f.id] = ver
+			}
+			this.#colVer['\u0000'] = any
+		})
 	}
+	/** Bumps for a property that `recalculate` names: its values, and those of formulas that read it, are worked out again. */
+	#again = $state<Record<string, number>>({})
 
 	/** Rows `put` added at the end since the undo history was last cleared: an undo or redo keeps them. */
 	#arrived = new Set<string>()
@@ -820,6 +851,7 @@ export class MemorySource implements DataSource {
 		const f = this.#fieldById.get(field)
 		// Raw: the value is read again when its row is replaced, not on every other change.
 		if (this.raw) void this.#versions[row]
+		if (f && (f.formula || f.type === 'ref' || f.kind !== undefined)) void this.#again[field]
 		if (!r || !f) return { value: null, origin: 'none' }
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
@@ -1031,7 +1063,7 @@ export class MemorySource implements DataSource {
 		})
 	}
 	/** One column after a step that wrote it: the rows to read again, or dropped (`keep`: whether it can say) to be read whole when next asked for. */
-	#noteLate(field: string, c: Column, keep: boolean, rows: string[], ver: number): void {
+	#noteLate(field: string, c: Column, keep: boolean, rows: readonly string[], ver: number): void {
 		const late = (c.late ??= new Set())
 		if (keep) for (const id of rows) late.add(id)
 		if (!keep || late.size > Math.max(64, c.rows.length / 4)) return void this.#columns.delete(field)
@@ -1057,6 +1089,7 @@ export class MemorySource implements DataSource {
 			if (!g.formula) return emptyOf(g)
 			// Formulas in formulas, a few deep: a loop reads as empty rather than running forever.
 			if (g.id === f.id || depth > 8) return null
+			if ($effect.tracking()) void this.#again[g.id]
 			return this.#run(r, g, depth + 1)
 		}
 		const out = runner.run(f, this.fields, read)
@@ -1074,6 +1107,7 @@ export class MemorySource implements DataSource {
 			at = re.lastIndex
 			const g = this.#fieldByName.get(m[1].trim().toLowerCase())
 			if (!g || g.id === f.id || depth > 3) continue
+			if ((g.formula || g.type === 'ref' || g.kind !== undefined) && $effect.tracking()) void this.#again[g.id]
 			const v = Object.hasOwn(r.values, g.id) ? r.values[g.id] : g.formula ? this.#run(r, g, depth + 1) : emptyOf(g)
 			if (f.type === 'text' && !f.plain && g.type === 'text' && isRich(v)) {
 				rich = true
