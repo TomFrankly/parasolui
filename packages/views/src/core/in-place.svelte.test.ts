@@ -230,6 +230,23 @@ describe('what an app changes in place', () => {
 		expect(labels('asc')).toEqual(['Newer', 'B'])
 	})
 
+	it('groups by a relation keep a page’s old name until a row changes, sorted by a caller or not', () => {
+		let name = 'Before'
+		setRefResolver({ resolve: () => ({ name }) } as unknown as RefResolver)
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'to', name: 'To', type: 'ref' }]
+		const s = new MemorySource(fields, [{ id: 'a', values: { name: 'A', to: 'x' } }, { id: 'b', values: { name: 'B', to: 'x' } }], { raw: true })
+		const groups = () => runQuery(s, makeView(fields, { name: 'V', kind: 'table', group: { field: 'to', collapsed: [] } })).groups!.map((g) => ({ label: g.label, rows: g.rows }))
+		expect(groups()).toEqual([{ label: 'Before', rows: ['a', 'b'] }])
+		name = 'After'
+		expect(groups()[0].label).toBe('Before')
+		s.moveRows(['b'], 0)
+		const now = groups()
+		expect(now).toEqual([{ label: 'After', rows: ['b', 'a'] }])
+		now[0].rows.reverse()
+		expect(groups()).toEqual([{ label: 'After', rows: ['b', 'a'] }])
+		setRefResolver(null)
+	})
+
 	it('knows Svelte state from a plain object', () => {
 		const list = $state([{ id: 'a', values: { tags: ['x'] } }])
 		expect([list, list[0], list[0].values, list[0].values.tags].map(isState)).toEqual([true, true, true, true])

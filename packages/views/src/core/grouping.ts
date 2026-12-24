@@ -71,9 +71,6 @@ export function groupRows(source: DataSource, idx: Int32Array, ids: readonly str
 		byField.set(gf.id, [made])
 		return made
 	}
-	// An option renamed in place, and no row changed: the groups are as they were, names and all, until one does.
-	const as = last.find((g) => g.settings !== asked.settings && g.of === of && g.t === t && g.d === d && g.ids === ids && g.idx.length === idx.length && startsWith(idx, g.idx))
-	if (as) return as
 	for (const [k, prev] of last.entries()) {
 		const made = regrouped(prev, asked)
 		if (!made) continue
@@ -164,8 +161,8 @@ function regrouped(prev: Grouping, a: Asked): Grouping | null {
 	const { ids, idx, d } = a
 	// Its groups' lists are anyone's to sort or change: then they are all made again.
 	for (const g of prev.groups.values()) if (!isAt(g.rows, prev.ids, prev.notes.places[g.g])) return null
-	// The names can have changed (a ref's): all are read again, unless nothing at all did.
-	if (prev.ids === ids && prev.idx === idx && prev.d === d && prev.gf === a.gf && prev.t === a.t && prev.settings === a.settings) return prev
+	// No row changed: the groups are as they were until one does, names and all (an option renamed in place, a relation's page, the day).
+	if (prev.ids === ids && prev.d === d && prev.of === a.of && prev.t === a.t && prev.idx.length === idx.length && startsWith(idx, prev.idx)) return prev
 	if (!holds(prev, a) || !prev.d.version || !d.version) return null
 	const [ids0, ids1, idx0, idx1] = [steadyVersion(prev.ids), steadyVersion(ids), steadyVersion(prev.idx), steadyVersion(idx)]
 	const rows = ids0 && ids1 && changeSince(ids0, ids1)
