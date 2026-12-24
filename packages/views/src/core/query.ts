@@ -9,6 +9,7 @@ import { filterRules, groupField, scopeFixes, scopeRules, thisPageRules, viewFor
 import { formatValue, isEmpty, NO_GROUP, typeOf } from './types'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
+import { couldHold } from './could-hold'
 import { columnOf, dictOf, grown, grownFrom, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
@@ -452,13 +453,14 @@ type Shown = { idx: Int32Array; rows: string[]; counts: Counts; inView: () => st
 function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict: DictOf): Shown {
 	const n = ids.length
 	const { scope, own, hidden, filters, quick, q, sorts } = plan
-	const fields = q ? source.fields.filter((f) => f.type !== 'image') : []
+	const fields = q ? source.fields.filter((f) => f.type !== 'image' && couldHold(f, q)) : []
 	const parts = [scope, own, filters, quick]
 	/** What the plan's answers hang on besides the rows, as text; null when they can change with nothing here changing. */
 	const settle = (keys: (string | null)[]) => (keys.includes(null) ? null : keys.join('\u0002'))
 	/** A property's settings, and for a date the day and time zone its column was read under. */
 	const saysOf = (f: Field) => { const k = settingsKey(f); return k && f.type === 'date' ? `${k} ${dict(f.id).vocab.clock}` : k }
-	const texts = settle(fields.map(saysOf))
+	const says = fields.map(saysOf)
+	const texts = says.includes(null) ? null : (says as string[])
 	// A source growing by parts carries its own work over (searchRows, rankGrown); one that doesn't say how its rows change starts over.
 	const told = !!source.column && !!steadyVersion(ids) && !isGrown(ids)
 	const rules = told ? settle([...parts.map((r) => (r ? r.key : '')), hidden ? `${plan.showHidden} ${[...hidden].join('\u0000')}` : '']) : null
@@ -503,7 +505,7 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	if (steady && texts === null) {
 		// A search that reads names kept elsewhere (a ref's) isn't kept: it goes over the rows as they are without it.
 		const all = parts.every((r) => !r) && !hidden
-		const k = kept(source, { rules, order, q: '', texts: '', sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare })
+		const k = kept(source, { rules, order, q: '', texts: [], sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare })
 		if (k) {
 			const idx = searchRows(source, k.idx, q, dict)
 			return { idx, rows: listOf(idx), counts: k.counts, inView: inView(k.stage) }
@@ -593,7 +595,7 @@ function hiddenAmong(ids: readonly string[], idx: Int32Array, hidden: Set<string
  * The last search, per source: a keystroke that adds to the query looks only among the rows the
  * shorter one found, when nothing else changed (the same rows in, the same columns, the same field settings).
  */
-const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: Dict[]; keys: (string | null)[]; out: Int32Array }>()
+const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts: (Dict | null)[]; keys: (string | null)[]; out: Int32Array }>()
 /**
  * The rows the source's last query showed: the same rows in the same order come back as the same
  * list, so what's worked out from it (the table's places by id, the totals) isn't worked out again.
@@ -624,21 +626,23 @@ const ROWS_PER_VALUE = 4
 /** The rows any of whose values (as text, any case) holds `q`. Each field's distinct values are formatted once. */
 function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field: string) => Dict): Int32Array {
 	const fields = source.fields.filter((f) => f.type !== 'image')
-	const dicts = fields.map((f) => dict(f.id))
+	// Null for a field whose text can't hold the search (could-hold): its column isn't read.
+	const dicts = fields.map((f) => (couldHold(f, q) ? dict(f.id) : null))
 	// A field's settings change its text (a number's decimals): the last search's rows no longer hold.
 	const keys = fields.map(settingsKey)
 	const was = lastSearch.get(source)
 	const like = !!was && was.dicts.length === dicts.length && was.keys.every((k, i) => k === keys[i])
+	const match = (from: Int32Array) => matchRows(source, fields.filter((_, k) => dicts[k]), dicts.filter((d) => d !== null), from, q)
 	let out: Int32Array
-	if (like && was.q === q && was.dicts.every((d, k) => grewTo(d, dicts[k])) && startsWith(idx, was.input)) {
+	if (like && was.q === q && was.dicts.every((d, k) => (d && dicts[k] ? grewTo(d, dicts[k]) : d === dicts[k])) && startsWith(idx, was.input)) {
 		// Rows came in after the ones searched last time (a source filling in parts): only they are tested.
-		const more = matchRows(source, fields, dicts, idx.subarray(was.input.length), q)
+		const more = match(idx.subarray(was.input.length))
 		out = new Int32Array(was.out.length + more.length)
 		out.set(was.out)
 		out.set(more, was.out.length)
 	} else {
-		const narrow = like && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.every((d, k) => d === dicts[k])
-		out = matchRows(source, fields, dicts, narrow ? was.out : idx, q)
+		const narrow = like && q.startsWith(was.q) && sameIdx(was.input, idx) && was.dicts.every((d, k) => !dicts[k] || d === dicts[k])
+		out = match(narrow ? was.out : idx)
 	}
 	lastSearch.set(source, { q, input: idx, dicts, keys, out })
 	return out

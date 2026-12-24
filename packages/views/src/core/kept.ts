@@ -23,8 +23,8 @@ export type Kept = {
 	rules: string
 	order: string
 	q: string
-	/** The settings of the fields the search read ('' without one). */
-	texts: string
+	/** The settings of the fields the search read (none without one). */
+	texts: readonly string[]
 	/** The source's rows it was worked out from, and the columns it read. */
 	ids: Version
 	cols: [string, Version][]
@@ -41,7 +41,7 @@ export type Asked = {
 	rules: string
 	order: string
 	q: string
-	texts: string
+	texts: readonly string[]
 	/** Tests the rows at `idx`, writes how far each got into `stage` by its place, and returns those that show, in the order given. */
 	sift: (idx: Int32Array, stage: Uint8Array) => Int32Array
 	/** Compares two rows by the view's sort, ties by place; NaN when the type can't say. Null without a sort. */
@@ -53,6 +53,8 @@ const MOST = 16
 const ROWS = 6
 const bySource = new WeakMap<DataSource, Map<string, Kept>>()
 const keyOf = (rules: string, order: string, q: string) => `${rules}\u0001${order}\u0001${q}`
+
+const sameTexts = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
 /** Keeps an arrangement, the oldest going when there are too many. */
 export function keep(source: DataSource, k: Kept): void {
@@ -76,7 +78,7 @@ export function kept(source: DataSource, asked: Asked): Kept | undefined {
 	const key = keyOf(asked.rules, asked.order, asked.q)
 	const was = all?.get(key)
 	if (!was) return undefined
-	const now = was.texts === asked.texts ? upToDate(source, was, asked) : null
+	const now = sameTexts(was.texts, asked.texts) ? upToDate(source, was, asked) : null
 	if (now) keep(source, now)
 	else all!.delete(key)
 	return now ?? undefined
@@ -85,13 +87,14 @@ export function kept(source: DataSource, asked: Asked): Kept | undefined {
 /**
  * Of the arrangements up to date and in the order asked for (or, for `order` null, in any), the one
  * with the fewest rows that holds every row asked for: one with the same rules and a search the new
- * one holds ("jap", then "japa"), or one that leaves nothing out.
+ * one holds ("jap", then "japa": the fields that could hold the longer are among the shorter's), or
+ * one that leaves nothing out.
  */
-export function wider(source: DataSource, asked: { rules: string; order: string | null; q: string; texts: string }): Kept | undefined {
+export function wider(source: DataSource, asked: { rules: string; order: string | null; q: string; texts: readonly string[] }): Kept | undefined {
 	let best: Kept | undefined
 	for (const k of bySource.get(source)?.values() ?? []) {
 		if (asked.order !== null ? k.order !== asked.order : !k.stage) continue
-		if (k.stage && (k.rules !== asked.rules || (k.q !== '' && (k.texts !== asked.texts || !asked.q.includes(k.q))))) continue
+		if (k.stage && (k.rules !== asked.rules || (k.q !== '' && (!asked.q.includes(k.q) || !asked.texts.every((t) => k.texts.includes(t)))))) continue
 		if ((!best || k.rows.length < best.rows.length) && current(source, k)) best = k
 	}
 	return best
