@@ -19,6 +19,48 @@ const FIELDS: Field[] = [
 const row = (id: string): MemoryRow => ({ id, values: { name: `R${rnd(9)}`, ...(rnd(4) ? { n: rnd(5) } : {}), ...(rnd(2) ? { tags: rnd(2) ? ['a'] : ['a', 'b'] } : {}) } })
 const copy = (r: MemoryRow): MemoryRow => structuredClone(r)
 
+describe('MemorySource addRow in a step', () => {
+	it.each([true, false])('puts each row where it’s asked to go, whether or not the rows are read between (raw %s)', (raw) => {
+		for (let round = 0; round < 16; round++) {
+			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: rnd(12) }, (_, i) => row(`r${i}`)), { raw })
+			const plain = [...s.rows]
+			const seen: number[] = []
+			const stop = $effect.root(() => {
+				$effect(() => void seen.push(s.rows.length))
+			})
+			flushSync()
+			s.transact('Add', () => {
+				for (let k = 0; k < 30; k++) {
+					const at = [undefined, 0, plain.length, rnd(plain.length + 1), rnd(plain.length + 1), -1, -100, 1000][rnd(8)]
+					const id = s.addRow(at)
+					plain.splice(at ?? plain.length, 0, id)
+					if (rnd(6) === 0) expect(s.rows).toEqual(plain)
+					if (rnd(6) === 0) s.write([{ row: plain[rnd(plain.length)], field: 'n', value: k }])
+					if (rnd(9) === 0) expect(s.data.map((r) => r.id)).toEqual(plain)
+					if (rnd(9) === 0) s.removeRows(plain.splice(rnd(plain.length), 1))
+				}
+			})
+			flushSync()
+			expect(s.rows).toEqual(plain)
+			expect(seen.at(-1)).toBe(plain.length)
+			expect(plain.every((id) => s.has(id))).toBe(true)
+			const n = plain.length
+			s.undo()
+			expect(s.rows.every((id) => id.startsWith('r'))).toBe(true)
+			s.redo()
+			expect(s.rows).toEqual(plain)
+			expect(s.rows).toHaveLength(n)
+			stop()
+		}
+	})
+
+	it('a step that fails leaves none of them', () => {
+		const s = new MemorySource(FIELDS, [row('r0')])
+		expect(() => s.transact('Add', () => { s.addRow(); s.addRow(0); throw new Error('no') })).toThrow('no')
+		expect(s.rows).toEqual(['r0'])
+	})
+})
+
 describe('MemorySource has', () => {
 	it('wakes when the row comes or goes', () => {
 		const s = new MemorySource(FIELDS, [row('a'), row('b')])

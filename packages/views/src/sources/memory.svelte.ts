@@ -123,22 +123,58 @@ export class MemorySource implements DataSource {
 	/** Rows kept as raw objects rather than deep state (MemorySourceOptions.raw; raw unless asked for deep). */
 	readonly raw: boolean
 	#deep = $state<MemoryRow[]>([])
-	#flat = $state.raw<MemoryRow[]>([])
+	/** Raw: the rows' signal, bumped with each other list of them. */
+	#flat = $state(0)
 	get #data(): MemoryRow[] {
-		return this.raw ? this.#flat : this.#deep
+		if (!this.raw) return this.#deep
+		void this.#flat
+		return this.#now
 	}
 	set #data(rows: MemoryRow[]) {
 		if (this.raw) {
-			this.#flat = this.#now = rows
+			if (rows !== this.#list || this.#added.length) this.#flat++
+			this.#added = []
+			this.#list = rows
 			this.#places = null
 			// The source's own methods hand it arrays they made; `data =` (below) says when it's the caller's.
 			this.#ownArray = true
 		} else this.#deep = rows
 		this.#lastSnap = null
 	}
-	/** Raw: `#flat`, read without its signal. */
-	#now: MemoryRow[] = []
-	/** Raw: whether `#flat` is an array of the source's own, so #settle may put a row in place in it rather than copy it. */
+	/** Raw: `#data`, read without its signal. */
+	get #now(): MemoryRow[] {
+		if (this.#added.length) this.#putIn()
+		return this.#list
+	}
+	#list: MemoryRow[] = []
+	/**
+	 * Raw: rows added since the rows were last read, each with its place among them all, in order. A
+	 * paste or an import adds them one at a time in one step, and a list made for each was most of its work.
+	 */
+	#added: { at: number; row: MemoryRow }[] = []
+	/** Raw: adds a row at a place, as `toSpliced` counts it (the end when there's none). */
+	#addAt(row: MemoryRow, place: number | undefined) {
+		const length = this.#list.length + this.#added.length
+		const n = Math.trunc(place ?? length) || 0
+		const at = n < 0 ? Math.max(0, length + n) : Math.min(n, length)
+		let k = this.#added.length
+		for (; k > 0 && this.#added[k - 1].at >= at; k--) this.#added[k - 1].at++
+		this.#added.splice(k, 0, { at, row })
+		this.#places = null
+		this.#flat++
+	}
+	/** Raw: the list with the rows added put in. */
+	#putIn() {
+		const [was, added] = [this.#list, this.#added]
+		this.#added = []
+		const change: Change = { gone: [], came: added.map((a) => a.at) }
+		let k = 0
+		this.#list = carryList(was, change, was.length + added.length, () => added[k++].row)
+		this.#ownArray = true
+		this.#places = null
+		if (this.#lastRows && this.#lastRowsOf === was && !this.#repeats && positionsOf(this.#lastRows).once) this.#carryIds(this.#lastRows, this.#list, change)
+	}
+	/** Raw: whether `#list` is an array of the source's own, so #settle may put a row in place in it rather than copy it. */
 	#ownArray = false
 	/** Raw: each row's version, bumped when the row is replaced; a value's read depends on its row's (one signal per row read). */
 	#versions = $state<Record<string, number>>({})
@@ -429,7 +465,8 @@ export class MemorySource implements DataSource {
 		const was = this.#now
 		if (!this.#ownArray) {
 			// The same ids in the same places, in an array that can be written to.
-			this.#flat = this.#now = this.#lastRowsOf = this.#now.slice()
+			this.#list = this.#lastRowsOf = was.slice()
+			this.#flat++
 			this.#ownArray = true
 			this.#places = places
 		}
@@ -1440,7 +1477,7 @@ export class MemorySource implements DataSource {
 		const id = newId('row')
 		this.#commit('Add row', () => {
 			const row = { id, values: this.#stampNew() }
-			if (this.raw) this.#data = this.#data.toSpliced(at ?? this.#data.length, 0, row)
+			if (this.raw) this.#addAt(row, at)
 			else this.data.splice(at ?? this.data.length, 0, row)
 			this.#touch(id, 'add')
 		})
@@ -1488,15 +1525,16 @@ export class MemorySource implements DataSource {
 	/** Brings rows back from the trash where they were (as near as the rows now allow), one undo step. Their pages come back with them. */
 	restoreRows(ids: string[]) {
 		const here = this.#here()
-		const back = this.#trash.filter((t) => ids.includes(t.row.id) && !here.has(t.row.id)).sort((a, b) => a.at - b.at)
+		const wanted = new Set(ids)
+		const back = this.#trash.filter((t) => wanted.has(t.row.id) && !here.has(t.row.id)).sort((a, b) => a.at - b.at)
 		if (!back.length) return
 		this.#commit(back.length === 1 ? 'Restore row' : `Restore ${back.length} rows`, () => {
 			for (const t of back) {
 				const row = structuredClone(t.row)
 				for (const f of this.fields) if (Object.hasOwn(row.values, f.id)) row.values[f.id] = valueForNow(row.values[f.id], f, this.kinds)
-				const at = Math.min(t.at, this.#data.length)
-				if (this.raw) this.#data = this.#data.toSpliced(at, 0, row)
-				else this.data.splice(at, 0, row)
+				// `+`: a saved trash without the place puts it first.
+				if (this.raw) this.#addAt(row, +t.at)
+				else this.data.splice(Math.min(t.at, this.#data.length), 0, row)
 				this.#touch(row.id, 'add')
 			}
 		})

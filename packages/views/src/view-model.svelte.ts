@@ -4,10 +4,10 @@
  * and a gallery over the same model show the same rows and the same selection.
  */
 import type { EdgeFade } from '@parasolui/ui/list'
-import type { Abilities, CellRef, DataSource, Field, RowOrder, SourceChange, Value } from './core/model'
+import type { Abilities, CellRef, DataSource, Edit, Field, RowOrder, SourceChange, Value } from './core/model'
 import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, rowsToCome, sortOptions } from './core/model'
 import { eachRowOnce } from './core/once-rows'
-import { allRows, holdGroupOrder, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
+import { allRows, holdGroupOrder, placeOf, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
 import { isGrown } from './core/columns'
 import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, pendingRowAt, pendingRowId, positionalOrder } from './core/paged'
@@ -1360,12 +1360,9 @@ export class ViewModel {
 		if (short > 0 && s.addRow && s.transact && !this.result.groups && order.rows.length) {
 			s.transact(`Paste ${lines} ${this.words.rows}`, () => {
 				const after = s.rows.indexOf(order.rows.at(-1)!) + 1
-				const added: string[] = []
-				for (let k = 0; k < short; k++) {
-					const id = s.addRow!(after + k)
-					this.fillNew(id)
-					added.push(id)
-				}
+				// Every row, and then what's in them: a source can put rows added one after another in at once.
+				const added = Array.from({ length: short }, (_, k) => s.addRow!(after + k))
+				this.fillNew(...added)
 				done = pasteBlock(s, text, at, { rows: [...order.rows, ...added], fields: order.fields }, cells)
 			})
 		} else done = pasteBlock(s, text, at, order, cells)
@@ -1586,12 +1583,13 @@ export class ViewModel {
 
 	/** Selects every typed value in a field that hides its formula, to clear them in one go. */
 	selectOverrides(field: string) {
-		const cells = overridesInField(this.source, field).filter((c) => this.rows.includes(c.row))
+		const place = placeOf(this.rows)
+		const cells = overridesInField(this.source, field).map((c) => place(c.row)).filter((at) => at >= 0)
 		if (!cells.length) return
 		// The range spans from the first to the last; clearing it only touches typed values.
-		const rows = cells.map((c) => this.rows.indexOf(c.row)).sort((a, b) => a - b)
-		this.sel.pick({ row: this.rows[rows[0]], field })
-		this.sel.pick({ row: this.rows[rows.at(-1)!], field }, true)
+		const [first, last] = cells.reduce(([a, b], at) => [Math.min(a, at), Math.max(b, at)], [Infinity, -1])
+		this.sel.pick({ row: this.rows[first], field })
+		this.sel.pick({ row: this.rows[last], field }, true)
 		this.#say(`${cells.length} typed over the formula. Delete clears them.`)
 	}
 
@@ -1733,9 +1731,9 @@ export class ViewModel {
 	 * scope fixes (a project's tasks: its Project), as Notion does for a linked view, so the row
 	 * shows in the view it was added to. Called inside the step that adds the row.
 	 */
-	fillNew(id: string) {
-		const set = newRowValues(this.view, this.source.fields, this.source.kinds)
-		if (set.length) this.source.write(set.map((v) => ({ row: id, field: v.field, value: v.value })))
+	fillNew(...ids: string[]) {
+		const edits = ids.flatMap((row) => newRowValues(this.view, this.source.fields, this.source.kinds).map((v): Edit => ({ row, field: v.field, value: v.value })))
+		if (edits.length) this.source.write(edits)
 	}
 
 	/**
@@ -1954,24 +1952,44 @@ export class ViewModel {
 	#copyRows(ids: string[]) {
 		const s = this.source
 		const made: string[] = []
-		const run = () => {
+		// Every stored value, read-only ones too (a picture made from the name): the copy is the same record,
+		// less what the source stamped on it as a new row (its ID, when it was made and by whom).
+		const stored = (id: string) =>
+			s.fields.flatMap((f): { field: string; value: Value }[] => {
+				if (f.auto && s.stamps) return []
+				const c = s.cell(id, f.id)
+				return c.origin === 'typed' ? [{ field: f.id, value: c.value }] : []
+			})
+		const copyBody = (id: string, copy: string) => {
+			const body = s.body?.(id)
+			if (body) s.setBody?.(copy, structuredClone($state.snapshot(body)))
+		}
+		if (s.transact)
+			s.transact(ids.length === 1 ? 'Duplicate' : `Duplicate ${this.said(ids.length)}`, () => {
+				const place = placeOf(s.rows)
+				const values = ids.map(stored)
+				// Every row, and then what's in them: a source can put rows added one after another in at once.
+				// A copy goes just after its row, past the copies already made of rows above it.
+				const above: number[] = []
+				for (const id of ids) {
+					const at = place(id)
+					let k = above.length
+					while (k > 0 && above[k - 1] >= at) k--
+					made.push(s.addRow!(at + k + 1))
+					above.splice(k, 0, at)
+				}
+				const edits = values.flatMap((list, k) => list.map((v): Edit => ({ row: made[k], ...v })))
+				if (edits.length) s.write(edits)
+				ids.forEach((id, k) => copyBody(id, made[k]))
+			})
+		else
 			for (const id of ids) {
 				const copy = s.addRow!(s.rows.indexOf(id) + 1)
 				made.push(copy)
-				// Every stored value, read-only ones too (a picture made from the name): the copy is the same record,
-				// less what the source stamped on it as a new row (its ID, when it was made and by whom).
-				const edits = s.fields.flatMap((f) => {
-					if (f.auto && s.stamps) return []
-					const c = s.cell(id, f.id)
-					return c.origin === 'typed' ? [{ row: copy, field: f.id, value: c.value }] : []
-				})
+				const edits = stored(id).map((v): Edit => ({ row: copy, ...v }))
 				if (edits.length) s.write(edits)
-				const body = s.body?.(id)
-				if (body) s.setBody?.(copy, structuredClone($state.snapshot(body)))
+				copyBody(id, copy)
 			}
-		}
-		if (s.transact) s.transact(ids.length === 1 ? 'Duplicate' : `Duplicate ${this.said(ids.length)}`, run)
-		else run()
 		this.sel.rows = made
 		this.sel.rowAnchor = made.at(-1) ?? null
 		this.#say(`Duplicated ${this.said(ids.length)}`)
