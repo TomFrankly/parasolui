@@ -194,6 +194,113 @@ class Store implements DataSource {
 	}
 }
 
+describe('what goes on being told', () => {
+	const FORMULA: Field = { id: 'sum', name: 'Sum', type: 'number', formula: '{Size}' }
+	/** Draws each read in an effect of its own, as a table draws its cells. */
+	const draw = <T>(...reads: (() => T)[]) => {
+		const seen: T[][] = reads.map(() => [])
+		const stops = reads.map((read, i) =>
+			$effect.root(() => {
+				$effect(() => void seen[i].push(read()))
+			}),
+		)
+		flushSync()
+		return { seen, stops }
+	}
+	const settle = async () => {
+		await tick()
+		flushSync()
+	}
+
+	it.each(['formula', 'name', 'column', 'trash'])('a reader goes on hearing when the first one goes: a %s', async (what) => {
+		const store = new Store()
+		store.fields.push(FORMULA)
+		let bin: { id: string; deleted: number; values: Record<string, Value> }[] = []
+		let n = 0
+		const s = tracked(Object.assign(store, { column: (id: string): Value[] => store.rows.map((r) => (id === 'n' ? n : store.cell(r, id).value)), trashed: () => bin }))
+		const real = store.cell.bind(store)
+		store.cell = (row, field) => (field === 'sum' ? { value: n, origin: 'formula' } : field === 'name' ? { value: `Name ${n}`, origin: 'typed' } : real(row, field))
+		const read = { formula: () => s.cell('b', 'sum').value, name: () => s.cell('b', 'name').value, column: () => s.column!('n')[0], trash: () => s.trashed!().length }[what]!
+		const { seen, stops } = draw<unknown>(() => s.cell('a', 'n').value, read, read)
+		const change = () => (n++, (bin = [...bin, { id: `t${n}`, deleted: n, values: {} }]), store.tell({ changes: [{ row: 'b', kind: 'update', fields: ['name', 'n'] }] }))
+		for (const stop of [...stops.slice(0, 2), () => {}]) {
+			stop()
+			await settle()
+			const was = seen[2].at(-1)
+			change()
+			await settle()
+			expect(seen[2].at(-1)).not.toEqual(was)
+		}
+		stops[2]()
+	})
+
+	it('listens once for as long as anything is drawn, and draws only what a change names', async () => {
+		const store = new Store()
+		const subscribe = vi.spyOn(store, 'subscribe')
+		const s = tracked(store)
+		const { seen, stops } = draw<Value>(() => s.cell('a', 'n').value, () => s.cell('b', 'n').value)
+		for (let n = 10; n < 14; n++) {
+			store.write([{ row: 'a', field: 'n', value: n }])
+			await settle()
+		}
+		expect(seen).toEqual([[0, 10, 11, 12, 13], [1]])
+		expect(subscribe).toHaveBeenCalledOnce()
+		for (const stop of stops) stop()
+	})
+
+	it('a source that calls a new listener at once is drawn, not over and over', async () => {
+		const store = new Store()
+		const subscribe = store.subscribe.bind(store)
+		let calls = 0
+		store.subscribe = (l) => {
+			calls++
+			const stop = subscribe(l)
+			l({})
+			return stop
+		}
+		const s = tracked(store)
+		const { seen, stops } = draw<unknown>(() => s.cell('a', 'n').value, () => s.rows.length)
+		await settle()
+		await settle()
+		expect(calls).toBe(1)
+		expect(seen.every((reads) => reads.length <= 2)).toBe(true)
+		store.write([{ row: 'a', field: 'n', value: 5 }])
+		await settle()
+		expect(seen[0].at(-1)).toBe(5)
+		for (const stop of stops) stop()
+	})
+
+	it('what a source says of itself, or orders, just after it told of a change', async () => {
+		const store = Object.assign(new Store(), { canUndo: false, loading: true })
+		const s = tracked(store) as typeof store
+		const { seen, stops } = draw<unknown>(() => s.canUndo, () => s.loading, () => s.rows.join(), () => s.fields[1].name)
+		store.write([{ row: 'a', field: 'n', value: 5 }])
+		store.canUndo = true
+		store.loading = false
+		store.rows = ['d', 'a', 'b', 'c']
+		store.fields[1].name = 'Weight'
+		await settle()
+		await settle()
+		expect(seen.map((reads) => reads.at(-1))).toEqual([true, false, 'd,a,b,c', 'Weight'])
+		for (const stop of stops) stop()
+	})
+
+	it('a row or a property whose id is a name every object has', async () => {
+		const store = new Store()
+		store.rows.push('constructor')
+		store.fields.push({ id: 'toString', name: 'Text', type: 'text' })
+		store.put('constructor', { n: 1, toString: 'a' as never })
+		const s = tracked(store)
+		const { seen, stops } = draw<Value>(() => s.cell('constructor', 'n').value, () => s.cell('constructor', 'toString').value)
+		store.write([{ row: 'constructor', field: 'n', value: 2 }])
+		await settle()
+		store.write([{ row: 'constructor', field: 'toString', value: 'b' }])
+		await settle()
+		expect(seen.map((reads) => reads.at(-1))).toEqual([2, 'b'])
+		for (const stop of stops) stop()
+	})
+})
+
 describe('a change that says what it is', () => {
 	/** A store with a formula, a relation, pages and columns, whose reads can be drawn and counted. */
 	function setup(column = true) {

@@ -65,16 +65,11 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 		signals.rows = {}
 		signals.columns = {}
 		signals.all++
-	}
-	const wake = (change: SourceChange | undefined) => {
-		const changes = change?.changes
 		signals.any++
-		if (!changes?.length || change!.fields || changes.length > MANY || [...answers].some(([prop, read]) => own(prop) !== read)) return everything()
-		const cols = new Set<string>()
-		for (const row of new Set([...changes.map((c) => c.row), ...(change!.rows ?? [])])) signals.rows[row] = (signals.rows[row] ?? 0) + 1
-		for (const c of changes) for (const f of c.fields) cols.add(f)
-		for (const f of cols) signals.columns[f] = (signals.columns[f] ?? 0) + 1
-		if (change!.order || changes.some((c) => c.kind !== 'update') || reordered()) signals.list++
+	}
+	/** Wakes what waits on the rows' order or a property of the source, where it's another by now. */
+	const others = () => {
+		if (reordered()) signals.list++
 		for (const [prop, was] of props) {
 			const now = seen(prop)
 			// What's in a class's instance can't be told, so it may have changed.
@@ -82,6 +77,30 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 			props.set(prop, now)
 			signals.props[prop] = (signals.props[prop] ?? 0) + 1
 		}
+	}
+	let again = false
+	/** A source may tell of a change and only then say it can be undone, or has loaded: looked at once more when it's done. */
+	const later = () => {
+		if (again) return
+		again = true
+		queueMicrotask(() => {
+			again = false
+			if (!listening) return
+			held = null
+			untrack(others)
+		})
+	}
+	const wake = (change: SourceChange | undefined) => {
+		const changes = change?.changes
+		if (!changes?.length || change!.fields || changes.length > MANY || [...answers].some(([prop, read]) => own(prop) !== read)) return everything()
+		signals.any++
+		const cols = new Set<string>()
+		for (const row of new Set([...changes.map((c) => c.row), ...(change!.rows ?? [])])) signals.rows[row] = (signals.rows[row] ?? 0) + 1
+		for (const c of changes) for (const f of c.fields) cols.add(f)
+		for (const f of cols) signals.columns[f] = (signals.columns[f] ?? 0) + 1
+		if (change!.order || changes.some((c) => c.kind !== 'update')) signals.list++
+		others()
+		later()
 	}
 	const track = createSubscriber(() => {
 		listening = true
@@ -99,6 +118,12 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 			// Read again by whatever is still drawn, which begins to listen anew.
 			untrack(everything)
 		}
+	})
+	/** What listens, for every reader at once: whichever goes or is drawn again, it goes on for the others. */
+	let subscribed: () => void
+	$effect.root(() => {
+		const on = $derived.by(() => (track(), true))
+		subscribed = () => void ($effect.tracking() && on)
 	})
 	const bound = boundOn(source)
 	const look = inPlace()
@@ -148,8 +173,7 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 		if (b) return b
 		b = (...args) => {
 			if ($effect.tracking()) {
-				// One of many, so it only sees to it that something listens.
-				if (!listening) track()
+				subscribed()
 				on(...args)
 			}
 			return over(read.apply(source, args), ...args)
@@ -159,9 +183,10 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 	}
 	/** The source's reads by row and property, as they were: another in their place answers something else. */
 	const answers = new Map<PropertyKey, unknown>()
-	const onRow = (row: string): void => void signals.rows[row]
-	const onCell = (row: string, id: string): void => void (stored(field(id)) ? signals.rows[row] : signals.any)
-	const onColumn = (id: string): void => void [signals.list, stored(field(id)) ? signals.columns[id] : signals.any]
+	// (Svelte's state has no signal for a name every object has, as `constructor`.)
+	const onRow = (row: string): void => void (row in Object.prototype ? signals.any : signals.rows[row])
+	const onCell = (row: string, id: string): void => void (stored(field(id)) ? onRow(row) : signals.any)
+	const onColumn = (id: string): void => void [signals.list, stored(field(id)) && !(id in Object.prototype) ? signals.columns[id] : signals.any]
 	const onAny = (): void => void signals.any
 	const onProp = (prop: PropertyKey, v: unknown) => {
 		void signals.props[prop]
@@ -170,7 +195,7 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 	const hides = (prop: PropertyKey) => {
 		if (!adds || (prop !== 'addRow' && prop !== 'addRows')) return false
 		void signals.all
-		track()
+		subscribed()
 		onProp('can', seen('can'))
 		return source.can.addRow === false
 	}
@@ -190,7 +215,7 @@ export function tracked<S extends DataSource>(source: S, adds = false): S {
 				return answer(v)
 			}
 			void signals.all
-			track()
+			subscribed()
 			if (hides(prop)) return undefined
 			if (prop === 'rows') {
 				void signals.list
