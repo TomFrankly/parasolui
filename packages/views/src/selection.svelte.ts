@@ -14,16 +14,14 @@
  */
 import { orderAt, orderSlice, type CellRef, type RowOrder } from './core/model'
 import { isPendingRow, pendingRowAt } from './core/paged'
-import { placesIn } from './core/places'
+import { FEW_ASKED, isIn, placeIn as placeOfRow, placesIn } from './core/places'
 import { changeSince, steadyVersion, type Change } from './core/changes'
 import { untrack } from 'svelte'
 
 /** Whether an order is a positional source's (core/paged positionalOrder): its rows aren't all held. */
 const isPositionalOrder = (o: RowOrder) => (o as { positional?: boolean }).positional === true
-/** Up to this many selected rows, `prune` looks each one up in the order rather than making a set of the whole order. */
-const FEW_ASKED = 8
 /** Where a row is in an order, -1 when it isn't: looked up when the order is a view's own rows. */
-const placeIn = (o: RowOrder, id: string): number => (Array.isArray(o) ? placesIn(o as string[]) : null)?.(id) ?? o.indexOf(id)
+const placeIn = (o: RowOrder, id: string): number => (Array.isArray(o) ? placeOfRow(o as string[], id) : o.indexOf(id))
 
 /**
  * Selected rows that are a run of a view's order (select all, Shift, a drag down the gutter), less
@@ -476,9 +474,7 @@ export class Selection {
 		const rows = order as string[]
 		const asked = this.#rows.length + (this.anchor ? 1 : 0) + (this.focus ? 1 : 0)
 		if (!asked) return
-		const place = placesIn(rows)
-		let all: Set<string> | null = null
-		const has = (id: string) => (place ? place(id) >= 0 : asked <= FEW_ASKED ? rows.includes(id) : (all ??= new Set(rows)).has(id))
+		const has = isIn(rows, asked)
 		this.#pruneRows(rows, has)
 		const gone = (x: CellRef | null) => !!x && (!has(x.row) || !c.has(x.field))
 		if (gone(this.anchor) || gone(this.focus)) this.clearRange()

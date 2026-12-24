@@ -61,6 +61,19 @@ export function placesIn(rows: readonly string[]): ((id: string) => number) | nu
 	return kept.at
 }
 
+/** Up to this many ids are searched for in a list that can't be looked up in, rather than a set made of it. */
+export const FEW_ASKED = 8
+/** Whether an id is in `rows`, when `asked` of them will be: looked up where it can be (`placesIn`), else searched for, or in a set made once when many are. */
+export function isIn(rows: readonly string[], asked: number): (id: string) => boolean {
+	const place = placesIn(rows)
+	if (place) return (id) => place(id) >= 0
+	if (asked <= FEW_ASKED) return (id) => rows.includes(id)
+	let all: Set<string> | null = null
+	return (id) => (all ??= new Set(rows)).has(id)
+}
+/** Where an id is in `rows`, as `indexOf` says it, looked up where it can be. */
+export const placeIn = (rows: readonly string[], id: string): number => placesIn(rows)?.(id) ?? rows.indexOf(id)
+
 /**
  * The places in `ids` (a source's rows) of a list a view shows, in the list's order: null when it's
  * `ids` itself, undefined when that isn't known of the list. Only over rows that never change in place.

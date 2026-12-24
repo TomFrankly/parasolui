@@ -9,7 +9,8 @@ import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, 
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, placeOf, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
-import { isGrown } from './core/columns'
+import { columnOf, isGrown } from './core/columns'
+import { isIn, placeIn, placesIn } from './core/places'
 import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, pendingRowAt, pendingRowId, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
 import { queryOfView, groupKeysOf } from './core/remote-query'
@@ -1338,7 +1339,7 @@ export class ViewModel {
 			? this.sel.block
 			: this.sel.rows.length
 				? {
-						rows: this.rows.filter((r) => this.sel.isRow(r)),
+						rows: this.sel.among(this.rows),
 						fields: this.fieldIds.slice(0, 1),
 					}
 				: null
@@ -1403,7 +1404,7 @@ export class ViewModel {
 		this.sel.rowAnchor = made[0] ?? null
 		// The layout draws the new rows on its next update; then the first one that shows scrolls in.
 		void tick().then(() => {
-			const first = made.find((id) => this.rows.includes(id))
+			const first = made.find(isIn(this.rows, made.length))
 			if (first) this.reveal?.(first)
 		})
 		this.#say(`Imported ${this.said(r.rows)}`, 'undo', importDetails(r))
@@ -1436,7 +1437,7 @@ export class ViewModel {
 	#filled: ({ at: number } & FillStretch) | null = null
 	/** Selects `rows` in `fields`, the anchor at the end a fill grew away from. */
 	#selectFill(rows: string[], fields: string[], up: boolean) {
-		const here = rows.filter((r) => this.rows.includes(r))
+		const here = rows.filter(isIn(this.rows, rows.length))
 		if (!here.length || !fields.length) return
 		const [a, b] = up ? [here.at(-1)!, here[0]] : [here[0], here.at(-1)!]
 		this.sel.pick({ row: a, field: fields[0] })
@@ -1673,8 +1674,7 @@ export class ViewModel {
 			if (fill) this.#selectFill(fill.from, fill.fields, fill.up)
 			if (back) {
 				this.#dropDeleteToast()
-				const here = new Set(this.source.rows)
-				const rows = back.filter((id) => here.has(id))
+				const rows = back.filter(isIn(this.source.rows, back.length))
 				if (rows.length) queueMicrotask(() => ((this.sel.rows = rows), (this.sel.rowAnchor = rows[0])))
 			}
 		}
@@ -1712,7 +1712,7 @@ export class ViewModel {
 	addRow(after?: string, place?: number, { rename = true }: { rename?: boolean } = {}) {
 		const s = this.source
 		if (!s.addRow) return
-		const at = after ? s.rows.indexOf(after) + 1 : place
+		const at = after ? placeIn(s.rows, after) + 1 : place
 		// The new row takes the fields' defaults and the view's scope, in the same undo step (fillNew).
 		const scoped = newRowValues(this.view, s.fields, s.kinds).length > 0
 		let id = ''
@@ -1742,7 +1742,7 @@ export class ViewModel {
 	 * own Rename command or menu item. False when the view has no title to type in, or no such row.
 	 */
 	rename(id: string): boolean {
-		if (!this.canRename || !this.rows.includes(id)) return false
+		if (!this.canRename || placeIn(this.rows, id) < 0) return false
 		this.sel.pickRow(id, 'only')
 		this.#revealThenType(id)
 		return true
@@ -1886,7 +1886,7 @@ export class ViewModel {
 		// first), so it doesn't scroll sideways; a row ticked by hand stays ticked.
 		if (marked && sel.rows.length === 1 && sel.rows[0] === was && !sel.size) sel.pick({ row: was, field: marked.field ?? this.fieldIds[0] })
 		// The row stays marked: selected in a list, gallery or board, its first value in a table.
-		if (sel.rows.length <= 1 && sel.size <= 1 && this.rows.includes(was)) {
+		if (sel.rows.length <= 1 && sel.size <= 1 && placeIn(this.rows, was) >= 0) {
 			const field = sel.focus?.field ?? this.fieldIds[0]
 			if (sel.focus || (this.view.kind === 'table' && !sel.rows.length && field)) {
 				if (sel.focus?.row !== was) sel.pick({ row: was, field })
@@ -1901,7 +1901,7 @@ export class ViewModel {
 	/** The next or previous row in the view, for the page's arrows. */
 	step(by: 1 | -1) {
 		if (!this.opened) return
-		const at = this.order.indexOf(this.opened)
+		const at = this.position(this.opened)
 		if (at < 0) return
 		const next = orderAt(this.order, at + by)
 		if (!next || this.isPending(next)) return
@@ -1938,7 +1938,7 @@ export class ViewModel {
 		void Promise.all(ids.map(async (id) => s.loadBody!(id))).then(
 			() => {
 				// A row deleted while its page came isn't copied.
-				const still = ids.filter((id) => (s.has ? s.has(id) : s.rows.includes(id)))
+				const still = ids.filter((id) => (s.has ? s.has(id) : placeIn(s.rows, id) >= 0))
 				if (still.length) this.held(still, s.fields.map((f) => f.id), () => this.#copyRows(still))
 			},
 			() => {
@@ -2000,7 +2000,7 @@ export class ViewModel {
 	insertBeside(id: string, where: 'above' | 'below') {
 		const s = this.source
 		if (!s.addRow) return
-		const at = s.rows.indexOf(id) + (where === 'below' ? 1 : 0)
+		const at = placeIn(s.rows, id) + (where === 'below' ? 1 : 0)
 		const gf = this.view.group && this.field(this.view.group.field)
 		let made = ''
 		const run = () => {
@@ -2067,7 +2067,7 @@ export class ViewModel {
 	discardNew(id: string): boolean {
 		const f = this.#fresh
 		this.#fresh = null
-		if (!f || f.id !== id || this.title(id) || !this.source.rows.includes(id)) return false
+		if (!f || f.id !== id || this.title(id) || placeIn(this.source.rows, id) < 0) return false
 		const s = this.source
 		if (s.undo && s.canUndo && f.at === this.#srcSteps) {
 			this.#replay(() => s.undo!())
@@ -2083,7 +2083,7 @@ export class ViewModel {
 	moveToGroup(ids: string[], to: string) {
 		const g = this.result.groups
 		if (!g || !this.canRegroup) return
-		const from = g.find((x) => ids.every((id) => x.rows.includes(id)))?.key ?? NO_GROUP
+		const from = g.find((x) => ids.every(isIn(x.rows, ids.length)))?.key ?? NO_GROUP
 		this.moveRowsBefore(ids, null, { from, to })
 	}
 
@@ -2140,8 +2140,8 @@ export class ViewModel {
 		// Triage: the row after the deleted ones (else the one before) is selected, ready for the next key.
 		const gone = new Set(ids)
 		const shown = this.rows
-		const first = shown.findIndex((r) => gone.has(r))
-		const after = this.triage && first >= 0 ? (shown.slice(first).find((r) => !gone.has(r)) ?? shown.slice(0, first).findLast((r) => !gone.has(r))) : undefined
+		const first = this.triage ? shown.findIndex((r) => gone.has(r)) : -1
+		const after = first >= 0 ? (shown.slice(first).find((r) => !gone.has(r)) ?? shown.slice(0, first).findLast((r) => !gone.has(r))) : undefined
 		this.source.removeRows!(ids)
 		this.sel.clear()
 		if (after) {
@@ -2173,12 +2173,11 @@ export class ViewModel {
 	#undelete(removed: { at: number; ids: string[] }) {
 		const s = this.source
 		if (this.#removed === removed && removed.at === this.#srcSteps && s.canUndo && !((this.#viewUndo.at(-1)?.at ?? -1) >= this.#srcSteps)) return this.undo()
-		const here = new Set(s.rows)
-		const gone = removed.ids.filter((id) => !here.has(id))
+		const here = isIn(s.rows, removed.ids.length)
+		const gone = removed.ids.filter((id) => !here(id))
 		if (!gone.length) return
 		if (s.restoreRows) s.restoreRows(gone)
-		const now = new Set(s.rows)
-		const back = gone.filter((id) => now.has(id))
+		const back = gone.filter(isIn(s.rows, gone.length))
 		if (back.length) queueMicrotask(() => ((this.sel.rows = back), (this.sel.rowAnchor = back[0])))
 		this.tell(back.length ? `Restored ${this.said(back.length)}` : 'The delete can’t be undone any more', back.length ? 'undo' : null)
 		this.refocus()
@@ -2190,7 +2189,7 @@ export class ViewModel {
 
 	/** Rows that a row action means: the selected ones when `id` is among them, else just `id`. */
 	rowsFor(id: string) {
-		return this.sel.isRow(id) ? this.rows.filter((r) => this.sel.isRow(r)) : [id]
+		return this.sel.isRow(id) ? this.sel.among(this.rows) : [id]
 	}
 
 	/**
@@ -2210,10 +2209,10 @@ export class ViewModel {
 	 * One undo step. False when nothing moved.
 	 */
 	moveSelected(dir: 'up' | 'down' | 'left' | 'right'): boolean {
-		const ids = this.rows.filter((r) => this.sel.isRow(r))
+		const ids = this.sel.among(this.rows)
 		if (!ids.length) return false
 		const groups = this.result.groups
-		const home = groups?.find((g) => ids.every((id) => g.rows.includes(id)))
+		const home = groups?.find((g) => ids.every(isIn(g.rows, ids.length)))
 		if (dir === 'left' || dir === 'right') {
 			if (!groups || !home || !this.canRegroup) return false
 			const to = groups[groups.indexOf(home) + (dir === 'right' ? 1 : -1)]
@@ -2224,9 +2223,10 @@ export class ViewModel {
 		}
 		if (!this.canMoveRows) return false
 		// The rows they step past: those of their group, else the view's (without them).
-		const line = (home ? home.rows : groups ? null : this.rows)?.filter((r) => !ids.includes(r))
+		const moving = new Set(ids)
+		const line = (home ? home.rows : groups ? null : this.rows)?.filter((r) => !moving.has(r))
 		if (!line) return false
-		const first = (home?.rows ?? this.rows).indexOf(ids[0])
+		const first = placeIn(home?.rows ?? this.rows, ids[0])
 		// Where the first of them sits among the others; up puts them one place before, down one after.
 		const at = (home?.rows ?? this.rows).slice(0, first).filter((r) => !ids.includes(r)).length
 		const to = dir === 'up' ? at - 1 : at + 1
@@ -2379,24 +2379,36 @@ export class ViewModel {
 	parentOf(id: string): string | null {
 		const sub = this.view.subitems
 		if (!sub) return null
-		const rows = new Set(this.source.rows)
-		const p = parentId(this.source.cell(id, sub.field).value, (r) => rows.has(r))
+		const p = parentId(this.source.cell(id, sub.field).value, isIn(this.source.rows, 2))
 		return p === id ? null : p
+	}
+	/** Each row's parent row, by its place in the source's rows (`parentOf`, for all of them). */
+	#parents(field: string): (string | null)[] {
+		const { rows } = this.source
+		const known = isIn(rows, rows.length)
+		// By id, as `parentOf`: a column goes by place, which says something else for an id that's there twice.
+		const values = placesIn(rows) ? columnOf(this.source, field) : rows.map((r) => this.source.cell(r, field).value)
+		return values.map((v, i) => {
+			const p = parentId(v, known)
+			return p === rows[i] ? null : p
+		})
 	}
 	/** The rows under `ids` at every depth (their sub-items, theirs, …), in the source's order, `ids` left out. */
 	subtreeOf(ids: string[]): string[] {
 		const sub = this.view.subitems
 		if (!sub || !ids.length) return []
 		const s = this.source
-		const rows = new Set(s.rows)
 		const kids = new Map<string, string[]>()
-		for (const r of s.rows) {
-			const p = parentId(s.cell(r, sub.field).value, (x) => rows.has(x))
-			if (p && p !== r) kids.set(p, [...(kids.get(p) ?? []), r])
-		}
+		this.#parents(sub.field).forEach((p, i) => {
+			if (!p) return
+			const of = kids.get(p)
+			if (of) of.push(s.rows[i])
+			else kids.set(p, [s.rows[i]])
+		})
+		const from = new Set(ids)
 		const under = new Set<string>()
 		const walk = (id: string) => {
-			for (const k of kids.get(id) ?? []) if (!under.has(k) && !ids.includes(k)) (under.add(k), walk(k))
+			for (const k of kids.get(id) ?? []) if (!under.has(k) && !from.has(k)) (under.add(k), walk(k))
 		}
 		ids.forEach(walk)
 		return s.rows.filter((r) => under.has(r))
@@ -2486,26 +2498,32 @@ export class ViewModel {
 			subitems: undefined,
 			loadLimit: undefined,
 		})
+		const parents = sub ? this.#parents(sub.field) : null
+		const place = placesIn(s.rows) ?? ((at) => (id: string) => at.get(id) ?? -1)(new Map(s.rows.map((id, i) => [id, i])))
+		const parentOf = (id: string) => parents?.[place(id)] ?? null
 		let top: string[]
-		if (scope.parent !== undefined) top = s.rows.filter((r) => this.parentOf(r) === scope.parent)
+		if (scope.parent !== undefined) top = s.rows.filter((r) => parentOf(r) === scope.parent)
 		else if (scope.group !== undefined) top = shown.groups?.find((g) => g.key === scope.group)?.rows ?? []
 		else top = shown.groups ? [...new Set(shown.groups.flatMap((g) => g.rows))] : shown.rows
 		if (!sub) return [top]
 		if (scope.parent === undefined) {
 			const inSet = new Set(top)
 			top = top.filter((r) => {
-				const p = this.parentOf(r)
+				const p = parentOf(r)
 				return !p || !inSet.has(p)
 			})
 		}
 		const sets = [top]
 		if (scope.subitems) {
 			const under = new Set(this.subtreeOf(top))
-			const parents = [...top, ...s.rows.filter((r) => under.has(r))]
-			for (const p of parents) {
-				const kids = s.rows.filter((r) => under.has(r) && this.parentOf(r) === p)
-				if (kids.length > 1) sets.push(kids)
+			const below = s.rows.filter((r) => under.has(r))
+			const kids = new Map<string | null, string[]>()
+			for (const r of below) {
+				const of = kids.get(parentOf(r))
+				if (of) of.push(r)
+				else kids.set(parentOf(r), [r])
 			}
+			for (const p of [...top, ...below]) if ((kids.get(p)?.length ?? 0) > 1) sets.push(kids.get(p)!)
 		}
 		return sets
 	}
@@ -2576,7 +2594,8 @@ export class ViewModel {
 		const s = this.source
 		const nf = this.nestField
 		const carried = nf ? this.subtreeOf(ids) : []
-		const moving = carried.length ? s.rows.filter((r) => ids.includes(r) || carried.includes(r)) : ids
+		const held = new Set([...ids, ...carried])
+		const moving = carried.length ? s.rows.filter((r) => held.has(r)) : ids
 		const parent = nf && nest ? nest.parent : undefined
 		if (parent && moving.includes(parent)) return
 		const reparents = parent !== undefined && ids.some((r) => this.parentOf(r) !== parent)
@@ -2586,29 +2605,40 @@ export class ViewModel {
 		const lastOf = () => {
 			const r = this.result
 			const groups = subgroup && r.subgroups ? r.subgroups.find((x) => x.key === subgroup.to)?.groups : r.groups
-			return group && groups?.find((x) => x.key === group.to)?.rows.filter((row) => !ids.includes(row)).at(-1)
+			return group && groups?.find((x) => x.key === group.to)?.rows.findLast((row) => !ids.includes(row))
 		}
+		/** Where the drop lands, among the rows that stay, and whether that's where the moved rows are. */
 		const place = () => {
-			const rest = s.rows.filter((r) => !moving.includes(r))
-			let to = before === null ? -1 : rest.indexOf(before)
+			const { rows } = s
+			const find = placesIn(rows)
+			// A list that can't be looked up in is gone over.
+			const rest = find ? null : rows.filter((r) => !held.has(r))
+			const out = find ? [...held].map(find).filter((i) => i >= 0).sort((a, b) => a - b) : []
+			const among = (id: string) => {
+				if (rest) return rest.indexOf(id)
+				const i = held.has(id) ? -1 : find!(id)
+				return i < 0 ? -1 : i - out.findLastIndex((o) => o < i) - 1
+			}
+			let to = before === null ? -1 : among(before)
 			// Dropped onto a row: last under it, after its own last sub-item.
 			if (to < 0 && parent) {
 				const family = new Set([parent, ...this.subtreeOf([parent])])
-				to = rest.findLastIndex((r) => family.has(r)) + 1
+				if (rest) to = rest.findLastIndex((r) => family.has(r))
+				else for (const id of family) to = Math.max(to, among(id))
+				to++
 			}
 			// Dropped at the end of a group: after that group's last row.
 			if (to < 0) {
 				const last = lastOf()
-				if (last) to = rest.indexOf(last) + 1
+				if (last) to = among(last) + 1
 			}
-			return { rest, to: to < 0 ? rest.length : to }
+			if (to < 0) to = rest ? rest.length : rows.length - out.length
+			const still = rest ? rest.toSpliced(to, 0, ...moving).every((r, i) => r === rows[i]) : out.length === moving.length && moving.every((r, k) => rows[to + k] === r)
+			return { to, still }
 		}
 		// A drop that changes nothing (back where it was) is no undo step.
 		if (!regroups && !resubs && !reparents && this.canMoveRows) {
-			const { rest, to } = place()
-			const after = [...rest]
-			after.splice(to, 0, ...moving)
-			if (after.every((r, i) => r === s.rows[i])) return
+			if (place().still) return
 		} else if (!regroups && !resubs && !reparents) return
 		const run = () => {
 			const gf = this.view.group && this.field(this.view.group.field)
