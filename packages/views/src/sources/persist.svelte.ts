@@ -985,16 +985,14 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const were = new Map<unknown, unknown>()
 		const here = new Set(source.data.map((r) => r.id))
 		for (const one of found) {
-			if (one === 'trash') {
-				changedAt.purged = at
-				continue
-			}
+			// (What isn't here any more, its page and the trash are in the save of everything: a page that goes mustn't leave that they were deleted.)
+			if (one === 'trash') continue
 			if (one.was) {
 				const { values } = rows[one.at!]
 				were.set(values, one.was.values)
 				for (const f of one.fields) if (typeof values[f] === 'object' && values[f] !== null) were.set(values[f], one.was.values[f])
 			}
-			if (!one.body && !rowsChanged.has(one.row) && !here.has(one.row)) continue
+			if ((!rowsChanged.has(one.row) && !here.has(one.row)) || (one.body && !Object.hasOwn(source.bodies, one.row))) continue
 			touch(one.row, at, one.fields, { body: one.body })
 			if (only) touched.add(one.row)
 		}

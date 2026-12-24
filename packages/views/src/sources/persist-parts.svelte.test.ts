@@ -306,12 +306,13 @@ describe('what an app changes in place, with no event', () => {
 		'a page more': (s) => (s.bodies.r2 = page('mine')),
 	}
 	/** A save, and what's changed in place just before the next. */
-	const opened = async (more: Partial<PersistOptions> = {}, act: (s: MemorySource) => unknown) => {
+	const opened = async (more: Partial<PersistOptions> = {}, act: (s: MemorySource) => unknown, before?: (s: MemorySource) => unknown) => {
 		vi.useFakeTimers()
 		const source = new MemorySource(structuredClone(FIELDS), rows(4).map((r) => ({ id: r.id, values: { ...r.values, tags: ['a'] } })))
 		source.setBody('r1', page('one'))
 		const p = persist(source, { saveAfter: 0, ...more })
 		await p.ready
+		before?.(source)
 		source.write([{ row: 'r0', field: 'n', value: 1 }])
 		await vi.advanceTimersByTimeAsync(2000)
 		act(source)
@@ -395,6 +396,29 @@ describe('what an app changes in place, with no event', () => {
 			expect(JSON.stringify([next.data, next.bodies])).toContain('mine')
 		})
 	}
+
+	it('that takes a row or page out of the source isn’t left as its deletion', async () => {
+		for (const act of [
+			(s: MemorySource) => (s.data = s.data.filter((r) => r.id !== 'r1')),
+			(s: MemorySource) => ((s.data = s.data.filter((r) => r.id !== 'r1')), (s.bodies = {})),
+			(s: MemorySource) => (s.bodies = { r9: page('nobody’s') }),
+			(s: MemorySource) => (s.trash = []),
+		]) {
+			localStorage.clear()
+			const { store } = changes()
+			const { p } = await opened({ store }, act, (s) => s.removeRows(['r3']))
+			store.saveChanges = store.save = () => new Promise(() => {})
+			p.save()
+			await vi.advanceTimersByTimeAsync(10)
+			p.stop()
+			const left = Object.entries(localStorage).flatMap(([k, v]) => (k.startsWith('app:unsaved') ? (JSON.parse(v as string) as { id: string; value: { row?: unknown } }[]) : []))
+			expect(left.filter((c) => c.value.row === null || c.id === 'purged')).toEqual([])
+			const next = new MemorySource(structuredClone(FIELDS), [])
+			await persist(next, { store: { load: store.load, save: () => {} } }).ready
+			expect([next.data, next.trash.map((t) => t.row)].map((l) => l.map((r) => r.id))).toEqual([['r0', 'r1', 'r2'], ['r3']])
+			expect(next.bodies.r1).toEqual(page('one'))
+		}
+	})
 
 	it('stays when another tab’s save comes in first', async () => {
 		const { source } = await opened({}, acts['a value'])
