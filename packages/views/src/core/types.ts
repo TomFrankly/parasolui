@@ -11,6 +11,7 @@ import { parseRef, refInfo, refResolver } from './refs'
 import { fromEditorText, isRich, plainText, richText } from './rich'
 import { isPicture } from './picture'
 import { dateGroup } from './date-groups'
+import { utcMoment } from './iso'
 import { dateRange, RELATIVE_DAYS, RELATIVE_SPANS, relativeDay, relativeSpan, relativeSpanLabel } from './relative-dates'
 
 export type FilterOp = {
@@ -332,9 +333,12 @@ const isDateTime = (s: string) => /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d
 /** The local day a date value falls on, `YYYY-MM-DD` (a day is its own), or '' when it isn't one. */
 export function dayOf(v: Value): string {
 	if (typeof v !== 'string') return ''
-	if (isDate(v)) return v
-	if (!isDateTime(v)) return ''
-	const d = new Date(v)
+	const at = utcMoment(v)
+	if (Number.isNaN(at)) {
+		if (isDate(v)) return v
+		if (!isDateTime(v)) return ''
+	}
+	const d = new Date(Number.isNaN(at) ? v : at)
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 /** Whether a date value carries a time of day (an ISO timestamp) rather than being a whole day. */
@@ -349,6 +353,8 @@ export function dateInputText(v: Value): string {
 /** When a date value happens, in ms: a day is its local midnight, so days and moments sort together. */
 function timeOf(v: Value): number {
 	if (typeof v !== 'string') return NaN
+	const at = utcMoment(v)
+	if (!Number.isNaN(at)) return at
 	if (isDate(v)) {
 		const [y, m, d] = v.split('-').map(Number)
 		return new Date(y, m - 1, d).getTime()

@@ -97,9 +97,12 @@ describe('search', () => {
 	})
 
 	it('gives a new list when the source reorders its rows in place', () => {
-		const s = source(50)
+		// A source of its own list, which it changes in place (a MemorySource's never is).
+		const own = source(50)
+		const rows = [...own.rows]
+		const s: DataSource = { fields: own.fields, rows, can: own.can, cell: (r, f) => own.cell(r, f), write: () => {}, writeText: () => {} }
 		const first = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
-		;(s.rows as string[]).reverse()
+		rows.reverse()
 		const again = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
 		expect(again).not.toBe(first)
 		expect(again).toEqual([...first].reverse())

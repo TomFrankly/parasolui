@@ -5,14 +5,20 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field, Value } from './model'
-import { filterRules, groupField, isFilterGroup, ruleApplies, scopeFixes, scopeRules, thisPageRules, throughField, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
-import { formatValue, isEmpty, NO_GROUP, typeOf, type GroupKey } from './types'
-import { refResolver } from './refs'
+import { filterRules, groupField, scopeFixes, scopeRules, thisPageRules, viewForPage, withThisPage, type FilterItem, type FilterRule, type GroupOrder, type GroupRule, type SortRule, type ViewConfig, type ViewKind } from './view'
+import { formatValue, isEmpty, NO_GROUP, typeOf } from './types'
 import { summariesFor, summarize, summaryValue } from './summary'
 import { nestResult, parentId, subitemDisplay, type SubitemCount } from './subitems'
-import { columnOf, dictGrewFrom, dictOf, grown, grownFrom, isGrown, lowerTextOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnOf, dictOf, grown, grownFrom, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
+import { steadyVersion, type Version } from './changes'
+import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
+import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
 import { onceRows } from './once-rows'
-import { GroupNotes, onceIn, placeInList, rowsOf } from './group-places'
+import { onceIn, rowsOf } from './group-places'
+import { grewTo, groupRows, startsWith } from './grouping'
+import { notePlaces, placeOf } from './places'
+
+export { placeOf }
 
 export type RowGroup = {
 	key: string
@@ -387,7 +393,6 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const about = withThisPage(thisPageRules(asked), asked.page)
 	const view = viewForPage(asked)
 	const byId = new Map(source.fields.map((f) => [f.id, f]))
-	const hidden = new Set(view.hiddenRows)
 	const ids = source.rows
 	const cols = new Map<string, Dict>()
 	/** A field's distinct values and each row's, read once per run. */
@@ -396,81 +401,35 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 		if (!d) cols.set(field, (d = dictOf(columnOf(source, field))))
 		return d
 	}
-	const idsOf = (idx: Int32Array) => {
-		const out = new Array<string>(idx.length)
-		for (let k = 0; k < idx.length; k++) out[k] = ids[idx[k]]
-		return out
+	const reading = (list: FilterItem[], rules: FilterRule[], any = false) => (list.length ? rulesOf(source, byId, list, rules, any) : null)
+	const scope = reading(view.scope ?? [], scopeRules(view))
+	const plan: Plan = {
+		scope,
+		// The reader's This Page rules (thisPageRules) leave rows out as filters do, but a page with none
+		// of its own rows yet is "Nothing here yet", as a scope that lets none in.
+		own: reading(about, about),
+		hidden: view.hiddenRows.length ? new Set(view.hiddenRows) : null,
+		showHidden: !!view.showHidden,
+		filters: reading(view.filters, filterRules(view), view.match === 'any'),
+		quick: reading(view.quickFilters ?? [], view.quickFilters ?? []),
+		q: view.search.trim().toLowerCase(),
+		sorts: sortsOf(source, view.sorts),
 	}
-
-	// A rule on a field that's gone has nothing to say, nor does one whose value isn't set yet
-	// (it's left out, not counted as a match, so it doesn't let every row through under "any");
-	// a group with none left neither.
-	const reading = (list: FilterItem[], rules: FilterRule[]) => {
-		const applies = new Set(rules.filter((r) => ruleApplies(r, source.fields, source.kinds)).map((r) => r.id))
-		const live = (x: FilterItem): boolean => (isFilterGroup(x) ? x.rules.some(live) : applies.has(x.id))
-		const compiled = new Map<FilterRule, (i: number) => boolean>()
-		const test = (x: FilterItem, i: number): boolean => {
-			if (!isFilterGroup(x)) {
-				let t = compiled.get(x)
-				if (!t) compiled.set(x, (t = (x.through ? throughTest : ruleTest)(source, byId.get(x.field)!, x, dict(x.field))))
-				return t(i)
-			}
-			const rs = x.rules.filter(live)
-			return x.match === 'any' ? rs.some((r) => test(r, i)) : rs.every((r) => test(r, i))
-		}
-		return { items: list.filter(live), test }
-	}
-
-	// The view's scope comes first: every item of it, whatever `match` says. What it leaves out isn't
-	// counted as hidden or filtered out.
-	let idx: Int32Array = new Int32Array(ids.length)
-	for (let i = 0; i < idx.length; i++) idx[i] = i
-	const every = idx
-	const scope = view.scope?.length ? reading(view.scope, scopeRules(view)) : null
-	if (scope?.items.length) idx = keep(idx, (i) => scope.items.every((x) => scope.test(x, i)))
-	// The reader's This Page rules (thisPageRules) leave rows out as filters do, but a page with none
-	// of its own rows yet is "Nothing here yet", as a scope that lets none in.
-	const own = about.length ? reading(about, about) : null
-	const inScope = scope?.items.length || own?.items.length ? { inScope: own?.items.length ? count(idx, (i) => own.items.every((x) => own.test(x, i))) : idx.length } : {}
-	let hiddenCount = 0
-	if (hidden.size) {
-		for (let k = 0; k < idx.length; k++) if (hidden.has(ids[idx[k]])) hiddenCount++
-		if (!view.showHidden) idx = keep(idx, (i) => !hidden.has(ids[i]))
-	}
-	const inViewIdx = idx
-	const before = idx.length
-
-	const { items, test } = reading(view.filters, filterRules(view))
-	if (items.length) idx = keep(idx, (i) => (view.match === 'any' ? items.some((x) => test(x, i)) : items.every((x) => test(x, i))))
-
-	// Quick filters apply on top, every one that has its value, whatever `match` says.
-	const quick = view.quickFilters?.length ? reading(view.quickFilters, view.quickFilters) : null
-	if (quick?.items.length) idx = keep(idx, (i) => quick.items.every((x) => quick.test(x, i)))
-
-	const q = view.search.trim().toLowerCase()
-	if (q) idx = searchRows(source, idx, q, dict)
-	const filteredOut = before - idx.length
-
-	if (view.sorts.length) idx = sortIdx(source, idx, view.sorts, dict)
-
-	// What sub-items need (the rows before and after the filters), as ids only when the view nests them.
-	const nests = !!view.subitems
-	const inView = nests ? idsOf(inViewIdx) : []
+	const { idx, rows, counts, inView } = rowsShown(source, ids, plan, dict)
 	const shown = lastRows.get(source)
-	// Every row of a source filling in parts (its list `grown` from the one before), in its order:
-	// the source's own list, so what's kept for it (each row's place, carried over part to part)
-	// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
-	const rows = idx === every && isGrown(ids) ? (ids as string[]) : shown && sameIds(shown, ids, idx) ? shown : idsOf(idx)
 	lastRows.set(source, rows)
-	if (rows !== ids) picked.set(rows, { ids, idx })
+	if (rows !== ids) notePlaces(rows, ids, idx)
+	const inScope = scope || plan.own ? { inScope: plan.own ? counts.own : counts.scope } : {}
+	const hiddenCount = counts.hidden
+	const filteredOut = counts.view - idx.length
 
 	// A calendar places rows on their dates and a graph by its arrows, so neither groups them.
 	const gf = view.group && view.kind !== 'calendar' && view.kind !== 'graph' ? groupField(byId.get(view.group.field), view.group) : undefined
-	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: false }
+	if (!view.group || !gf) return { result: { rows, groups: null, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView: view.subitems ? inView() : [], keepsEmpty: false }
 
 	// While a filter or search narrows the rows, a table leaves out groups it emptied; a board keeps its columns to drop into.
-	const narrowed = (items.length > 0 || !!quick?.items.length || !!q) && view.kind !== 'board'
-	const fixes = scope?.items.length ? scopeFixes(view, source.fields, source.kinds) : []
+	const narrowed = (!!plan.filters || !!plan.quick || !!plan.q) && view.kind !== 'board'
+	const fixes = scope ? scopeFixes(view, source.fields, source.kinds) : []
 	const made = makeGroups(source, byId, idx, ids, dict(gf.id), gf, view.group, narrowed, fixes)
 	const list = made.groups
 	// A board's sub-groups (ViewConfig.subgroup): the same rows by a second property, under its own
@@ -481,72 +440,153 @@ function arrange(source: DataSource, asked: ViewConfig): { result: QueryResult; 
 	const grouped = rowsOf(list)
 	if (!made.repeats) onceRows.add(grouped)
 	const hiddenGroups = made.hidden.length ? { hiddenGroups: made.hidden } : {}
-	return { result: { rows: grouped, groups: list, ...hiddenGroups, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView, keepsEmpty: made.keepsEmpty, ...subgroups }
+	return { result: { rows: grouped, groups: list, ...hiddenGroups, filteredOut, ...inScope, hidden: hiddenCount }, matched: rows, inView: view.subitems ? inView() : [], keepsEmpty: made.keepsEmpty, ...subgroups }
 }
 
-/** How many places of `idx` pass. */
-function count(idx: Int32Array, pass: (i: number) => boolean): number {
-	let n = 0
-	for (let k = 0; k < idx.length; k++) if (pass(idx[k])) n++
-	return n
-}
-/** The places of `idx` that pass. */
-function keep(idx: Int32Array, pass: (i: number) => boolean): Int32Array {
-	const out = new Int32Array(idx.length)
-	let n = 0
-	for (let k = 0; k < idx.length; k++) if (pass(idx[k])) out[n++] = idx[k]
-	return n === idx.length ? idx : out.slice(0, n)
-}
+/** What a view asks of its source's rows, read from its settings: what's left out, and the sort. Null for a part with nothing to say. */
+type Plan = { scope: Rules | null; own: Rules | null; hidden: Set<string> | null; showHidden: boolean; filters: Rules | null; quick: Rules | null; q: string; sorts: { f: Field; dir: number }[] }
+/** The rows a plan shows, in order (their places in the source's rows, and their ids), how many got how far (core/kept), and those there before the filters. */
+type Shown = { idx: Int32Array; rows: string[]; counts: Counts; inView: () => string[] }
 
-/** A filter rule as a test of a row's place: its op runs once per distinct value of the field. */
-function ruleTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (i: number) => boolean {
-	const op = typeOf(f, source.kinds).ops.find((o) => o.id === rule.op)
-	if (!op) return () => true
-	const want = rule.value ?? null
-	// 0: not tested yet, 1: passes, 2: doesn't.
-	const memo = new Uint8Array(d.distinct.length)
-	return (i) => {
-		const s = d.slot[i]
-		let m = memo[s]
-		if (!m) memo[s] = m = op.test(d.distinct[s], want, f) ? 1 : 2
-		return m === 1
-	}
-}
-
-/**
- * A rule through a relation (FilterRule.through) as a test of a row's place: whether any row the
- * ref points at passes the rule on its own field. Each distinct ref value is tested once, and each
- * related row once.
- */
-function throughTest(source: DataSource, f: Field, rule: FilterRule, d: Dict): (i: number) => boolean {
-	const t = throughField(f, rule.through!)
-	const rel = t && refResolver()?.related?.(t.kind)
-	const op = t && typeOf(t.field, t.kinds).ops.find((o) => o.id === rule.op)
-	if (!t || !rel?.cell || !op) return () => false
-	const want = rule.value ?? null
-	const prefix = `${t.kind}:`
-	const passes = new Map<string, boolean>()
-	const one = (id: string) => {
-		let p = passes.get(id)
-		if (p === undefined) {
-			const c = id.startsWith(prefix) ? rel.cell!(id.slice(prefix.length), t.field.id) : null
-			passes.set(id, (p = !!c && op.test(c.value ?? null, want, t.field)))
+/** Runs a plan over the source's rows: what's kept from before is brought up to date or narrowed when it can be (core/kept), and worked out for every row when not. */
+function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict: DictOf): Shown {
+	const n = ids.length
+	const { scope, own, hidden, filters, quick, q, sorts } = plan
+	const fields = q ? source.fields.filter((f) => f.type !== 'image') : []
+	const parts = [scope, own, filters, quick]
+	/** What the plan's answers hang on besides the rows, as text; null when they can change with nothing here changing. */
+	const settle = (keys: (string | null)[]) => (keys.includes(null) ? null : keys.join('\u0002'))
+	const texts = settle(fields.map((f) => settingsKey(f)))
+	// A source growing by parts carries its own work over (searchRows, rankGrown); one that doesn't say how its rows change starts over.
+	const told = !!source.column && !!steadyVersion(ids) && !isGrown(ids)
+	const rules = told ? settle([...parts.map((r) => (r ? r.key : '')), hidden ? `${plan.showHidden} ${[...hidden].join('\u0000')}` : '']) : null
+	const order = rules === null ? null : settle(sorts.map(({ f, dir }) => { const k = settingsKey(f); return k && `${dir} ${k}` }))
+	const search = (idx: Int32Array) => (rules !== null && texts !== null ? matchRows(source, fields, fields.map((f) => dict(f.id)), idx, q) : searchRows(source, idx, q, dict))
+	const everyone = !q && !hidden && parts.every((r) => !r)
+	const sift = (idx: Int32Array, stage: Uint8Array, searches = true): Int32Array => {
+		const got = (at: Int32Array, how: number) => {
+			for (let k = 0; k < at.length; k++) stage[at[k]] |= how
+			return at
 		}
-		return p
-	}
-	const memo = new Uint8Array(d.distinct.length)
-	return (i) => {
-		const s = d.slot[i]
-		let m = memo[s]
-		if (!m) {
-			const v = d.distinct[s]
-			const ids = Array.isArray(v) ? (v as string[]) : typeof v === 'string' && v ? [v] : []
-			memo[s] = m = ids.some((id) => one(String(id))) ? 1 : 2
+		// The view's scope comes first: every item of it, whatever `match` says. What it leaves out isn't
+		// counted as hidden or filtered out.
+		idx = got(narrow(idx, scope, dict), SCOPE)
+		if (own) got(narrow(idx, own, dict), OWN)
+		if (hidden) {
+			const is = hiddenAmong(ids, idx, hidden)
+			for (let k = 0; k < idx.length; k++) if (is[k]) stage[idx[k]] |= HIDDEN
+			if (!plan.showHidden) idx = picks(idx, is.map((h) => 1 - h))
 		}
-		return m === 1
+		got(idx, VIEW)
+		// Quick filters apply on top, every one that has its value, whatever `match` says.
+		idx = narrow(narrow(idx, filters, dict), quick, dict)
+		return got(q && searches ? search(idx) : idx, SHOWN)
 	}
-}
+	const inView = (stage: Uint8Array | null) => () => ids.filter((_, i) => !stage || stage[i] & VIEW)
+	const last = lastRows.get(source)
+	/** The rows' ids: the last list again when it's the same rows in the same order. */
+	const listOf = (idx: Int32Array) => {
+		if (last && sameIds(last, ids, idx)) return last
+		const out = new Array<string>(idx.length)
+		for (let k = 0; k < idx.length; k++) out[k] = ids[idx[k]]
+		return out
+	}
+	const compare = () => (sorts.length ? comparing(source, sorts, dict) : null)
+	const arranged = (k: Kept): Shown => {
+		if (last && last !== k.rows && sameList(last, k.rows)) k.rows = last
+		return { idx: k.idx, rows: k.rows, counts: k.counts, inView: inView(k.stage) }
+	}
+	const steady = rules !== null && order !== null
 
+	if (steady && texts === null) {
+		// A search that reads names kept elsewhere (a ref's) isn't kept: it goes over the rows as they are without it.
+		const all = parts.every((r) => !r) && !hidden
+		const k = kept(source, { rules, order, q: '', texts: '', sift: all ? (idx) => idx : (idx, stage) => sift(idx, stage, false), compare })
+		if (k) {
+			const idx = searchRows(source, k.idx, q, dict)
+			return { idx, rows: listOf(idx), counts: k.counts, inView: inView(k.stage) }
+		}
+	} else if (steady) {
+		const k = kept(source, { rules, order, q, texts: texts!, sift, compare })
+		if (k) return arranged(k)
+	}
+	const keeps = steady && texts !== null
+	const from = keeps ? (wider(source, { rules, order, q, texts }) ?? wider(source, { rules, order: null, q, texts })) : undefined
+	let idx: Int32Array
+	let stage: Uint8Array | null = null
+	let counts: Counts
+	let inOrder = from?.order === order
+	if (from?.stage) {
+		// The same rows let in, by a shorter search or in another order.
+		stage = from.stage.slice()
+		counts = from.counts
+		idx = inOrder ? from.idx : placesAt(stage, SHOWN)
+		if (from.q !== q) {
+			for (let i = 0; i < n; i++) stage[i] &= ~SHOWN
+			idx = search(idx)
+			for (let k = 0; k < idx.length; k++) stage[idx[k]] |= SHOWN
+		}
+	} else {
+		let all = from?.idx
+		if (!all) {
+			all = new Int32Array(n)
+			for (let i = 0; i < n; i++) all[i] = i
+		}
+		if (!everyone) stage = new Uint8Array(n)
+		idx = stage ? sift(all, stage) : all
+		counts = stage ? countOf(stage) : { scope: n, own: n, hidden: 0, view: n }
+		// Every row of a source filling in parts (its list `grown` from the one before), in its order:
+		// the source's own list, so what's kept for it (each row's place, carried over part to part)
+		// serves the view's rows too. Any other list could be changed in place, so the view gets a copy.
+		if (idx === all && !sorts.length && isGrown(ids)) return { idx, rows: ids as string[], counts, inView: inView(stage) }
+	}
+	let loose = false
+	if (!inOrder && sorts.length) ({ idx, loose } = sortIdx(source, idx, sorts, dict))
+	const k = { rules: rules!, order: order!, q, texts: texts!, ids: steadyVersion(ids)!, cols: [] as [string, Version][], idx, rows: listOf(idx), stage, counts }
+	// Values the type can't put in order stay as they first show in the column, which any change can change.
+	if (keeps && !loose) {
+		const read = new Set([...sorts.map((x) => x.f.id), ...parts.flatMap((r) => r?.fields ?? []), ...fields.map((f) => f.id)])
+		for (const f of read) {
+			const v = steadyVersion(source.column!(f))
+			if (v) k.cols.push([f, v])
+		}
+		if (k.cols.length === read.size) keep(source, k)
+	}
+	return arranged(k)
+}
+/** The places a stage marks, in the source's order. */
+function placesAt(stage: Uint8Array, how: number): Int32Array {
+	let n = 0
+	for (let i = 0; i < stage.length; i++) if (stage[i] & how) n++
+	const out = new Int32Array(n)
+	for (let i = 0, k = 0; i < stage.length; i++) if (stage[i] & how) out[k++] = i
+	return out
+}
+function countOf(stage: Uint8Array): Counts {
+	const c = { scope: 0, own: 0, hidden: 0, view: 0 }
+	for (let i = 0; i < stage.length; i++) {
+		const got = stage[i]
+		if (got & SCOPE) c.scope++
+		if (got & OWN) c.own++
+		if (got & HIDDEN) c.hidden++
+		if (got & VIEW) c.view++
+	}
+	return c
+}
+/** Which of the rows at `idx` are among `hidden`'s ids (1). */
+function hiddenAmong(ids: readonly string[], idx: Int32Array, hidden: Set<string>): Uint8Array {
+	const out = new Uint8Array(idx.length)
+	const at = hidden.size * 8 < idx.length ? placesKnown(ids) : undefined
+	if (at) {
+		const is = new Uint8Array(ids.length)
+		for (const id of hidden) {
+			const i = at.get(id)
+			if (i !== undefined) is[i] = 1
+		}
+		for (let k = 0; k < idx.length; k++) out[k] = is[idx[k]]
+	} else for (let k = 0; k < idx.length; k++) if (hidden.has(ids[idx[k]])) out[k] = 1
+	return out
+}
 /**
  * The last search, per source: a keystroke that adds to the query looks only among the rows the
  * shorter one found, when nothing else changed (the same rows in, the same columns, the same field settings).
@@ -558,43 +598,15 @@ const lastSearch = new WeakMap<DataSource, { q: string; input: Int32Array; dicts
  * Checked id by id, so a source that reorders its rows in place still gets a new list.
  */
 const lastRows = new WeakMap<DataSource, string[]>()
-/** A view's rows that are some of its source's (filtered, sorted): the source's ids and where each row is in them. */
-const picked = new WeakMap<readonly string[], { ids: readonly string[]; idx: Int32Array; at?: Int32Array }>()
-/**
- * Where an id is in `rows` (-1 if it isn't), as `rows.indexOf` would say but at once. For a view's
- * rows from `arrange`, it's worked out from the source's own index of ids, which carries over as
- * rows come in parts (`grown`), and a typed array of places, so a new order (another part sorted
- * in) costs a pass over numbers, not a map of every id.
- */
-export function placeOf(rows: readonly string[]): (id: string) => number {
-	const p = picked.get(rows)
-	// A list made from groups: from what was noted as it was made (core/group-places).
-	const inList = placeInList(rows)
-	if (inList) return inList
-	if (!p) {
-		// The map can be carried on to a longer array (`grown`): a place past these rows isn't in them.
-		const at = positionsOf(rows)
-		const n = rows.length
-		return (id) => {
-			const i = at.get(id)
-			return i === undefined || i >= n ? -1 : i
-		}
-	}
-	if (!p.at) {
-		p.at = new Int32Array(p.ids.length).fill(-1)
-		for (let k = 0; k < p.idx.length; k++) p.at[p.idx[k]] = k
-	}
-	const at = p.at
-	const of = positionsOf(p.ids)
-	return (id) => {
-		const i = of.get(id)
-		return i === undefined || i >= at.length ? -1 : at[i]
-	}
-}
 /** Whether `shown` is `idx`'s rows' ids, in order. */
 const sameIds = (shown: string[], ids: readonly string[], idx: Int32Array) => {
 	if (shown.length !== idx.length) return false
 	for (let k = 0; k < idx.length; k++) if (shown[k] !== ids[idx[k]]) return false
+	return true
+}
+const sameList = (a: readonly string[], b: readonly string[]) => {
+	if (a.length !== b.length) return false
+	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
 	return true
 }
 const sameIdx = (a: Int32Array, b: Int32Array) => {
@@ -629,29 +641,16 @@ function searchRows(source: DataSource, idx: Int32Array, q: string, dict: (field
 	lastSearch.set(source, { q, input: idx, dicts, keys, out })
 	return out
 }
-/** Whether `after` is `before` or grew from it (a column that came in parts). */
-function grewTo(before: Dict, after: Dict): boolean {
-	for (let d: Dict | undefined = after, steps = 0; d && steps < 8; d = dictGrewFrom(d), steps++) if (d === before) return true
-	return false
-}
-/** Whether `a` starts with `b`'s items. */
-function startsWith(a: Int32Array, b: Int32Array): boolean {
-	if (b.length > a.length) return false
-	for (let k = 0; k < b.length; k++) if (a[k] !== b[k]) return false
-	return true
-}
-/** Whether each distinct value holds the search, per dict: 0 not tested yet, 1 holds it, 2 doesn't. */
-const matchCache = new WeakMap<Dict, { key: string | null; q: string; memo: Uint8Array }>()
+/** Whether each distinct value holds the search: 0 not tested yet, 1 holds it, 2 doesn't. Kept with the column's values, so only new ones are tested when it changes. */
 function memoOf(d: Dict, f: Field, q: string): Uint8Array {
 	const key = settingsKey(f)
-	const kept = matchCache.get(d)
-	if (kept && kept.q === q && kept.key === key && key !== null) return kept.memo
-	const memo = new Uint8Array(d.distinct.length)
-	// A grown column's values so far were tested already, slot for slot.
-	const was = key === null ? undefined : dictGrewFrom(d)
-	const prev = was && matchCache.get(was)
-	if (prev && prev.q === q && prev.key === key) memo.set(prev.memo)
-	matchCache.set(d, { key, q, memo })
+	const n = d.distinct.length
+	const kept = key === null ? undefined : d.vocab.match
+	const like = kept?.q === q && kept.key === key
+	if (like && kept.memo.length >= n) return kept.memo
+	const memo = new Uint8Array(n)
+	if (like) memo.set(kept.memo)
+	if (key !== null) d.vocab.match = { key, q, memo }
 	return memo
 }
 /** Which of `from`'s rows hold `q` in any field: a field at a time over the rows no field has matched yet, a tight loop rather than a call per row and field. */
@@ -693,14 +692,18 @@ function matchRows(source: DataSource, fields: Field[], dicts: Dict[], from: Int
  * counting sort per rule, last rule first, each keeping the order the rows came in for ties: what
  * sortRows gives (empty values last whichever way, ties in the order given).
  */
-function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (field: string) => Dict): Int32Array {
-	const sorts = sortsOf(source, rules)
-	if (!sorts.length || idx.length < 2) return idx
+function sortIdx(source: DataSource, idx: Int32Array, sorts: Plan['sorts'], dict: DictOf): { idx: Int32Array; loose: boolean } {
 	let out = idx
+	let loose = false
+	if (idx.length < 2) return { idx, loose }
 	for (let r = sorts.length - 1; r >= 0; r--) {
 		const { f, dir } = sorts[r]
-		const d = dict(f.id)
-		const { rank, blank, count } = rankDistinct(source, d, f, out)
+		let d = dict(f.id)
+		let ranks = rankDistinct(source, d, f, out)
+		// Values the type can't put in order (NaN) stay in the order they first show in the column.
+		if (ranks.loose) loose = true
+		if (ranks.loose && !d.plain) ranks = rankDistinct(source, (d = plainDictOf(columnOf(source, f.id))), f, out)
+		const { rank, blank, count } = ranks
 		// Each distinct value's place: its rank (turned round for descending), empty values after all.
 		const key = new Int32Array(d.distinct.length)
 		for (let s = 0; s < key.length; s++) key[s] = blank[s] ? count : dir > 0 ? rank[s] : count - 1 - rank[s]
@@ -714,7 +717,34 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
 		}
 		out = next
 	}
-	return out
+	return { idx: out, loose }
+}
+/**
+ * Compares two rows by the sort rules as sortIdx puts them, ties by their places: by the ranks kept
+ * with the columns, or value by value when some have none yet (a few rows don't pay for ranking).
+ * NaN when a type can't say which goes first.
+ */
+function comparing(source: DataSource, sorts: Plan['sorts'], dict: DictOf): (i: number, j: number) => number {
+	const by = sorts.map(({ f, dir }) => {
+		const { slot, distinct, vocab } = dict(f.id)
+		const t = typeOf(f, source.kinds)
+		const ranks = vocab.kept.get('ranks') as Ranks | undefined
+		const rank = ranks && ranks.key === settingsKey(f) && !ranks.loose && ranks.blank.length >= distinct.length ? ranks.rank : null
+		return { slot, distinct, dir, rank, compare: (a: number, b: number) => t.compare(distinct[a], distinct[b], f) }
+	})
+	return (i, j) => {
+		for (const { slot, distinct, dir, rank, compare } of by) {
+			const a = slot[i]
+			const b = slot[j]
+			if (a === b) continue
+			const blank = isEmpty(distinct[a])
+			if (blank !== isEmpty(distinct[b])) return blank ? 1 : -1
+			const c = blank ? 0 : rank ? rank[a] - rank[b] : compare(a, b)
+			if (c) return c * dir
+			if (c !== c) return c
+		}
+		return i - j
+	}
 }
 
 /**
@@ -723,28 +753,34 @@ function sortIdx(source: DataSource, idx: Int32Array, rules: SortRule[], dict: (
  */
 const FEW_ROWS = 4
 /**
- * Ranks of every distinct value, kept with the column while the field's settings stay the same
- * (core/columns' settingsKey), with the filled values in order (`order`, `same[j]` when `order[j]`
- * equals the one before) so a column that grew sorts in only its new values.
+ * Ranks of every distinct value, kept with the column's values while the field's settings stay the
+ * same (core/columns' settingsKey), with the filled values in order (`order`, `same[j]` when
+ * `order[j]` equals the one before) so a column with new values sorts in only those.
  */
-type Ranks = { key: string; rank: Int32Array; blank: Uint8Array; count: number; order: Int32Array; same: Uint8Array }
-const rankCache = new WeakMap<Dict, Ranks>()
+type Ranks = {
+	key: string
+	rank: Int32Array
+	blank: Uint8Array
+	count: number
+	order: Int32Array
+	same: Uint8Array
+	/** Whether the type couldn't say which of two values goes first (its `compare` gave NaN, or it isn't one known to be consistent): their order is the one they came in. */
+	loose: boolean
+}
 /**
  * The distinct values' ranks (equal values share one) among the non-empty ones, which are `count`
  * many ranks: of every value, or only of those `idx`'s rows hold when they're few (FEW_ROWS).
  */
-function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): { rank: Int32Array; blank: Uint8Array; count: number } {
+function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): Ranks {
 	const key = settingsKey(f)
-	const kept = key === null ? undefined : rankCache.get(d)
-	if (kept && kept.key === key) return kept
+	const n = d.distinct.length
+	const kept = key === null ? undefined : (d.vocab.kept.get('ranks') as Ranks | undefined)
 	const t = typeOf(f, source.kinds)
 	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
-	const n = d.distinct.length
-	const was = key === null ? undefined : dictGrewFrom(d)
-	const prev = was && rankCache.get(was)
-	if (key !== null && prev && prev.key === key) {
-		const ranks = rankGrown(d, prev, cmp)
-		rankCache.set(d, ranks)
+	if (kept && kept.key === key) {
+		if (kept.blank.length >= n) return kept
+		const ranks = rankGrown(d, kept, cmp)
+		d.vocab.kept.set('ranks', ranks)
 		return ranks
 	}
 	const few = idx.length * FEW_ROWS < n
@@ -764,9 +800,15 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): {
 	filled.sort(cmp)
 	const order = Int32Array.from(filled)
 	const same = new Uint8Array(order.length)
-	for (let j = 1; j < order.length; j++) same[j] = cmp(order[j - 1], order[j]) === 0 ? 1 : 0
-	const out = { key: key ?? '', blank, order, same, ...ranksOf(order, same, n) }
-	if (key !== null && !few) rankCache.set(d, out)
+	// A ref's names and a kind's own compare can't be known to agree with themselves.
+	let loose = key === null
+	for (let j = 1; j < order.length; j++) {
+		const c = cmp(order[j - 1], order[j])
+		same[j] = c === 0 ? 1 : 0
+		if (Number.isNaN(c)) loose = true
+	}
+	const out: Ranks = { key: key ?? '', blank, order, same, loose, ...ranksOf(order, same, n) }
+	if (key !== null && !few) d.vocab.kept.set('ranks', out)
 	return out
 }
 /** Each value's rank from the values in order. */
@@ -795,6 +837,7 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
 	const old = prev.order
 	const order = new Int32Array(old.length + added.length)
 	const same = new Uint8Array(order.length)
+	let loose = prev.loose
 	let o = 0
 	let j = 0
 	for (const s of added) {
@@ -809,11 +852,14 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
 		// Old values keep their flags: the one after s was after an equal or lower value, and is higher than s.
 		for (; o < lo; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
 		order[j] = s
-		same[j] = j > 0 && cmp(order[j - 1], s) === 0 ? 1 : 0
+		const c = j > 0 ? cmp(order[j - 1], s) : -1
+		same[j] = c === 0 ? 1 : 0
+		// Two values it can't compare are side by side: s before the old one, or after it.
+		if (Number.isNaN(c) || (o < old.length && Number.isNaN(cmp(s, old[o])))) loose = true
 		j++
 	}
 	for (; o < old.length; o++, j++) (order[j] = old[o]), (same[j] = prev.same[o])
-	return { key: prev.key, blank, order, same, ...ranksOf(order, same, n) }
+	return { key: prev.key, blank, order, same, loose, ...ranksOf(order, same, n) }
 }
 
 /**
@@ -864,89 +910,6 @@ function makeGroups(source: DataSource, byId: Map<string, Field>, idx: Int32Arra
 	const hidden = hide ? list.filter((g) => hide.has(g.key)) : []
 	if (hide) list = list.filter((g) => !hide.has(g.key))
 	return { groups: list, hidden, keepsEmpty: !!offered || (keeps && !!rule.keepEmpty), repeats }
-}
-
-/** A view's rows grouped by a property, before the view's rule (its order, folded and empty groups) is applied. */
-type Grouping = {
-	ids: readonly string[]
-	idx: Int32Array
-	d: Dict
-	gf: Field
-	t: unknown
-	/** Each row's groups and places in them, by its place in `ids` (core/group-places). */
-	notes: GroupNotes
-	/** The groups a value falls in, by its slot in `d`: worked out once per distinct value. */
-	keysOf: (GroupKey[] | undefined)[]
-	groups: Map<string, { key: string; label: string; hue: Hue | undefined; rows: string[]; g: number }>
-	repeats: boolean
-}
-/** The last grouping per source and property: a view's rows that only grew (a part in) add to it. */
-const groupings = new WeakMap<DataSource, Map<string, Grouping>>()
-
-/** Whether `after` is `before` or grew from it (`grown`). */
-function idsGrewTo(before: readonly string[], after: readonly string[]): boolean {
-	for (let a: readonly string[] | undefined = after, steps = 0; a && steps < 8; a = grownFrom(a), steps++) if (a === before) return true
-	return false
-}
-
-/**
- * The rows of `idx` in their groups, in `idx`'s order. When the rows are the last grouping's with
- * more after them (a part in, the same values in the same slots), the new rows go into its groups:
- * a group that gets rows is a new array (the one before stays as it was), and the notes grow. A part
- * then costs its own rows and a copy of the groups it adds to, not every row's group worked out again.
- */
-function groupRows(source: DataSource, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, t: unknown): Grouping {
-	let byField = groupings.get(source)
-	if (!byField) groupings.set(source, (byField = new Map()))
-	const prev = byField.get(gf.id)
-	const adds = !!prev && prev.gf === gf && prev.t === t && grewTo(prev.d, d) && idsGrewTo(prev.ids, ids) && startsWith(idx, prev.idx)
-	if (adds && idx.length === prev!.idx.length) return prev!
-	const notes = adds ? prev!.notes : new GroupNotes(ids)
-	if (adds) notes.grow(ids)
-	const groups: Grouping['groups'] = adds ? new Map(prev!.groups) : new Map()
-	const copied = new Set<string>()
-	const keysOf = adds ? prev!.keysOf : new Array(d.distinct.length)
-	const type = t as ReturnType<typeof typeOf>
-	const none = `No ${gf.name}`
-	let repeats = adds && prev!.repeats
-	type Made = ReturnType<typeof groups.get> & {}
-	// A group this call adds rows to: copied once, the first time, so the grouping before keeps its own.
-	const open = (key: string, label: string, hue: Hue | undefined): Made => {
-		let g = groups.get(key)
-		if (!g || !copied.has(key)) {
-			g = g ? { ...g, rows: g.rows.slice() } : { key, label, hue, rows: [], g: notes.group() }
-			groups.set(key, g)
-			notes.name(g.rows, g.g)
-			copied.add(key)
-		}
-		return g
-	}
-	// Each value's groups, found once a call rather than once for each of its rows.
-	const into: (Made[] | undefined)[] = new Array(d.distinct.length)
-	for (let k = adds ? prev!.idx.length : 0; k < idx.length; k++) {
-		const i = idx[k]
-		const s = d.slot[i]
-		let gs = into[s]
-		if (!gs) {
-			const keys = (keysOf[s] ??= type.groups(d.distinct[s], gf))
-			if (keys.length > 1) repeats = true
-			gs = into[s] = keys.length ? keys.map((key: GroupKey) => open(key.key, key.label, key.hue)) : [open(NO_GROUP, none, undefined)]
-		}
-		const row = ids[i]
-		for (let j = 0; j < gs.length; j++) {
-			const g = gs[j]
-			notes.add(g.g, i)
-			g.rows.push(row)
-		}
-	}
-	// A group that got rows is its rows before with them added (what's kept for those carries over).
-	if (adds) for (const key of copied) {
-		const was = prev!.groups.get(key)
-		if (was) grown(was.rows, groups.get(key)!.rows)
-	}
-	const made: Grouping = { ids, idx, d, gf, t, notes, keysOf, groups, repeats }
-	byField.set(gf.id, made)
-	return made
 }
 
 /** Orders groups (already in the property's own order) by the view's group order; "No …" stays last. */

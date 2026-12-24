@@ -11,6 +11,7 @@
  */
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
+import { carryInts, changeSince, placesAfter, steadyVersion, type Change, type Version } from './changes'
 
 /** Every row's value of a field, in `source.rows`' order. */
 export function columnOf(source: DataSource, field: string): readonly Value[] {
@@ -51,32 +52,189 @@ function grewFrom<K extends readonly unknown[], V>(after: K, kept: WeakMap<K, V>
 	return before && was ? { before, was } : null
 }
 
-const positions = new WeakMap<readonly string[], Map<string, number>>()
+const positions = new WeakMap<readonly string[], Places>()
+/** The numbers ids go by, shared by the lists made from one another; only the newest list's Places may read them. */
+type Book = { number: Map<string, number>; owner: Places; next: number }
+/**
+ * Each id's place in a list (the first, should one repeat), as a Map would say. A list made from
+ * another (`changed`) takes over its Map of ids and shifts the places, an array of numbers, so a row
+ * added or removed doesn't cost a new Map of every row. A list whose Map was taken over makes its
+ * own again if it's still asked.
+ */
+export class Places {
+	#ids: readonly string[]
+	#book: Book
+	/** The place of the id numbered k; null while each id's number is its place. */
+	#at: Int32Array | null = null
+	/** Whether an id repeats: then nothing is taken over from this list. */
+	#repeats = false
+
+	constructor(ids: readonly string[], from?: { places: Places; change: Change }) {
+		this.#ids = ids
+		this.#book = (from && this.#takeOver(from.places, from.change)) ?? this.#fresh()
+	}
+	#fresh(): Book {
+		const ids = this.#ids
+		const number = new Map<string, number>()
+		for (let i = 0; i < ids.length; i++) number.set(ids[i], i)
+		if (number.size !== ids.length) {
+			// An id repeats: its first place is the one.
+			this.#repeats = true
+			for (let i = ids.length - 1; i >= 0; i--) number.set(ids[i], i)
+		}
+		this.#at = null
+		return { number, owner: this, next: ids.length }
+	}
+	#takeOver(was: Places, c: Change): Book | null {
+		const book = was.#book
+		const ids = this.#ids
+		// Numbers no longer in use add up: past twice the rows, new ones are given out.
+		if (was.#repeats || book.owner !== was || book.next + c.came.length > 2 * ids.length + 1024) return null
+		const before = was.#ids
+		const moved = new Map<string, number>()
+		for (const i of c.gone) {
+			const id = before[i]
+			moved.set(id, book.number.get(id)!)
+			book.number.delete(id)
+		}
+		const at = new Int32Array(book.next + c.came.length).fill(-1)
+		const to = placesAfter(c, before.length, ids.length)
+		if (was.#at) for (let k = 0; k < book.next; k++) at[k] = was.#at[k] < 0 ? -1 : to[was.#at[k]]
+		else at.set(to)
+		for (const i of c.came) {
+			const id = ids[i]
+			if (book.number.has(id)) {
+				// An id that's there already: this list's Map is made from the start, and so is the other's.
+				book.owner = this
+				return null
+			}
+			const k = moved.get(id) ?? book.next++
+			book.number.set(id, k)
+			at[k] = i
+		}
+		book.owner = this
+		this.#at = at
+		return book
+	}
+	/** Covers `ids` now: these with more after them (`grown`). */
+	grow(ids: readonly string[]): this {
+		const own = this.#own()
+		const from = this.#ids.length
+		this.#ids = ids
+		if (this.#at) {
+			// Longer than the numbers given out, when an id that moved kept its own.
+			const at = new Int32Array(Math.max(this.#at.length, own.next + ids.length - from)).fill(-1)
+			at.set(this.#at)
+			this.#at = at
+		}
+		for (let i = from; i < ids.length; i++) {
+			if (own.number.has(ids[i])) {
+				// Its number is still used up, so each number stays its place.
+				this.#repeats = true
+				own.next++
+				continue
+			}
+			if (this.#at) this.#at[own.next] = i
+			own.number.set(ids[i], own.next++)
+		}
+		return this
+	}
+	#own(): Book {
+		if (this.#book.owner !== this) this.#book = this.#fresh()
+		return this.#book
+	}
+	get(id: string): number | undefined {
+		const k = this.#own().number.get(id)
+		return k === undefined || !this.#at ? k : this.#at[k]
+	}
+	has(id: string): boolean {
+		return this.#own().number.has(id)
+	}
+	/** How many ids there are, each counted once. */
+	get size(): number {
+		return this.#own().number.size
+	}
+	/** Whether each id is there once, so its place is the only one. */
+	get once(): boolean {
+		this.#own()
+		return !this.#repeats
+	}
+}
 /** Each id's place in `rows` (the first, should one repeat), made once per array. */
-export function positionsOf(rows: readonly string[]): Map<string, number> {
+export function positionsOf(rows: readonly string[]): Places {
 	let at = positions.get(rows)
 	if (at) return at
 	const from = grewFrom(rows, positions)
+	const v = steadyVersion(rows)
 	if (from) {
 		// Taken over, not copied: the array it grew from is read again from scratch if it's ever asked for.
-		at = from.was
+		at = from.was.grow(rows)
 		positions.delete(from.before)
-		for (let i = from.before.length; i < rows.length; i++) if (!at.has(rows[i])) at.set(rows[i], i)
 	} else {
-		at = new Map()
-		for (let i = rows.length - 1; i >= 0; i--) at.set(rows[i], i)
+		const was = v && lastPlaces(v)
+		at = new Places(rows, was)
 	}
 	positions.set(rows, at)
+	if (v) placesAt.set(v, at)
 	return at
+}
+/** Each id's place in `rows`, each there once, when it costs little to know: made already, or for the version before. */
+export function placesKnown(rows: readonly string[]): Places | undefined {
+	for (let v = steadyVersion(rows)?.from; v && !positions.has(rows); v = v.from) if (placesAt.has(v)) break; else if (!v.from) return undefined
+	if (!positions.has(rows) && !steadyVersion(rows)?.from) return undefined
+	const at = positionsOf(rows)
+	return at.once ? at : undefined
+}
+/** The Places of a version of a source's rows, for the next one to take over. */
+const placesAt = new WeakMap<Version, Places>()
+/** The nearest version's Places before `v`, and what changed since. */
+function lastPlaces(v: Version): { places: Places; change: Change } | undefined {
+	for (let a = v.from; a; a = a.from) {
+		const places = placesAt.get(a)
+		if (!places) continue
+		placesAt.delete(a)
+		const change = changeSince(a, v)
+		return change ? { places, change } : undefined
+	}
+	return undefined
 }
 
 /**
- * A column's distinct values (`distinct`) and each row's among them (`slot[i]`). A grown column's
- * dict keeps the values in their slots and adds new ones after, so what was worked out per slot (a
- * search's lowercased text) still holds; the dict it grew from (dictGrewFrom) shares its
- * `distinct`, which can run on past the values its own slots use.
+ * A column's distinct values, and what's worked out from each of them, once: a search's text, their
+ * order in a sort, the filters each passes. Shared by the versions of a column made from one another
+ * (`grown`, `changed`): a value's slot never changes and new ones go at the end, so an edit costs the
+ * values it brings. Values no row holds any more stay until as many have come as it started with;
+ * then the column is read afresh.
  */
-export type Dict = { slot: Int32Array; distinct: Value[] }
+export type Vocab = {
+	distinct: Value[]
+	prim: Map<unknown, number>
+	obj: Map<unknown, number>
+	/** How many values it was made with. */
+	born: number
+	/** The newest version of the column that reads it, the only one another version is made from. */
+	last: Dict | null
+	/** Two values read as one here that aren't quite (0 and -0): which one a slot holds then depends on which came first, so nothing is carried over. */
+	odd: boolean
+	/** The distinct values as a search reads them, for one state of the field's settings. */
+	text?: { key: string; text: string[] }
+	/** Whether each value holds the last search: 0 not tested yet, 1 holds it, 2 doesn't. */
+	match?: { key: string; q: string; memo: Uint8Array }
+	/** What a sort, a filter or a calculation keeps here (core/query, core/summary), by name. */
+	kept: Map<string, unknown>
+}
+/**
+ * A column's distinct values (`distinct`) and each row's among them (`slot[i]`). `distinct` can hold
+ * more values than the column does: those of versions made after it, and those edited away.
+ */
+export type Dict = {
+	slot: Int32Array
+	distinct: Value[]
+	vocab: Vocab
+	/** Whether `distinct` is just the column's values, in the order they first show (one read from the start, or grown from one). */
+	plain: boolean
+	version: Version | null
+}
 
 /** Equal values (they're JSON: text, numbers, lists of ids) get one key. */
 export const valueKey = (v: Value): unknown =>
@@ -90,43 +248,94 @@ const dictBases = new WeakMap<Dict, WeakRef<Dict>>()
  * was worked out per slot for it (lowercased text, ranks, a search's matches) holds for `d` too.
  */
 export const dictGrewFrom = (d: Dict): Dict | undefined => dictBases.get(d)?.deref()
-/** Each dict's lookups from a value to its slot, so a column that grew (`grown`) adds to them. */
-const lookups = new WeakMap<Dict, { prim: Map<unknown, number>; obj: Map<unknown, number> }>()
-/** The column's distinct values, made once per column array (a grown one adds its new values to the one it grew from). */
+
+/** A value's slot in a vocab, a new one when it's new there. */
+function slotOf(o: Vocab, v: Value): number {
+	const object = v !== null && typeof v === 'object'
+	const k = object ? valueKey(v) : v
+	const map = object ? o.obj : o.prim
+	let s = map.get(k)
+	if (s === undefined) {
+		map.set(k, (s = o.distinct.push(v) - 1))
+		if (Object.is(v, -0) || (object && Array.isArray(v) && v.some((x) => typeof x === 'string' && x.includes('\u0000')))) o.odd = true
+	} else if (Object.is(v, -0) || (object && Array.isArray(v) && v.length !== (o.distinct[s] as unknown[]).length)) o.odd = true
+	return s
+}
+const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), born: 0, last: null, odd: false, kept: new Map() })
+
+/** The column's distinct values, made once per column array (one made from another adds its new values to the ones there). */
 export function dictOf(values: readonly Value[]): Dict {
-	let d = dicts.get(values)
-	if (d) return d
+	const had = dicts.get(values)
+	if (had) return had
 	const n = values.length
-	const slot = new Int32Array(n)
 	const from = grewFrom(values, dicts)
-	const look = from && lookups.get(from.was)
-	// Taken over, not copied (a copy a part costs the whole column); one dict grows from another, as the lookups go with it.
-	const distinct: Value[] = look ? from.was.distinct : []
-	const prim = look ? look.prim : new Map<unknown, number>()
-	const obj = look ? look.obj : new Map<unknown, number>()
-	let i = 0
-	if (look) {
-		slot.set(from.was.slot)
-		i = from.was.slot.length
-		lookups.delete(from.was)
-	}
-	for (; i < n; i++) {
+	const version = steadyVersion(values) ?? null
+	const d = (from && grownDict(from.was, values, version)) ?? (version && changedDict(values, version)) ?? readDict(values, n, version)
+	dicts.set(values, d)
+	return d
+}
+/** A column's dict with only its own values, in the order they first show: for what depends on that order. */
+export function plainDictOf(values: readonly Value[]): Dict {
+	let d = dictOf(values)
+	if (!d.plain) dicts.set(values, (d = readDict(values, values.length, d.version)))
+	return d
+}
+function readDict(values: readonly Value[], n: number, version: Version | null): Dict {
+	const vocab = newVocab()
+	const slot = new Int32Array(n)
+	const { prim, distinct } = vocab
+	for (let i = 0; i < n; i++) {
 		const v = values[i]
-		let s: number | undefined
-		if (v !== null && typeof v === 'object') {
-			const k = valueKey(v)
-			s = obj.get(k)
-			if (s === undefined) obj.set(k, (s = distinct.push(v) - 1))
-		} else {
-			s = prim.get(v)
-			if (s === undefined) prim.set(v, (s = distinct.push(v) - 1))
+		// Most values are plain, and most of those are seen before or new to the column: one look, or a look and a note.
+		if ((v !== null && typeof v === 'object') || v === 0) {
+			slot[i] = slotOf(vocab, v)
+			continue
 		}
+		let s = prim.get(v)
+		if (s === undefined) prim.set(v, (s = distinct.push(v) - 1))
 		slot[i] = s
 	}
-	dicts.set(values, (d = { slot, distinct }))
-	lookups.set(d, { prim, obj })
-	if (look) dictBases.set(d, new WeakRef(from.was))
+	vocab.born = distinct.length
+	const d: Dict = { slot, distinct, vocab, plain: true, version }
+	vocab.last = d
+	if (version) vocabAt.set(version, vocab)
 	return d
+}
+/** A grown column's: the values before keep their slots, and the new ones' go after. */
+function grownDict(was: Dict, values: readonly Value[], version: Version | null): Dict | null {
+	// Taken over, not copied (a copy a part costs the whole column): one dict grows from another.
+	const vocab = was.vocab
+	if (vocab.last !== was) return null
+	const slot = new Int32Array(values.length)
+	slot.set(was.slot)
+	for (let i = was.slot.length; i < values.length; i++) slot[i] = slotOf(vocab, values[i])
+	vocab.born = Math.max(vocab.born, vocab.distinct.length)
+	const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: was.plain, version }
+	vocab.last = d
+	if (version) vocabAt.set(version, vocab)
+	dictBases.set(d, new WeakRef(was))
+	return d
+}
+/** The vocab a version of a column was read with. */
+const vocabAt = new WeakMap<Version, Vocab>()
+/** A changed column's: the rows still there keep their slots, and only the changed ones are read. */
+function changedDict(values: readonly Value[], version: Version): Dict | null {
+	for (let a = version.from; a; a = a.from) {
+		const vocab = vocabAt.get(a)
+		if (!vocab) continue
+		vocabAt.delete(a)
+		const was = vocab.last
+		if (!was || was.version !== a || vocab.odd || vocab.distinct.length > 2 * vocab.born + 1024) return null
+		const change = changeSince(a, version)
+		if (!change) return null
+		const slot = carryInts(was.slot, change, values.length, (i) => slotOf(vocab, values[i]))
+		if (vocab.odd) return null
+		const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: false, version }
+		vocab.last = d
+		vocabAt.set(version, vocab)
+		return d
+	}
+	return null
 }
 
 /**
@@ -138,7 +347,6 @@ export function settingsKey(f: Field): string | null {
 	return f.type === 'ref' || f.kind !== undefined ? null : JSON.stringify(f)
 }
 
-const lowered = new WeakMap<Dict, { key: string; text: string[] }>()
 /**
  * The distinct values as a search reads them, lowercased. Kept with the column while the field's
  * settings stay the same (`settingsKey`, which a view reading this in a derived wakes for); worked
@@ -146,16 +354,10 @@ const lowered = new WeakMap<Dict, { key: string; text: string[] }>()
  */
 export function lowerTextOf(d: Dict, f: Field, source: DataSource): (s: number) => string {
 	const key = settingsKey(f)
-	let kept = key === null ? undefined : lowered.get(d)
-	if (!kept && key !== null) {
-		// A grown column's text so far is the same, slot for slot: shared, and the new slots added as asked for.
-		const was = dictGrewFrom(d)
-		const prev = was && lowered.get(was)
-		if (prev && prev.key === key) lowered.set(d, (kept = prev))
-	}
+	let kept = key === null ? undefined : d.vocab.text
 	if (!kept || kept.key !== key) {
 		kept = { key: key ?? '', text: new Array<string>(d.distinct.length) }
-		if (key !== null) lowered.set(d, kept)
+		if (key !== null) d.vocab.text = kept
 	}
 	const out = kept.text
 	return (s) => {
