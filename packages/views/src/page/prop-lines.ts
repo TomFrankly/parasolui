@@ -28,22 +28,23 @@ const sameData = (a: CellData, b: CellData) => plain(b.value) && plain(b.formula
 
 /** Reads the lines of `vm`'s row, keeping each that hasn't changed since the last read. `calculated`: a value is always drawn by the caller's snippet, Empty too. */
 export function propLines(vm: () => ViewModel, row: () => string, calculated = false) {
-	let was = new Map<string, PropLine>()
+	let was = new Map<string, { line: PropLine; def: unknown }>()
 	let last: PropLine[] = []
 	let from: ViewModel | undefined
 	return (fields: Field[]): PropLine[] => {
 		const m = vm()
 		const id = row()
-		// Another view model's kinds may word the same value otherwise.
 		if (m !== from) was = new Map()
 		from = m
-		const now = new Map<string, PropLine>()
+		const now: typeof was = new Map()
 		const lines = fields.map((f) => {
 			const line = lineOf(m, f, m.cell(id, f.id), calculated)
+			// The same object until the field's kind is another, which may word the same value otherwise.
+			const def = m.typeOf(f)
 			const old = was.get(f.id)
-			const kept = old && same(old, line) ? old : line
+			const kept = old?.def === def && same(old.line, line) ? old : { line, def }
 			now.set(f.id, kept)
-			return kept
+			return kept.line
 		})
 		was = now
 		if (lines.length === last.length && lines.every((l, i) => l === last[i])) return last

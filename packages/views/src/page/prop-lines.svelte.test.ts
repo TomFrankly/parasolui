@@ -132,6 +132,17 @@ it('keeps the lines, and the list, until something in them changes', () => {
 	expect(x()).toBe(one)
 	vm = make('Second')
 	expect(x()[0].copy).toBe('Second same')
+	// The same source, given other kinds.
+	const two = x()
+	expect(x()).toBe(two)
+	vm.source.kinds = make('Third').source.kinds
+	expect(x()).not.toBe(two)
+	expect(x()[0].copy).toBe('Third same')
+	// And one kind replaced in place.
+	const three = x()
+	vm.source.kinds!.add({ id: 'said', type: 'text', label: 'Said', def: { format: (v: Value) => `Fourth ${v}` } })
+	expect(x()).not.toBe(three)
+	expect(x()[0].copy).toBe('Fourth same')
 	// A list may have been changed in place, so its line is always a new one.
 	const tags = () => read(vm.source.fields.slice(2))
 	expect(tags()[0]).not.toBe(tags()[0])
