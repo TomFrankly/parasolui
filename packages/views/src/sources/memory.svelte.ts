@@ -48,7 +48,20 @@ export type MemorySourceOptions = {
 }
 
 /** A field's values as last read: `ver` of its values, the rows they're in the order of, and for a formula the day it was worked out on. */
-type Column = { rows: string[]; epoch: number; all: number; formula: string | undefined; type: string; ver: number; values: Value[]; clock: string }
+type Column = {
+	rows: string[]
+	epoch: number
+	all: number
+	formula: string | undefined
+	type: string
+	ver: number
+	values: Value[]
+	clock: string
+	/** Rows written since the values were read, to be read again when the column is next asked for: most writes are to columns nothing asks for. Null when none was. */
+	late: Set<string> | null
+	/** For a formula that depends on nothing else: the fields it reads. */
+	reads: ReadonlySet<string> | null
+}
 
 /** How many rows `cell` keeps its answers for, twice over: more than any view draws at once. */
 const TOLD = 1000
@@ -735,22 +748,33 @@ export class MemorySource implements DataSource {
 		return untrack((): readonly Value[] => {
 			const c = this.#columns.get(field)
 			const kept = c && c.epoch === epoch && c.all === all && c.formula === formula && c.type === type && c.ver === ver
-			if (kept && c.rows === rows) return c.values
-			// While a step is under way its rows are elsewhere (raw copies): read each, keep nothing.
-			if (this.#copies.size) return rows.map((id) => this.cell(id, field).value)
+			const same = kept && c.rows === rows && !(c.late && formula && c.clock !== clockKey())
+			// While a step is under way what it wrote is noted nowhere yet (and raw rows are copies elsewhere): read those, keep nothing.
+			if (this.#copies.size || (same && this.#pending.size)) {
+				if (!same || formula) return rows.map((id) => this.cell(id, field).value)
+				const values = this.#caughtUp(c, f).slice()
+				for (const id of this.#pending.keys()) {
+					const i = this.#placeOf(id)
+					if (i !== undefined) values[i] = this.cell(id, field).value
+				}
+				return values
+			}
+			if (same) return this.#caughtUp(c, f)
 			const data = this.#data
 			const clock = formula ? clockKey() : ''
+			const reads = formula ? (c && kept ? c.reads : this.#readsOf(f)) : null
 			const keep = (values: Value[]) => {
-				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock })
+				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, reads })
 				return values
 			}
 			// Rows added at the end: the column before, and the new rows' values.
-			if (kept && grownFrom(rows) === c.rows) {
+			if (kept && grownFrom(rows) === c.rows && !(c.late && c.clock !== clock)) {
+				const was = c.late ? this.#caughtUp(c, f) : c.values
 				const added: Value[] = new Array(data.length - c.rows.length)
 				for (let i = c.rows.length; i < data.length; i++) added[i - c.rows.length] = this.#valueIn(data[i], f)
 				// One copy of the column, not a copy and then the array grown again as the values go on.
-				const values = c.values.concat(added)
-				grown(c.values, values)
+				const values = was.concat(added)
+				grown(was, values)
 				return keep(this.#steady(values))
 			}
 			const moved = kept ? this.#withRows(c, rows, f, clock) : null
@@ -770,25 +794,47 @@ export class MemorySource implements DataSource {
 	#withRows(c: Column, rows: string[], f: Field, clock: string): Value[] | null {
 		const from = steadyVersion(c.rows)
 		const to = steadyVersion(rows)
-		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !this.#rowsOwn(f)))) return null
+		if (!this.raw || !from || !to || (f.formula && (c.clock !== clock || !c.reads || this.formulas))) return null
 		const change = changeSince(from, to)
-		return change && changed(c.values, carryList(c.values, change, rows.length, (i) => this.#valueIn(this.#now[i], f)), change)
+		if (!change) return null
+		const values = changed(c.values, carryList(c.values, change, rows.length, (i) => this.#valueIn(this.#now[i], f)), change)
+		return c.late ? this.#readAgain(values, c.late, f) : values
+	}
+	/** A column up to date with what was written since it was read. */
+	#caughtUp(c: Column, f: Field): Value[] {
+		if (c.late?.size) c.values = this.#readAgain(c.values, c.late, f)
+		c.late = null
+		return c.values
+	}
+	/** A copy of a column's values, with those of some rows read again. */
+	#readAgain(was: Value[], ids: ReadonlySet<string>, f: Field): Value[] {
+		if (!ids.size) return was
+		const data = this.#data
+		const at: number[] = []
+		for (const id of ids) {
+			const i = this.#placeOf(id)
+			if (i !== undefined && i < was.length) at.push(i)
+		}
+		at.sort((a, b) => a - b)
+		const values = was.slice()
+		for (const i of at) values[i] = this.#valueIn(data[i], f)
+		return this.raw ? changed(was, values, { gone: at, came: at }) : values
 	}
 
 	/**
-	 * Whether a formula's value depends only on its own row's values and the day: a template over
-	 * fields that say what they hold themselves. A ref's name, a kind's text and an app's formula
-	 * runner can change with nothing here changing, so those are worked out again on every change.
+	 * The fields a formula's value depends on, its own row's and nothing else but the day: a template over
+	 * fields that say what they hold themselves. Null for any other: a ref's name, a kind's text and an
+	 * app's formula runner can change with nothing here changing, so those are worked out again on every change.
 	 */
-	#rowsOwn(f: Field, seen: Set<string> = new Set()): boolean {
-		if (seen.has(f.id)) return true
-		seen.add(f.id)
-		if (this.formulas || f.type === 'ref' || f.kind !== undefined) return false
+	#readsOf(f: Field, reads: Set<string> = new Set()): Set<string> | null {
+		if (!this.raw || this.formulas || f.type === 'ref' || f.kind !== undefined) return null
 		for (const m of (f.formula ?? '').matchAll(/\{([^}]+)\}/g)) {
 			const g = this.#fieldByName.get(m[1].trim().toLowerCase())
-			if (g && !this.#rowsOwn(g, seen)) return false
+			if (!g || reads.has(g.id)) continue
+			reads.add(g.id)
+			if (!this.#readsOf(g, reads)) return null
 		}
-		return true
+		return reads
 	}
 
 	/** After a step: the written fields' columns take the new values in place of the old (a copy each), and their versions bump. */
@@ -799,10 +845,8 @@ export class MemorySource implements DataSource {
 			return
 		}
 		const byField = new Map<string, string[]>()
-		const written: string[] = []
 		for (const c of changes) {
-			if (c.kind !== 'update' || !c.fields.length) continue
-			written.push(c.row)
+			if (c.kind !== 'update') continue
 			for (const f of c.fields) {
 				let list = byField.get(f)
 				if (!list) byField.set(f, (list = []))
@@ -816,26 +860,24 @@ export class MemorySource implements DataSource {
 				const ver = (this.#colVer[field] ?? 0) + 1
 				const c = this.#columns.get(field)
 				// A formula's column is below: it reads any field.
-				if (c && !c.formula) this.#patchColumn(field, c, c.ver === ver - 1, rows, ver)
+				if (c && !c.formula) this.#noteLate(field, c, c.ver === ver - 1, rows, ver)
 				this.#colVer[field] = ver
 			}
-			for (const [field, c] of this.#columns) if (c.formula) this.#patchColumn(field, c, c.ver === any - 1, written, any)
+			for (const [field, c] of this.#columns) {
+				if (!c.formula) continue
+				// Typed over in place of the formula, its own field too.
+				const rows = [...byField].flatMap(([f, ids]) => (f === field || c.reads?.has(f) ? ids : []))
+				this.#noteLate(field, c, c.ver === any - 1 && !!c.reads && !this.formulas, rows, any)
+			}
 			this.#colVer['\u0000'] = any
 		})
 	}
-	/** One column after a step that wrote `written` rows: their values read again in a copy of it, or dropped (`now`: whether it was up to date) to be read whole when next asked for. */
-	#patchColumn(field: string, c: Column, now: boolean, written: string[], ver: number): void {
-		const f = this.#fieldById.get(field)
-		const rows = this.rows
-		const clock = c.formula ? clockKey() : ''
-		const own = !c.formula || (!!f && this.raw && c.clock === clock && this.#rowsOwn(f))
-		const was = f && now && own ? (c.rows === rows ? c.values : this.#withRows(c, rows, f, clock)) : null
-		if (!f || !was) return void this.#columns.delete(field)
-		const at = [...new Set(written.flatMap((id): number[] => { const i = this.#placeOf(id); return i === undefined ? [] : [i] }))].sort((a, b) => a - b)
-		const values = was.slice()
-		for (const i of at) values[i] = this.#valueIn(this.#data[i], f)
-		if (this.raw) changed(was, values, { gone: at, came: at })
-		this.#columns.set(field, { ...c, rows, ver, values })
+	/** One column after a step that wrote it: the rows to read again, or dropped (`keep`: whether it can say) to be read whole when next asked for. */
+	#noteLate(field: string, c: Column, keep: boolean, rows: string[], ver: number): void {
+		const late = (c.late ??= new Set())
+		if (keep) for (const id of rows) late.add(id)
+		if (!keep || late.size > Math.max(64, c.rows.length / 4)) return void this.#columns.delete(field)
+		c.ver = ver
 	}
 
 	/**
