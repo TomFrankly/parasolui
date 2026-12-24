@@ -15,7 +15,7 @@ import { clockKey } from './clock'
 import { settingsText } from './settings.svelte'
 import { isState } from './is-state.svelte'
 import { heldIn, holdsStill, type Held } from './held'
-import { carryInts, changeSince, copied, placesAfter, steadyVersion, type Change, type Version } from './changes'
+import { carryInts, changeSince, copied, placesAfter, startsOver, steadyVersion, type Change, type Version } from './changes'
 
 /** Every row's value of a field, in `source.rows`' order. */
 export function columnOf(source: DataSource, field: string): readonly Value[] {
@@ -37,8 +37,26 @@ export const QUIET = Symbol('quiet')
 export type Quiet = { [QUIET]?(field: string, how: 'heard' | 'unheard' | 'held'): readonly Value[] | null }
 /** A field's column if it's there already (null when not); undefined when the source can't tell. */
 export const columnHeld = (s: DataSource & Quiet, field: string): readonly Value[] | null | undefined => s[QUIET]?.(field, 'held')
-/** A column an answer goes by. One it looked at no row of (`read`) can't change it, so a change there wakes nothing. */
-export const columnGoneBy = (s: DataSource & Quiet, field: string, read: boolean): readonly Value[] => s[QUIET]?.(field, read ? 'heard' : 'unheard') ?? s.column!(field)
+/** How an answer goes by a column: it looked at a row's value there, by a rule's test, to sort, to search. */
+export const READ = 1
+export const TESTED = 2
+export const SORTED = 4
+export const SEARCHED = 8
+/**
+ * The version of a column a kept answer goes by, `how` it does: undefined when the source can't say,
+ * or a list or an object there has been changed in place and the answer would be another now. A
+ * column it looked at no row of can't change it, so a change there wakes nothing. `ask`: as an app does.
+ */
+export function goneBy(s: DataSource & Quiet, field: string, how: number, ask = false): Version | undefined {
+	const read = (how & READ) !== 0
+	const values = (ask && read ? undefined : s[QUIET]?.(field, read ? 'heard' : 'unheard')) ?? s.column!(field)
+	if (read) {
+		lookOver(values)
+		const d = dicts.get(values)
+		if (d && ((how & TESTED && !standing(d)) || (how & SORTED && !takeUp(d, SORTED)) || (how & SEARCHED && !takeUp(d, SEARCHED)))) return undefined
+	}
+	return steadyVersion(values)
+}
 
 /**
  * Arrays made by adding to the end of another (`grown`): the new one, and the one it grew from,
@@ -259,6 +277,10 @@ export type Vocab = {
 	last: Dict | null
 	/** Two values read as one here that aren't quite (0 and -0): which one a slot holds then depends on which came first. Or one is the app's Svelte state, which can change at any time. Nothing is carried over. */
 	odd: boolean
+	/** Whether a list or an object among them was seen to have been changed in place: nothing goes on from here. */
+	moved: boolean
+	/** The query (`startRun`) they were last looked over in. */
+	run: number
 	/** The distinct values as a search reads them, for one state of the field's settings. */
 	text?: { key: string; text: string[] }
 	/** Whether each value holds the last search: 0 not tested yet, 1 holds it, 2 doesn't. */
@@ -277,6 +299,8 @@ export type Dict = {
 	/** Whether `distinct` is just the column's values, in the order they first show (one read from the start, or grown from one). */
 	plain: boolean
 	version: Version | null
+	/** What of the vocab's this column has taken up (SORTED, SEARCHED). */
+	used: number
 }
 
 /** Equal values (they're JSON: text, numbers, lists of ids) get one key. */
@@ -308,16 +332,33 @@ function slotOf(o: Vocab, v: Value): number {
 	if (object && isState(v)) o.odd = true
 	return s
 }
-const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), held: [], born: 0, clock: clockKey(), last: null, odd: false, kept: new Map() })
+const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), held: [], born: 0, clock: clockKey(), last: null, odd: false, moved: false, run: 0, kept: new Map() })
 
 /** The column's distinct values, made once per column array (one made from another adds its new values to the ones there). */
 export function dictOf(values: readonly Value[]): Dict {
+	lookOver(values)
+	return readOf(values)
+}
+/** The columns asked for their distinct values. */
+const asked = new WeakSet<readonly Value[]>()
+/**
+ * A column is read at the first ask, and says what its rows' lists and objects hold by then: when one
+ * has been changed in place since what's kept was read, nothing of that is used.
+ */
+function lookOver(values: readonly Value[]): void {
+	if (asked.has(values)) return
+	asked.add(values)
+	if (objectsStand(values, null)) return
+	dicts.delete(values)
+	startsOver(values)
+}
+function readOf(values: readonly Value[]): Dict {
 	const had = dicts.get(values)
 	if (had) return had
 	const n = values.length
 	const from = grewFrom(values, dicts)
 	const version = steadyVersion(values) ?? null
-	const d = (from && grownDict(from.was, values, version)) ?? (version && changedDict(values, version)) ?? readDict(values, n, version)
+	const d = (from && asked.has(from.before) && grownDict(from.was, values, version)) || (version && changedDict(values, version)) || readDict(values, n, version)
 	dicts.set(values, d)
 	return d
 }
@@ -343,7 +384,7 @@ function readDict(values: readonly Value[], n: number, version: Version | null):
 		slot[i] = s
 	}
 	vocab.born = distinct.length
-	const d: Dict = { slot, distinct, vocab, plain: true, version }
+	const d: Dict = { slot, distinct, vocab, plain: true, version, used: 0 }
 	vocab.last = d
 	if (version) vocabAt.set(version, vocab)
 	return d
@@ -357,7 +398,7 @@ function grownDict(was: Dict, values: readonly Value[], version: Version | null)
 	slot.set(was.slot)
 	for (let i = was.slot.length; i < values.length; i++) slot[i] = slotOf(vocab, values[i])
 	vocab.born = Math.max(vocab.born, vocab.distinct.length)
-	const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: was.plain, version }
+	const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: was.plain, version, used: was.used }
 	vocab.last = d
 	if (version) vocabAt.set(version, vocab)
 	dictBases.set(d, new WeakRef(was))
@@ -372,12 +413,12 @@ function changedDict(values: readonly Value[], version: Version): Dict | null {
 		if (!vocab) continue
 		vocabAt.delete(a)
 		const was = vocab.last
-		if (!was || was.version !== a || vocab.odd || vocab.clock !== clockKey() || vocab.distinct.length > 2 * vocab.born + 1024) return null
+		if (!was || was.version !== a || vocab.odd || vocab.moved || vocab.clock !== clockKey() || vocab.distinct.length > 2 * vocab.born + 1024) return null
 		const change = changeSince(a, version)
 		if (!change) return null
 		const slot = carryInts(was.slot, change, values.length, (i) => slotOf(vocab, values[i]))
 		if (vocab.odd) return null
-		const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: false, version }
+		const d: Dict = { slot, distinct: vocab.distinct, vocab, plain: false, version, used: 0 }
 		vocab.last = d
 		vocabAt.set(version, vocab)
 		return d
@@ -393,7 +434,8 @@ export function objectsStand(values: readonly Value[], places: ArrayLike<number>
 	let vocab = dicts.get(values)?.vocab
 	for (let v = steadyVersion(values); v && !vocab; v = v.from ?? undefined) vocab = vocabAt.get(v)
 	if (!vocab?.obj.size) return true
-	const { slot, distinct, vocab: now } = dictOf(values)
+	if (vocab.moved) return false
+	const { slot, distinct, vocab: now } = readOf(values)
 	const stands = (v: Value, s: number) => holdsStill(v, now.held[s]) || now.obj.get(valueKey(v)) === s
 	const seen = new Uint8Array(distinct.length)
 	const n = places ? places.length : values.length
@@ -406,7 +448,39 @@ export function objectsStand(values: readonly Value[], places: ArrayLike<number>
 		if (!seen[s] && ((seen[s] = 1), !stands(distinct[s], s))) return false
 		if (v !== distinct[s] && !stands(v, s)) return false
 	}
+	if (!places) now.run = run
 	return true
+}
+let run = 1
+/** A query starts. Nothing of the app's runs within one, so each column's lists and objects are looked over once in it. */
+export const startRun = (): void => void run++
+/** Whether the lists and objects among a column's distinct values still say what they did: `all`, or only the short ones, which cost little to look at. */
+export function standing({ distinct, vocab, version }: Dict, all = false): boolean {
+	if (vocab.moved) return false
+	if (vocab.run === run) return true
+	for (const s of vocab.obj.values()) {
+		const held = vocab.held[s]
+		if ((!held && !all) || holdsStill(distinct[s], held) || vocab.obj.get(valueKey(distinct[s])) === s) continue
+		vocab.moved = true
+		// Nor does anything kept for the columns before this one.
+		if (version) version.from = null
+		return false
+	}
+	if (all) vocab.run = run
+	return true
+}
+/**
+ * Takes up what's kept with the values to sort or to search by (`what`) for this column, at its first
+ * ask: from then on it serves as long as the column does. False, and none is left, when a list or an
+ * object has been changed in place.
+ */
+export function takeUp(d: Dict, what: typeof SORTED | typeof SEARCHED): boolean {
+	if (d.used & what) return true
+	d.used |= what
+	if (standing(d, true)) return true
+	if (what === SORTED) d.vocab.kept.delete('ranks')
+	else d.vocab.text = d.vocab.match = undefined
+	return false
 }
 
 /**
@@ -425,6 +499,7 @@ export function settingsKey(f: Field): string | null {
  */
 export function lowerTextOf(d: Dict, f: Field, source: DataSource): (s: number) => string {
 	const key = settingsKey(f)
+	takeUp(d, SEARCHED)
 	let kept = key === null ? undefined : d.vocab.text
 	if (!kept || kept.key !== key) {
 		kept = { key: key ?? '', text: new Array<string>(d.distinct.length) }

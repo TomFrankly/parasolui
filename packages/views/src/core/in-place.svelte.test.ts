@@ -198,6 +198,44 @@ describe('what an app changes in place', () => {
 		}
 	})
 
+	it('a list or a rich text changed in its row shows in what is first asked of the column after, and in every filter and grouping', () => {
+		const note = (text: string): Value => ({ rich: [[{ text, bold: true }, { text: ' n' }]] }) as unknown as Value
+		const rule = (field: string, op: string, value: Value): Partial<ViewConfig> => ({ filters: [{ id: 'f', field, op, value }] })
+		const tested: Partial<ViewConfig>[] = [rule('tags', 'is', ['z']), rule('name', 'contains', 'zz'), { group: { field: 'tags', collapsed: [] } }]
+		const kept: Partial<ViewConfig>[] = [{ sorts: [{ field: 'name', dir: 'desc' }] }, { sorts: [{ field: 'tags', dir: 'desc' }] }, { search: 'zz' }, { search: 'tag z' }]
+		const by: ViewConfig['sorts'] = [{ field: 'n', dir: 'desc' }]
+		for (const view of [...tested, ...kept]) {
+			for (const at of [0, 1, 2]) for (const first of [false, true]) {
+				const s = new MemorySource(FIELDS, [['x'], ['y'], ['x', 'y'], []].map((tags, i) => ({ id: `r${i}`, values: { name: note(`${i}`), n: i, tags } })), { raw: true })
+				const ask = (more: Partial<ViewConfig> = {}, from = s) => {
+					const r = runQuery(from, makeView(FIELDS, { ...view, ...more }))
+					return r.groups?.map((g) => [g.key, g.rows]) ?? r.rows
+				}
+				const change = (z: string, now: string[]) => {
+					const { name, tags } = s.data[at].values as unknown as { name: { rich: { text: string }[][] }; tags: string[] }
+					name.rich[0][0].text = z
+					tags.splice(0, 9, ...now)
+				}
+				const another = { sorts: view.sorts ?? by, hiddenRows: ['r3'] }
+				ask()
+				ask(another)
+				// Other rows: the column is read for them, and nothing asks what it holds until a row's list has changed. Or a filter does, and a sort or a search is new to it.
+				s.addRow(4)
+				for (const f of FIELDS) s.column(f.id)
+				if (first && kept.includes(view)) for (const f of ['tags', 'name']) runQuery(s, makeView(FIELDS, rule(f, 'filled', null)))
+				change('zz', ['x', 'z'])
+				expect(ask(), JSON.stringify([view, at, first])).toEqual(ask({}, afresh(s)))
+				expect(ask(another), JSON.stringify([view, at, first, 'another'])).toEqual(ask(another, afresh(s)))
+				if (!tested.includes(view)) continue
+				change('0', ['y'])
+				// Groups stay as they were while the same rows show.
+				if (view.filters) expect(ask(), JSON.stringify([view, at, 'the same'])).toEqual(ask({}, afresh(s)))
+				const fewer = { sorts: by, hiddenRows: ['r3', s.rows[4]] }
+				expect(ask(fewer), JSON.stringify([view, at, 'again'])).toEqual(ask(fewer, afresh(s)))
+			}
+		}
+	})
+
 	it('a formula over a relation’s name, which can change with no row changing, is worked out when it is first asked for', () => {
 		let name = 'Before'
 		setRefResolver({ resolve: () => ({ name }) } as unknown as RefResolver)

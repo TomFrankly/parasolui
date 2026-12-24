@@ -1041,7 +1041,7 @@ export class MemorySource implements DataSource {
 				const carried = same ? c.values : changed(c.values, carryList(c.values, change, rows.length, (i) => valueOf(data[i])), change)
 				const values = c.late ? this.#readAgain(carried, c.late, f) : carried
 				if (!formula) {
-					if (this.#holds(values, f, null)) return keep(this.#asRead(values))
+					if (this.#holds(values, f, null)) return keep(values)
 				} else if (!c.from) return keep(values, null)
 				else {
 					const typed = this.#typedNow(values, f, c.from.typed, again)
@@ -1080,7 +1080,7 @@ export class MemorySource implements DataSource {
 
 	/** A column up to date with what was written since it was read. */
 	#caughtUp(c: Column, f: Field): Value[] {
-		if (c.late?.size) c.values = this.#asRead(this.#readAgain(c.values, c.late, f))
+		if (c.late?.size) c.values = this.#readAgain(c.values, c.late, f)
 		c.late = null
 		return c.values
 	}
@@ -1182,10 +1182,6 @@ export class MemorySource implements DataSource {
 			if (Object.hasOwn(has, id) ? !Object.is(v, x) : x !== none && !(Array.isArray(x) && !x.length && Array.isArray(none))) return false
 		}
 		return true
-	}
-	/** A column's values, as made afresh when a list among them has been changed in place: what was worked out from it is of no more use. */
-	#asRead(values: Value[]): Value[] {
-		return !this.#still || objectsStand(values, null) ? values : this.#steady(values.slice())
 	}
 	[SURE](f: Field, places: ArrayLike<number> | null): readonly Value[] | null {
 		if (!this.#still || (f.formula && !this.#readsOf(f))) return null

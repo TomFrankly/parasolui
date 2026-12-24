@@ -11,7 +11,7 @@ import { refResolver } from './refs'
 import { clockKey } from './clock'
 import { dateRange, relativeDay, relativeSpan } from './relative-dates'
 import { utcMoment } from './iso'
-import type { Dict } from './columns'
+import { standing, type Dict } from './columns'
 
 /** One rule: the field it reads, and its test of a value. `key` says all that its answers hang on (null: they can't be kept). */
 type Leaf = { field: string; key: string | null; test: (v: Value) => boolean }
@@ -154,7 +154,7 @@ const KEPT = 8
 /** What a rule says of each distinct value: 0 not tested yet, 1 passes, 2 doesn't. */
 function answers(leaf: Leaf, d: Dict): Uint8Array {
 	const n = d.distinct.length
-	if (leaf.key === null) return new Uint8Array(n)
+	if (leaf.key === null || !standing(d)) return new Uint8Array(n)
 	const kept = (d.vocab.kept.get('rules') ?? new Map()) as Map<string, Uint8Array>
 	d.vocab.kept.set('rules', kept)
 	let memo = kept.get(leaf.key)

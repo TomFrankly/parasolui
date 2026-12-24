@@ -38,6 +38,9 @@ export function versionOf(list: List): Version {
 /** An array's version when a source said it has one: nothing changes the array in place. */
 export const steadyVersion = (list: List): Version | undefined => versions.get(list)
 
+/** Says a list has nothing to do with the ones before it: nothing kept for those goes on from here. */
+export const startsOver = (list: List): void => void versions.set(list, new Version(list.length))
+
 /** Says how `after` was made from `before`. Returns `after`, neither of which may change in place from then on. */
 export function changed<T extends List>(before: T, after: T, change: Change | null): T {
 	if (after === before) return after

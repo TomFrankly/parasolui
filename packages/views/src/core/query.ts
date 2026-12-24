@@ -14,7 +14,7 @@ import { couldHold } from './could-hold'
 import { plainField } from './settings.svelte'
 import { ROUGH_FROM, roughly } from './rough-order'
 import { clockKey } from './clock'
-import { columnGoneBy, columnHeld, columnOf, dictOf, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, settingsKey, type Dict } from './columns'
+import { columnHeld, columnOf, dictOf, goneBy, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, READ, SEARCHED, settingsKey, SORTED, standing, startRun, takeUp, TESTED, type Dict } from './columns'
 import { steadyVersion, type Version } from './changes'
 import { HIDDEN, keep, kept, OWN, SCOPE, SHOWN, VIEW, wider, type Counts, type Kept } from './kept'
 import { narrow, picks, rulesOf, type DictOf, type Rules } from './rules'
@@ -111,6 +111,7 @@ export const limitsRows = (kind: ViewKind) => kind === 'table' || kind === 'list
 export { NO_GROUP }
 
 export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOptions = {}): QueryResult {
+	startRun()
 	const a = arrange(source, view)
 	let r = a.result
 	// The view's sub-items and load limit (unset: nothing changes).
@@ -565,11 +566,15 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	const k = { rules: rules!, order: order!, q, texts: texts!, ids: steadyVersion(ids)!, cols: [] as Kept['cols'], idx, rows: listOf(idx), stage, counts }
 	// Values the type can't put in order stay as they first show in the column, which any change can change.
 	if (keeps && !loose) {
-		const by = new Set([...sorts.map((x) => x.f.id), ...parts.flatMap((r) => r?.fields ?? []), ...fields.map((f) => f.id)])
-		for (const f of by) {
-			const was = read(f) || !!from?.cols.some(([g, , r]) => r && g === f)
-			const v = steadyVersion(columnGoneBy(source, f, was))
-			if (v) k.cols.push([f, v, was])
+		const by = new Map<string, number>()
+		const goes = (f: string, how: number) => by.set(f, (by.get(f) ?? 0) | how)
+		for (const { f } of sorts) goes(f.id, read(f.id) && idx.length * FEW_ROWS < dict(f.id).distinct.length ? SORTED | TESTED : SORTED)
+		for (const r of parts) for (const f of r?.fields ?? []) goes(f, TESTED)
+		for (const f of fields) goes(f.id, SEARCHED)
+		for (const [f, as] of by) {
+			const how = read(f) || from?.cols.some(([g, , was]) => was & READ && g === f) ? as | READ : as
+			const v = goneBy(source, f, how)
+			if (v) k.cols.push([f, v, how])
 		}
 		if (k.cols.length === by.size) keep(source, k)
 	}
@@ -738,8 +743,10 @@ function sortIdx(source: DataSource, idx: Int32Array, sorts: Plan['sorts'], dict
  */
 function comparing(source: DataSource, sorts: Plan['sorts'], dict: DictOf): (i: number, j: number) => number {
 	const by = sorts.map(({ f, dir }) => {
-		const { slot, distinct, vocab } = dict(f.id)
+		const d = dict(f.id)
+		const { slot, distinct, vocab } = d
 		const t = typeOf(f, source.kinds)
+		takeUp(d, SORTED)
 		const ranks = vocab.kept.get('ranks') as Ranks | undefined
 		const rank = ranks && ranks.key === settingsKey(f) && !ranks.loose && ranks.blank.length >= distinct.length ? ranks.rank : null
 		return { slot, distinct, dir, rank, compare: (a: number, b: number) => t.compare(distinct[a], distinct[b], f) }
@@ -786,6 +793,10 @@ type Ranks = {
 function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): Ranks {
 	const key = settingsKey(f)
 	const n = d.distinct.length
+	const few = idx.length * FEW_ROWS < n
+	// A few rows' values are compared as they are now, every time.
+	if (!few) takeUp(d, SORTED)
+	else if (!standing(d, true)) d.vocab.kept.delete('ranks')
 	const kept = key === null ? undefined : (d.vocab.kept.get('ranks') as Ranks | undefined)
 	const t = typeOf(f, source.kinds)
 	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
@@ -795,7 +806,6 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): R
 		d.vocab.kept.set('ranks', ranks)
 		return ranks
 	}
-	const few = idx.length * FEW_ROWS < n
 	const blank = new Uint8Array(n)
 	const filled: number[] = []
 	const take = (s: number) => {
