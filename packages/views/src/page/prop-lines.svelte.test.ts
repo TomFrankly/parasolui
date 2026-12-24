@@ -11,7 +11,8 @@ import { ViewModel } from '../view-model.svelte'
 import { fieldKinds } from '../parts/field-kinds'
 import { propLines } from './prop-lines'
 import { makeView, setRefResolver } from '../core'
-import type { Field, Value } from '../core/model'
+import type { CellData, DataSource, Field, SourceChange, Value } from '../core/model'
+import { tracked } from '../tracked.svelte'
 import { loadAll } from '../load-all'
 import { resetKitHost } from '@parasolui/ui/host'
 
@@ -94,57 +95,104 @@ for (const raw of [true, false])
 		}
 	})
 
-it('works out one property when one is written, and none for the title', async () => {
-	const asked: string[] = []
-	const kinds = fieldKinds([{ id: 'loud', type: 'text', label: 'Loud', def: { format: (v: Value, f: Field) => (asked.push(f.id), String(v ?? '').toUpperCase()) } }])
-	const loud = (id: string): Field => ({ id, name: id, type: 'text', kind: 'loud' })
-	const source = new MemorySource([{ id: 'name', name: 'Name', type: 'text', primary: true }, loud('x'), loud('y'), loud('z')], [{ id: 'a', values: { name: 'Alpha', x: 'one', y: 'two', z: 'three' } }], { raw: true, kinds })
-	const view = $state(makeView(source.fields, { kind: 'table' }))
-	const vm = new ViewModel(source, view)
-	const { container } = render(ItemPage, { vm, id: 'a', as: 'side' } as never)
+/** A store with no Svelte state in it: its objects are changed in place, then it says so. */
+class PlainStore implements DataSource {
+	fields = structuredClone(FIELDS.filter((f) => f.id !== 'said' && f.id !== 'calc')).concat({ id: 'loud', name: 'Loud', type: 'text', kind: 'loud' })
+	rows = ['a', 'b']
+	can = { edit: true }
+	suffix = '!'
+	kinds = fieldKinds([{ id: 'loud', type: 'text', label: 'Loud', def: { format: (v: Value) => `${v}${this.suffix}` } }])
+	cells: Record<string, CellData> = {}
+	#listeners = new Set<(c: SourceChange) => void>()
+	/** The same object each time, as the store keeps it. */
+	cell = (row: string, field: string) => (this.cells[`${row} ${field}`] ??= { value: null, origin: 'typed' })
+	write() {}
+	writeText() {}
+	subscribe(l: (c: SourceChange) => void) {
+		this.#listeners.add(l)
+		return () => void this.#listeners.delete(l)
+	}
+	changed() {
+		for (const l of this.#listeners) l({ outside: true })
+	}
+}
+
+it('shows what a new page does when a plain store changes its own objects in place', async () => {
+	let seed = 5
+	const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+	const store = new PlainStore()
+	const names: Record<string, string> = { 'thing:1': 'First', 'thing:2': 'Second' }
+	setRefResolver({ resolve: (id) => (id in names ? { name: names[id], kind: 'thing' } : null) })
+	const field = (id: string) => store.fields.find((f) => f.id === id)!
+	const set = (id: string) => (store.cell('a', id).value = structuredClone(VALUES[id][rnd(VALUES[id].length)]))
+	for (const id of Object.keys(VALUES)) if (id !== 'said') set(id)
+	store.cell('a', 'loud').value = 'hey'
+	store.cell('a', 'one').value = 'one'
+	const source = tracked(store)
+	const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }))
+	const live = render(ItemPage, { vm, id: 'a', as: 'side' } as never)
 	await tick()
-	const text = (f: string) => container.querySelector(`[data-field="${f}"]`)!.textContent
-	expect(text('y')).toContain('TWO')
-	asked.length = 0
-	source.write([{ row: 'a', field: 'name', value: 'Alpha 2' }], 'Edit')
-	await tick()
-	expect(asked).toEqual([])
-	source.write([{ row: 'a', field: 'y', value: 'new' }], 'Edit')
-	await tick()
-	expect(text('y')).toContain('NEW')
-	expect(new Set(asked)).toEqual(new Set(['y']))
+	const changes = [
+		(n: number) => (field('one').options![rnd(3)].label = `Option ${n}`),
+		() => (field('one').options![rnd(3)].hue = (['red', 'blue', 'green'] as const)[rnd(3)]),
+		(n: number) => (field('tags').options![rnd(3)].label = `Tag ${n}`),
+		() => (field('n').unit = ['km', 'kg', undefined][rnd(3)]),
+		() => (field('n').decimals = [undefined, 0, 2][rnd(3)]),
+		() => (field('on').dateFormat = (['hide-year', undefined] as const)[rnd(2)]),
+		() => (field('site').emptyText = ['None', undefined][rnd(2)]),
+		(n: number) => (field('done').name = `Done ${n}`),
+		(n: number) => (names[`thing:${1 + rnd(2)}`] = `Name ${n}`),
+		(n: number) => (store.suffix = '?'.repeat(1 + (n % 3))),
+		() => set('one'),
+		() => set('tags'),
+		() => set(['n', 'on', 'site', 'link', 'links', 'done'][rnd(6)]),
+	]
+	for (let step = 0; step < 40; step++) {
+		changes[step % changes.length](step)
+		store.changed()
+		flushSync()
+		await tick()
+		const fresh = render(ItemPage, { vm, id: 'a', as: 'side' } as never)
+		await tick()
+		expect(shown(live.container), `step ${step}`).toEqual(shown(fresh.container))
+		fresh.unmount()
+	}
 })
 
-it('keeps the lines, and the list, until something in them changes', () => {
-	const make = (word: string) => {
-		const kinds = fieldKinds([{ id: 'said', type: 'text', label: 'Said', def: { format: (v: Value) => `${word} ${v}` } }])
-		const source = new MemorySource([{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'x', name: 'X', type: 'text', kind: 'said' }, { id: 'tags', name: 'Tags', type: 'multi', options: OPTIONS }], ['a', 'b'].map((id) => ({ id, values: { name: id, x: 'same', tags: ['one'] } })), { kinds })
-		return new ViewModel(source, makeView(source.fields, { kind: 'table' }))
-	}
-	let vm = make('First')
+it('keeps every other line when one is written, and all of them for the title', () => {
+	const source = new MemorySource(structuredClone(FIELDS.slice(0, 5)), [{ id: 'a', values: { name: 'Alpha', n: 3, done: true, on: '2026-03-01', one: 'two' } }], { raw: true })
+	const vm = new ViewModel(source, makeView(source.fields, { kind: 'table' }))
+	const read = propLines(() => vm, () => 'a')
+	const lines = () => read(vm.source.fields.slice(1))
+	const first = lines()
+	expect(first.map((l) => l.copy)).toEqual(['3 km', '', expect.any(String), 'Two'])
+	source.write([{ row: 'a', field: 'name', value: 'Alpha 2' }], 'Edit')
+	expect(lines()).toBe(first)
+	source.write([{ row: 'a', field: 'n', value: 4 }], 'Edit')
+	expect(lines().map((l, i) => l === first[i])).toEqual([false, true, true, true])
+	expect(lines()[0].copy).toBe('4 km')
+})
+
+it('keeps no line it can’t know: a list, a link, a picture, a kind of the app’s own', () => {
+	const kinds = fieldKinds([{ id: 'said', type: 'text', label: 'Said', def: { format: (v: Value) => `Said ${v}` } }])
+	const fields: Field[] = [
+		{ id: 'x', name: 'X', type: 'text' },
+		{ id: 'tags', name: 'Tags', type: 'multi', options: OPTIONS },
+		{ id: 'link', name: 'Link', type: 'ref' },
+		{ id: 'pic', name: 'Pic', type: 'image' },
+		{ id: 'said', name: 'Said', type: 'text', kind: 'said' },
+	]
+	const values = { x: 'same', tags: ['one'], link: 'thing:1', pic: 'a.png', said: 'same' }
+	const make = () => new ViewModel(new MemorySource(fields, ['a', 'b'].map((id) => ({ id, values })), { kinds }), makeView(fields, { kind: 'table' }))
+	let vm = make()
 	let id = 'a'
 	const read = propLines(() => vm, () => id)
-	const x = () => read(vm.source.fields.slice(1, 2))
-	const one = x()
-	expect(x()).toBe(one)
-	expect(one[0].copy).toBe('First same')
-	// The next row's reads the same.
-	id = 'b'
-	expect(x()).toBe(one)
-	vm = make('Second')
-	expect(x()[0].copy).toBe('Second same')
-	// The same source, given other kinds.
-	const two = x()
-	expect(x()).toBe(two)
-	;(vm.source as MemorySource).kinds = make('Third').source.kinds
-	expect(x()).not.toBe(two)
-	expect(x()[0].copy).toBe('Third same')
-	// And one kind replaced in place.
-	const three = x()
-	vm.source.kinds!.add({ id: 'said', type: 'text', label: 'Said', def: { format: (v: Value) => `Fourth ${v}` } })
-	expect(x()).not.toBe(three)
-	expect(x()[0].copy).toBe('Fourth same')
-	// A list may have been changed in place, so its line is always a new one.
-	const tags = () => read(vm.source.fields.slice(2))
-	expect(tags()[0]).not.toBe(tags()[0])
+	const kept = () => {
+		const before = read(vm.source.fields)
+		return (then?: () => void) => (then?.(), read(vm.source.fields).map((l, i) => l === before[i]))
+	}
+	expect(kept()()).toEqual([true, false, false, false, false])
+	// The next row's reads the same; another view's is made again.
+	expect(kept()(() => void (id = 'b'))[0]).toBe(true)
+	expect(kept()(() => void (vm = make()))[0]).toBe(false)
 })

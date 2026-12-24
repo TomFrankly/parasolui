@@ -2,10 +2,15 @@
  * A row's properties as the kit's list (DetailFields), for its page and its property groups. Every
  * value of a row is read again when any of them is written, so a line that reads as it did is the
  * same object as before: typing in the title or in one property draws that one, not all of them.
+ *
+ * An app may change its own objects in place, and what it changed shows at the next write to the row.
+ * So a line is kept only if everything it's drawn from is known and compares the same (`drawnFrom`).
  */
+import { untrack } from 'svelte'
 import type { DetailField } from '@parasolui/ui/desktop'
-import { isOverride, type CellData, type Field, type Value } from '../core/model'
+import { isOverride, type CellData, type Field, type FieldType, type Value } from '../core/model'
 import { copyValueText } from '../core/commands'
+import { optionOf } from '../core/types'
 import type { ViewModel } from '../view-model.svelte'
 
 export type PropLine = DetailField & {
@@ -22,13 +27,25 @@ const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.l
 /** A picture the source can store (`putImage`) is changed in place: dropped, pasted or picked. */
 export const pictureSlot = (vm: ViewModel, f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
 
-/** Reads as it did. A list or a rich value never does: a source may have changed it in place. */
+/** Types drawn from the value and the field alone. A linked row's name and a picture come from the app. */
+const OWN = new Set<FieldType>(['text', 'number', 'date', 'choice', 'checkbox', 'url', 'email', 'phone'])
 const plain = (v: Value | undefined) => v === null || typeof v !== 'object'
-const sameData = (a: CellData, b: CellData) => plain(b.value) && plain(b.formula) && Object.is(a.value, b.value) && a.origin === b.origin && Object.is(a.formula, b.formula) && a.error === b.error
+
+/**
+ * What a line is drawn from, copied, or null when that can't be known: a list or a rich value may be
+ * changed in place, and a kind's cell can read anything. Untracked: what draws the line tracks it.
+ */
+const drawnFrom = (vm: ViewModel, f: Field, { value, origin, formula, error }: CellData): unknown[] | null =>
+	untrack(() => {
+		if (!OWN.has(f.type) || vm.kind(f) || !plain(value) || !plain(formula)) return null
+		const option = f.type === 'choice' && typeof value === 'string' ? optionOf(f, value) : undefined
+		return [value, origin, formula, error, option?.label, option?.hue, ...Object.entries(f).flat()]
+	})
+const alike = (a: unknown[] | null, b: unknown[] | null) => !!a && !!b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]))
 
 /** Reads the lines of `vm`'s row, keeping each that hasn't changed since the last read. `calculated`: a value is always drawn by the caller's snippet, Empty too. */
 export function propLines(vm: () => ViewModel, row: () => string, calculated = false) {
-	let was = new Map<string, { line: PropLine; def: unknown }>()
+	let was = new Map<string, { line: PropLine; uses: unknown[] | null }>()
 	let last: PropLine[] = []
 	let from: ViewModel | undefined
 	return (fields: Field[]): PropLine[] => {
@@ -39,10 +56,9 @@ export function propLines(vm: () => ViewModel, row: () => string, calculated = f
 		const now: typeof was = new Map()
 		const lines = fields.map((f) => {
 			const line = lineOf(m, f, m.cell(id, f.id), calculated)
-			// The same object until the field's kind is another, which may word the same value otherwise.
-			const def = m.typeOf(f)
+			const uses = drawnFrom(m, f, line.data)
 			const old = was.get(f.id)
-			const kept = old?.def === def && same(old.line, line) ? old : { line, def }
+			const kept = old && alike(old.uses, uses) && same(old.line, line) ? old : { line, uses }
 			now.set(f.id, kept)
 			return kept.line
 		})
@@ -53,7 +69,7 @@ export function propLines(vm: () => ViewModel, row: () => string, calculated = f
 }
 
 const same = (a: PropLine, b: PropLine) =>
-	a.field === b.field && a.label === b.label && a.icon === b.icon && a.live === b.live && a.editable === b.editable && a.marked === b.marked && a.empty === b.empty && a.none === b.none && Object.hasOwn(a, 'copy') === Object.hasOwn(b, 'copy') && sameData(a.data, b.data)
+	a.field === b.field && a.label === b.label && a.icon === b.icon && a.live === b.live && a.editable === b.editable && a.marked === b.marked && a.empty === b.empty && a.none === b.none && Object.hasOwn(a, 'copy') === Object.hasOwn(b, 'copy')
 
 /** A value is a button that edits it, or, with controls of its own, has Edit beside it (a tick box is its own editor). */
 function lineOf(vm: ViewModel, f: Field, data: CellData, calculated: boolean): PropLine {
