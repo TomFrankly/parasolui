@@ -474,6 +474,41 @@ describe('every way to answer a request gives the same answer', () => {
 		const sum = (g: (typeof want)[number]) => g.rows.reduce((a, x) => a + x.values.n, 0)
 		expect(Object.entries(got.groupRows!).map(([k, list]) => [k, ids(list)])).toEqual(want.sort((a, b) => sum(b) - sum(a)).map((g) => [g.k, ids(g.rows)]))
 	})
+	it('groups by day and week: a row whose group isn’t asked for is in none, and one with no day in No Day', () => {
+		const query: PageQuery = { sorts: [{ field: 'x', dir: 'desc' }], filters: [], match: 'all', search: '' }
+		for (const dateBy of ['day', 'week', 'relative', 'year'] as const) {
+			const group = { field: 'day', dateBy }
+			const base: QueryRequest = { db: 'things', now: '2026-04-10T12:00:00.000Z', query, group, windows: [] }
+			const keys = answerFromSource(many, base).groups!.map((g) => g.key)
+			expect(keys.at(-1)).toBe('__none')
+			const req: QueryRequest = { ...base, perGroup: { limit: 4, skip: keys.slice(0, -1).filter((_, i) => i % 3 === 1) } }
+			expect(plain(answerQuery(c, t, req)).groupRows, dateBy).toEqual(plain(answerFromSource(many, req)).groupRows)
+		}
+	})
+	it('groups by day: looks a row’s day up, and doesn’t go through every day for each row', () => {
+		const query: PageQuery = { sorts: [{ field: 'x', dir: 'desc' }], filters: [], match: 'all', search: '' }
+		const plans: string[] = []
+		const all: SqlConn['all'] = (sql, params) => {
+			if (sql.includes('row_number()')) plans.push(conn.all(`EXPLAIN QUERY PLAN ${sql}`, params).map((r) => String(r.detail)).join('\n'))
+			return conn.all(sql, params)
+		}
+		answerQuery({ ...conn, all }, t, { db: 'things', query, group: { field: 'day', dateBy: 'day' }, windows: [], perGroup: { limit: 5 } })
+		expect(plans.length).toBe(1)
+		expect(plans[0]).toMatch(/SEARCH s USING AUTOMATIC/)
+	})
+	it('groups with limits of their own take a statement under 100 values, the most some hosts allow', () => {
+		const query: PageQuery = { sorts: [{ field: 'x', dir: 'desc' }], filters: [{ id: 'a', field: 'n', op: 'gt', value: -4 }], match: 'all', search: '' }
+		const base: QueryRequest = { db: 'things', query, group: { field: 'name' }, windows: [] }
+		const keys = answerFromSource(many, base).groups!.map((g) => g.key)
+		let most = 0
+		const all: SqlConn['all'] = (sql, params) => ((most = Math.max(most, params?.length ?? 0)), conn.all(sql, params))
+		for (const own of [5, 20, 21, 50]) {
+			const req: QueryRequest = { ...base, perGroup: { limit: 5, limits: Object.fromEntries(keys.slice(0, own).map((k, i) => [k, i % 4 ? 0 : 9])) } }
+			expect(plain(answerQuery({ ...conn, all }, t, req)).groupRows, String(own)).toEqual(plain(answerFromSource(many, req)).groupRows)
+		}
+		expect(most).toBeGreaterThan(20)
+		expect(most).toBeLessThan(100)
+	})
 	it('asks as many statements for 80 groups as for 10, and one for a filter and its count', () => {
 		const asked = (req: Partial<QueryRequest>) => {
 			statements = []

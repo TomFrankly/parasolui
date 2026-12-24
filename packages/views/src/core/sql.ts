@@ -702,7 +702,8 @@ function grouping(t: SqlTable, f: Field, keys: string[], sizes: Sizes): { g: str
 	return {
 		// A day in none of them is in no group, not in the one of rows without a day.
 		g: `CASE WHEN ${g} IS NOT NULL THEN coalesce(s.k, '') END`,
-		from: { sql: `${T} t LEFT JOIN (SELECT json_extract(value, '$[0]') AS d, json_extract(value, '$[1]') AS k FROM json_each(?)) s ON s.d = ${g}`, params: [JSON.stringify(pairs)] },
+		// (Grouped, so SQLite makes a table of the days and looks each row's up in it; as a plain list it went through all of them for every row.)
+		from: { sql: `${T} t LEFT JOIN (SELECT json_extract(value, '$[0]') AS d, max(json_extract(value, '$[1]')) AS k FROM json_each(?) GROUP BY 1) s ON s.d = ${g}`, params: [JSON.stringify(pairs)] },
 		of: (key) => (key === NO_GROUP ? null : key),
 	}
 }
@@ -986,8 +987,9 @@ export function answerQuery(conn: SqlConn, t: SqlTable, req: QueryRequest, opts:
 		const by = grouping(t, gf, asked.map((g) => g.key), sizes)
 		const limits = new Map(asked.map((g) => [by.of(g.key), g.limit]))
 		// Groups with a limit of their own (more of one shown, one folded), where there are few of them; else each up to the highest.
+		// (Two parameters each, and some hosts allow a statement 100.)
 		const own = groups.flatMap((g) => (limits.get(by.of(g.key)) === limitOf(per.limit) || !mostRows(gf, g.key, sizes) ? [] : [[by.of(g.key), limits.get(by.of(g.key)) ?? 0]])) as [SqlValue, number][]
-		const few = own.length <= 50
+		const few = own.length <= 20
 		const upTo: Sql = few
 			? { sql: own.length ? `CASE ${own.map(([g]) => (g === null ? 'WHEN g IS NULL THEN ?' : 'WHEN g = ? THEN ?')).join(' ')} ELSE ? END` : '?', params: [...own.flatMap(([g, n]) => (g === null ? [n] : [g, n])), limitOf(per.limit)] }
 			: { sql: '?', params: [asked.reduce((n, g) => Math.max(n, g.limit), 0)] }
