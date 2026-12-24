@@ -67,6 +67,7 @@
  * Before the page goes away on purpose (a reload into a new version), `await flush()`: it sends what
  * is still waiting for that quiet moment and settles once the store has it. When someone signs out, `await clear()`.
  */
+import { untrack } from 'svelte'
 import { sameValue, setOwn } from '@parasolui/ui/merge-values'
 import { askBeforeLeaving, changeTime, keepUnsaved, KeptCopies, SaveLine, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
 import type { DataSource, Field, SourceChange, Value } from '../core/model'
@@ -233,17 +234,22 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const touched = new Set<string>()
 	if (only) {
 		const load = source.load.bind(source)
-		source.load = (rows: MemoryRow[], fields?: Field[]) =>
-			load(
-				rows.map((r) => {
-					const got = kept.get(r.id)
-					if (!got) return r
-					const values = { ...r.values }
-					for (const f of only) if (Object.hasOwn(got, f)) values[f] = got[f]
-					return { id: r.id, values }
-				}),
-				fields,
-			)
+		const over = (r: MemoryRow, got: Record<string, Value> | undefined, all: boolean): MemoryRow => {
+			if (!got) return r
+			const values = { ...r.values }
+			for (const f of only) if (Object.hasOwn(got, f) && (all || !Object.hasOwn(values, f))) values[f] = got[f]
+			return { id: r.id, values }
+		}
+		source.load = (rows: MemoryRow[], fields?: Field[]) => load(rows.map((r) => over(r, kept.get(r.id), true)), fields)
+		/** What's saved of a row, with what the person changed that isn't yet. */
+		const saved = (id: string) => {
+			const row = touched.has(id) ? source.row(id) : undefined
+			return row ? { ...kept.get(id), ...pick(row) } : kept.get(id)
+		}
+		// Rows read again, or some of them: they come without what's only saved here.
+		const [refresh, put] = [source.refresh.bind(source), source.put.bind(source)]
+		source.refresh = (rows: MemoryRow[], fields?: Field[]) => untrack(() => refresh(rows.map((r) => over(r, saved(r.id), true)), fields))
+		source.put = (rows: MemoryRow | MemoryRow[], options) => untrack(() => put((Array.isArray(rows) ? rows : [rows]).map((r) => over(r, saved(r.id), false)), options))
 	}
 	/** With `only`: a row's values that are saved. */
 	const pick = (r: MemoryRow) => Object.fromEntries(only!.filter((f) => Object.hasOwn(r.values, f)).map((f) => [f, r.values[f]]))

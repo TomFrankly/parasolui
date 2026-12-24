@@ -404,6 +404,13 @@ export type Abilities = {
  * redo of an earlier step, not a new one, or `none`: not an undo step at all (a page's text, whose
  * editor has its own undo; a row deleted from the trash for good).
  *
+ * For a source that isn't Svelte state, `changes` is also what the views draw again, so it has to be
+ * whole or left out: name every row that has a new value or page, came or went, with each field that
+ * changed, and set `order` when rows moved. What it leaves out stays as it was drawn. Not needed in it:
+ * values worked out from others (a field with a `formula` or `computed`, a `readOnly` one, a `ref`'s
+ * name) and what the source says of itself (`can`, `loading`, …), which are read again after every
+ * change. Without `changes`, or with an empty list, everything is.
+ *
  *   source.subscribe(({ changes = [] }) => {
  *     for (const c of changes) if (c.kind === 'update' && c.fields.includes('caught')) …
  *   })
@@ -464,6 +471,12 @@ export interface DataSource {
 	transact?(label: string, change: () => void, link?: StepLink): void
 	/** Adds an empty row at `at` (else last); returns its id. */
 	addRow?(at?: number): string
+	/**
+	 * Adds `count` empty rows one after another from `at` (else last); returns their ids, in order. A paste
+	 * or an import that needs several asks for them at once, inside its `transact`: for a source that would
+	 * send each on its own. Left out, `addRow` is called for each.
+	 */
+	addRows?(count: number, at?: number): string[]
 	removeRows?(ids: string[]): void
 	/**
 	 * A trash, for a source that keeps rows deleted with `removeRows` to bring back later (Notion's
@@ -588,13 +601,15 @@ export interface DataSource {
 	uploadFile?(file: Blob, name?: string): Promise<string>
 	/**
 	 * Calls `listener` after each change; returns a function that stops it. A source whose data
-	 * isn't Svelte state (a store over files) must have this: views redraw on each call.
+	 * isn't Svelte state (a store over files) must have this: views redraw on each call, only what
+	 * `changes` could have touched when it says (SourceChange).
 	 */
 	subscribe?(listener: (change: SourceChange) => void): () => void
 	/**
 	 * Its data is Svelte state, so a view redraws only the values that changed. Without it a source
-	 * with `subscribe` redraws every value on each change (tracked.svelte.ts): fine for tens of rows,
-	 * slow at hundreds. MemorySource sets it; `subscribe` is then only for listeners (saving).
+	 * with `subscribe` redraws the rows a change's `changes` names, or every value when it names none
+	 * (tracked.svelte.ts): fine for tens of rows, slow at hundreds. MemorySource sets it; `subscribe`
+	 * is then only for listeners (saving).
 	 */
 	readonly reactive?: boolean
 	undo?(): void
@@ -610,6 +625,11 @@ export interface DataSource {
 	 * the rows near the screen, and rows opened by a link). Left out, a row is known when it's in `rows`.
 	 */
 	has?(id: string): boolean
+	/**
+	 * How many rows have a value typed over a formula field's formula (the mark on its column header),
+	 * for a source that knows without working the formula out in each. Left out, every row's `cell` is read.
+	 */
+	typedIn?(field: string): number
 	/** Whether a row's page has come, for a source that fetches it when it's opened. Left out, always. */
 	bodyLoaded?(row: string): boolean
 	/**

@@ -121,13 +121,27 @@ starters and let people pick it, or keep a phone's views under a key of their ow
 - `source.rows` is the row ids, in order (strings), and `source.data` is the rows themselves
   (`{ id, values }`). Read `data`; don't change it in place.
 - `source.cell(row, field).value` is one value of one row, a formula's result included.
+- `source.row(id)` is one row (`{ id, values }`), or undefined when there's none. Read in a derived, it
+  wakes for that row only. Use it in place of a `Map` of `data` of your own.
 - `source.write([{ row, field, value }], 'Rename')` changes values, as one undo step, as an edit
   in the view does. Use it to change one property and leave the rest.
+- `source.addRow(at)` adds an empty row (last, without `at`) and answers its id, and
+  `source.addRows(count, at)` adds several as one undo step. Fill them with `write` in the same
+  `source.transact('Import', () => …)`. An app's own source can have `addRows` too, and a paste or an
+  import then asks it once instead of calling `addRow` for each row.
 - `source.put(rows)` takes rows from outside, not as an undo step: a new id is added, and a row
   whose id is there takes the values given **in place of its own**, so a key left out is removed.
   Give it a row's whole values, or use `write` for one property.
 - `source.load(rows)` replaces every row, and clears undo: an earlier step would put the old rows
   back. Setting `source.data` does the same.
+- `source.refresh(rows)` makes the source these rows too, for an app that reads everything again (a
+  folder, a server's answer), and changes only what differs: a row that says the same isn't drawn
+  again, `subscribe` hears only of the rows that changed, and when nothing did it hears nothing and
+  undo stays. Give a changed row as a new object. `load` is for data that has nothing to do with
+  what was there.
+- `source.recalculate()` works every formula out again, for one that reads something outside the
+  source (another source's rows, a rate). `recalculate({ fields, rows })` works out only those
+  properties, in only those rows, when the app knows which.
 - `source.can` says what people can do. `edit` is for values, and rows can be deleted when it's on;
   `removeRows` sets deleting by itself, either way. Without `editFields` the properties stay as they
   are, and no new options are made from a name someone types, pastes or imports. `addOptions` sets

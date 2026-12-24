@@ -40,9 +40,13 @@ describe('search', () => {
 
 	it('formats each distinct number once a search', () => {
 		const s = source()
-		const view = makeView(s.fields, { search: 'zzz' })
+		const view = makeView(s.fields, { search: '99999' })
 		// The number type's format (it keeps one Intl.NumberFormat, so toLocaleString isn't called).
 		const spy = vi.spyOn(TYPES.number, 'format')
+		// No number reads as a word, so a search for one formats none of them (only a few made up, to tell).
+		expect(runQuery(s, makeView(s.fields, { search: 'zzz' })).rows).toEqual([])
+		expect(spy.mock.calls.length).toBeLessThan(20)
+		spy.mockClear()
 		expect(runQuery(s, view).rows).toEqual([])
 		// `no` is unique per row; the six stats share 130 values.
 		const distinct = new Set<string>()
@@ -97,9 +101,12 @@ describe('search', () => {
 	})
 
 	it('gives a new list when the source reorders its rows in place', () => {
-		const s = source(50)
+		// A source of its own list, which it changes in place (a MemorySource's never is).
+		const own = source(50)
+		const rows = [...own.rows]
+		const s: DataSource = { fields: own.fields, rows, can: own.can, cell: (r, f) => own.cell(r, f), write: () => {}, writeText: () => {} }
 		const first = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
-		;(s.rows as string[]).reverse()
+		rows.reverse()
 		const again = runQuery(s, makeView(s.fields, { search: 'mon' })).rows
 		expect(again).not.toBe(first)
 		expect(again).toEqual([...first].reverse())

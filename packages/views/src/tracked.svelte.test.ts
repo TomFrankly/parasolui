@@ -194,6 +194,273 @@ class Store implements DataSource {
 	}
 }
 
+describe('what goes on being told', () => {
+	const FORMULA: Field = { id: 'sum', name: 'Sum', type: 'number', formula: '{Size}' }
+	/** Draws each read in an effect of its own, as a table draws its cells. */
+	const draw = <T>(...reads: (() => T)[]) => {
+		const seen = reads.map((): T[] => [])
+		const stops = reads.map((read, i) =>
+			$effect.root(() => {
+				$effect(() => void seen[i].push(read()))
+			}),
+		)
+		flushSync()
+		return { seen, stops }
+	}
+	const settle = async () => {
+		await tick()
+		flushSync()
+	}
+
+	it.each(['formula', 'name', 'column', 'trash'])('a reader goes on hearing when the first one goes: a %s', async (what) => {
+		const store = new Store()
+		store.fields.push(FORMULA)
+		let bin: { id: string; deleted: number; values: Record<string, Value> }[] = []
+		let n = 0
+		const s = tracked(Object.assign(store, { column: (id: string): Value[] => store.rows.map((r) => (id === 'n' ? n : store.cell(r, id).value)), trashed: () => bin }))
+		const real = store.cell.bind(store)
+		store.cell = (row, field) => (field === 'sum' ? { value: n, origin: 'formula' } : field === 'name' ? { value: `Name ${n}`, origin: 'typed' } : real(row, field))
+		const read = { formula: () => s.cell('b', 'sum').value, name: () => s.cell('b', 'name').value, column: () => s.column!('n')[0], trash: () => s.trashed!().length }[what]!
+		const { seen, stops } = draw<unknown>(() => s.cell('a', 'n').value, read, read)
+		const change = () => (n++, (bin = [...bin, { id: `t${n}`, deleted: n, values: {} }]), store.tell({ changes: [{ row: 'b', kind: 'update', fields: ['name', 'n'] }] }))
+		for (const stop of [...stops.slice(0, 2), () => {}]) {
+			stop()
+			await settle()
+			const was = seen[2].at(-1)
+			change()
+			await settle()
+			expect(seen[2].at(-1)).not.toEqual(was)
+		}
+		stops[2]()
+	})
+
+	it('listens once for as long as anything is drawn, and draws only what a change names', async () => {
+		const store = new Store()
+		const subscribe = vi.spyOn(store, 'subscribe')
+		const s = tracked(store)
+		const { seen, stops } = draw<Value>(() => s.cell('a', 'n').value, () => s.cell('b', 'n').value)
+		for (let n = 10; n < 14; n++) {
+			store.write([{ row: 'a', field: 'n', value: n }])
+			await settle()
+		}
+		expect(seen).toEqual([[0, 10, 11, 12, 13], [1]])
+		expect(subscribe).toHaveBeenCalledOnce()
+		for (const stop of stops) stop()
+	})
+
+	it('a source that calls a new listener at once is drawn, not over and over', async () => {
+		const store = new Store()
+		const subscribe = store.subscribe.bind(store)
+		let calls = 0
+		store.subscribe = (l) => {
+			calls++
+			const stop = subscribe(l)
+			l({})
+			return stop
+		}
+		const s = tracked(store)
+		const { seen, stops } = draw<unknown>(() => s.cell('a', 'n').value, () => s.rows.length)
+		await settle()
+		await settle()
+		expect(calls).toBe(1)
+		expect(seen.every((reads) => reads.length <= 2)).toBe(true)
+		store.write([{ row: 'a', field: 'n', value: 5 }])
+		await settle()
+		expect(seen[0].at(-1)).toBe(5)
+		for (const stop of stops) stop()
+	})
+
+	it('what a source says of itself, or orders, just after it told of a change', async () => {
+		const store = Object.assign(new Store(), { canUndo: false, loading: true })
+		const s = tracked(store) as typeof store
+		const { seen, stops } = draw<unknown>(() => s.canUndo, () => s.loading, () => s.rows.join(), () => s.fields[1].name)
+		store.write([{ row: 'a', field: 'n', value: 5 }])
+		store.canUndo = true
+		store.loading = false
+		store.rows = ['d', 'a', 'b', 'c']
+		store.fields[1].name = 'Weight'
+		await settle()
+		await settle()
+		expect(seen.map((reads) => reads.at(-1))).toEqual([true, false, 'd,a,b,c', 'Weight'])
+		for (const stop of stops) stop()
+	})
+
+	it('a row or a property whose id is a name every object has', async () => {
+		const store = new Store()
+		store.rows.push('constructor')
+		store.fields.push({ id: 'toString', name: 'Text', type: 'text' })
+		store.put('constructor', { n: 1, toString: 'a' as never })
+		const s = tracked(store)
+		const { seen, stops } = draw<Value>(() => s.cell('constructor', 'n').value, () => s.cell('constructor', 'toString').value)
+		store.write([{ row: 'constructor', field: 'n', value: 2 }])
+		await settle()
+		store.write([{ row: 'constructor', field: 'toString', value: 'b' }])
+		await settle()
+		expect(seen.map((reads) => reads.at(-1))).toEqual([2, 'b'])
+		for (const stop of stops) stop()
+	})
+})
+
+describe('a change that says what it is', () => {
+	/** A store with a formula, a relation, pages and columns, whose reads can be drawn and counted. */
+	function setup(column = true) {
+		const values = new Map<string, Record<string, Value>>(Array.from({ length: 12 }, (_, i) => [`r${i}`, { name: `R${i}`, n: i }]))
+		const listeners = new Set<(c: SourceChange) => void>()
+		const plain = {
+			fields: [
+				{ id: 'name', name: 'Name', type: 'text', primary: true },
+				{ id: 'n', name: 'N', type: 'number' },
+				{ id: 'of', name: 'Share', type: 'number', formula: 'n / sum' },
+			] as Field[],
+			rows: [...values.keys()],
+			can: { edit: true } as Abilities,
+			loading: false,
+			pages: new Map<string, unknown>(),
+			counted: { left: 3 } as unknown,
+			cell(row: string, field: string): CellData {
+				const v = values.get(row)
+				if (field !== 'of') return { value: v?.[field] ?? null, origin: 'typed' }
+				return { value: Number(v?.n) / [...values.values()].reduce((n, x) => n + Number(x.n), 0), origin: 'formula' }
+			},
+			body: (row: string) => plain.pages.get(row) ?? null,
+			trashed: () => [] as { id: string; deleted: number; values: Record<string, Value> }[],
+			write() {},
+			writeText() {},
+			subscribe: (l: (c: SourceChange) => void) => (listeners.add(l), (): void => void listeners.delete(l)),
+		}
+		const source = (column ? Object.assign(plain, { column: (f: string): Value[] => plain.rows.map((r) => plain.cell(r, f).value) }) : plain) as typeof plain & DataSource
+		return { source, values, listeners, tell: (c: SourceChange) => listeners.forEach((l) => l(c)) }
+	}
+	/** Every read of a source, drawn: what each last said and how often it ran. */
+	function draw(source: DataSource) {
+		const s = tracked(source)
+		const said = new Map<string, unknown>()
+		const ran = new Map<string, number>()
+		const show = (key: string, read: () => unknown) => {
+			$effect(() => {
+				said.set(key, structuredClone(read()))
+				ran.set(key, (ran.get(key) ?? 0) + 1)
+			})
+		}
+		const reads: Record<string, () => unknown> = {
+			rows: () => s.rows,
+			fields: () => s.fields,
+			can: () => s.can,
+			loading: () => s.loading,
+			trashed: () => s.trashed?.(),
+			counted: () => (s as unknown as { counted: unknown }).counted,
+			...(source.column ? { 'column name': () => s.column!('name'), 'column n': () => s.column!('n'), 'column of': () => s.column!('of') } : {}),
+		}
+		for (let i = 0; i < 14; i++) {
+			reads[`body r${i}`] = () => s.body!(`r${i}`)
+			for (const f of ['name', 'n', 'of']) reads[`r${i} ${f}`] = () => s.cell(`r${i}`, f).value
+		}
+		const stop = $effect.root(() => Object.entries(reads).forEach(([k, read]) => show(k, read)))
+		flushSync()
+		return { said, ran: () => [...ran].filter(([, n]) => n).map(([k]) => k), clear: () => ran.clear(), stop }
+	}
+
+	it('wakes the values of the rows it names, and what may be worked out from them', () => {
+		const { source, values, tell } = setup()
+		const d = draw(source)
+		const woken = (change: () => SourceChange) => {
+			d.clear()
+			tell(change())
+			flushSync()
+			return d.ran().sort()
+		}
+		const always = [...Array.from({ length: 14 }, (_, i) => `r${i} of`), 'column of', 'trashed']
+		expect(woken(() => ((values.get('r2')!.n = 50), { changes: [{ row: 'r2', kind: 'update', fields: ['n'] }] }))).toEqual([...always, 'body r2', 'column n', 'r2 n', 'r2 name'].sort())
+		expect(woken(() => (source.pages.set('r3', 'Page'), { changes: [{ row: 'r3', kind: 'update', fields: [], body: true }] }))).toEqual([...always, 'body r3', 'r3 n', 'r3 name'].sort())
+		// Not said, and seen all the same: a property renamed, what the source can do, a row pushed.
+		expect(woken(() => ((source.fields[1].name = 'Count'), (source.can.edit = false), { changes: [{ row: 'r1', kind: 'update', fields: [] }] }))).toEqual([...always, 'body r1', 'can', 'fields', 'r1 n', 'r1 name'].sort())
+		expect(woken(() => (source.rows.push('r12'), values.set('r12', { name: 'New', n: 1 }), { changes: [{ row: 'r12', kind: 'update', fields: ['name'] }] }))).toContain('rows')
+		// Saying nothing, or that nothing changed, is any change.
+		const all = Object.keys(Object.fromEntries(d.said)).length
+		for (const c of [{}, { rows: ['r1'] }, { changes: [] }, { fields: true, changes: [{ row: 'r1', kind: 'update', fields: [] }] }] as SourceChange[]) expect(woken(() => c)).toHaveLength(all)
+		d.stop()
+	})
+
+	it('leaves nothing drawn that the source no longer says, through any changes it names in full', () => {
+		let seed = 9
+		const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
+		for (const column of [true, false]) {
+			const { source, values, tell, listeners } = setup(column)
+			const d = draw(source)
+			for (let k = 0; k < 300; k++) {
+				const row = `r${rnd(14)}`
+				const has = values.has(row)
+				const kind = rnd(9)
+				const change: SourceChange = {}
+				if (kind < 3 && has) {
+					values.set(row, { ...values.get(row), [rnd(2) ? 'n' : 'name']: k })
+					change.changes = [{ row, kind: 'update', fields: ['n', 'name'] }]
+				} else if (kind === 3 && !has) {
+					values.set(row, { name: `New ${k}`, n: k })
+					source.rows = [...source.rows, row]
+					change.changes = [{ row, kind: 'add', fields: ['name', 'n'] }]
+				} else if (kind === 4 && has) {
+					values.delete(row)
+					source.rows.splice(source.rows.indexOf(row), 1)
+					change.changes = [{ row, kind: 'remove', fields: [] }]
+				} else if (kind === 5 && has) {
+					source.rows.reverse()
+					change.order = true
+					change.changes = [{ row, kind: 'update', fields: [] }]
+				} else if (kind === 6 && has) {
+					source.pages.set(row, { text: k })
+					change.changes = [{ row, kind: 'update', fields: [], body: true }]
+				} else if (kind === 7) {
+					source.loading = !source.loading
+					source.can = { edit: !!rnd(2) }
+					source.counted = { left: rnd(3) }
+					change.changes = [{ row, kind: 'update', fields: [] }]
+				} else if (kind === 8) source.fields = structuredClone(source.fields)
+				tell(change)
+				flushSync()
+				for (const [key, v] of d.said) {
+					const [a, b] = key.split(' ')
+					const now = a === 'column' ? source.column!(b) : a === 'body' ? source.body(b) : b ? source.cell(a, b).value : a === 'trashed' ? [] : (source as unknown as Record<string, unknown>)[a]
+					expect(v, `${key} after ${JSON.stringify(change)}`).toEqual(now)
+				}
+			}
+			expect(listeners.size).toBe(1)
+			d.stop()
+		}
+	})
+
+	it('listens once, for as long as anything drawn reads the source, whichever goes first', async () => {
+		const { source, values, tell, listeners } = setup()
+		const s = tracked(source)
+		const said: unknown[] = []
+		const one = (read: () => unknown) =>
+			$effect.root(() => {
+				$effect(() => void said.push(read()))
+			})
+		const stops = [one(() => s.rows.length), one(() => s.cell('r1', 'n').value), one(() => s.cell('r2', 'n').value)]
+		flushSync()
+		expect(listeners.size).toBe(1)
+		stops[0]()
+		await tick()
+		flushSync()
+		values.get('r1')!.n = 77
+		tell({ changes: [{ row: 'r1', kind: 'update', fields: ['n'] }] })
+		flushSync()
+		expect(said.at(-1)).toBe(77)
+		expect(listeners.size).toBe(1)
+		stops[1]()
+		await tick()
+		flushSync()
+		values.get('r2')!.n = 78
+		tell({})
+		flushSync()
+		expect(said.at(-1)).toBe(78)
+		stops[2]()
+		await tick()
+		expect(listeners.size).toBe(0)
+	})
+})
+
 describe('a view over an app’s own source', () => {
 	const grid = () => screen.getByRole('grid')
 	const cell = (row: string, field: string) => document.getElementById(`dv-${row}-${field}`)!
