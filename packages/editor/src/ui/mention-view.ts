@@ -1,7 +1,7 @@
 /**
  * The mention chip: an icon, then the name; a fill on hover and when selected. Drawn
- * from the editor's mention source, and drawn again every half minute (dates move on) and when
- * the global source changes.
+ * from the editor's mention source, and looked over again every half minute (dates move on, and a
+ * source may have new names it told nobody about) and when the global source changes.
  *
  * In ui/ since it mounts a Svelte icon.
  */
@@ -41,15 +41,16 @@ export class MentionView implements NodeView {
 		views.add(this);
 		ticker ??= setInterval(refreshMentions, 30_000);
 	}
+	/** Writes only what isn't there yet: nearly every half minute, nothing has changed. */
 	render() {
 		const id = String(this.node.attrs.id);
 		const info = mentionInfo(id, String(this.node.attrs.label), this.source);
-		this.dom.dataset.mention = id;
+		if (this.dom.getAttribute('data-mention') !== id) this.dom.setAttribute('data-mention', id);
 		this.dom.toggleAttribute('data-gone', !!info.gone);
 		this.dom.toggleAttribute('data-date', id.startsWith('date:'));
-		this.text.textContent = info.label;
-		if (info.tip) this.dom.setAttribute('data-tip', info.tip);
-		else this.dom.removeAttribute('data-tip');
+		if (this.text.textContent !== info.label) this.text.textContent = info.label;
+		if (!info.tip) this.dom.removeAttribute('data-tip');
+		else if (this.dom.getAttribute('data-tip') !== info.tip) this.dom.setAttribute('data-tip', info.tip);
 		const icon = info.icon ?? 'lucide:at-sign';
 		const key = typeof icon === 'string' ? icon : JSON.stringify(icon);
 		if (key !== this.icon) {
