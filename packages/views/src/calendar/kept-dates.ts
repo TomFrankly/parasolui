@@ -5,8 +5,7 @@
  */
 import { positionsOf } from '../core/columns'
 import type { DataSource, Value } from '../core/model'
-import { columnReader } from '../parts/column-reader'
-import { atRow, eventsIn, rowDates, type CalEvent, type DateReads, type RowDates } from './place'
+import { atRow, columnReader, eventsIn, rowDates, type CalEvent, type DateReads, type RowDates } from './place'
 
 /** The rows' dates (`rowDates`), a row's place in the source's columns found once. The same object while none of it changed. */
 export class KeptDates {

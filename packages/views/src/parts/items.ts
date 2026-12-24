@@ -14,7 +14,6 @@ import { placeOf } from '../core/query'
 import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
-import { columnReader } from './column-reader'
 import { dragItems, type Flow } from './item-drag'
 import { dragFrom } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
@@ -222,9 +221,4 @@ export function coverPicture(vm: ViewModel, id: string): Picture | null {
  * Whether any row in the view has a cover picture. A row's picture slot before its title shows only
  * then: with no picture anywhere, an empty slot on every row reads as a broken image.
  */
-export function anyCover(vm: ViewModel): boolean {
-	const f = vm.view.gallery.cover
-	if (!f) return false
-	const read = columnReader(vm.source)
-	return vm.rows.some((id) => pictureOf(read(id, f)))
-}
+export const anyCover = (vm: ViewModel) => !!vm.view.gallery.cover && vm.rows.some((id) => coverPicture(vm, id))

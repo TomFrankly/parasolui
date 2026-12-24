@@ -2,9 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { grown } from '../core/columns'
 import type { DataSource, Value } from '../core/model'
-import { columnReader } from '../parts/column-reader'
 import { KeptDates, KeptEvents } from './kept-dates'
-import { atRow, DateReads, eventsIn, rowDates } from './place'
+import { atRow, columnReader, DateReads, eventsIn, rowDates } from './place'
 
 const DAYS = ['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-29T01:30:00Z', '2026-03-08T10:00:00Z', '2026-03-10', '2026-03-31T23:30:00-08:00', '2026-04-02', '2026-04-20', '1999-01-01', '2026-02-30', 'soon', '', null, 7, true] as Value[]
 

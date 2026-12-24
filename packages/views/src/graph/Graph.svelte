@@ -16,7 +16,6 @@
 	import { marquee } from '../parts/marquee'
 	import { graphOf } from '../core/view'
 	import Card from '../gallery/Card.svelte'
-	import { columnReader } from '../parts/column-reader'
 	import { arrowPath, depthsOf, edgesOf, keepEdges, placeAll, refsOf, withLink, withoutLink, type Edge, type Point } from './place'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -29,14 +28,12 @@
 	const linkable = $derived(!!field && vm.source.can.edit !== false && !field.readOnly)
 	const card = $derived({ s: 200, m: 240, l: 300 }[vm.view.gallery.size])
 	const rows = $derived(vm.result.rows)
-	// Read from the property's column, so a value written elsewhere in a row works out no arrows, and
-	// the same arrows stay the same objects.
+	// The same arrows stay the same objects, so a value written elsewhere in a row draws none of them again.
 	let drawnEdges: Edge[] = []
 	const edges = $derived.by(() => {
 		const f = field
 		if (!f) return (drawnEdges = [])
-		const value = columnReader(vm.source)
-		return (drawnEdges = keepEdges(drawnEdges, edgesOf(rows, (id) => refsOf(value(id, f.id)))))
+		return (drawnEdges = keepEdges(drawnEdges, edgesOf(rows, (id) => refsOf(vm.cell(id, f.id).value))))
 	})
 	const depth = $derived(depthsOf(rows, edges))
 
