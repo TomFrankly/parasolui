@@ -181,7 +181,7 @@
 	// The command palette: ⌘K or / anywhere; the header's search field opens it on Search docs.
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
-	let searchPages = $state<SearchPage[]>([])
+	let searchPages = $state.raw<SearchPage[]>([])
 	// link-ok: only the docs' own addresses (search.json, virtual:docs) come here
 	const go = (href: string) => (location.href = href)
 	const getIndex = () =>
