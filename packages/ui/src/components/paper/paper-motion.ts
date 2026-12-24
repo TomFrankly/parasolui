@@ -9,7 +9,8 @@
  * an input in the document, until `TYPING_PAUSE_MS` after the last) it draws at `TYPING_FPS` at
  * most, so the frames that show the typed text don't wait on it. The canvas's size is
  * read when it changes (ResizeObserver), never in the frame, so a frame doesn't force layout. Under reduced motion (the OS
- * setting or the app's `setMotion('reduced')`) it draws one still frame and stops. Context loss
+ * setting or the app's `setMotion('reduced')`), or with settings that move nothing (a speed, intensity or
+ * displacement of 0), it draws one still frame and stops. Context loss
  * stops it until the context comes back. Without WebGL `createPaperMotion` returns null and the
  * desk shows its plain picture.
  *
@@ -440,11 +441,14 @@ export function createPaperMotion(
 		raf = null
 	}
 
-	/** Runs the loop when everything allows it; one still frame under reduced motion. */
+	/** Every frame would be the same one. */
+	const still = () => motionReduced(doc) || !settings.speed || !settings.intensity || !settings.displacementPx
+
+	/** Runs the loop when everything allows it; one still frame when nothing would move. */
 	function run(): void {
 		stop()
 		if (destroyed || lost || !image) return
-		if (motionReduced(doc)) {
+		if (still()) {
 			raf = view.requestAnimationFrame(() => {
 				raf = null
 				draw(start)
@@ -481,14 +485,14 @@ export function createPaperMotion(
 	doc.addEventListener('keydown', onTyping, { capture: true, passive: true })
 	doc.addEventListener('beforeinput', onTyping, { capture: true, passive: true })
 
-	// The size is kept here, not read in each frame. Under reduced motion the loop is idle, so a
+	// The size is kept here, not read in each frame. With nothing moving the loop is idle, so a
 	// resize needs its own still frame.
 	const sizer =
 		typeof ResizeObserver === 'function'
 			? new ResizeObserver((entries) => {
 					const r = entries.at(-1)?.contentRect
 					if (r) box = [r.width, r.height]
-					if (motionReduced(doc) && image) run()
+					if (still() && image) run()
 				})
 			: null
 	sizer?.observe(canvas)
