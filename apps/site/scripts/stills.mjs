@@ -77,7 +77,9 @@ async function main() {
 				// A fresh context, so nothing is saved and the page is in the site's default theme.
 				const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, reducedMotion: 'reduce' })
 				const page = await context.newPage()
-				await page.goto(server.url)
+				// Over https, as the live site is: a picture icon (the workspace's face) takes no http address.
+				await context.route('https://stills.test/**', async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace('https://stills.test/', server.url) }) }))
+				await page.goto('https://stills.test/')
 				await page.mouse.move(0, 0)
 				await page.locator('#hero[data-live]').waitFor({ timeout: 60_000 })
 				await page.waitForLoadState('networkidle')
