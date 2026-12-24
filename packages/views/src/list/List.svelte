@@ -37,6 +37,7 @@
 	import { initialOf, listCard, listOwnFields, listPlaceholder, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
 	import { placeOf as placeOfRow, rowCount } from '../core/query'
 	import { placeInGroup } from '../core/group-places'
+	import { keptItems } from '../parts/kept-items'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
@@ -219,14 +220,16 @@
 		const g = groups ? groups.find((g) => !g.collapsed && placeInGroup(g.rows, id) >= 0) : placeOfRow(vm.result.rows)(id) >= 0 ? { key: '' } : undefined
 		return g && `${g.key}\u0000${id}`
 	}
+	const rowItems = keptItems((it: Item) => it.id!, (id, group): Item => ({ key: `${group}\u0000${id}`, kind: 'row', id }))
 	const flat = $derived.by(() => {
 		const items: Item[] = []
 		const spans = new Map<string, [number, number]>()
 		if (positional) return { items, spans }
+		const itemsOf = rowItems()
 		const add = (group: string, ids: string[], head: boolean, more: boolean) => {
 			if (head) items.push({ key: `h\u0000${group}`, kind: 'head' })
 			const a = items.length
-			for (const id of ids) items.push({ key: `${group}\u0000${id}`, kind: 'row', id })
+			for (const it of itemsOf(ids, group)) items.push(it)
 			spans.set(group, [a, items.length])
 			if (more) items.push({ key: `m\u0000${group}`, kind: 'more' })
 			if (vm.source.addRow) items.push({ key: `n\u0000${group}`, kind: 'new' })
@@ -234,6 +237,27 @@
 		if (vm.result.groups) for (const g of vm.result.groups) add(g.key, g.collapsed ? [] : g.rows, true, !g.collapsed && !!g.more)
 		else add('', vm.result.rows, false, !!vm.result.more)
 		return { items, spans }
+	})
+	/** Where an item is by its key, without a map of every key. */
+	const places = $derived.by(() => {
+		if (positional) return null
+		const { groups, rows, more } = vm.result
+		const { spans } = flat
+		const byKey = new Map(groups ? groups.map((g) => [g.key, { rows: g.collapsed ? [] : g.rows, more: !g.collapsed && !!g.more }]) : [['', { rows, more: !!more }]])
+		const adds = !!vm.source.addRow
+		const placeIn = groups ? placeInGroup : (ids: string[], id: string) => placeOfRow(ids)(id)
+		return (key: string) => {
+			const cut = key.indexOf('\u0000')
+			const [a, b] = [key.slice(0, cut), key.slice(cut + 1)]
+			// A row (its group's key, then its id), else a group's heading, Load more or New.
+			const own = byKey.get(a)
+			const row = own ? placeIn(own.rows, b) : -1
+			if (row >= 0) return spans.get(a)![0] + row
+			const g = byKey.get(b)
+			if (!g) return -1
+			const [start, end] = spans.get(b)!
+			return a === 'h' && groups ? start - 1 : a === 'm' && g.more ? end : a === 'n' && adds ? end + (g.more ? 1 : 0) : -1
+		}
 	})
 	/** A group's rows' places, drawn by place. */
 	function groupSpan(group: string, n: number): [number, number] {
@@ -248,13 +272,16 @@
 		if (items) gap = parseFloat(getComputedStyle(items).rowGap) || 0
 	})
 	const rowEstimate = () => (rows.inline ? 36 : oneLine ? 40 : card ? 40 + 18 * cardLines : rows.lines === 3 ? 86 : vm.listFields.length > 1 ? 58 : 40)
+	/** Worked out once, not once a row. */
+	const estimate = $derived(rowEstimate())
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
 	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
 		() => flat.items,
-		(it) => (it.kind === 'row' ? rowEstimate() : 36),
+		(it) => (it.kind === 'row' ? estimate : 36),
 		{
-			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowEstimate(), odd: placed?.odd(36, () => 36) } : null),
+			places: () => places,
+			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate, odd: placed?.odd(36, () => 36) } : null),
 			windowed: whileFilling.windowed,
 			overscanNow: whileFilling.overscan,
 		},

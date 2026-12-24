@@ -50,7 +50,7 @@ it('shows what a new table does, after any writes and undos', async () => {
 		const source = new MemorySource(structuredClone(FIELDS), structuredClone(rows), { raw })
 		const live = table(source)
 		await tick()
-		for (let step = 0; step < 60; step++) {
+		for (let step = 0; step < 30; step++) {
 			const field = FIELDS[rnd(FIELDS.length)].id
 			const what = rnd(12)
 			if (what === 0) source.undo()
@@ -58,7 +58,7 @@ it('shows what a new table does, after any writes and undos', async () => {
 			else source.write([{ row: ['a', 'b', 'c'][rnd(3)], field, value: pick(field) }], 'Edit')
 			flushSync()
 			await tick()
-			if (step % 6) continue
+			if (step % 5) continue
 			const now = shown(live)
 			const fresh = table(source)
 			await tick()

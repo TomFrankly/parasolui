@@ -100,30 +100,50 @@
 	/**
 	 * Every group header and line of cards in order; each group draws its own drawn lines (`win.span`).
 	 * The gallery is a grid whose rows are these (a header, or a line of cards, each card a cell), so
-	 * a screen reader moves line by line as the eye does; `row` is each one's aria-rowindex, which
-	 * says where a drawn row sits among them all when the window leaves some out.
+	 * a screen reader moves line by line as the eye does; each one's place here is its aria-rowindex,
+	 * which says where a drawn row sits among them all when the window leaves some out.
 	 */
 	type Item = { key: string; kind: 'head' | 'line'; ids: string[] }
+	/** Each group's lines last made: one with the same cards is the same object, so it isn't drawn again. */
+	let dealt = new Map<string, Item[]>()
+	const lineOf = (was: Item | undefined, key: string, ids: string[], i: number): Item => {
+		const n = Math.min(cols, ids.length - i)
+		if (was?.ids.length === n && was.ids.every((id, k) => id === ids[i + k])) return was
+		return { key, kind: 'line', ids: ids.slice(i, i + cols) }
+	}
 	const flat = $derived.by(() => {
+		const was = dealt
+		dealt = new Map()
 		const items: Item[] = []
-		const row = new Map<string, number>()
 		const spans = new Map<string, [number, number]>()
 		const add = (group: string, ids: string[], head: boolean) => {
 			if (head) items.push({ key: `h\u0000${group}`, kind: 'head', ids: [] })
 			const a = items.length
 			// A masonry gallery's columns window themselves; the gallery lists its headers only.
-			if (!masonry) for (let i = 0; i < ids.length; i += cols) items.push({ key: `${group}\u0000${i / cols}`, kind: 'line', ids: ids.slice(i, i + cols) })
+			if (!masonry) for (let i = 0; i < ids.length; i += cols) items.push(lineOf(was.get(group)?.[i / cols], `${group}\u0000${i / cols}`, ids, i))
+			dealt.set(group, items.slice(a))
 			spans.set(group, [a, items.length])
 		}
 		if (vm.result.groups) for (const g of vm.result.groups) add(g.key, g.collapsed ? [] : g.rows, true)
 		else add('', vm.result.rows, false)
-		items.forEach((it, i) => row.set(it.key, i + 1))
-		return { items, spans, row }
+		return { items, spans }
+	})
+	/** Where a heading or a line is by its key, without a map of every key. */
+	const places = $derived.by(() => {
+		const { spans } = flat
+		return (key: string) => {
+			const cut = key.lastIndexOf('\u0000')
+			const [a, b] = [key.slice(0, cut), key.slice(cut + 1)]
+			const own = masonry ? undefined : spans.get(a)
+			if (own && own[0] + Number(b) < own[1]) return own[0] + Number(b)
+			const at = a === 'h' && vm.result.groups ? spans.get(b) : undefined
+			return at ? at[0] - 1 : -1
+		}
 	})
 	const win = new RowWindow(
 		() => flat.items,
 		(it) => (it.kind === 'head' ? 68 : vm.view.gallery.cover || vm.view.gallery.preview ? 280 : 140),
-		{ threshold: 40 },
+		{ threshold: 40, places: () => places },
 	)
 	// The opened card stays under the pointer as a page opening beside the view narrows it (rule 103).
 	const hold = {
@@ -204,7 +224,7 @@
 	<!-- Each line of cards is a grid row (its cards the cells), laid out on the same columns as every other line. -->
 	<div class="dv-grid" style:padding-block-start={sp.top ? `${sp.top}px` : null} style:padding-block-end={sp.bottom ? `${sp.bottom}px` : null} data-drop-group={group}>
 		{#each flat.items.slice(win.on ? sp.start : a, win.on ? sp.end : b) as line (line.key)}
-			<div class="dv-line" role="row" aria-rowindex={flat.row.get(line.key)} style:grid-template-columns={columns} {@attach win.on && win.measure(line.key, gap)}>
+			<div class="dv-line" role="row" aria-rowindex={win.keyIndex(line.key) + 1} style:grid-template-columns={columns} {@attach win.on && win.measure(line.key, gap)}>
 				{#each line.ids as id (id)}<Card {vm} {id} {group} fields={vm.fields} width={cardWidth} onpick={(e) => pressItem(e, vm, id, root, 'grid')} />{/each}
 			</div>
 		{/each}
@@ -227,7 +247,7 @@
 		{#each vm.result.groups as g (g.key)}
 			<!-- A group is a row group: its header a row of its own, then its lines. -->
 			<div class="dv-group" role="rowgroup" data-testid="gallery-group">
-				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : flat.row.get(`h\u0000${g.key}`)} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
+				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : win.keyIndex(`h\u0000${g.key}`) + 1} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
 					<div class="min-w-0" role="gridcell">
 						<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}" />
 					</div>

@@ -14,6 +14,7 @@
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
 	import { windowWhileFilling } from '../parts/hold-top.svelte'
+	import { keptItems } from '../parts/kept-items'
 
 	let {
 		vm,
@@ -63,8 +64,9 @@
 	// While the rows come in parts, a column draws the cards near its screen however few it holds:
 	// a part would otherwise draw every card of a short column again.
 	const whileFilling = windowWhileFilling(() => vm, () => win)
+	const cards = keptItems((it: { key: string }) => it.key, (key) => ({ key }))
 	const win = new RowWindow(
-		() => group.rows.map((id) => ({ key: id })),
+		() => cards()(group.rows),
 		() => 120,
 		{
 			threshold: 60,
@@ -72,6 +74,10 @@
 			overscanNow: whileFilling.overscan,
 			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
 			pins: () => [vm.renaming],
+			places: () => {
+				const rows = group.rows
+				return (key) => placeInGroup(rows, key)
+			},
 			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
 		},
 	)

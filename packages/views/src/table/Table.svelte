@@ -51,6 +51,8 @@
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { drawnIn, stuckGroup } from '../parts/stuck-group'
+	import { groupedPlaces, keptItems } from '../parts/kept-items'
+	import { onceRows } from '../core/once-rows'
 	import { flushSync, untrack } from 'svelte'
 	import { placeOf as placeOfRow, rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
@@ -205,24 +207,29 @@
 	const MORE = 'm\u0000'
 	/** The body in order: group headers and the rows under them (a row in two groups shows twice). */
 	type Item = { key: string; kind: 'group'; g: RowGroup } | { key: string; kind: 'row'; id: string; gkey: string } | { key: string; kind: 'more'; group?: string }
+	const rowItems = keptItems((it: Item) => (it.kind === 'row' ? it.id : it.key), (id, gkey): Item => ({ key: id, kind: 'row', id, gkey }))
 	const items = $derived.by((): Item[] => {
 		const out: Item[] = []
 		if (positional) return out
 		const groups = vm.result.groups
+		const itemsOf = rowItems()
 		// A row's key is its id (headers and Load more carry a NUL, which ids don't): a key built by
 		// joining strings costs Chrome a fresh hash on its first Map lookup, about 1 s for 387k rows,
 		// where an id was hashed when the source indexed it. Only a row's second showing (in a second
 		// group) gets a joined key.
 		if (!groups) {
-			for (const id of vm.result.rows) out.push({ key: id, kind: 'row', id, gkey: '' })
+			const rows = itemsOf(vm.result.rows)
 			// The view's load limit keeps rows back: Load more, where the rows end (ViewConfig.loadLimit).
-			if (vm.result.more) out.push({ key: MORE, kind: 'more' })
+			return vm.result.more ? [...rows, { key: MORE, kind: 'more' }] : rows
 		} else {
+			// None shows twice where grouping put each row in one group.
+			const once = onceRows.has(vm.result.rows)
 			const seen = new Set<string>()
 			for (const g of groups) {
 				out.push({ key: `g\u0000${g.key}`, kind: 'group', g })
 				if (g.collapsed) continue
-				for (const id of g.rows) {
+				if (once) for (const it of itemsOf(g.rows, g.key)) out.push(it)
+				else for (const id of g.rows) {
 					const again = seen.size === seen.add(id).size
 					out.push({ key: again ? `${g.key}\u0000${id}` : id, kind: 'row', id, gkey: g.key })
 				}
@@ -279,6 +286,14 @@
 	const keysOfRow = (id: string): string[] => [id, ...(vm.result.groups ?? []).map((g) => `${g.key}\u0000${id}`)].filter((k) => win.keyIndex(k) >= 0)
 	/** The key a row shows by first, undefined when it isn't listed (its groups are folded). */
 	const shownKey = (id: string): string | undefined => ((positional ? vm.order.indexOf(id) : win.keyIndex(id)) >= 0 ? (positional ? keyOfRow(id) : id) : undefined)
+	/** Where an item is by its key, without a map of every key: null where a row can show twice. A row's key is its id; Load more's comes last. */
+	const places = $derived.by(() => {
+		const { groups, more, rows } = vm.result
+		if (!placeIn || (groups && !onceRows.has(rows))) return null
+		if (!groups) return (key: string) => (key === MORE ? (more ? rows.length : -1) : placeIn(key))
+		const at = groupedPlaces(groups, placeIn)
+		return (key: string) => (key.startsWith('g\u0000') ? at.head(key.slice(2)) : key.startsWith('m\u0000') ? at.more(key.slice(2)) : at.row(key))
+	})
 	// Each part would otherwise draw and repaint every row of a short layout (a search's first matches).
 	const whileFilling = windowWhileFilling(() => vm, () => win)
 	const win = new RowWindow(
@@ -288,8 +303,7 @@
 			// With no wrapped column every item is exactly as tall as counted: nothing to measure.
 			fixed: () => !shape.some((c) => c.wrap),
 			pins: () => (editRow === null ? [] : positional ? [keyOfRow(editRow)] : keysOfRow(editRow)),
-			// Ungrouped, an item's key is its row's id (and Load more's comes last).
-			places: () => (!placeIn || vm.result.groups ? null : (key) => (key === MORE ? (vm.result.more ? vm.result.rows.length : -1) : placeIn(key))),
+			places: () => places,
 			positional: () => (positional ? { count: placed ? placed.count : vm.order.length, at: itemAt, indexOf: placeOf, estimate: rowH + 1, odd: placed?.odd(GROUP_H, () => MORE_H) } : null),
 			anchor: true,
 			windowed: whileFilling.windowed,
