@@ -72,7 +72,7 @@ type Inputs = { reads: ReadonlySet<string>; cols: [string, Version][]; settings:
 
 const NO_ROWS: ReadonlySet<string> = new Set()
 
-/** How many rows `cell` keeps its answers for, twice over: more than any view draws at once. */
+/** How many answers `cell` keeps for a field, twice over: more rows than any view draws at once. */
 const TOLD = 500
 /** How many answers it looks up in one turn: a view draws fewer. */
 const BULK = 4000
@@ -933,11 +933,11 @@ export class MemorySource implements DataSource {
 		return this.#answer(row, f, { value: emptyOf(f), origin: 'none' })
 	}
 	/**
-	 * Raw: `cell`'s last answers, by row and field, so a value that's the same is the same object, and
+	 * Raw: `cell`'s last answers, by field and row, so a value that's the same is the same object, and
 	 * writing one value in a row doesn't draw the others again. Each is still worked out and compared,
 	 * so none can be out of date. The rows asked lately (`now`), and those before them (`old`).
 	 */
-	#told = { now: new Map<string, Map<string, Told>>(), old: new Map<string, Map<string, Told>>() }
+	#told = new Map<string, { now: Map<string, Told>; old: Map<string, Told> | null }>()
 	/** How many answers were asked for in this turn: past BULK it's an app going over every row, not a view drawing some. */
 	#asked = 0
 	/** The day and time zone this turn: a date can read otherwise under another. */
@@ -950,15 +950,18 @@ export class MemorySource implements DataSource {
 			this.#clock = clockKey()
 			queueMicrotask(() => (this.#asked = 0))
 		}
-		let cells = this.#told.now.get(row)
-		if (!cells) {
-			if (this.#told.now.size >= TOLD) this.#told = { now: new Map(), old: this.#told.now }
-			this.#told.now.set(row, (cells = this.#told.old.get(row) ?? new Map()))
+		let told = this.#told.get(f.id)
+		if (!told) this.#told.set(f.id, (told = { now: new Map(), old: null }))
+		const lately = told.now.get(row)
+		const was = lately ?? told.old?.get(row)
+		const same = was && was.clock === this.#clock && sameAnswer(was, d, f)
+		if (same && lately) return was.cell
+		if (!lately && told.now.size >= TOLD) {
+			told.old = told.now
+			told.now = new Map()
 		}
-		const was = cells.get(f.id)
-		if (was && was.clock === this.#clock && sameAnswer(was, d, f)) return was.cell
-		cells.set(f.id, { cell: d, field: f, clock: this.#clock, held: heldIn(d.value), formula: heldIn(d.formula) })
-		return d
+		told.now.set(row, same ? was : { cell: d, field: f, clock: this.#clock, held: heldIn(d.value), formula: heldIn(d.formula) })
+		return same ? was.cell : d
 	}
 
 	/**
@@ -1215,6 +1218,7 @@ export class MemorySource implements DataSource {
 			// The rows a step wrote are named below (a removed option's, a retype's). What the others store is as
 			// it was, so a column of stored values stays, to be looked over when it's next asked for.
 			untrack(() => {
+				for (const id of this.#told.keys()) if (!this.#fieldById.has(id)) this.#told.delete(id)
 				for (const [id, c] of this.#columns) {
 					const f = this.#fieldById.get(id)
 					if (!this.#still || !f || c.formula || f.kind !== undefined) this.#columns.delete(id)
