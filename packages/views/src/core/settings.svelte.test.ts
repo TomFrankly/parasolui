@@ -1,6 +1,8 @@
 // A property's settings are written out once and kept (core/settings) while none of them changes.
 import { describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { MemorySource } from '../sources/memory.svelte'
 import { settingsKey } from './columns'
 import { heard, plainField, settingsCopies } from './settings.svelte'
@@ -141,5 +143,32 @@ describe('heard', () => {
 		expect(made).toBe(1)
 		expect(ask()).toBe('two')
 		expect(made).toBe(1)
+	})
+})
+
+describe('properties in Svelte state that several sources share', () => {
+	setFlagsFromString('--expose-gc')
+	const gc = runInNewContext('gc') as () => void
+	it('do not keep a source that was dropped', { timeout: 30_000 }, async () => {
+		const fields = $state<Field[]>([{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'at', name: 'At', type: 'date', auto: 'edited' }])
+		const stays = new MemorySource(fields, [{ id: 'r', values: { name: 'Stays' } }])
+		const dropped = () => {
+			const s = new MemorySource(fields, [{ id: 'r', values: { name: 'Goes' } }])
+			s.cell('r', 'name')
+			s.write([{ row: 'r', field: 'name', value: 'Gone' }])
+			s.cell('r', 'at')
+			return new WeakRef(s)
+		}
+		stays.write([{ row: 'r', field: 'name', value: 'Still' }])
+		const refs = Array.from({ length: 5 }, dropped)
+		for (let i = 0; i < 10; i++) {
+			await new Promise((r) => setTimeout(r, 10))
+			gc()
+			await new Promise((r) => setTimeout(r, 10))
+			if (refs.every((r) => !r.deref())) break
+		}
+		expect(refs.filter((r) => r.deref())).toHaveLength(0)
+		fields[0].name = 'Title'
+		expect(stays.cell('r', 'name').value).toBe('Still')
 	})
 })

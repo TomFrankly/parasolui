@@ -115,6 +115,29 @@ describe('MemorySource refresh', () => {
 		expect([source.rows, source.column('n')]).toEqual([['r1', 'r0'], [1, 3]])
 	})
 
+	it('clears undo unless it only adds rows at the end: an undo never puts back what was there before', () => {
+		const changes: Record<string, [MemoryRow[], boolean]> = {
+			'nothing': [[row(0), row(1), row(2)], true],
+			'a row more at the end': [[row(0), row(1), row(2), row(3)], true],
+			'a row more in between': [[row(0), row(3), row(1), row(2)], false],
+			'a row less': [[row(0), row(2)], false],
+			'another order': [[row(2), row(1), row(0)], false],
+			'another value': [[row(0), row(1), row(2, 7)], false],
+			'a row more at the end and another value': [[row(0), row(1), row(2, 7), row(3)], false],
+		}
+		for (const [what, [next, keeps]] of Object.entries(changes)) {
+			const source = new MemorySource(structuredClone(FIELDS), [row(0), row(1), row(2)])
+			source.write([{ row: 'r0', field: 'n', value: 9 }])
+			const given = next.map((r) => (r.id === 'r0' ? row(0, 9) : r))
+			source.refresh(given)
+			const rows = source.rows
+			expect(source.canUndo, what).toBe(keeps)
+			source.undo()
+			expect(source.rows, what).toEqual(rows)
+			expect(source.column('n'), what).toEqual(given.map((r) => (r.id === 'r0' && keeps ? 0 : r.values.n)))
+		}
+	})
+
 	it('sees what a step under way has written, and lets go of a gone row’s page', () => {
 		const source = new MemorySource(structuredClone(FIELDS), [row(0), row(1)])
 		source.setBody('r1', { page: 1 })

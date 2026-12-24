@@ -11,3 +11,9 @@ export const collator = new Intl.Collator(undefined, { numeric: true, sensitivit
 const AS_TEXT = new Set<string>(['text', 'url', 'email', 'phone'])
 /** The text a property is sorted by, and how two compare, where text is all it's sorted by; null for any other. */
 export const sortsAsText = (f: Field) => (f.kind === undefined && AS_TEXT.has(f.type) ? { text, compare: collator.compare } : null)
+
+/**
+ * Whether a text has digits of another script (Arabic, Persian, Hindi). In many languages the browser compares those by size
+ * against some texts and by character against others, so three can each go before the next: a sort's answer depends on where it starts.
+ */
+export const digitsOfItsOwn = (s: string): boolean => /[\u0660-\uffff]/.test(s) && /(?![0-9])\p{Nd}/u.test(s)

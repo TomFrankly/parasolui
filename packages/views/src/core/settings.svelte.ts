@@ -33,7 +33,8 @@ function copyOf(v: unknown): unknown {
 /**
  * `read`, a $derived's value, for asks from outside an effect too. From the first one on, an effect
  * reads it, so a change marks it: with nothing listening, each ask checks every signal it was made
- * from, which is each setting of each option.
+ * from, which is each setting of each option. The effect lasts as long as those signals, and keeps
+ * what `read` holds on to: it may hold the properties, never a source or its rows.
  */
 export function heard<T>(read: () => T): () => T {
 	let listening = false
@@ -81,6 +82,23 @@ export function keepSettings(fields: readonly Field[]): void {
 	// In a root of its own: a $derived goes with what it's made in, and the property outlives the view that asks first.
 	for (const f of fields) if (!kept.has(f)) $effect.root(() => void kept.set(f, new Settings(f)))
 	if (!copies.has(fields)) $effect.root(() => void copies.set(fields, new Copies(fields)))
+}
+
+/** A list of properties by name and by id, and the ones stamped at an edit: asked for with every value. */
+class Lookups {
+	constructor(private fields: readonly Field[]) {}
+	#byName = $derived.by(() => new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
+	#byId = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
+	#stamped = $derived.by(() => this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
+	byName = heard(() => this.#byName)
+	byId = heard(() => this.#byId)
+	stamped = heard(() => this.#stamped)
+}
+const lookups = new WeakMap<readonly Field[], Lookups>()
+export function lookupsOf(fields: readonly Field[]): Lookups {
+	let of = lookups.get(fields)
+	if (!of) $effect.root(() => void lookups.set(fields, (of = new Lookups(fields))))
+	return of!
 }
 
 /** `JSON.stringify(f)`. */

@@ -124,7 +124,7 @@ export function isAt(rows: readonly string[], ids: readonly string[], places: Ar
 	return true
 }
 /** Whether two lists say the same, in order. */
-export function sameList(a: readonly string[], b: readonly string[]): boolean {
+export function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 	if (a.length !== b.length) return false
 	for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false
 	return true

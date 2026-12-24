@@ -154,7 +154,8 @@ const KEPT = 8
 /** What a rule says of each distinct value: 0 not tested yet, 1 passes, 2 doesn't. */
 function answers(leaf: Leaf, d: Dict): Uint8Array {
 	const n = d.distinct.length
-	if (leaf.key === null || !standing(d)) return new Uint8Array(n)
+	// (A long value is held only when `odd`: all of them are looked at then.)
+	if (leaf.key === null || !standing(d, d.vocab.odd)) return new Uint8Array(n)
 	const kept = (d.vocab.kept.get('rules') ?? new Map()) as Map<string, Uint8Array>
 	d.vocab.kept.set('rules', kept)
 	let memo = kept.get(leaf.key)

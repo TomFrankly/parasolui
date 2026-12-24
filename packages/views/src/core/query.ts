@@ -12,7 +12,7 @@ import { nested } from './nest'
 import { nestResult, parentId, subitemDisplay, type Nesting, type SubitemCount } from './subitems'
 import { couldHold } from './could-hold'
 import { plainField } from './settings.svelte'
-import { sortsAsText } from './as-text'
+import { digitsOfItsOwn, sortsAsText } from './as-text'
 import { ROUGH_FROM, roughly } from './rough-order'
 import { clockKey } from './clock'
 import { columnHeld, columnOf, dictOf, goneBy, grown, grownFrom, idsOf, isGrown, lowerTextOf, placesKnown, plainDictOf, positionsOf, READ, SEARCHED, settingsKey, SORTED, standing, startRun, takeUp, TESTED, type Dict } from './columns'
@@ -545,9 +545,13 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 		counts = from.counts
 		idx = inOrder ? from.idx : placesAt(stage, SHOWN)
 		if (from.q !== q) {
+			// Searched in the source's order: in the view's, each value is somewhere else in memory, which takes longer than the search.
+			const sorted = inOrder && sorts.length > 0
+			const found = search(sorted ? placesAt(stage, SHOWN) : idx)
 			for (let i = 0; i < n; i++) stage[i] &= ~SHOWN
-			idx = search(idx)
-			for (let k = 0; k < idx.length; k++) stage[idx[k]] |= SHOWN
+			for (let k = 0; k < found.length; k++) stage[found[k]] |= SHOWN
+			const now = stage
+			idx = sorted ? idx.filter((i) => now[i] & SHOWN) : found
 		}
 	} else {
 		let all = from?.idx
@@ -718,6 +722,8 @@ function sortIdx(source: DataSource, idx: Int32Array, sorts: Plan['sorts'], dict
 	for (let r = sorts.length - 1; r >= 0; r--) {
 		const { f, dir } = sorts[r]
 		let d = dict(f.id)
+		// A relation, or a kind of the app's own: its order is never sure, so it's worked out from the column as it is.
+		if (!d.plain && settingsKey(f) === null) d = plainDictOf(columnOf(source, f.id))
 		let ranks = rankDistinct(source, d, f, out)
 		// Values the type can't put in order (NaN) stay in the order they first show in the column.
 		if (ranks.loose) loose = true
@@ -804,7 +810,7 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): R
 	const cmp = (a: number, b: number) => t.compare(d.distinct[a], d.distinct[b], f)
 	if (kept && kept.key === key) {
 		if (kept.blank.length >= n) return kept
-		const ranks = rankGrown(d, kept, cmp)
+		const ranks = rankGrown(d, f, kept, cmp)
 		d.vocab.kept.set('ranks', ranks)
 		return ranks
 	}
@@ -821,11 +827,12 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): R
 			if (!seen[s]) (seen[s] = 1), take(s)
 		}
 	} else for (let s = 0; s < n; s++) take(s)
-	const many = key !== null && filled.length >= ROUGH_FROM ? sortsAsText(f) : null
+	const unsure = key !== null && unsureOf(d, f, filled)
+	const many = key !== null && !unsure && filled.length >= ROUGH_FROM ? sortsAsText(f) : null
 	const order = Int32Array.from((many ? roughly(filled, (s) => many.text(d.distinct[s]), many.compare) : filled).sort(cmp))
 	const same = new Uint8Array(order.length)
 	// A ref's names and a kind's own compare can't be known to agree with themselves.
-	let loose = key === null
+	let loose = key === null || unsure
 	for (let j = 1; j < order.length; j++) {
 		const c = cmp(order[j - 1], order[j])
 		same[j] = c === 0 ? 1 : 0
@@ -834,6 +841,11 @@ function rankDistinct(source: DataSource, d: Dict, f: Field, idx: Int32Array): R
 	const out: Ranks = { key: key ?? '', blank, order, same, loose, ...ranksOf(order, same, n) }
 	if (key !== null && !few) d.vocab.kept.set('ranks', out)
 	return out
+}
+/** Whether any of these values is a text whose place depends on what it's compared with (`digitsOfItsOwn`). */
+function unsureOf(d: Dict, f: Field, slots: readonly number[]): boolean {
+	const as = sortsAsText(f)
+	return !!as && slots.some((s) => digitsOfItsOwn(as.text(d.distinct[s])))
 }
 /** Each value's rank from the values in order. */
 function ranksOf(order: Int32Array, same: Uint8Array, n: number): { rank: Int32Array; count: number } {
@@ -847,7 +859,7 @@ function ranksOf(order: Int32Array, same: Uint8Array, n: number): { rank: Int32A
  * by a binary search (after the old ones it equals), then the ranks counted again. The new values
  * cost their sort; the rest is a pass over whole numbers.
  */
-function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number): Ranks {
+function rankGrown(d: Dict, f: Field, prev: Ranks, cmp: (a: number, b: number) => number): Ranks {
 	const n = d.distinct.length
 	const from = prev.blank.length
 	const blank = new Uint8Array(n)
@@ -861,7 +873,7 @@ function rankGrown(d: Dict, prev: Ranks, cmp: (a: number, b: number) => number):
 	const old = prev.order
 	const order = new Int32Array(old.length + added.length)
 	const same = new Uint8Array(order.length)
-	let loose = prev.loose
+	let loose = prev.loose || unsureOf(d, f, added)
 	let o = 0
 	let j = 0
 	for (const s of added) {

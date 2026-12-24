@@ -237,6 +237,8 @@ export function positionsOf(rows: readonly string[]): Places {
 /** Each id's place in `rows`, each there once, when it costs little to know: made already, or for the version before. */
 export function placesKnown(rows: readonly string[]): Places | undefined {
 	rows = owned.get(rows) ?? rows
+	// One an app keeps itself may have been put in another order since.
+	if (!steadyVersion(rows)) return undefined
 	for (let v = steadyVersion(rows)?.from; v && !positions.has(rows); v = v.from) if (placesAt.has(v)) break; else if (!v.from) return undefined
 	if (!positions.has(rows) && !steadyVersion(rows)?.from) return undefined
 	const at = positionsOf(rows)

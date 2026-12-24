@@ -100,3 +100,101 @@ describe('selected rows', () => {
 		expect(sel.rect).toEqual({ r0: 4, r1: 6, c0: 1, c1: 2 })
 	})
 })
+
+/** A view's selection as the app has it: what left the view is dropped after each change (`ViewModel.sync`). */
+describe('selected rows as the rows change under them', () => {
+	const setup = (n: number) => {
+		const s = make(n)
+		const v = $state(makeView(s.fields, {}))
+		const order = $derived(runQuery(s, v).rows)
+		const sel = new Selection(() => order, () => COLS)
+		/** The rows selected are these, by the list of them, one at a time and in the view's order. */
+		const says = (rows: string[], why = '') => {
+			flushSync()
+			sel.prune()
+			const now = order.filter((r) => rows.includes(r))
+			expect([...sel.rows].sort(), why).toEqual([...rows].sort())
+			expect(order.filter(sel.isRow), why).toEqual(now)
+			expect(sel.among(order), why).toEqual(now)
+		}
+		return { s, v, sel, says, order: () => order }
+	}
+	const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `r${from + i}`)
+
+	it('a row taken out of a run and put back is selected; one put beside it and taken away is not', () => {
+		const { sel, says } = setup(40)
+		sel.pickRow('r10')
+		sel.pickRow('r19', 'extend')
+		sel.pickRow('r12', 'toggle')
+		says(run(10, 19).filter((r) => r !== 'r12'))
+		sel.pickRow('r12', 'toggle')
+		says(run(10, 19))
+		sel.pickRow('r30', 'toggle')
+		says([...run(10, 19), 'r30'])
+		sel.pickRow('r30', 'toggle')
+		says(run(10, 19))
+	})
+
+	it.each([40, 600])('a run keeps its own rows as others are added in it and its own are moved out, of %s', (n) => {
+		const { s, sel, says } = setup(n)
+		sel.pickRow('r10')
+		sel.pickRow('r29', 'extend')
+		for (const at of [10, 15, 32, 12]) {
+			s.addRow(at)
+			says(run(10, 29), `added at ${at}`)
+		}
+		s.moveRows(['r12'], 0)
+		says(run(10, 29), 'one of them moved out')
+		s.moveRows(['r1'], 20)
+		says(run(10, 29), 'another moved in')
+		s.moveRows(['r12'], 18)
+		says(run(10, 29), 'moved back')
+	})
+
+	it('rows that left the view are not selected any more', () => {
+		const { s, v, sel, says } = setup(40)
+		sel.pickRow('r10')
+		sel.pickRow('r29', 'extend')
+		sel.pickRow('r35', 'toggle')
+		s.removeRows(['r12', 'r35'])
+		const left = run(10, 29).filter((r) => r !== 'r12')
+		says(left, 'deleted')
+		s.write([{ row: 'r20', field: 'n', value: 99 }])
+		v.filters = [{ id: 'f', field: 'n', op: '<', value: 50 }]
+		says(left.filter((r) => r !== 'r20'), 'filtered out')
+		s.undo()
+		says(left.filter((r) => r !== 'r20'), 'back in the view, not in the selection')
+	})
+
+	it('go by the same rows as a plain list of them, whatever is clicked and however the rows change', () => {
+		for (let round = 0; round < 6; round++) {
+			const { s, v, sel, says, order } = setup(60)
+			let rows: string[] = []
+			let at: string | null = null
+			for (let k = 0; k < 90; k++) {
+				const id = pick(order())
+				const near = rows.length && rnd(2) ? pick(rows) : id
+				const steps: Record<string, () => unknown> = {
+					click: () => (sel.pickRow(id), (rows = [id]), (at = id)),
+					shift: () => {
+						if (!at || !order().includes(at)) return
+						const [i, j] = [order().indexOf(at), order().indexOf(id)]
+						sel.pickRow(id, 'extend')
+						rows = order().slice(Math.min(i, j), Math.max(i, j) + 1)
+					},
+					toggle: () => (sel.pickRow(near, 'toggle'), (rows = rows.includes(near) ? rows.filter((r) => r !== near) : [...rows, near]), (at = near)),
+					all: () => (sel.selectAllRows(), (rows = [...order()])),
+					add: () => void s.addRow(rnd(s.rows.length)),
+					move: () => s.moveRows([near], rnd(s.rows.length - 1)),
+					remove: () => s.rows.length > 20 && s.removeRows([near]),
+					write: () => s.write([{ row: near, field: 'n', value: rnd(9) }]),
+					sort: () => (v.sorts = rnd(2) ? [{ field: 'n', dir: 'asc' }] : []),
+				}
+				const step = pick([...Object.keys(steps), 'shift', 'toggle', 'toggle'])
+				steps[step]()
+				rows = rows.filter((r) => order().includes(r))
+				says(rows, `${round}/${k} ${step}`)
+			}
+		}
+	})
+})

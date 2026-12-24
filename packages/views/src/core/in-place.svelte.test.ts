@@ -7,12 +7,13 @@ import { flushSync } from 'svelte'
 import { describe, expect, it } from 'vitest'
 import { MemorySource, type MemoryRow } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
+import { positionsOf } from './columns'
 import { runQuery } from './query'
 import { summaryValue } from './summary'
 import { makeView, type ViewConfig } from './view'
 import { isState } from './is-state.svelte'
 import { setRefResolver, type RefResolver } from './refs'
-import type { Field, Value } from './model'
+import type { DataSource, Field, Value } from './model'
 
 const FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
@@ -233,6 +234,35 @@ describe('what an app changes in place', () => {
 				const fewer = { sorts: by, hiddenRows: ['r3', s.rows[4]] }
 				expect(ask(fewer), JSON.stringify([view, at, 'again'])).toEqual(ask(fewer, afresh(s)))
 			}
+		}
+	})
+
+	it('a rich text in Svelte state shows what is typed into it under a filter, however long it is', () => {
+		for (const lines of [1, 5, 60]) for (const more of [{}, { sorts: [{ field: 'n', dir: 'desc' as const }] }]) {
+			const rows = $state([0, 1, 2, 3].map((n) => ({ id: `r${n}`, values: { n, name: { rich: Array.from({ length: lines }, (_, i) => [{ text: i ? 'line' : `${n}`, bold: true }]) } as unknown as Value } })))
+			const s = new MemorySource(FIELDS, rows)
+			const v = makeView(FIELDS, { filters: [{ id: 'f', field: 'name', op: 'contains', value: 'zz' }], ...more })
+			const type = (at: number, text: string) => ((rows[at].values.name as unknown as { rich: { text: string }[][] }).rich[0][0].text = text)
+			expect(runQuery(s, v).rows).toEqual([])
+			type(1, 'zz')
+			expect(runQuery(s, v).rows, `${lines}`).toEqual(['r1'])
+			type(1, 'y')
+			type(2, 'a zz')
+			expect(runQuery(s, v).rows, `${lines}, again`).toEqual(['r2'])
+		}
+	})
+
+	it('an app’s own source hides the rows it says to after it puts its list in another order', () => {
+		const rows = Array.from({ length: 40 }, (_, i) => `r${i}`)
+		const own: DataSource = { fields: FIELDS, rows, can: {}, cell: (row) => ({ value: row, origin: 'typed' }), write() {}, writeText() {} }
+		const v = makeView(FIELDS, { hiddenRows: ['r3', 'r30'] })
+		const left = () => rows.filter((id) => id !== 'r3' && id !== 'r30')
+		expect(runQuery(own, v).rows).toEqual(left())
+		// (Something asked where its rows are, as a selection does.)
+		positionsOf(rows)
+		for (const change of [() => rows.reverse(), () => rows.splice(2, 9), () => rows.sort()]) {
+			change()
+			expect(runQuery(own, v).rows).toEqual(left())
 		}
 	})
 

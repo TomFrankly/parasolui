@@ -23,7 +23,7 @@ import { isState } from '../core/is-state.svelte'
 import { sameList } from '../core/places'
 import { carryList, changeBetween, changed, changeSince, runs, steadyVersion, versionOf, placesAfter, type Change, type Version } from '../core/changes'
 import { clockKey } from '../core/clock'
-import { heard, keepSettings, settingsCopies, settingsText } from '../core/settings.svelte'
+import { lookupsOf, settingsCopies, settingsText } from '../core/settings.svelte'
 import { rowsBetween, RowsThen, type RowsChange } from './rows-then'
 
 export type MemoryRow = { id: string; values: Record<string, Value> }
@@ -92,6 +92,8 @@ type Snapshot = ({ fields: Field[]; readonly rows: MemoryRow[]; gone?: string[] 
 /** Raw rows at a step. `rows` and `order` are getters: a list of every row is only made for who reads it. */
 const allThen = (fields: Field[], then: RowsThen<MemoryRow>, gone?: string[]): Snapshot => ({ fields, then, get rows() { return then.list() }, ...(gone ? { gone } : {}) })
 const orderThen = (then: RowsThen<MemoryRow>): Snapshot => ({ then, get order() { return then.list().map((r) => r.id) } })
+/** A step's rows as it shares them with the others. One an app kept as JSON and set again has them only in a list. */
+const sharedBy = (s: Snapshot): RowsThen<MemoryRow> | undefined => (s.then instanceof RowsThen ? s.then : undefined)
 /** `link`: steps in other sources it undoes and redoes with (transactAll). */
 type Step = { label: string; before: Snapshot; link?: StepLink }
 
@@ -222,7 +224,9 @@ export class MemorySource implements DataSource {
 	 * as it was, and would put the old ones back over the new.
 	 */
 	get data() {
-		return this.#data
+		const rows = this.#data
+		if (this.raw) this.#lend(rows)
+		return rows
 	}
 	set data(rows: MemoryRow[]) {
 		this.#forget()
@@ -231,8 +235,12 @@ export class MemorySource implements DataSource {
 		this.#repeats = false
 		this.#still = this.raw
 		untrack(() => this.#meet(rows))
+		// The same list again was changed in place.
+		if (this.raw && rows === this.#list) this.#tellRows()
 		this.#data = rows
 		this.#ownArray = false
+		this.#then = this.#lent = null
+		if (this.raw) this.#lend(rows)
 		this.#snapCache.clear()
 		this.#lastSnap = null
 		if (this.raw) this.#versions = {}
@@ -322,6 +330,8 @@ export class MemorySource implements DataSource {
 		const ids = data.map((r) => r.id)
 		this.#idsFrom = data
 		if (was && was.length === ids.length && ids.every((id, i) => id === was[i])) return was
+		// (Svelte state changed in place, or the places are none by now.)
+		this.#places = null
 		return (this.#ids = this.#steady(ids))
 	}
 	/** The rows' ids after a change to `was`: the same list when no row was added, removed or moved. */
@@ -360,7 +370,39 @@ export class MemorySource implements DataSource {
 	#placeOf(id: string): number | undefined {
 		if (!this.raw) return (this.#byId(), this.#pos.get(id))
 		const at = this.#places ?? this.#placesNow()
-		return this.#unique ? at.get(id) : this.#pos.get(id)
+		if (!this.#unique) return this.#pos.get(id)
+		const i = at.get(id)
+		const now = this.#now
+		if (i === undefined ? this.#ids!.length === now.length : now[i]?.id === id) return i
+		this.#anew()
+		const again = this.#placesNow()
+		return this.#unique ? again.get(id) : this.#pos.get(id)
+	}
+	/** Raw: the app changed the list in place (sorted it, took a row out): every id and place is worked out again. */
+	#anew() {
+		this.#ids = this.#idsFrom = this.#places = this.#then = null
+		this.#repeats = false
+	}
+	/** Raw: the list while the app has it too (it gave it, or read `data`), and the rows that were in it. */
+	#lent: { list: MemoryRow[]; held: MemoryRow[] } | null = null
+	#lend(list: MemoryRow[]) {
+		// (One that is Svelte state tells what reads it itself.)
+		if (this.#lent?.list !== list) this.#lent = isState(list) ? null : { list, held: list.slice() }
+	}
+	/**
+	 * Raw: before a step, or rows from outside, makes sure the list is as it was. An app shouldn't change it in place, but
+	 * where one did a row must never get another's values for it.
+	 */
+	#sound() {
+		if (!this.raw || this.#depth || this.#copies.size) return
+		const now = this.#now
+		if (this.#ids && isState(now)) this.#idsOf(now)
+		if (this.#lent?.list !== now || sameList(this.#lent.held, now)) return
+		this.#lent.held = now.slice()
+		this.#anew()
+		this.#columns.clear()
+		this.#tellRows()
+		untrack(() => this.#epoch++)
 	}
 	/** Raw: whether each id is there once, by `#places`. */
 	#unique = true
@@ -402,16 +444,11 @@ export class MemorySource implements DataSource {
 	}
 	/** Whether any property's values can change with no value written (a formula's, a relation's names, a kind's text): what `recalculate` names. */
 	#outside = $derived(this.fields.some((f) => f.formula !== undefined || f.type === 'ref' || f.kind !== undefined))
-	#fieldsByName = $derived(new Map(this.fields.map((f) => [f.name.toLowerCase(), f])))
-	#fieldsById = $derived.by(() => (keepSettings(this.fields), new Map(this.fields.map((f) => [f.id, f]))))
-	// Asked for with every value, by a loop over every row too, which no effect need be reading.
-	#byFieldName = heard(() => this.#fieldsByName)
-	#byFieldId = heard(() => this.#fieldsById)
 	get #fieldByName(): Map<string, Field> {
-		return this.#byFieldName()
+		return lookupsOf(this.fields).byName()
 	}
 	get #fieldById(): Map<string, Field> {
-		return this.#byFieldId()
+		return lookupsOf(this.fields).byId()
 	}
 
 	/**
@@ -458,8 +495,7 @@ export class MemorySource implements DataSource {
 		return values
 	}
 	/** The Last edited time and by properties, stamped when a row's other values change. */
-	#stamped = $derived(this.fields.filter((f) => f.auto === 'edited' || f.auto === 'edited-by'))
-	#editStamps = heard(() => this.#stamped)
+	#editStamps = () => lookupsOf(this.fields).stamped()
 
 	/** The app's formula language (MemorySourceOptions.formulas); undefined: `{Field name}` templates. */
 	formulas?: FormulaRunner
@@ -544,7 +580,10 @@ export class MemorySource implements DataSource {
 		const at: number[] = []
 		for (const [id, c] of copies) {
 			const i = this.#placeOf(id)
-			if (i !== undefined) at.push(i), (this.#now[i] = c)
+			if (i === undefined) continue
+			at.push(i)
+			this.#now[i] = c
+			if (this.#lent?.list === this.#list) this.#lent.held[i] = c
 		}
 		at.sort((a, b) => a - b)
 		this.#then = before && { of: this.#now, rows: before.with({ gone: at, came: at }, this.#now) }
@@ -573,8 +612,10 @@ export class MemorySource implements DataSource {
 	 * undo history, whose snapshots would put the old data back.
 	 */
 	load(rows: MemoryRow[], fields?: Field[]) {
+		this.#sound()
 		const before = untrack(() => this.#data)
-		const ids = this.#still && this.#placesNow().once && !this.#repeats && !this.#copies.size ? this.#idsOf(before) : null
+		// (The same list, changed in place, says nothing of what it was.)
+		const ids = rows !== before && this.#still && this.#placesNow().once && !this.#repeats && !this.#copies.size ? this.#idsOf(before) : null
 		const found = ids && changeBetween(before, rows, sameRow)
 		// Not when two of the new rows have one id: at least one of them is among those that came.
 		const left = new Set(found?.gone.map((i) => before[i].id))
@@ -623,7 +664,9 @@ export class MemorySource implements DataSource {
 	 */
 	refresh(rows: MemoryRow[], fields?: Field[]) {
 		this.#settle()
+		this.#sound()
 		const before = untrack(() => this.#data)
+		if (rows === before) return this.load(rows, fields)
 		const ids = new Set(rows.map((r) => r.id))
 		// Rows that share an id can't be told apart by it, and changed properties draw every value anyway.
 		if (ids.size !== rows.length || new Set(untrack(() => this.rows)).size !== before.length || (fields && !untrack(() => alike(this.fields, fields)))) return this.load(rows, fields)
@@ -666,6 +709,7 @@ export class MemorySource implements DataSource {
 	put(rows: MemoryRow | MemoryRow[], options: { at?: number } = {}) {
 		const list = Array.isArray(rows) ? rows : [rows]
 		if (!list.length) return
+		this.#sound()
 		const added: MemoryRow[] = []
 		const adding = new Map<string, MemoryRow>()
 		let edited = false
@@ -797,6 +841,7 @@ export class MemorySource implements DataSource {
 	 * the undo history, whose snapshots would put the rows back. (`removeRows` is the undo step.)
 	 */
 	drop(ids: string | string[]) {
+		this.#sound()
 		const list = new Set(Array.isArray(ids) ? ids : [ids])
 		const data = untrack(() => this.#data)
 		const out = this.#placesOf(list)
@@ -811,11 +856,10 @@ export class MemorySource implements DataSource {
 
 	/** The places of the rows with these ids, in order. */
 	#placesOf(ids: ReadonlySet<string>): number[] {
-		if (!this.raw || !this.#placesNow().once) return untrack(() => this.#data.flatMap((r, i) => (ids.has(r.id) ? [i] : [])))
-		const at = this.#placesNow()
+		if (!this.#still || !this.#placesNow().once) return untrack(() => this.#data.flatMap((r, i) => (ids.has(r.id) ? [i] : [])))
 		const out: number[] = []
 		for (const id of ids) {
-			const i = at.get(id)
+			const i = this.#placeOf(id)
 			if (i !== undefined) out.push(i)
 		}
 		return out.sort((a, b) => a - b)
@@ -842,7 +886,7 @@ export class MemorySource implements DataSource {
 		return !this.#still || !this.#placesNow().once || this.#repeats ? null : rowsBetween(before, after)
 	}
 	/** Raw: a step's rows in full. One the app made itself has only its list. */
-	#thenOf = (s: Snapshot): RowsThen<MemoryRow> => s.then ?? RowsThen.of('order' in s ? [] : s.rows)
+	#thenOf = (s: Snapshot): RowsThen<MemoryRow> => sharedBy(s) ?? RowsThen.of('order' in s ? [] : s.rows)
 
 	/** Notes the rows `after` adds (with their values) and removes, and whether the rest moved (new data, an undo). */
 	#noteRows(before: MemoryRow[], after: MemoryRow[], change: Change | null = null) {
@@ -1388,6 +1432,7 @@ export class MemorySource implements DataSource {
 	followUp(change: () => void, label = 'Edit') {
 		const last = this.past.at(-1)
 		if (!last || this.#depth || this.#orderOnly(last.before)) return this.#commit(label, change)
+		this.#sound()
 		this.#attempt(change)
 		if (!this.#pending.size && !this.#fieldsChanged && !this.#moved) return
 		this.#merge = null
@@ -1408,6 +1453,7 @@ export class MemorySource implements DataSource {
 	#commit(label: string, change: () => void, merge?: string, kind: 'all' | 'order' = 'all', link?: StepLink) {
 		// Inside a transaction the outer commit keeps the one snapshot.
 		if (this.#depth) return change()
+		this.#sound()
 		const joins = !!merge && merge === this.#merge && this.past.length > 0
 		const before = joins ? null : this.#snap(kind)
 		this.#attempt(change, before)
@@ -1447,7 +1493,7 @@ export class MemorySource implements DataSource {
 	 */
 	#restore(s: Snapshot) {
 		if ('order' in s) {
-			if (!this.raw || !this.#restoreOrder(this.#thenOf(s))) {
+			if (!this.raw || !sharedBy(s) || !this.#restoreOrder(this.#thenOf(s))) {
 				const order = s.order.flatMap((id): MemoryRow[] => { const r = this.#row(id); return r ? [r] : [] })
 				this.#data = this.#withArrived(order)
 			}
@@ -1517,6 +1563,7 @@ export class MemorySource implements DataSource {
 		this.#merge = null
 		const step = this.past.at(-1)
 		if (!step) return
+		this.#sound()
 		this.#keepFilled(step.before)
 		this.future = [...this.future, { label: step.label, before: this.#snap(this.#orderOnly(step.before) ? 'order' : 'all'), link: step.link }]
 		this.past = this.past.slice(0, -1)
@@ -1570,6 +1617,7 @@ export class MemorySource implements DataSource {
 	redo() {
 		const step = this.future.at(-1)
 		if (!step) return
+		this.#sound()
 		this.past = [...this.past, { label: step.label, before: this.#snap(this.#orderOnly(step.before) ? 'order' : 'all'), link: step.link }]
 		this.future = this.future.slice(0, -1)
 		this.#restore(step.before)
@@ -1865,8 +1913,9 @@ export class MemorySource implements DataSource {
 		const without = (steps: Step[]) => steps.map((s): Step => {
 			const { before } = s
 			// An order keeps the row's place, should one of its id come back, and nothing it held.
-			if ('order' in before) return before.then ? { ...s, before: orderThen(before.then.without(set, left, (id) => ({ id, values: {} }))) } : s
-			const { then, fields, gone } = before
+			const then = sharedBy(before)
+			if ('order' in before) return then ? { ...s, before: orderThen(then.without(set, left, (id) => ({ id, values: {} }))) } : s
+			const { fields, gone } = before
 			return { ...s, before: then ? allThen(fields, then.without(set, out), gone) : { ...before, rows: before.rows.filter((r) => !set.has(r.id)) } }
 		})
 		this.past = without(this.past)
