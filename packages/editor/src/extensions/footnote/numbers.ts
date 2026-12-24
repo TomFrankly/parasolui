@@ -18,6 +18,7 @@ import { Decoration } from 'prosemirror-view';
 import { decorateAll, forView, movedWith, type BlockDecorations } from '../../core/decorations';
 import { footnoteOrder } from '../../markdown/nodes/footnote';
 import { nodesIn } from '../../model/blocks';
+import { changesIn } from '../../model/together';
 import { isFootnote, isFootnoteRef } from './schema';
 
 export { footnoteOrder };
@@ -43,8 +44,10 @@ export function touchesFootnotes(tr: Transaction): boolean {
 			hit ||= hasFootnote(before, oldFrom, oldTo) || hasFootnote(after, newFrom, newTo);
 		});
 		// A step that moves nothing (an attribute set) names its place.
-		const s = tr.steps[i] as unknown as { pos?: number };
-		if (!hit && typeof s.pos === 'number') hit = isFootnoteRef(after.nodeAt(s.pos)) || isFootnote(after.nodeAt(s.pos));
+		for (const step of hit ? [] : changesIn(tr.steps[i])) {
+			const s = step as unknown as { pos?: number };
+			if (typeof s.pos === 'number') hit ||= isFootnoteRef(after.nodeAt(s.pos)) || isFootnote(after.nodeAt(s.pos));
+		}
 		if (hit) return true;
 	}
 	return false;

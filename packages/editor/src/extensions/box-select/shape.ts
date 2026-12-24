@@ -9,7 +9,7 @@
  */
 import type { Node as PMNode } from 'prosemirror-model'
 import type { EditorState } from 'prosemirror-state'
-import { blockOf, blockRange, blockSet, holds, posOf, type Container } from '../../model/blocks'
+import { blockOf, blockRange, blockSet, holds, nodeAt, posOf, type Container } from '../../model/blocks'
 import { groupEnd, rowOf } from '../list'
 import { selectedBlocks } from './state'
 
@@ -78,7 +78,7 @@ export function gripSelection(state: EditorState, pos: number, shift = false): n
 	if (!block) return []
 	if (spanned.includes(pos)) {
 		const depth = rowOf(block.node).depth
-		return [pos, ...spanned.filter((p) => rowOf(state.doc.nodeAt(p)!).depth >= depth)].sort((a, b) => a - b).filter((p, k, all) => all.indexOf(p) === k)
+		return [pos, ...spanned.filter((p) => rowOf(nodeAt(state.doc, p)!).depth >= depth)].sort((a, b) => a - b).filter((p, k, all) => p !== all[k - 1])
 	}
 	return [pos]
 }

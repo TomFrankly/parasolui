@@ -16,7 +16,8 @@
  */
 import { Fragment, type Node } from 'prosemirror-model';
 import type { Mappable, Transform } from 'prosemirror-transform';
-import { nodesIn } from './blocks';
+import { nodeAt, nodesIn } from './blocks';
+import { setAttributes } from './together';
 
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 export const BLOCK_ID_LENGTH = 10;
@@ -89,7 +90,7 @@ export function idBlocksIn(doc: Node, from: number, to: number): { pos: number; 
 
 /** The id of the block at `pos`, or null. */
 export function blockIdAt(doc: Node, pos: number): string | null {
-	const node = doc.nodeAt(pos);
+	const node = nodeAt(doc, pos);
 	return node && takesId(node) && isBlockId(node.attrs.id) ? node.attrs.id : null;
 }
 
@@ -184,7 +185,7 @@ function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out:
 
 /** Gives every block in `tr.doc` a unique id (the rules above), as attribute steps on `tr`. */
 export function fixIds(tr: Transform, makeId: () => string = newBlockId, change?: IdChange): void {
-	for (const f of idFixes(tr.doc, makeId, change)) tr.setNodeAttribute(f.pos, 'id', f.id);
+	setAttributes(tr, 'id', idFixes(tr.doc, makeId, change).map(({ pos, id }) => ({ pos, value: id })));
 }
 
 /**

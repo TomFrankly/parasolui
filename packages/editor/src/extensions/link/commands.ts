@@ -9,6 +9,7 @@ import type { Mark } from 'prosemirror-model';
 import { Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { attributeOf, attributeWords, withAttribute, withAttributeWord } from '../../markdown/attributes';
+import { addMark, removeMark } from '../../model/together';
 import { keptHref, safeHref, writtenHref } from './href';
 
 type LinkRun = { from: number; to: number; href: string; attributes: string | null; mark: Mark };
@@ -61,8 +62,8 @@ export function setLink(view: EditorView, raw: string) {
 	if (from === to) return;
 	const href = safeHref(raw);
 	if (raw.trim() && (!href || raw.trim() === around?.href)) return view.focus();
-	let tr = state.tr.removeMark(from, to, link);
-	if (href) tr = tr.addMark(from, to, link.create({ ...(around?.mark.attrs ?? besideHref(state, from, to)), href }));
+	const tr = removeMark(state.tr, from, to, link);
+	if (href) addMark(tr, from, to, link.create({ ...(around?.mark.attrs ?? besideHref(state, from, to)), href }));
 	view.dispatch(tr);
 	view.focus();
 }

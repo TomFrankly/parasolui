@@ -184,6 +184,15 @@ export function childIndexAt(parent: Node, offset: number): number {
 	return lo;
 }
 
+/** `doc.nodeAt(pos)`, without counting through every block before it: for a look at each of many places. */
+export function nodeAt(doc: Node, pos: number): Node | null {
+	const i = childIndexAt(doc, pos);
+	const at = pos - startsOf(doc)[i];
+	// Off the page: ProseMirror's answer (or its error).
+	if (i >= doc.childCount || at < 0) return doc.nodeAt(pos);
+	return at ? doc.child(i).nodeAt(at - 1) : doc.child(i);
+}
+
 /** `doc.nodesBetween(from, to, visit)`, starting at the block `from` is in: ProseMirror's own counts its way there through every block before it. */
 export function nodesIn(doc: Node, from: number, to: number, visit: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
 	const s = startsOf(doc);
@@ -234,9 +243,17 @@ export function blockAt($pos: ResolvedPos): Block | null {
 	return blockIn(container, $pos.index(container.depth));
 }
 
+/** `containerAt` for a place given by its position: between two of the page's own blocks, as most are, without counting through the ones before it. */
+export function containerAtPos(doc: Node, pos: number): Container {
+	return startsOf(doc)[childIndexAt(doc, pos)] === pos ? docContainer(doc) : containerAt(doc.resolve(pos));
+}
+
 /** The block that starts at `pos` (a block start, as box selection and the block menu keep them), or null. */
 export function blockOf(doc: Node, pos: number): Block | null {
 	if (pos < 0 || pos >= doc.content.size) return null;
+	// One of the page's own, as most are: found without counting through the blocks before it.
+	const i = childIndexAt(doc, pos);
+	if (startsOf(doc)[i] === pos) return blockIn(docContainer(doc), i);
 	const $pos = doc.resolve(pos);
 	if (!isContainer($pos.parent)) return null;
 	const block = blockIn({ node: $pos.parent, start: $pos.start(), depth: $pos.depth }, $pos.index());
@@ -246,7 +263,7 @@ export function blockOf(doc: Node, pos: number): Block | null {
 /** The nodes at these positions (block starts), skipping any that isn't one. */
 export const nodesAt = (doc: Node, positions: Iterable<number>): Node[] =>
 	[...positions].flatMap((p): Node[] => {
-		const n = doc.nodeAt(p);
+		const n = nodeAt(doc, p);
 		return n ? [n] : [];
 	});
 

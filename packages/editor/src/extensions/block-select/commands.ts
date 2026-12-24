@@ -8,7 +8,7 @@
 import { AllSelection, Selection, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import { blockRange, blockSet, blockStarts, containerAt, posOf } from '../../model/blocks';
 import { setDepthChange } from '../../model/flat';
-import { blockPosAt, duplicateBlocks, turnBlocksInto, type BlockKind } from '../block-commands';
+import { blockPosAt, duplicateBlocks, turnBlocksInto, withGroups, type BlockKind } from '../block-commands';
 import { keepBoxed } from '../block-handles';
 import { hasBlockSelection, selectBlocksTr, selectedBlocks, withBlockSelection } from '../box-select';
 import { rowsOf } from '../list';
@@ -91,16 +91,18 @@ export const shiftSelected =
 		const found = blockSet(state.doc, selectedBlocks(state));
 		if (!found) return false;
 		const { container: c, indices } = found;
-		const moves = setDepthChange(rowsOf(c.node), indices, action);
+		// From the row above them to the one after the last of them and its nested blocks.
+		const from = Math.max(0, indices[0] - 1);
+		const end = withGroups(c.node, indices).at(-1)! + 1;
+		const moves = setDepthChange(rowsOf(c.node, from, Math.min(c.node.childCount, end + 1)), indices.map((i) => i - from), action);
 		if (moves && dispatch) {
-			const starts = blockStarts(c);
 			const tr = state.tr;
 			for (const m of moves) {
-				const node = c.node.child(m.index);
-				if (nests(node)) tr.setNodeMarkup(starts[m.index], undefined, { ...node.attrs, depth: m.depth });
+				const node = c.node.child(from + m.index);
+				if (nests(node)) tr.setNodeMarkup(posOf(c, from + m.index), undefined, { ...node.attrs, depth: m.depth });
 			}
 			// The blocks keep their places; a changed node loses its decoration, so select them again.
-			dispatch(withBlockSelection(tr, indices.map((i) => starts[i])).scrollIntoView());
+			dispatch(withBlockSelection(tr, indices.map((i) => posOf(c, i))).scrollIntoView());
 		}
 		return true;
 	};

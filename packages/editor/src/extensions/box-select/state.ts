@@ -5,6 +5,8 @@
 import type { Node as PMNode } from 'prosemirror-model'
 import { PluginKey, type EditorState, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
+import { setIn } from '../../core/decorations'
+import { nodeAt } from '../../model/blocks'
 import { expandWithListChildren } from '../list'
 
 export type BoxState = {
@@ -21,10 +23,10 @@ export const decosOf = (state: EditorState) => key.getState(state)?.decos ?? Dec
 export function blockDecos(doc: PMNode, positions: Iterable<number>): DecorationSet {
 	const decos: Decoration[] = []
 	for (const pos of positions) {
-		const node = doc.nodeAt(pos)
+		const node = nodeAt(doc, pos)
 		if (node) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'pm-block-selected' }))
 	}
-	return DecorationSet.create(doc, decos)
+	return setIn(doc, decos)
 }
 
 /** Where the selected blocks start, in document order. */

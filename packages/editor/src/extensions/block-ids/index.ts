@@ -12,6 +12,7 @@ import { Mapping } from 'prosemirror-transform';
 import type { Extension } from '../../core/extension';
 import { keepRuleState } from '../../core/appended';
 import { changedSpan } from '../../model/changes';
+import { setAttributes } from '../../model/together';
 import { blockIdAt, blockPlaces, fixIds, idBlocksIn, knownIds, newBlockId, type IdChange } from '../../model/ids';
 
 /**
@@ -67,13 +68,15 @@ function fixTouched(tr: Transaction, trs: readonly Transaction[], known: Known, 
 		used.add(id);
 		return id;
 	};
+	const given: { pos: number; value: string }[] = [];
 	for (const { id: has, pos } of now) {
 		if (has && (!twice.has(has) || keeper.get(has) === pos)) continue;
 		let id: string | null = null;
 		const was = has ? null : blockIdAt(change.before, change.back.map(pos, 1));
 		if (was && !used.has(was)) used.add((id = was));
-		tr.setNodeAttribute(pos, 'id', id ?? fresh());
+		given.push({ pos, value: id ?? fresh() });
 	}
+	setAttributes(tr, 'id', given);
 	return true;
 }
 
