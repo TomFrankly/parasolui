@@ -277,3 +277,86 @@ it('gives a level new keys when a record was changed in place to share one', () 
 	expect(tree.children(null).map((n) => n.id)).toEqual(['a', 'b', 'new', 'c'])
 	expect(new Set(tree.children(null).map((n) => n.order)).size).toBe(4)
 })
+
+describe('sync', () => {
+	const n = (id: string, parent: string | null = null, more: object = {}) => ({ id, parent, order: '', kind: 'page', title: id, ...more }) as TreeNode
+	const names = (tree: Tree, parent: string | null = null) => tree.children(parent, { trashed: true }).map((x) => x.id).join('')
+	const listen = (tree: Tree) => {
+		const told: string[] = []
+		tree.subscribe((e) => told.push(`${e.type} ${e.ids.join()}`))
+		return () => told.splice(0)
+	}
+
+	it('tells only of what differs, and of nothing when nothing does', () => {
+		const list = () => [n('a'), n('b'), n('c'), n('d', 'b', { icon: { type: 'emoji', emoji: '🌊' } })]
+		const tree = new Tree(list())
+		const told = listen(tree)
+		const held = tree.all()
+		tree.sync(list())
+		expect(told()).toEqual([])
+		expect(tree.all().every((x, i) => x === held[i])).toBe(true)
+		tree.sync([n('a'), n('b', null, { title: 'B' }), n('e'), n('d', 'b', { icon: { type: 'emoji', emoji: '🐚' } })])
+		expect(told()).toEqual(['remove c', 'load b,e,d'])
+		expect(names(tree)).toBe('abe')
+		// The same in another order of keys, as a database may hand it back.
+		tree.sync([{ title: 'a', kind: 'page', order: '', parent: null, id: 'a' }, ...tree.all().slice(1)])
+		expect(told()).toEqual([])
+		tree.sync([])
+		expect(told()).toEqual(['remove a,b,d,e'])
+	})
+
+	it('keeps to one parent, and leaves what was inside a node taken out', () => {
+		const tree = new Tree([n('a'), n('b'), n('x', 'a'), n('y', 'a', { trashed: 1 }), n('z', 'x'), n('w', 'b')])
+		const told = listen(tree)
+		tree.sync([n('y', 'a', { trashed: 1 }), n('v', 'a')], { parent: 'a' })
+		expect(told()).toEqual(['remove x', 'load v'])
+		expect(names(tree, 'a')).toBe('yv')
+		expect(tree.get('z')?.parent).toBe('x')
+		expect(names(tree) + names(tree, 'b')).toBe('abw')
+		tree.sync([n('b'), n('a')], { parent: null })
+		expect(names(tree)).toBe('ba')
+		expect(told()).toHaveLength(1)
+		// One that moved here from a folder not listed.
+		tree.sync([n('w', 'a'), n('v', 'a')], { parent: 'a' })
+		expect(names(tree, 'a') + names(tree, 'b')).toBe('wv')
+	})
+
+	it('refuses a parent that is undefined, which would empty the rest of the tree', () => {
+		const tree = new Tree([n('a'), n('b', 'a')])
+		const missing: { id: string } | undefined = undefined as { id: string } | undefined
+		expect(() => tree.sync([], { parent: missing?.id })).toThrow('parent is undefined')
+		expect(tree.all()).toHaveLength(2)
+		tree.sync([])
+		expect(tree.all()).toHaveLength(0)
+	})
+
+	it.each([1, 2, 3])('gives the tree a fresh load would, whatever it held (seed %i)', (seed) => {
+		const { int, pick, chance } = random(seed)
+		const ids = Array.from({ length: 24 }, (_, i) => `n${i}`)
+		const keyed = seed === 3
+		// Parents above their children, each level in a changing order.
+		const listing = () => {
+			const list = ids.filter(() => chance(0.8)).map((id) => ({ ...n(id, chance(0.3) ? null : `n${int(6)}`, { title: pick(TITLES), ...(chance(0.1) && { trashed: 1 + int(3) }) }), order: keyed ? `a${1 + int(9)}` : '' }))
+			for (let i = 0; i < 6; i++) list.splice(int(list.length), 0, ...list.splice(int(list.length), 1))
+			return list.map((x) => (x.parent === x.id ? { ...x, parent: null } : x))
+		}
+		const tree = new Tree(listing())
+		const told = listen(tree)
+		const shape = (t: Tree) => Object.fromEntries([null, ...ids].map((p) => [p, t.children(p, { trashed: true }).map(({ order: _, ...x }) => x)]))
+		for (let step = 0; step < 60; step++) {
+			for (const p of ids.slice(0, 6)) tree.children(p)
+			if (chance(0.3)) tree.move(pick(ids), chance(0.5) ? null : pick(ids), { index: int(4) })
+			const list = listing()
+			const before = new Map(tree.all().map((x) => [x.id, x]))
+			told()
+			tree.sync(list.map((x) => ({ ...x })))
+			expect(shape(tree)).toEqual(shape(new Tree(list)))
+			// Each id told of once: gone, or another record now.
+			const heard = told().flatMap((t) => t.split(' ')[1].split(','))
+			const differ = [...new Set([...before.keys(), ...tree.all().map((x) => x.id)])].filter((id) => before.get(id) !== (tree.has(id) ? tree.get(id) : undefined))
+			expect([...heard].sort()).toEqual(differ.sort())
+			tree.sync(list.map((x) => ({ ...x })))
+			expect(told()).toEqual([])
+		}
+	})
+})

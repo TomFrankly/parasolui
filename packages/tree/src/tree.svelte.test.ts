@@ -202,4 +202,25 @@ describe('the reactive tree in Svelte', () => {
 		stop()
 	})
 
+	it('sync redraws only what a listing changed', () => {
+		const n = (id: string, parent: string | null, title = id) => ({ id, parent, order: '', kind: 'page', title })
+		const t = new ReactiveTree([n('a', null), n('b', null), n('a1', 'a'), n('a2', 'a'), n('b1', 'b')])
+		let runs: string[] = []
+		const stop = $effect.root(() => {
+			for (const id of ['a1', 'a2', 'b1']) $effect(() => void (t.get(id), runs.push(id)))
+			for (const id of ['a', 'b']) $effect(() => void (t.children(id), runs.push(`in ${id}`)))
+			$effect(() => void (t.version, runs.push('version')))
+		})
+		const after = (list: ReturnType<typeof n>[], parent: string) => {
+			flushSync()
+			runs = []
+			t.sync(list, { parent })
+			flushSync()
+			return runs.sort()
+		}
+		expect(after([n('a1', 'a'), n('a2', 'a')], 'a')).toEqual([])
+		expect(after([n('a1', 'a'), n('a2', 'a', 'Two')], 'a')).toEqual(['a2', 'in a', 'version'])
+		expect(new Set(after([n('a2', 'a', 'Two'), n('new', 'a')], 'a'))).toEqual(new Set(['a1', 'in a', 'version']))
+		stop()
+	})
 })

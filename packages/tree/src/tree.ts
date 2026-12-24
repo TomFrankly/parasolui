@@ -18,6 +18,8 @@
  * - Loading is the app's choice: every node up front, or only what's read (TreeOptions' `fetch`,
  *   `fetchNode`, `search`). Reads answer from what's loaded and ask the loader for the rest once;
  *   what it adds arrives as a `load` event, so reactive reads re-run.
+ * - What changed elsewhere comes in as a listing: `sync(nodes)`, or `sync(nodes, { parent })` for one
+ *   folder. It works out what differs, so rereading a folder for one file's sake redraws one row.
  *
  *   const tree = new Tree([], {
  *     fetch: (parent, { kinds }) => api.children(parent, kinds),   // a database's views, not its rows
@@ -86,6 +88,27 @@ function untrashed<N extends TreeNode>(all: readonly N[]): N[] {
 function holds({ all, keys }: Kids<TreeNode>): boolean {
 	for (let i = 0; i < keys.length; i++) if (all[i].order !== keys[i]) return false
 	return true
+}
+
+/**
+ * Whether two records say the same: the same fields with the same values, the order of the fields
+ * aside, and plain records and lists inside them the same way. Anything else inside (a date, a
+ * class's own object) can't be told, so it counts as different, and so does what's nested past any
+ * real record's depth (two that hold each other).
+ */
+function same(a: unknown, b: unknown, depth = 0): boolean {
+	if (Object.is(a, b)) return true
+	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b || depth > 100) return false
+	const kind = Object.getPrototypeOf(a)
+	if (kind !== Object.getPrototypeOf(b)) return false
+	if (Array.isArray(a)) {
+		if (!Array.isArray(b) || a.length !== b.length) return false
+		for (let i = 0; i < a.length; i++) if (!same(a[i], b[i], depth + 1)) return false
+		return true
+	}
+	if (kind !== Object.prototype && kind !== null) return false
+	const keys = Reflect.ownKeys(a)
+	return keys.length === Reflect.ownKeys(b).length && keys.every((k) => Object.hasOwn(b, k) && same((a as Record<PropertyKey, unknown>)[k], (b as Record<PropertyKey, unknown>)[k], depth + 1))
 }
 
 /**
@@ -485,6 +508,50 @@ export class Tree<N extends TreeNode = TreeNode> {
 	}
 
 	/**
+	 * Makes the tree say what a listing says, telling only of what differs: adds what's new, replaces
+	 * what changed, takes out what's gone. A listing that says what the tree does changes nothing and
+	 * tells nobody. `nodes` is every node there is, or with `parent` every one right inside it (null:
+	 * the top level), trashed ones too.
+	 *
+	 *   tree.sync(await api.pages())                      // the whole tree, fetched again
+	 *   tree.sync(await readFolder(id), { parent: id })   // one folder that changed on disk
+	 *
+	 * - What was inside a node taken out stays, as `remove` leaves it.
+	 * - Give new records, not ones changed in place: the very record held counts as unchanged. One that
+	 *   says what the held one does is left out, so change the tree's records, not the listing's.
+	 * - Nodes with no order key go in the listing's order, and keep the keys they have where those fit.
+	 *   Where only some siblings have a key, one without stays where it is, and a new one goes last.
+	 */
+	sync(nodes: readonly N[], opts: { parent?: string | null } = {}): void {
+		const { parent } = opts
+		// `{ parent: folder?.id }` with no folder would take everything else out.
+		if ('parent' in opts && parent === undefined) throw new Error('sync: parent is undefined. Leave it out for the whole tree, or pass null for the top level.')
+		const listed = new Map(nodes.map((n) => [n.id, n]))
+		const within: Iterable<string> = parent === undefined ? this.#nodes.keys() : (this.#under.get(keyOf(parent)) ?? [])
+		const gone = [...within].filter((id) => !listed.has(id) && (parent === undefined || this.#nodes.get(id)!.parent === parent))
+		for (const id of gone) this.#drop(id)
+		const keys = this.#keysFor(listed.values(), parent)
+		const changed = new Set<string>()
+		const last: N[] = []
+		for (const [id, n] of listed) {
+			const old = this.#nodes.get(id)
+			if (old === n) continue
+			const order = isKey(n.order) ? n.order : keys.get(id)
+			if (order === undefined) {
+				last.push(n)
+				continue
+			}
+			const node = order === n.order ? n : { ...n, order }
+			if (old && same(node, old)) continue
+			this.#set(node, old)
+			changed.add(id)
+		}
+		this.#add(last, changed)
+		if (gone.length) this.#emit('remove', gone)
+		if (changed.size) this.#emit('load', [...changed])
+	}
+
+	/**
 	 * Takes nodes out as a sync does (they're gone elsewhere), leaving what's inside them as it is:
 	 * those keep their parent's id and show nowhere until they're moved or the parent comes back.
 	 * Unlike `purge`, nothing below goes with them.
@@ -577,8 +644,11 @@ export class Tree<N extends TreeNode = TreeNode> {
 		return inside(id, (p) => this.#loadedKids(p).all).map((n) => n.id)
 	}
 
-	/** Puts nodes in as they are. One without a usable key goes after its siblings, in the list's order. */
-	#add(nodes: readonly N[]): void {
+	/**
+	 * Puts nodes in as they are, and their ids into `changed`. One without a usable key goes after its
+	 * siblings, in the list's order.
+	 */
+	#add(nodes: readonly N[], changed?: Set<string>): void {
 		/** Each parent's last key so far, so a long list with no keys is gone through once. */
 		const last = new Map<string, string | null>()
 		for (const n of nodes) {
@@ -590,11 +660,43 @@ export class Tree<N extends TreeNode = TreeNode> {
 				node = { ...n, order: keyBetween(last.get(key)!, null) }
 			}
 			this.#set(node, old)
+			changed?.add(n.id)
 			if (!last.size) continue
 			// A node replaced may have been the last where it was: ask again.
 			if (old) last.delete(keyOf(old.parent)), last.delete(key)
 			else if (last.has(key) && (last.get(key) === null || node.order > last.get(key)!)) last.set(key, node.order)
 		}
+	}
+	/**
+	 * Keys for a listing's nodes that have none. Where it lists all of a parent's children, none with a
+	 * key, they go in its order and as many as can keep the key they have. Elsewhere the listing's order
+	 * says too little: those held keep theirs, and the rest (left out here) go last.
+	 */
+	#keysFor(nodes: Iterable<N>, parent: string | null | undefined): Map<string, string> {
+		const keys = new Map<string, string>()
+		const groups = new Map<string | null, { nodes: N[]; keyed: boolean }>()
+		for (const n of nodes) {
+			let group = groups.get(n.parent)
+			if (!group) groups.set(n.parent, (group = { nodes: [], keyed: parent !== undefined && n.parent !== parent }))
+			if (isKey(n.order)) group.keyed = true
+			else group.nodes.push(n)
+		}
+		for (const [at, { nodes: list, keyed }] of groups) {
+			const had = list.map((n) => {
+				const old = this.#nodes.get(n.id)
+				return old && old.parent === at ? old.order : null
+			})
+			const kept = keyed ? had.flatMap((key, i) => (key === null ? [] : [i])) : longestRun(had)
+			for (const i of kept) keys.set(list[i].id, had[i]!)
+			if (keyed) continue
+			let from = 0
+			for (const i of [...kept, list.length]) {
+				const made = keysBetween(from ? keys.get(list[from - 1].id)! : null, had[i] ?? null, i - from)
+				made.forEach((key, k) => keys.set(list[from + k].id, key))
+				from = i + 1
+			}
+		}
+		return keys
 	}
 	#lastKey(parent: string | null, id: string): string | null {
 		let last: string | null = null
