@@ -375,7 +375,7 @@ export class Store {
 	}
 	/** A link opened while collections are still coming in, and where it was opened. */
 	#asked: { id: string; from: string } | null = null
-	open = (id: string) => {
+	open = (id: string): void => {
 		// Which page has the row isn't known until its links are.
 		if (this.#started && !this.ready) return void (this.#asked = { id, from: location.hash })
 		const href = this.hrefOf(id)
