@@ -30,6 +30,52 @@ describe('mergeList', () => {
 		const theirs = [{ id: 'c', n: 1 }, { id: 'b', n: 3 }, { id: 'a', n: 1 }]
 		expect(mergeList(base, mine, theirs)).toEqual([{ id: 'c', n: 1 }, { id: 'd', n: 1 }, { id: 'b', n: 3 }, { id: 'a', n: 2 }])
 	})
+	it('puts what one added after what it follows there, for any two lists', () => {
+		type Item = { id: string; n: number }
+		/** The same, item by item: what both have or one keeps, then each other one after the last one placed. */
+		const plainly = (base: Item[], mine: Item[], theirs: Item[]): Item[] => {
+			if ([mine, theirs].some((l) => new Set(l.map((v) => v.id)).size < l.length)) return mine
+			const at = (l: Item[], id: string) => l.findLast((v) => v.id === id)
+			const stays = (id: string) => {
+				const [b, m, t] = [base, mine, theirs].map((l) => at(l, id))
+				return (m && t) || !b || (m ?? t)!.n !== b.n
+			}
+			const ids = [...new Set(base.map((v) => v.id))]
+			const inOrder = (l: Item[]) => l.filter((v) => ids.includes(v.id)).map((v) => v.id).join() === ids.filter((id) => at(l, id)).join()
+			const [lead, other] = !inOrder(theirs) && inOrder(mine) ? [theirs, mine] : [mine, theirs]
+			const out = lead.map((v) => v.id).filter(stays)
+			let after = -1
+			for (const { id } of other)
+				if (out.includes(id)) after = out.indexOf(id)
+				else if (stays(id)) out.splice(++after, 0, id)
+			return out.map((id) => {
+				const [b, m, t] = [base, mine, theirs].map((l) => at(l, id))
+				return m && t ? { id, n: m.n !== t.n && m.n === b?.n ? t.n : m.n } : (m ?? t)!
+			})
+		}
+		let seed = 7
+		const r = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+		for (let i = 0; i < 3000; i++) {
+			const base = Array.from({ length: r(9) }, (_, k) => ({ id: `${r(12) ? k : r(9)}`, n: r(2) }))
+			const change = () => {
+				let list = base.map((v) => (r(4) ? v : { id: v.id, n: r(4) }))
+				if (!r(3)) list = list.filter(() => r(4))
+				for (let k = r(4); k > 0; k--) list.splice(r(list.length + 1), 0, { id: `${r(3) ? `new${r(8)}` : r(9)}`, n: r(3) })
+				if (!r(3) && list.length) list.splice(r(list.length), 0, ...list.splice(r(list.length), 1 + r(2)))
+				return list
+			}
+			const [mine, theirs] = [change(), change()]
+			expect(mergeList(base, mine, theirs), JSON.stringify([base, mine, theirs])).toEqual(plainly(base, mine, theirs))
+		}
+	})
+	it('takes in a long list in one go', () => {
+		const list = Array.from({ length: 60_000 }, (_, n) => ({ id: `r${n}`, n }))
+		const theirs = [...list, ...list.map((v) => ({ ...v, id: `new ${v.id}` }))]
+		const start = performance.now()
+		expect(mergeList(list, list.slice(1), theirs)).toHaveLength(119_999)
+		// (Looking each one up in the list is 5 billion steps.)
+		expect(performance.now() - start).toBeLessThan(2000)
+	})
 })
 
 for (const ids of [false, true])
