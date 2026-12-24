@@ -397,6 +397,26 @@ describe('what an app changes in place, with no event', () => {
 		})
 	}
 
+	it('isn’t saved again as the page goes where the save on its way has it', async () => {
+		const { store, saved } = changes()
+		delete store.saveChanges
+		const { p, source } = await opened({ store }, () => {})
+		await vi.advanceTimersByTimeAsync(2000)
+		const save = vi.fn(store.save)
+		store.save = (key, all) => new Promise((done) => setTimeout(() => done(save(key, all)), 100))
+		for (const n of [3, 4]) {
+			source.write([{ row: 'r0', field: 'n', value: n }])
+			p.save()
+			await vi.advanceTimersByTimeAsync(10)
+		}
+		// Read by the second save, which waits for the first.
+		acts['a value'](source)
+		await vi.advanceTimersByTimeAsync(100)
+		window.dispatchEvent(new Event('pagehide'))
+		await vi.advanceTimersByTimeAsync(5000)
+		expect(saved()).toContain('mine')
+		expect(save).toHaveBeenCalledTimes(2)
+	})
 	it('that takes a row or page out of the source isn’t left as its deletion', async () => {
 		for (const act of [
 			(s: MemorySource) => (s.data = s.data.filter((r) => r.id !== 'r1')),

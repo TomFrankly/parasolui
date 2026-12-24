@@ -944,8 +944,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (!unlooked) return true
 		if (look?.of !== confirmed) {
 			const by = held?.of === confirmed ? { held, but: null } : lookBy?.held.of === confirmed ? lookBy : null
-			// (Nothing is held while a save of everything is on its way: a page that goes then leaves what differs from the last one there.)
-			let was: Parameters<typeof changedInPlace>[1] | null = by ? by.held : store && sending && !read ? { of: confirmed, rows: confirmed.rows } : null
+			// (Nothing is held while a save of everything is on its way: a page that goes then leaves what changed since it was read.)
+			let was: Parameters<typeof changedInPlace>[1] | null = by ? by.held : going && !read ? { of: going, rows: going.rows } : null
 			const now: SavedSource = { rows: source.data, bodies: source.bodies, trash: source.trash }
 			// (With `only` there's little enough of it to read again.)
 			if (only) {
