@@ -12,8 +12,14 @@
  * Measuring in the middle of drawing a page lays the whole page out an extra time, so a page starts
  * with the room the last one had, and everything after is read as the browser reports a size, when
  * the layout is done and nothing has painted yet.
+ *
+ * Not in WebKit, which keeps no room for a bar until there is one. The scroll then changes width as
+ * its bar comes, and WebKit works out what's a part of that width (the column's padding, in cqi) again
+ * only once a layout: with the bar and this room in the same one, the column stays where it was in
+ * between. There each has a layout of its own (`stepped`): the scroll is opened or closed, then its
+ * room is measured.
  */
-import { endGutter } from '@parasolui/ui/scroll-area'
+import { endGutter, gutterVariable } from '@parasolui/ui/scroll-area'
 
 const VARIABLE = '--parasol-end-gutter'
 /** An open scroll has given its room up, so its width says nothing: it's measured again once a resize has stopped. */
@@ -21,14 +27,53 @@ const SETTLED_MS = 200
 
 /** The last page's scroll bar room, in px. */
 let last: number | null = null
+/** The browser keeps no room for a bar until there is one. Asked again when a page's room changes, as the system's bars can. */
+let late: boolean | null = null
+
+function keepsNone(): boolean {
+	const probe = document.createElement('div')
+	probe.style.cssText = 'position:absolute;top:0;visibility:hidden;width:99px;height:99px;overflow:auto;scrollbar-gutter:stable'
+	document.body.append(probe)
+	const kept = endGutter(probe)
+	probe.style.overflow = 'scroll'
+	const bar = endGutter(probe)
+	probe.remove()
+	return kept < bar
+}
+
+/** The scroll opened or closed, then its room measured, at every size: see above. The other way round leaves the column wrong. */
+function stepped(el: HTMLElement, page: HTMLElement) {
+	const set = () => el.toggleAttribute('data-gutter-open', el.scrollHeight <= el.clientHeight)
+	const sizes = new ResizeObserver(set)
+	const watch = () => {
+		sizes.disconnect()
+		sizes.observe(el)
+		for (const child of el.children) sizes.observe(child)
+	}
+	watch()
+	set()
+	const children = new MutationObserver(watch)
+	children.observe(el, { childList: true })
+	// Its observer is made last, so it's told last.
+	const off = gutterVariable(VARIABLE, page)(el)
+	return () => {
+		off()
+		sizes.disconnect()
+		children.disconnect()
+	}
+}
 
 export function pageGutter(el: HTMLElement) {
 	const page = el.closest<HTMLElement>('.dv-page') ?? el
+	if ((late ??= keepsNone())) return stepped(el, page)
 	const isOpen = () => el.hasAttribute('data-gutter-open')
 	let set: number | null = null
 	const put = (room: number) => {
 		// `empty`'s own viewer has no scroll bar here: that's not what the next page starts with.
-		if (!el.hasAttribute('data-empty')) last = room
+		if (!el.hasAttribute('data-empty') && room !== last) {
+			if (last !== null) late = null
+			last = room
+		}
 		if (room !== set) page.style.setProperty(VARIABLE, `${(set = room)}px`)
 	}
 	/** The room of an open scroll: its gutter is put back while it's measured. */
@@ -47,9 +92,8 @@ export function pageGutter(el: HTMLElement) {
 		const fits = fitting()
 		const was = isOpen()
 		const sized = entries.some((e) => e.target === el)
-		// Read before anything here is changed: laid out again in between, WebKit keeps the column's
-		// padding (a part of this width) as it was. One that just started to scroll has its bar by
-		// now, and in WebKit, which can keep no room without one, it's the first time it can be read.
+		// Read before anything here is changed, so nothing is laid out again. One that just started to
+		// scroll has its bar by now.
 		if (sized && !(was && fits)) put(endGutter(el))
 		if (fits !== was) el.toggleAttribute('data-gutter-open', fits)
 		if (sized) {

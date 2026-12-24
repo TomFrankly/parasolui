@@ -2,26 +2,37 @@
 // open while nothing scrolls. jsdom has no layout, so the sizes are made up and the observer's
 // reports are sent by hand; what a layout costs is counted as reads of a width.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { pageGutter } from './open-gutter'
+import { pageGutter as shared } from './open-gutter'
 
-let report: (targets: Element[]) => void
-let watched: Set<Element>
+/** Every observer made, in order: what it calls, and what it watches. */
+let observers: { fn: (e: { target: Element }[]) => void; watched: Set<Element> }[]
+/** Each observer hears of the targets it watches, in the order they were made, as a browser tells them. */
+const report = (targets: Element[]) => {
+	for (const o of observers) {
+		const mine = targets.filter((t) => o.watched.has(t))
+		if (mine.length) o.fn(mine.map((target) => ({ target })))
+	}
+}
+const watched = () => new Set(observers.flatMap((o) => [...o.watched]))
+let pageGutter = shared
 beforeEach(() => {
+	pageGutter = shared
 	vi.useFakeTimers()
-	watched = new Set()
+	observers = []
 	vi.stubGlobal(
 		'ResizeObserver',
 		class {
+			watched = new Set<Element>()
 			constructor(fn: (e: { target: Element }[]) => void) {
-				report = (targets) => fn(targets.filter((t) => watched.has(t)).map((target) => ({ target })))
+				observers.push({ fn, watched: this.watched })
 			}
-			observe = (el: Element) => watched.add(el)
-			unobserve = (el: Element) => watched.delete(el)
-			disconnect = () => watched.clear()
+			observe = (el: Element) => this.watched.add(el)
+			unobserve = (el: Element) => this.watched.delete(el)
+			disconnect = () => this.watched.clear()
 		},
 	)
 })
-afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals(), document.body.replaceChildren()))
+afterEach(() => (vi.useRealTimers(), vi.unstubAllGlobals(), vi.restoreAllMocks(), document.body.replaceChildren()))
 
 /** A page 300px wide whose scroll bar takes `bar.room` px, with `size.content` px of content in 500. A `late` bar keeps no room while nothing scrolls. */
 function page(bar: { room: number; late?: boolean }, size: { content: number }) {
@@ -65,7 +76,7 @@ it('puts the scroll bar’s room on the page, and is open while its content fits
 	report([p.inner])
 	expect(p.open()).toBe(true)
 	off()
-	expect(watched.size).toBe(0)
+	expect(watched().size).toBe(0)
 })
 
 it('starts the next page with the last one’s room, measuring only once its layout is done', () => {
@@ -119,8 +130,8 @@ it('watches what’s added to the page, and an app’s own viewer isn’t the ne
 	p.el.append(added)
 	p.inner.remove()
 	await Promise.resolve()
-	expect([...watched]).toEqual(expect.arrayContaining([p.el, added]))
-	expect(watched.has(p.inner)).toBe(false)
+	expect([...watched()]).toEqual(expect.arrayContaining([p.el, added]))
+	expect(watched().has(p.inner)).toBe(false)
 	const viewer = page({ room: 0 }, { content: 400 })
 	viewer.el.setAttribute('data-empty', '')
 	pageGutter(viewer.el)
@@ -131,34 +142,82 @@ it('watches what’s added to the page, and an app’s own viewer isn’t the ne
 	expect(next.reads()).toBe(0)
 })
 
-it('reads the room as a scroll starts, where the browser keeps none until then', () => {
-	seen(0)
-	const size = { content: 400 }
-	const p = page({ room: 14, late: true }, size)
-	pageGutter(p.el)
-	report([p.el, p.inner])
-	expect(p.room()).toBe('0px')
-	expect(p.open()).toBe(true)
-	size.content = 900
-	report([p.el, p.inner])
-	expect(p.open()).toBe(false)
-	expect(p.room()).toBe('14px')
-	// Before the scroll was closed: a page laid out again half way through keeps a wrong column in WebKit.
-	expect(p.readOpen()).toBe(true)
-})
-
 it('leaves a page that grew as it was about to be measured to the browser’s own report', () => {
 	seen(14)
 	const size = { content: 400 }
-	const p = page({ room: 14, late: true }, size)
+	const p = page({ room: 14 }, size)
 	pageGutter(p.el)
 	report([p.el, p.inner])
 	report([p.el])
-	const before = [p.room(), p.reads()]
+	const before = p.reads()
 	size.content = 900
 	vi.advanceTimersByTime(300)
-	expect([p.room(), p.reads()]).toEqual(before)
+	expect(p.reads()).toBe(before)
 	report([p.el, p.inner])
 	expect(p.room()).toBe('14px')
 	expect(p.open()).toBe(false)
+})
+
+/** With nothing known yet of the browser or the last page, which the module keeps. */
+async function afresh() {
+	vi.resetModules()
+	;({ pageGutter } = await import('./open-gutter'))
+}
+/** A browser that keeps no room for a bar until something scrolls, as WebKit. */
+function keepsNone(bar: number) {
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(99)
+	vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+		return this.style.overflow === 'scroll' ? 99 - bar : 99
+	})
+}
+
+it('opens or closes the scroll, then measures, at every size where the browser keeps no room until it scrolls', { timeout: 30_000 }, async () => {
+	await afresh()
+	keepsNone(14)
+	const size = { content: 400 }
+	const p = page({ room: 14, late: true }, size)
+	const off = pageGutter(p.el)
+	expect(document.body.children).toHaveLength(1)
+	expect([p.room(), p.open()]).toEqual(['0px', true])
+	size.content = 900
+	// Closed before its room is read: the other way round, WebKit leaves the column where it was in between.
+	report([p.el, p.inner])
+	expect([p.room(), p.open(), p.readOpen()]).toEqual(['14px', false, false])
+	size.content = 400
+	report([p.inner])
+	expect([p.room(), p.open()]).toEqual(['14px', true])
+	report([p.el])
+	expect([p.room(), p.open()]).toEqual(['0px', true])
+	const reads = p.reads()
+	vi.advanceTimersByTime(1000)
+	expect(p.reads()).toBe(reads)
+	const added = document.createElement('div')
+	p.el.append(added)
+	await Promise.resolve()
+	expect(watched().has(added)).toBe(true)
+	// The next page starts with what it measures itself, not with this one's.
+	size.content = 900
+	report([p.el])
+	const next = page({ room: 14, late: true }, { content: 400 })
+	pageGutter(next.el)()
+	expect(next.reads()).toBeGreaterThan(0)
+	off()
+	expect(watched().size).toBe(0)
+})
+
+it('asks the browser how it keeps room once, and again after a page’s room has changed', { timeout: 30_000 }, async () => {
+	await afresh()
+	const made = vi.spyOn(document, 'createElement')
+	const probes = () => made.mock.results.filter((r) => (r.value as HTMLElement).style.width === '99px').length
+	seen(14)
+	seen(14)
+	expect(probes()).toBe(1)
+	seen(0)
+	expect(probes()).toBe(1)
+	keepsNone(14)
+	const p = page({ room: 14, late: true }, { content: 400 })
+	pageGutter(p.el)
+	expect(probes()).toBe(2)
+	expect(p.room()).toBe('0px')
+	expect(p.reads()).toBeGreaterThan(0)
 })
