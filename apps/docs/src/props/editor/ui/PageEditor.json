@@ -173,7 +173,7 @@
 			"type": "'json' | 'node'",
 			"required": false,
 			"default": "'json'",
-			"description": "What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or\n`'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app\nthat keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,\nwhich writes again only the blocks that changed). The node holds blocks this editor can't\nshow as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.\nRead when the editor is made."
+			"description": "What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or\n`'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app\nthat keeps the page as Markdown writes it straight from the node (`openMarkdown`, which\nwrites again only the blocks that changed). The node holds blocks this editor can't\nshow as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.\nRead when the editor is made."
 		},
 		{
 			"name": "find",

@@ -187,7 +187,7 @@ function writeInline(block: Node, br: string, md: MarkdownWriter, rules: Rules, 
 }
 
 /** Every line but an empty one moved in by `indent` spaces. */
-const indented = (text: string, indent: number) => {
+export const indented = (text: string, indent: number) => {
 	const pad = ' '.repeat(indent);
 	return text
 		.split('\n')
@@ -216,14 +216,16 @@ function blankLines(prev: Node, node: Node, tight: boolean): number {
  * The blocks of a document (or a container): a blank line between blocks, none between tight ones
  * (with `eachLine`, the blank lines each was read with: blankLines), and a nested block indented to
  * where the blocks under the one it's nested in start (its rule's `column`, else two spaces in).
+ * `only`: the ones to write, by their places, as if they were all there is.
  */
-function writeBlocks(parent: Node, base: MarkdownWriter, rules: Rules, cache?: WeakMap<Node, string>, eachLine = false, looked: Looked = { page: false }): string {
+function writeBlocks(parent: Node, base: MarkdownWriter, rules: Rules, cache?: WeakMap<Node, string>, eachLine = false, looked: Looked = { page: false }, only?: readonly number[]): string {
 	let out = '';
 	/** The block written last. */
 	let prev: Node | null = null;
 	/** Per depth: where the blocks nested under the open block at that depth start. */
 	const columns: number[] = [];
-	parent.forEach((node, _offset, index) => {
+	const one = (index: number) => {
+		const node = parent.child(index);
 		const md: MarkdownWriter = { ...base, parent, index };
 		const depth = Math.min(depthOf(node), columns.length);
 		const indent = depth ? columns[depth - 1] : 0;
@@ -236,7 +238,9 @@ function writeBlocks(parent: Node, base: MarkdownWriter, rules: Rules, cache?: W
 		if (prev) out += eachLine ? '\n'.repeat(1 + blankLines(prev, node, isTight(rules, node, md))) : isTight(rules, node, md) ? '\n' : '\n\n';
 		out += indent ? indented(text, indent) : text;
 		prev = node;
-	});
+	};
+	if (only) only.forEach(one);
+	else for (let index = 0; index < parent.childCount; index++) one(index);
 	return out;
 }
 
@@ -271,7 +275,7 @@ function writeCached(node: Node, base: MarkdownWriter, parent: Node, index: numb
 	return text;
 }
 
-function writer(parent: Node, cache?: WeakMap<Node, string>, eachLine = false): { md: MarkdownWriter; rules: Rules } {
+function writer(parent: Node, cache?: WeakMap<Node, string>, eachLine = false): { md: MarkdownWriter; rules: Rules; looked: Looked } {
 	const schema = parent.type.schema;
 	const rules = rulesOf(schema);
 	let definitions: Map<string, Definition> | undefined;
@@ -294,7 +298,47 @@ function writer(parent: Node, cache?: WeakMap<Node, string>, eachLine = false): 
 		index: 0,
 		eachLine,
 	};
-	return { md, rules };
+	return { md, rules, looked };
+}
+
+/**
+ * Writes a page's blocks one at a time (open.ts keeps the rest of its file as it was), each as the
+ * whole page's writer has it. `doc` is the page as its rules prepare it.
+ */
+export function pageWriter(doc: Node, options: WriteOptions) {
+	const eachLine = options.lineBreaks === 'paragraph';
+	const { md, rules, looked } = writer(doc, options.cache, eachLine);
+	const at = (index: number): MarkdownWriter => ({ ...md, parent: doc, index });
+	const write = (node: Node, md: MarkdownWriter) => rules.write.get(node.type.name)?.(node, md) ?? node.textContent;
+	return {
+		/** The block's Markdown at no indent; `''` for one that isn't written. */
+		text: (index: number): string => write(doc.child(index), at(index)),
+		/** True when `node` in that place would be written the same, by a writer that looks only at the block. */
+		alike(node: Node, index: number, text: string): boolean {
+			let placed = node.type !== doc.child(index).type;
+			const nowhere: MarkdownWriter = {
+				...md,
+				get parent() {
+					placed = true;
+					return doc;
+				},
+				get index() {
+					placed = true;
+					return index;
+				},
+			};
+			return !placed && write(node, nowhere) === text && !placed;
+		},
+		/** Where blocks nested under it start, from its own start. */
+		column: (index: number): number => rules.column.get(doc.child(index).type.name)?.(doc.child(index), at(index)) ?? 2,
+		/** The blank lines between `prev`, the block written before it, and it. */
+		blankLines(prev: Node, index: number): number {
+			const tight = isTight(rules, doc.child(index), at(index));
+			return eachLine ? blankLines(prev, doc.child(index), tight) : tight ? 0 : 1;
+		},
+		/** These blocks, as if they were the page's only ones. */
+		blocks: (only: readonly number[]): string => writeBlocks(doc, md, rules, options.cache, eachLine, looked, only),
+	};
 }
 
 /** Blocks (a document's, or a container's) as Markdown, with no new line at the end. A document's footnotes go last. `options`: WriteOptions. */

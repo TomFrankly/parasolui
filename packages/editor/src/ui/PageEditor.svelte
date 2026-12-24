@@ -291,8 +291,8 @@
 		/**
 		 * What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or
 		 * `'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app
-		 * that keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,
-		 * which writes again only the blocks that changed). The node holds blocks this editor can't
+		 * that keeps the page as Markdown writes it straight from the node (`openMarkdown`, which
+		 * writes again only the blocks that changed). The node holds blocks this editor can't
 		 * show as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.
 		 * Read when the editor is made.
 		 */

@@ -503,6 +503,7 @@ Anything else in the package is private and can move.
 - `type MarkdownReader`
 - `type MarkdownRules`
 - `type MarkdownWriter`
+- `type OpenMarkdown`
 - `type ReadOptions`
 - `type WriteOptions`
 - `attributeOf`
@@ -531,6 +532,7 @@ Anything else in the package is private and can move.
 - `markdownSyntax`
 - `markdownToNodes`
 - `mergeRules`
+- `openMarkdown`
 - `readAttributes`
 - `readDetails`
 - `readDirective`

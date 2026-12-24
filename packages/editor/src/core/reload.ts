@@ -9,31 +9,14 @@
  * differs only by ids is the same page, so nothing loads at all. What was typed here and isn't in
  * the other page is merged first (merge.ts).
  */
-import { Fragment, Mark, Slice, type Node } from 'prosemirror-model';
+import { Fragment, Slice, type Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import { ReplaceStep, Transform } from 'prosemirror-transform';
 import { withIds } from '../model/ids';
+import { changedAttrs, sameBlock, sameContent } from '../model/same';
 import { RELOAD } from './runtime';
 
-const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/** The attrs whose values differ, a block's `id` aside. */
-export const changedAttrs = (a: Node, b: Node): string[] => Object.keys(a.attrs).filter((key) => key !== 'id' && !sameValue(a.attrs[key], b.attrs[key]));
-
-/** Two nodes hold the same: every child says the same. */
-export function sameContent(a: Node, b: Node): boolean {
-	if (a.childCount !== b.childCount) return false;
-	for (let i = 0; i < a.childCount; i++) if (!sameBlock(a.child(i), b.child(i))) return false;
-	return true;
-}
-
-/** Two nodes say the same: type, marks, text, children and every attr but a block's `id`. */
-export function sameBlock(a: Node, b: Node): boolean {
-	if (a === b) return true;
-	if (a.type !== b.type || a.childCount !== b.childCount || !Mark.sameSet(a.marks, b.marks)) return false;
-	if (a.isText) return a.text === b.text;
-	return !changedAttrs(a, b).length && sameContent(a, b);
-}
+export { changedAttrs, sameBlock, sameContent };
 
 /** How much of the longer text two blocks share at their start and end, 0 to 1. */
 function alike(a: Node, b: Node): number {

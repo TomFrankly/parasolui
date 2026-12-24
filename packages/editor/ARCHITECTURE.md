@@ -471,6 +471,16 @@ type MarkdownRules = {
   `title` and `ref`. Each is null, and not saved, on a block or link made here.
 - **A file's own format**: `markdownFormat(file)` gives its line endings, byte order mark and last
   new lines; `writeMarkdown(doc, { format })` writes them back. A page doesn't hold them.
+- **A file open in the editor** (`markdown/open.ts`): `openMarkdown(file, schema)` gives the page and a
+  `write(page)` that keeps the file's own text for every block that didn't change, so a save costs
+  the change and not the page. Each block keeps its lines and what stood before them. A changed
+  block is written by the page's writer, then the file is read again from the nearest unchanged
+  block above that isn't indented to the nearest one below, and what's read must be the page's
+  blocks or what the whole page's writer would give for them. Where it isn't, blocks there are
+  written the editor's way, a few more at each try, and in the end the whole file is. An app's own
+  block rule may look past its block only for the line that ends it. With a `settle` or `prepare`
+  of the app's own, every save writes the whole file (`writeMarkdownCached`): a kit `settle` that
+  starts over at every block that isn't nested says so with `settlesInPart`.
 - **What a save would change**: `markdownChanges(file, schema, { lineBreaks })` reads a file, writes
   it, and gives the lines that come out another way (`changes`) and any words that would be missing
   (`lost`). It's async, and its code loads when first called: an app that keeps `.md` files runs it

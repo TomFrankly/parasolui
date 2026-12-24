@@ -175,20 +175,41 @@ A picture or a file keeps its place while it uploads, even if someone moves or d
 
 ## Keep pages as Markdown files
 
-Read a file with `fromMarkdown`, and write it with `writeMarkdown` and the file's own format, so its line endings and last lines stay as they were:
+Open a file with `openMarkdown`. It gives the page, and a `write` that turns each save back into the file:
 
-```ts
-import { fromMarkdown, markdownFormat, writeMarkdown } from '@parasolui/editor/markdown'
-import { schema } from '@parasolui/editor/schema'
+```svelte
+<script lang="ts">
+	import type { Node } from 'prosemirror-model'
+	import { PageEditor } from '@parasolui/editor'
+	import { openMarkdown } from '@parasolui/editor/markdown'
+	import { schema } from '@parasolui/editor/schema'
 
-const page = fromMarkdown(file, schema)
-const format = markdownFormat(file)
-const saved = writeMarkdown(page, { format })
+	let { file, save }: { file: string; save: (text: string) => void } = $props()
+
+	const open = openMarkdown(file, schema)
+</script>
+
+<PageEditor initialDoc={open.doc} output="node" onchange={(page) => save(open.write(page as Node | null))} />
 ```
 
-What a page has no block for, such as raw HTML, math or front matter, shows as its source and is written back as it was. Some Markdown is still written another way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code.
+Every block that didn't change keeps its own text in the file, whatever its style: `*` bullets, a title underlined with `===`, three blank lines in a row. Only the blocks that were edited are written, so a save costs about the same on a long page as on a short one, and undoing an edit brings the file's text back.
 
-Before the first save of a file your app didn't write, check what a save would change:
+An edited block is written the editor's way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code. A block beside it is written again only where its own text would now say something else, such as two paragraphs that only a deleted line kept apart. Numbered rows keep the numbers they had, so a new row in the middle gives 1, 2, 2, 3, which reads as 1 to 4.
+
+What a page has no block for, such as raw HTML, math or front matter, shows as its source and is written back as it was.
+
+To make a file from a page that didn't come from one, use `writeMarkdown`. `fromMarkdown` reads a file only once, with nothing kept for a save:
+
+```ts
+import { fromMarkdown, writeMarkdown } from '@parasolui/editor/markdown'
+
+const page = fromMarkdown(file, schema)
+const text = writeMarkdown(page)
+```
+
+`writeMarkdown` writes the whole page the editor's way. Give it `{ format: markdownFormat(file) }` to keep a file's line endings and last lines.
+
+Before the first `writeMarkdown` over a file your app didn't write, check what it would change:
 
 ```ts
 import { markdownChanges } from '@parasolui/editor/markdown'
