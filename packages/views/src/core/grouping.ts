@@ -7,6 +7,7 @@
 import type { Hue } from '@parasolui/tokens/hues'
 import type { DataSource, Field } from './model'
 import { NO_GROUP, typeOf, type GroupKey } from './types'
+import { clockKey } from './relative-dates'
 import { dictGrewFrom, grown, grownFrom, isGrown, settingsKey, type Dict } from './columns'
 import { carryList, changeSince, inPlace, placesAfter, steadyVersion } from './changes'
 import { GroupNotes } from './group-places'
@@ -19,6 +20,8 @@ export type Grouping = {
 	t: unknown
 	/** The field's settings, which its groups' names come from; null when they can change with nothing here changing. */
 	settings: string | null
+	/** For dates: the day and time zone they were put in groups under ("Today" is another day tomorrow). */
+	clock: string
 	/** Each row's groups and places in them, by its place in `ids` (core/group-places). */
 	notes: GroupNotes
 	/** The groups a value falls in, by its slot in `d`: worked out once per distinct value. */
@@ -52,14 +55,14 @@ function idsGrewTo(before: readonly string[], after: readonly string[]): boolean
 	return false
 }
 
-type Asked = { ids: readonly string[]; idx: Int32Array; d: Dict; gf: Field; t: ReturnType<typeof typeOf>; settings: string | null }
+type Asked = { ids: readonly string[]; idx: Int32Array; d: Dict; gf: Field; t: ReturnType<typeof typeOf>; settings: string | null; clock: string }
 
 /** The rows of `idx` in their groups, in `idx`'s order. */
 export function groupRows(source: DataSource, idx: Int32Array, ids: readonly string[], d: Dict, gf: Field, t: ReturnType<typeof typeOf>): Grouping {
 	let byField = groupings.get(source)
 	if (!byField) groupings.set(source, (byField = new Map()))
 	const last = byField.get(gf.id) ?? []
-	const asked = { ids, idx, d, gf, t, settings: settingsKey(gf) }
+	const asked = { ids, idx, d, gf, t, settings: settingsKey(gf), clock: gf.type === 'date' ? clockKey() : '' }
 	if (!steadyVersion(ids) || !d.version || isGrown(ids)) {
 		const made = inParts(last[0], asked)
 		byField.set(gf.id, [made])
@@ -86,8 +89,8 @@ function keysIn({ gf, t, d }: Asked, keysOf: Grouping['keysOf']): (s: number) =>
 		return keys.length ? keys : none
 	}
 }
-/** Whether what a grouping worked out per value still holds: the same values in the same slots, read by the same settings. */
-const holds = (prev: Grouping, a: Asked) => prev.d.vocab === a.d.vocab && prev.t === a.t && a.settings !== null && prev.settings === a.settings
+/** Whether what a grouping worked out per value still holds: the same values in the same slots, read by the same settings on the same day. */
+const holds = (prev: Grouping, a: Asked) => prev.d.vocab === a.d.vocab && prev.t === a.t && a.settings !== null && prev.settings === a.settings && prev.clock === a.clock
 
 /**
  * Every row's group, counted and then filled in: two passes over numbers, and a list of ids only for

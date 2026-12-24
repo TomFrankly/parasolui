@@ -81,6 +81,33 @@ function plainly(s: MemorySource, v: ViewConfig) {
 describe('a view kept up to date', () => {
 	afterEach(() => vi.restoreAllMocks())
 
+	it('goes by the day it is now', () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) })
+		const s = new MemorySource([{ id: 'day', name: 'Day', type: 'date', dateFormat: 'hide-year' }, { id: 'n', name: 'N', type: 'number' }], ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map((day, i) => ({ id: `r${i}`, values: { day, n: i } })), { raw: true })
+		const grouped = [makeView(s.fields, { group: { field: 'day', collapsed: [], dateBy: 'relative' } }), makeView(s.fields, { group: { field: 'day', collapsed: [], dateBy: 'relative' }, sorts: [{ field: 'n', dir: 'desc' }] })]
+		// A date's year shows only when it isn't this one.
+		const searched = [makeView(s.fields, { search: '2026' }), makeView(s.fields, { search: '2027', sorts: [{ field: 'day', dir: 'desc' }] })]
+		const say = (of: MemorySource, views: ViewConfig[]) => views.map((v) => { const r = runQuery(of, v); return { rows: r.rows, groups: r.groups?.map((g) => [g.label, g.rows]) } })
+		const afresh = () => new MemorySource($state.snapshot(s.fields) as Field[], s.data.map((r) => ({ id: r.id, values: { ...r.values } })), { raw: true })
+		const seen = [JSON.stringify(say(s, grouped))]
+		for (const [change, dates] of [
+			[() => {}],
+			[() => s.write([{ row: 'r4', field: 'day', value: '2027-01-02' }]), true],
+			[() => s.write([{ row: 'r0', field: 'n', value: 9 }])],
+			[() => s.moveRows(['r1'], 3), true],
+		] as [() => void, boolean?][]) {
+			say(s, searched)
+			vi.setSystemTime(Date.now() + 86_400_000)
+			change()
+			// Groups follow the day itself; what a date reads as, the next change to its column.
+			const views = dates ? [...grouped, ...searched] : grouped
+			expect(say(s, views)).toEqual(say(afresh(), views))
+			seen.push(JSON.stringify(say(s, grouped)))
+		}
+		expect(new Set(seen).size).toBe(5)
+		vi.useRealTimers()
+	})
+
 	it('shows what going row by row does, whatever changed in between', () => {
 		for (let round = 0; round < 4; round++) {
 			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 50 }, (_, i) => row(`r${i}`)), { raw: true })

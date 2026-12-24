@@ -456,11 +456,13 @@ function rowsShown(source: DataSource, ids: readonly string[], plan: Plan, dict:
 	const parts = [scope, own, filters, quick]
 	/** What the plan's answers hang on besides the rows, as text; null when they can change with nothing here changing. */
 	const settle = (keys: (string | null)[]) => (keys.includes(null) ? null : keys.join('\u0002'))
-	const texts = settle(fields.map((f) => settingsKey(f)))
+	/** A property's settings, and for a date the day and time zone its column was read under. */
+	const saysOf = (f: Field) => { const k = settingsKey(f); return k && f.type === 'date' ? `${k} ${dict(f.id).vocab.clock}` : k }
+	const texts = settle(fields.map(saysOf))
 	// A source growing by parts carries its own work over (searchRows, rankGrown); one that doesn't say how its rows change starts over.
 	const told = !!source.column && !!steadyVersion(ids) && !isGrown(ids)
 	const rules = told ? settle([...parts.map((r) => (r ? r.key : '')), hidden ? `${plan.showHidden} ${[...hidden].join('\u0000')}` : '']) : null
-	const order = rules === null ? null : settle(sorts.map(({ f, dir }) => { const k = settingsKey(f); return k && `${dir} ${k}` }))
+	const order = rules === null ? null : settle(sorts.map(({ f, dir }) => { const k = saysOf(f); return k && `${dir} ${k}` }))
 	const search = (idx: Int32Array) => (rules !== null && texts !== null ? matchRows(source, fields, fields.map((f) => dict(f.id)), idx, q) : searchRows(source, idx, q, dict))
 	const everyone = !q && !hidden && parts.every((r) => !r)
 	const sift = (idx: Int32Array, stage: Uint8Array, searches = true): Int32Array => {

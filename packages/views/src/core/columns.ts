@@ -11,6 +11,7 @@
  */
 import type { DataSource, Field, Value } from './model'
 import { formatValue } from './types'
+import { clockKey } from './relative-dates'
 import { settingsText } from './settings.svelte'
 import { carryInts, changeSince, placesAfter, steadyVersion, type Change, type Version } from './changes'
 
@@ -213,6 +214,8 @@ export type Vocab = {
 	obj: Map<unknown, number>
 	/** How many values it was made with. */
 	born: number
+	/** The day and time zone it was read under: a date's text and place in an order can depend on them. */
+	clock: string
 	/** The newest version of the column that reads it, the only one another version is made from. */
 	last: Dict | null
 	/** Two values read as one here that aren't quite (0 and -0): which one a slot holds then depends on which came first, so nothing is carried over. */
@@ -262,7 +265,7 @@ function slotOf(o: Vocab, v: Value): number {
 	} else if (Object.is(v, -0) || (object && Array.isArray(v) && v.length !== (o.distinct[s] as unknown[]).length)) o.odd = true
 	return s
 }
-const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), born: 0, last: null, odd: false, kept: new Map() })
+const newVocab = (): Vocab => ({ distinct: [], prim: new Map(), obj: new Map(), born: 0, clock: clockKey(), last: null, odd: false, kept: new Map() })
 
 /** The column's distinct values, made once per column array (one made from another adds its new values to the ones there). */
 export function dictOf(values: readonly Value[]): Dict {
@@ -326,7 +329,7 @@ function changedDict(values: readonly Value[], version: Version): Dict | null {
 		if (!vocab) continue
 		vocabAt.delete(a)
 		const was = vocab.last
-		if (!was || was.version !== a || vocab.odd || vocab.distinct.length > 2 * vocab.born + 1024) return null
+		if (!was || was.version !== a || vocab.odd || vocab.clock !== clockKey() || vocab.distinct.length > 2 * vocab.born + 1024) return null
 		const change = changeSince(a, version)
 		if (!change) return null
 		const slot = carryInts(was.slot, change, values.length, (i) => slotOf(vocab, values[i]))
