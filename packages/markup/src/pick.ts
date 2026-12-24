@@ -112,13 +112,18 @@ export function selectorOf(el: Element, root: ParentNode = el.ownerDocument): st
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
+/** Where `el` is in the source and the components it sits in: a pick without the search for a selector, which reads the whole page. */
+export const whereOf = (el: Element): { source: string | null; chain: string[] } => ({
+	source: srcOf(el) ?? sourceOf(el)?.at.replace(/:\d+$/, '') ?? null,
+	chain: chainOf(el)
+});
+
 /** Everything a pick records about `el`. */
 export function pickOf(el: Element): Pick {
 	const r = el.getBoundingClientRect();
 	const view = el.ownerDocument.defaultView;
 	return {
-		source: srcOf(el) ?? sourceOf(el)?.at.replace(/:\d+$/, '') ?? null,
-		chain: chainOf(el),
+		...whereOf(el),
 		selector: selectorOf(el),
 		box: { x: round(r.left), y: round(r.top), width: round(r.width), height: round(r.height) },
 		viewport: { width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0, dpr: view?.devicePixelRatio ?? 1 }

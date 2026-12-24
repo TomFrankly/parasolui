@@ -37,7 +37,8 @@
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
 	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
-	import { chainLabel, pickOf, type Pick } from './pick';
+	import { chainLabel, pickOf, whereOf, type Pick } from './pick';
+	import { startOfText } from './words';
 	import { snapshotOf } from './snapshot';
 	import { dropShot, putShot } from './shots';
 	import { STATE_LABEL, clearSent, followAgent, sendMarks, waiting } from './send.svelte';
@@ -181,7 +182,7 @@
 	}
 
 	$effect(() => {
-		JSON.stringify(markup.marks);
+		// Reads every mark whole, so it runs again for any change to one.
 		saveMarkup();
 		live.refresh();
 	});
@@ -243,7 +244,7 @@
 
 	/** What the hover box says: the part, the components it sits in, and its source line. */
 	function hoverLabel(el: Element): string {
-		const p = pickOf(el);
+		const p = whereOf(el);
 		const chain = chainLabel(p.chain.slice(0, -1), 3);
 		return [describe(el), chain, p.source ?? sourceLabel(sourceOf(el))].filter(Boolean).join(' · ');
 	}
@@ -646,7 +647,7 @@
 				element: describe(noting.el),
 				at: s?.at ?? null,
 				usedFrom: s?.usedFrom ?? [],
-				quote: (noting.el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+				quote: startOfText(noting.el, 40).slice(0, 40),
 				...(noting.tip != null ? { on: 'tooltip' as const, tip: noting.tip } : {}),
 				...(noting.pick ? { pick: noting.pick } : {}),
 				created: new Date().toISOString()
@@ -697,11 +698,12 @@
 		const candidates = new Set<Element>([...shellTipped(), ...document.body.querySelectorAll('[data-tip], [title], button[aria-label], a[aria-label], [role="button"][aria-label]')]);
 		for (const el of candidates) {
 			if (out.length >= MAX_TIPS) break;
+			// Most of a long page is off screen.
+			const r = el.getBoundingClientRect();
+			if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
 			if (isOwnUi(el)) continue;
 			const tip = tipOf(el);
 			if (!tip) continue;
-			const r = el.getBoundingClientRect();
-			if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
 			if (!el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) || !inView(el, r)) continue;
 			out.push({ el, text: tip.text, box: boxOf(r) });
 		}
@@ -1030,13 +1032,19 @@
 		return `left: ${x(at[0])}px; top: ${y(at[1])}px; width: ${w}px; max-height: ${maxH}px`;
 	}
 
+	type Pin = { m: Mark; n: number; at: { x: number; y: number } | null };
+	/** Each mark's pin, the one it had while the mark hasn't moved: most looks at the page find nothing new. */
+	let pinned: Pin[] = [];
 	const pins = $derived.by(() => {
 		void tickN;
-		return markup.marks.map((m, i) => {
+		pinned = markup.marks.map((m, i): Pin => {
 			const el = live.anchor(m.id);
 			const r = el?.getBoundingClientRect();
-			return { m, n: i + 1, at: r && r.width + r.height > 0 ? { x: r.left, y: r.top } : null };
+			const at = r && r.width + r.height > 0 ? { x: r.left, y: r.top } : null;
+			const was = pinned[i];
+			return was?.m === m && was.at?.x === at?.x && was.at?.y === at?.y ? was : { m, n: i + 1, at };
 		});
+		return pinned;
 	});
 
 	function openMark(m: Mark) {
@@ -1185,7 +1193,7 @@
 
 	const count = $derived(markup.marks.length);
 	// The inspected part's source line and the components it sits in (from the source tags when the dev server adds them).
-	const inspectPick = $derived(inspecting ? pickOf(inspecting.el) : null);
+	const inspectPick = $derived(inspecting ? whereOf(inspecting.el) : null);
 	const inspectAt = $derived(inspectPick?.source ?? inspecting?.source?.at ?? null);
 	const inspectChain = $derived(inspectPick?.chain ?? []);
 	const canSend = !!markupConfig.send;
