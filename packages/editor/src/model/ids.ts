@@ -104,6 +104,13 @@ export function findBlockById(doc: Node, id: string): { pos: number; node: Node 
 	return found;
 }
 
+/** Where the block with each id starts (the first, for an id two blocks have). */
+export function blockPlaces(doc: Node): Map<string, number> {
+	const out = new Map<string, number>();
+	for (const { id, pos } of idBlocks(doc)) if (id && !out.has(id)) out.set(id, pos);
+	return out;
+}
+
 export type IdChange = {
 	/** The document before the change, to give ids back and pick which duplicate keeps one. */
 	before: Node;
@@ -150,11 +157,16 @@ function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out:
 	};
 	// Duplicates: which place keeps the id. With a before, the old block's place; else the first.
 	const keeper = new Map<string, number>();
-	for (const b of blocks) {
-		if (!b.id || (count.get(b.id) ?? 0) < 2 || keeper.has(b.id)) continue;
-		const old = change ? findBlockById(change.before, b.id) : null;
-		const at = old ? change!.mapping.map(old.pos, 1) : -1;
-		keeper.set(b.id, blocks.some((o) => o.id === b.id && o.pos === at) ? at : b.pos);
+	const twice = blocks.filter((b) => b.id && count.get(b.id)! > 1);
+	if (twice.length) {
+		const before = new Map(change && blockPlaces(change.before));
+		const places = new Set(twice.map((b) => `${b.pos} ${b.id}`));
+		for (const { id, pos } of twice as { id: string; pos: number }[]) {
+			if (keeper.has(id)) continue;
+			const old = before.get(id);
+			const at = old === undefined ? -1 : change!.mapping.map(old, 1);
+			keeper.set(id, places.has(`${at} ${id}`) ? at : pos);
+		}
 	}
 	for (const b of blocks) {
 		if (b.id && (count.get(b.id) ?? 0) < 2) continue;
