@@ -70,9 +70,18 @@
 			const want = { left: `${from - ox}px`, top: `${top - oy}px`, width: `${Math.max(0, r.right - 8 - from)}px` }
 			for (const [k, v] of Object.entries(want)) if (room.style.getPropertyValue(k) !== v) room.style.setProperty(k, v)
 			const pill = room.firstElementChild as HTMLElement | null
+			// Its smallest width is worked out again only once it, or something in it, is another size.
+			const wide = pill?.getBoundingClientRect().width ?? 0
+			if (wide === wideWas && !resized) return
+			;[wideWas, resized] = [wide, false]
 			const need = pill ? `${least(pill)}px` : ''
 			if (bar.style.getPropertyValue('--dv-bulk-least') !== need) bar.style.setProperty('--dv-bulk-least', need)
+			for (const el of pill?.children ?? []) if (!seen.has(el)) (seen.add(el), sizes.observe(el, { box: 'border-box' }))
 		}
+		let wideWas = -1
+		let resized = true
+		const seen = new WeakSet<Element>()
+		const sizes = new ResizeObserver(() => (resized = true))
 		let frame = 0
 		const follow = () => {
 			set()
@@ -81,6 +90,7 @@
 		follow()
 		return () => {
 			cancelAnimationFrame(frame)
+			sizes.disconnect()
 			bar.style.removeProperty('--dv-bulk-least')
 		}
 	}
