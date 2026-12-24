@@ -617,7 +617,7 @@ function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, w
 		// The rows of each value, and those with none: a list's values are never null.
 		const rows = conn.all(`SELECT l.val AS val, count(*) AS n FROM ${T} t LEFT JOIN ${l} l ON l.src = t.rowid WHERE ${where.sql} GROUP BY l.val`, where.params)
 		for (const r of rows) sizes.set(r.val, Number(r.n))
-		const vals = rows.flatMap((r) => (r.val === null ? [] : [String(r.val)]))
+		let vals = rows.flatMap((r) => (r.val === null ? [] : [String(r.val)]))
 		// Where a value first shows in the view (its row, then its place in the row's list) is the order of
 		// groups that tie, and a group with no order of its own sorts by its first row's value (core/query's
 		// makeGroups), the whole list of them. That takes the rows in order, so only when it settles something.
@@ -632,7 +632,7 @@ function groupList(conn: SqlConn, t: SqlTable, f: Field, rule: QueryGroupRule, w
 				first.set(String(r.val), list)
 				return { v: String(r.val), p: Number(r.p), i: Array.isArray(list) ? list.findIndex((x) => String(x) === String(r.val)) : 0 }
 			})
-			vals.splice(0, vals.length, ...places.sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.v))
+			vals = places.sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.v)
 		}
 		for (const v of vals) {
 			const k = keyOf(v)
@@ -990,7 +990,7 @@ export function answerQuery(conn: SqlConn, t: SqlTable, req: QueryRequest, opts:
 		const few = own.length <= 50
 		const upTo: Sql = few
 			? { sql: own.length ? `CASE ${own.map(([g]) => (g === null ? 'WHEN g IS NULL THEN ?' : 'WHEN g = ? THEN ?')).join(' ')} ELSE ? END` : '?', params: [...own.flatMap(([g, n]) => (g === null ? [n] : [g, n])), limitOf(per.limit)] }
-			: { sql: '?', params: [Math.max(...limits.values())] }
+			: { sql: '?', params: [asked.reduce((n, g) => Math.max(n, g.limit), 0)] }
 		const ids = `SELECT t.rowid AS r, ${by.g} AS g, row_number() OVER (PARTITION BY ${by.g} ORDER BY ${order.join(', ')}) AS n FROM ${by.from.sql} WHERE ${where.sql}`
 		const found = conn.all(`SELECT w.g AS _g, w.n AS _n, ${columns.join(', ')} FROM (SELECT r, g, n FROM (${ids}) WHERE n <= ${upTo.sql}) w CROSS JOIN ${T} t ON t.rowid = w.r`, [...by.from.params, ...where.params, ...upTo.params])
 		const held = new Map<SqlValue, SqlRow[]>()
