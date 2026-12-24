@@ -104,3 +104,31 @@ describe('the selection bar', () => {
 		expect(toolbar.hasAttribute('data-bulk')).toBe(true)
 	})
 })
+
+describe('a column dragged wider', () => {
+	it('sizes the rows as it moves and leaves the variable the values inherit until it is let go', () => {
+		Element.prototype.setPointerCapture ??= () => {}
+		const view = host()
+		const inner = document.querySelector<HTMLElement>('.dv-inner')!
+		const rows = () => [...inner.querySelectorAll<HTMLElement>('.dv-body .dv-row[data-row-id]')].map((r) => r.style.gridTemplateColumns)
+		const head = () => inner.querySelector<HTMLElement>('.dv-headrow')!.style.gridTemplateColumns
+		const held = () => inner.style.getPropertyValue('--dv-cols')
+		const before = held()
+		expect(rows()).toEqual(['', '', ''])
+		const grip = screen.getByTestId('resize-no')
+		const send = (type: string, x: number, on: EventTarget = grip) => (on.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x })), flushSync())
+		send('pointerdown', 300)
+		const start = view.fields.find((p) => p.id === 'no')!.width!
+		for (const by of [10, 25, 60]) {
+			send('pointermove', 300 + by)
+			expect(view.fields.find((p) => p.id === 'no')!.width).toBe(start + by)
+			// The rows line up with the header at each move.
+			expect(rows()).toEqual([head(), head(), head()])
+			expect(head()).toContain(`${start + by}px`)
+			expect(held()).toBe(before)
+		}
+		send('pointerup', 360, window)
+		expect(rows()).toEqual(['', '', ''])
+		expect(held()).toBe(head())
+	})
+})

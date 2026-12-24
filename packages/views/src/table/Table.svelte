@@ -133,6 +133,13 @@
 	})
 	const lefts = $derived(cols.map((c) => c.left))
 	const tpl = $derived(template(cols, gutter))
+	/**
+	 * The columns when one's edge was taken, while it's dragged: then the rows drawn carry the columns
+	 * themselves (`rowTpl`) and the variable waits. Everything in a row inherits the variable, so
+	 * moving it with the pointer had the browser style every value again on each move, not the rows.
+	 */
+	let sizing = $state<string | null>(null)
+	const rowTpl = $derived(sizing === null ? undefined : tpl)
 	const width = $derived(tableWidth(cols, gutter))
 	// The title's Open button is its icon alone in a narrow title column (a phone), so it doesn't
 	// cover the start of the title and the sub-items arrow beside it; its tooltip still says Open.
@@ -886,14 +893,14 @@
 	{@const i = indexOf(id)}
 	{@const picked = anyRow && vm.sel.isRow(id)}
 	{@const h = win.heightOf(key)}
-	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
+	<div class="dv-row dv-light" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:hiddenrow={hiddenSet.has(id)} class:dimrow={!!vm.result.dim?.[id]} style:height={h ? `${h}px` : undefined} style:grid-template-columns={rowTpl} data-row-id={id} data-group={gkey} data-testid="light-row" {@attach win.on && win.measure(key)} {@attach lightFill(id)}>
 	</div>
 {/snippet}
 
 <!-- A row a server-paged source hasn't fetched yet (sources/paged): a grey bar in each cell until it comes. -->
 {#snippet pendingRow(id: string, key: string)}
 	{@const i = indexOf(id)}
-	<div class="dv-row dv-pending" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-busy="true" data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
+	<div class="dv-row dv-pending" class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-busy="true" style:grid-template-columns={rowTpl} data-row-id={id} data-testid="pending-row" {@attach win.on && win.measure(key)} {@attach pendingFill(i)}></div>
 {/snippet}
 
 {#snippet shownRow(id: string, gkey: string, key: string)}
@@ -917,7 +924,7 @@
 	<!-- A row with nothing reaching past its edges (no selection frame, fill handle or editor near
 	     it) is `still`: off screen, the browser skips its style and layout (1,000 rows). -->
 	{@const still = !win.on && !(rect && i >= r0 - 1 && i <= r1 + 1) && editRow !== id && !picked && vm.opened !== id && !movingRows?.has(id)}
-	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
+	<div class="dv-row" class:still class:odd={isOdd(key, i)} role="row" aria-rowindex={ariaRow(i)} aria-selected={picked ? 'true' : 'false'} class:selected={picked && vm.showsSelected(id)} class:opened={vm.opened === id} class:hiddenrow={hidden} class:dimrow={!!vm.result.dim?.[id]} class:moving={movingRows?.has(id)} style:grid-template-columns={rowTpl} data-row-id={id} data-group={gkey} {@attach win.on && win.measure(key)}
 		>{#if gutterOn}<div class="dv-sticky dv-gut" role="rowheader"
 			><RowGutter {vm} {id} on={picked} n={i + 1} {hidden} {noGrip} numbered={numbered || !vm.rowNumbers} onselectdown={(e) => rowDown(e, id)} ongripdown={(e, open) => gripDown(e, id, open)} /></div
 		>{:else}<div class="dv-sticky dv-gut" role="gridcell"></div>{/if}
@@ -1008,7 +1015,7 @@
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
-		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={tpl}>
+		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={sizing ?? tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>
 				<div class="dv-sticky dv-gut dv-all" class:bare={!gutterOn} role={vm.checkboxes ? 'columnheader' : 'gridcell'}>
@@ -1018,7 +1025,7 @@
 				</div>
 				{#each cols as c (c.field.id)}
 					<div role="columnheader" class="dv-hcell" class:dv-sticky={c.frozen} class:lastfrozen={c.lastFrozen} class:dragging={movingCol === c.field.id} style:left={c.frozen ? `${c.left}px` : undefined} data-col-head={c.field.id}>
-						<HeaderCell {vm} col={c} ongrab={(e) => headerGrab(e, c.field.id)} onpin={() => cols.forEach((x) => setWidth(vm.view, x.field.id, x.width))} />
+						<HeaderCell {vm} col={c} ongrab={(e) => headerGrab(e, c.field.id)} onpin={() => cols.forEach((x) => setWidth(vm.view, x.field.id, x.width))} onsizing={(on) => (sizing = on ? tpl : null)} />
 					</div>
 				{/each}
 				<!-- A header cell when it holds the add button, else a plain cell (a header must have a name). -->
