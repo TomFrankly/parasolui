@@ -125,7 +125,8 @@ export function repeatText(
 	}
 	const runs = textRuns(value)
 	const glyphs = graphemes(runs.map((run) => run.text).join(''), ctx)
-	if (glyphs.length > 0 && count > Math.floor(FORMULA_LIMITS.text / glyphs.length)) {
+	if (!glyphs.length) return makeText('', ctx)
+	if (count > Math.floor(FORMULA_LIMITS.text / glyphs.length)) {
 		ctx.fail('The repeated text would be longer than 100,000 characters.')
 	}
 	const repeated: FormulaTextRun[] = []
