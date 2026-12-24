@@ -122,8 +122,21 @@ export function idFixes(doc: Node, makeId: () => string = newBlockId, change?: I
 	return fixesAndIds(doc, makeId, change).out;
 }
 
+/** Every id in `doc`, in document order; null when a block has none, or another block's (a page saved here has neither). */
+function uniqueIds(doc: Node): Set<string> | null {
+	const ids = new Set<string>();
+	let right = true;
+	doc.descendants((node) => {
+		if (right && takesId(node)) right = isBlockId(node.attrs.id) && ids.size < ids.add(node.attrs.id).size;
+		return right && !node.isTextblock;
+	});
+	return right ? ids : null;
+}
+
 /** `idFixes`, and every id the document has once they're given (`used`). */
 function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out: { pos: number; id: string }[]; used: Set<string> } {
+	const all = uniqueIds(doc);
+	if (all) return { out: [], used: all };
 	const out: { pos: number; id: string }[] = [];
 	const blocks = idBlocks(doc);
 	const count = new Map<string, number>();

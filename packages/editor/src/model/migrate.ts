@@ -32,20 +32,28 @@ const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null &&
 /** An older mention: a variable's name, no id. */
 export const isNameMention = (j: Json): boolean => j.type === 'mention' && typeof j.attrs?.name === 'string' && !j.attrs?.id;
 
-/** The JSON with every migration applied (a new object; the input is left as it was). */
+/** `list` with `fn` of each thing in it; the same list when that's what every one was. */
+export function mapped<T>(list: T[], fn: (item: T) => T): T[] {
+	let out: T[] | null = null;
+	for (let i = 0; i < list.length; i++) {
+		const next = fn(list[i]);
+		if (out) out.push(next);
+		else if (next !== list[i]) (out = list.slice(0, i)).push(next);
+	}
+	return out ?? list;
+}
+
+/** The JSON with every migration applied. The input is left as it was, and given back when there's nothing to change. */
 export function migrateJSON(json: Json, schema: Schema): Json {
 	if (!isJson(json)) return json;
 	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return migrateJSON(json.attrs.json as Json, schema);
 	if (isNameMention(json) && schema.nodes.variable) return { type: 'variable', attrs: { name: json.attrs!.name }, ...(json.marks ? { marks: json.marks } : {}) };
-	if (!Array.isArray(json.content)) return { ...json };
-	const content: Json[] = [];
-	for (const child of json.content) {
-		if (flattens(child, schema)) {
-			content.push(...flattenList(child, 0, LIST_KIND[child.type!] ?? 'bullet').map((c) => migrateJSON(c, schema)));
-		} else content.push(migrateJSON(child, schema));
-	}
+	if (!Array.isArray(json.content)) return json;
+	const content = json.content.some((child) => flattens(child, schema))
+		? json.content.flatMap((child) => (flattens(child, schema) ? flattenList(child, 0, LIST_KIND[child.type!] ?? 'bullet') : [child]).map((c) => migrateJSON(c, schema)))
+		: mapped(json.content, (child) => migrateJSON(child, schema));
 	if (CELLS.has(json.type ?? '') && schema.nodes[json.type!]?.contentMatch.defaultType?.name === 'paragraph') return { ...json, content: inParagraphs(content, schema) };
-	return { ...json, content };
+	return content === json.content ? json : { ...json, content };
 }
 
 /** A nested list or an item of one, which becomes flat rows: as many blocks as it has items. */

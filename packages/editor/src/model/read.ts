@@ -27,7 +27,7 @@
 import type { Node, Schema } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
 import { lazyIds, seededIds, withIds } from './ids';
-import { flattens, isNameMention, migrateJSON, UNREAD, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
+import { flattens, isNameMention, mapped, migrateJSON, UNREAD, UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE, type Json } from './migrate';
 import { markNormal, normalizeTr } from './normalize';
 
 export { UNSUPPORTED_BLOCK, UNSUPPORTED_INLINE } from './migrate';
@@ -51,15 +51,10 @@ const MAX_DEPTH = 1000;
 /** A block nested deeper than this is kept whole as unsupported: drawing it would run out of stack. */
 const MAX_NESTED = 200;
 
-/** Whether `json`'s content nests more than `max` deep, without recursion. */
+/** Whether `json`'s content nests more than `max` deep, looking no deeper than that. */
 function deeperThan(json: unknown, max: number): boolean {
-	let level: unknown[] = [json];
-	for (let depth = 0; level.length; depth++) {
-		if (depth > max) return true;
-		const next: unknown[] = [];
-		for (const n of level) if (isJson(n) && Array.isArray(n.content)) for (const c of n.content) next.push(c);
-		level = next;
-	}
+	if (max < 0) return true;
+	if (isJson(json) && Array.isArray(json.content)) for (const child of json.content) if (deeperThan(child, max - 1)) return true;
 	return false;
 }
 
@@ -74,8 +69,9 @@ export function readDoc(schema: Schema, json: unknown, makeId?: () => string): R
 	const migrated = reader.page(migrateJSON(json, schema));
 	if (!migrated) return { ...empty(), readOnly: true };
 	const blocks: Node[] = [];
+	const deep = deeperThan(migrated, MAX_NESTED + 1);
 	for (const child of migrated.content ?? []) {
-		const node = reader.block(child, deeperThan(child, MAX_NESTED));
+		const node = reader.block(child, deep && deeperThan(child, MAX_NESTED));
 		if (node) blocks.push(node);
 	}
 	let made: Node;
@@ -83,7 +79,9 @@ export function readDoc(schema: Schema, json: unknown, makeId?: () => string): R
 	try {
 		made = schema.topNodeType.create(migrated.attrs ?? null, blocks);
 		doc = finish(made, makeId ?? lazyIds(() => JSON.stringify(json)));
-		doc.check();
+		if (doc !== made || !isPlain(schema)) doc.check();
+		// The blocks were each checked as they were read.
+		else if (!schema.topNodeType.validContent(doc.content)) throw new RangeError('Blocks that can’t be in a page');
 	} catch (e) {
 		console.warn('[editor] a saved document could not be read; it opens read-only:', e);
 		return { ...empty(), kept: reader.kept, unread: [...reader.unread], readOnly: true };
@@ -108,6 +106,9 @@ export function readNode(schema: Schema, node: Node, makeId?: () => string): Rea
 	}
 }
 
+/** The page itself has no attribute whose value the schema checks. */
+const isPlain = (schema: Schema): boolean => Object.values(schema.topNodeType.spec.attrs ?? {}).every((attr) => !attr.validate);
+
 /** True for a ProseMirror node (a document handed over as made, not as JSON). */
 export const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).toJSON === 'function' && typeof (v as Node).type === 'object' && !!(v as Node).type?.schema;
 
@@ -119,6 +120,9 @@ function finish(doc: Node, makeId: () => string): Node {
 	markNormal(done);
 	return done;
 }
+
+/** A kept node's JSON, apart from the object the page came in: that is the app's, which may change it. */
+const copied = (json: Json): Json => (!isJson(json) ? json : Array.isArray(json.content) ? { ...json, content: json.content.map(copied) } : { ...json });
 
 class Reader {
 	kept = 0;
@@ -156,7 +160,8 @@ class Reader {
 		if (attrs !== json.attrs || marks !== json.marks) json = { ...json, attrs, ...(marks && { marks }) };
 		if (!Array.isArray(json.content)) return json;
 		const inner = !!this.schema.nodes[json.type!]?.inlineContent;
-		return { ...json, content: json.content.map((c) => this.wrapInside(c, inner)) };
+		const content = mapped(json.content, (c) => this.wrapInside(c, inner));
+		return content === json.content ? json : { ...json, content };
 	}
 
 	/** Saved attributes with those the schema doesn't have put together under `unread`, so a save writes them back. */
@@ -180,7 +185,7 @@ class Reader {
 		const type = inline ? UNSUPPORTED_INLINE : UNSUPPORTED_BLOCK;
 		if (!this.schema.nodes[type]) throw new Error(`[editor] no ${type} node to keep a "${json.type}" in`);
 		this.kept++;
-		return { type, attrs: { json } };
+		return { type, attrs: { json: copied(json) } };
 	}
 
 	private keep(json: Json, inline: boolean): Node | null {
