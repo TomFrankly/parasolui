@@ -109,56 +109,54 @@ describe('a view kept up to date', () => {
 		vi.useRealTimers()
 	})
 
-	it('shows what going row by row does, whatever changed in between', () => {
-		for (let round = 0; round < 4; round++) {
-			const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 50 }, (_, i) => row(`r${i}`)), { raw: true })
-			const v = makeView(s.fields, {})
-			let id = 0
-			const steps: Record<string, () => void> = {
-				write: () => s.write(Array.from({ length: 1 + rnd(3) }, () => { const field = pick(Object.keys(VALUES)); return { row: pick(s.rows), field, value: value(field) } })),
-				add: () => void s.addRow(rnd(s.rows.length + 1)),
-				put: () => s.put(row(rnd(2) ? pick(s.rows) : `p${++id}`), { at: rnd(10) }),
-				remove: () => s.removeRows([pick(s.rows)]),
-				move: () => s.moveRows([pick(s.rows), pick(s.rows)], rnd(s.rows.length - 2)),
-				undo: () => s.undo(),
-				redo: () => s.redo(),
-				sort: () => (v.sorts = Array.from({ length: rnd(4) }, () => ({ field: pick(Object.keys(VALUES)), dir: pick(['asc', 'desc'] as const) }))),
-				flip: () => (v.sorts = v.sorts.map((x) => ({ ...x, dir: x.dir === 'asc' ? 'desc' : 'asc' }))),
-				filter: () => ((v.filters = Array.from({ length: rnd(4) }, (_, k) => rule(k + 1))), (v.match = pick(['all', 'any'] as const))),
-				scope: () => (v.scope = rnd(2) ? [rule(8)] : undefined),
-				search: () => (v.search = pick(['', 'a', 'an', 'ann', 'n', '2', '10', 'kind a', 'mar'])),
-				hide: () => ((v.hiddenRows = rnd(3) ? [pick(s.rows), pick(s.rows)] : []), (v.showHidden = !rnd(3))),
-				option: () => { const f = s.fields[3]; f.options = [...f.options!].reverse() },
-				group: () => (v.group = rnd(5) ? { field: pick(Object.keys(VALUES)), collapsed: [], order: pick(ORDERS), hideEmpty: !rnd(2) } : null),
+	it.each([1, 2, 3, 4])('shows what going row by row does, whatever changed in between (%i)', (round) => {
+		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 50 }, (_, i) => row(`r${i}`)), { raw: true })
+		const v = makeView(s.fields, {})
+		let id = 0
+		const steps: Record<string, () => void> = {
+			write: () => s.write(Array.from({ length: 1 + rnd(3) }, () => { const field = pick(Object.keys(VALUES)); return { row: pick(s.rows), field, value: value(field) } })),
+			add: () => void s.addRow(rnd(s.rows.length + 1)),
+			put: () => s.put(row(rnd(2) ? pick(s.rows) : `p${++id}`), { at: rnd(10) }),
+			remove: () => s.removeRows([pick(s.rows)]),
+			move: () => s.moveRows([pick(s.rows), pick(s.rows)], rnd(s.rows.length - 2)),
+			undo: () => s.undo(),
+			redo: () => s.redo(),
+			sort: () => (v.sorts = Array.from({ length: rnd(4) }, () => ({ field: pick(Object.keys(VALUES)), dir: pick(['asc', 'desc'] as const) }))),
+			flip: () => (v.sorts = v.sorts.map((x) => ({ ...x, dir: x.dir === 'asc' ? 'desc' : 'asc' }))),
+			filter: () => ((v.filters = Array.from({ length: rnd(4) }, (_, k) => rule(k + 1))), (v.match = pick(['all', 'any'] as const))),
+			scope: () => (v.scope = rnd(2) ? [rule(8)] : undefined),
+			search: () => (v.search = pick(['', 'a', 'an', 'ann', 'n', '2', '10', 'kind a', 'mar'])),
+			hide: () => ((v.hiddenRows = rnd(3) ? [pick(s.rows), pick(s.rows)] : []), (v.showHidden = !rnd(3))),
+			option: () => { const f = s.fields[3]; f.options = [...f.options!].reverse() },
+			group: () => (v.group = rnd(5) ? { field: pick(Object.keys(VALUES)), collapsed: [], order: pick(ORDERS), hideEmpty: !rnd(2) } : null),
+		}
+		for (let k = 0; k < 40; k++) {
+			const step = pick(Object.keys(steps))
+			steps[step]()
+			const r = runQuery(s, v)
+			const want = plainly(s, v)
+			// With groups, theirs in turn: a row in two of them twice.
+			const shown = r.groups?.flatMap((g) => g.rows) ?? want.rows
+			expect({ rows: r.rows, filteredOut: r.filteredOut, hidden: r.hidden }, `${round}/${k} ${step} ${JSON.stringify(v)}`).toEqual({ rows: shown, filteredOut: want.filteredOut, hidden: want.hidden })
+			if (r.inScope !== undefined) expect(r.inScope).toBe(want.scoped)
+			const place = placeOf(r.rows)
+			for (const x of [pick(s.rows), pick(s.rows)]) expect(place(x) < 0 ? null : r.rows[place(x)]).toBe(r.rows.includes(x) ? x : null)
+			if (r.groups) {
+				const by = s.fields.find((f) => f.id === v.group!.field)!
+				const inGroups = new Map<string, string[]>()
+				for (const x of want.rows) {
+					const keys = typeOf(by).groups(s.cell(x, by.id).value, by).map((g) => g.key)
+					for (const key of keys.length ? keys : [NO_GROUP]) inGroups.set(key, [...(inGroups.get(key) ?? []), x])
+				}
+				expect(new Map(r.groups.filter((g) => g.rows.length).map((g) => [g.key, g.rows])), `${round}/${k} ${step} groups`).toEqual(inGroups)
+				// Their names, order, measures and empty ones: as over rows that were never anything else.
+				const fresh = new MemorySource($state.snapshot(s.fields) as Field[], $state.snapshot(s.data) as MemoryRow[], { raw: true })
+				expect(r.groups).toEqual(runQuery(fresh, v).groups)
+				for (const g of r.groups) expect(g.rows.map(placeOf(g.rows))).toEqual(g.rows.map((_, i) => i))
 			}
-			for (let k = 0; k < 40; k++) {
-				const step = pick(Object.keys(steps))
-				steps[step]()
-				const r = runQuery(s, v)
-				const want = plainly(s, v)
-				// With groups, theirs in turn: a row in two of them twice.
-				const shown = r.groups?.flatMap((g) => g.rows) ?? want.rows
-				expect({ rows: r.rows, filteredOut: r.filteredOut, hidden: r.hidden }, `${round}/${k} ${step} ${JSON.stringify(v)}`).toEqual({ rows: shown, filteredOut: want.filteredOut, hidden: want.hidden })
-				if (r.inScope !== undefined) expect(r.inScope).toBe(want.scoped)
-				const place = placeOf(r.rows)
-				for (const x of [pick(s.rows), pick(s.rows)]) expect(place(x) < 0 ? null : r.rows[place(x)]).toBe(r.rows.includes(x) ? x : null)
-				if (r.groups) {
-					const by = s.fields.find((f) => f.id === v.group!.field)!
-					const inGroups = new Map<string, string[]>()
-					for (const x of want.rows) {
-						const keys = typeOf(by).groups(s.cell(x, by.id).value, by).map((g) => g.key)
-						for (const key of keys.length ? keys : [NO_GROUP]) inGroups.set(key, [...(inGroups.get(key) ?? []), x])
-					}
-					expect(new Map(r.groups.filter((g) => g.rows.length).map((g) => [g.key, g.rows])), `${round}/${k} ${step} groups`).toEqual(inGroups)
-					// Their names, order, measures and empty ones: as over rows that were never anything else.
-					const fresh = new MemorySource($state.snapshot(s.fields) as Field[], $state.snapshot(s.data) as MemoryRow[], { raw: true })
-					expect(r.groups).toEqual(runQuery(fresh, v).groups)
-					for (const g of r.groups) expect(g.rows.map(placeOf(g.rows))).toEqual(g.rows.map((_, i) => i))
-				}
-				for (const rows of [r.rows, ...(r.groups ?? []).slice(0, 2).map((g) => g.rows)]) {
-					const f = pick(s.fields)
-					for (const sum of summariesFor(f)) expect(summarize(s, rows, f, sum.id), `${round}/${k} ${step} ${sum.id} of ${f.id}`).toBe(SUMMARIES.find((x) => x.id === sum.id)!.run(rows.map((x) => s.cell(x, f.id).value), f))
-				}
+			for (const rows of [r.rows, ...(r.groups ?? []).slice(0, 2).map((g) => g.rows)]) {
+				const f = pick(s.fields)
+				for (const sum of summariesFor(f)) expect(summarize(s, rows, f, sum.id), `${round}/${k} ${step} ${sum.id} of ${f.id}`).toBe(SUMMARIES.find((x) => x.id === sum.id)!.run(rows.map((x) => s.cell(x, f.id).value), f))
 			}
 		}
 	})

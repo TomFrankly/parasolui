@@ -975,8 +975,8 @@ export class MemorySource implements DataSource {
 	column(field: string): readonly Value[] {
 		return this.#columnOf(field, true)
 	}
-	[QUIET](field: string, held = false): readonly Value[] | null {
-		return held ? this.#columnOf(field, false, true) : this.#columnOf(field)
+	[QUIET](field: string, how: 'heard' | 'unheard' | 'held'): readonly Value[] | null {
+		return how === 'heard' ? this.#columnOf(field) : untrack(() => (how === 'held' ? this.#columnOf(field, false, true) : this.#columnOf(field)))
 	}
 	#columnOf(field: string, asked?: boolean): readonly Value[]
 	#columnOf(field: string, asked: boolean, held: true): readonly Value[] | null
