@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { flushSync } from 'svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { ViewModel } from './view-model.svelte'
 import { makeView } from './core/view'
@@ -91,6 +92,33 @@ describe('Selection.isRow', () => {
 		expect(['a', 'b', 'c', 'd'].every(vm.sel.isRow)).toBe(true)
 		vm.sel.clear()
 		expect(['a', 'b', 'c', 'd'].some(vm.sel.isRow)).toBe(false)
+	})
+
+	it('isn’t asked again as the arrows go from value to value, and clearing in an effect runs it once', () => {
+		const vm = make()
+		let asked = 0
+		let cleared = 0
+		const stop = $effect.root(() => {
+			$effect(() => void (vm.sel.isRow('a'), asked++))
+			$effect(() => {
+				vm.sel.clear()
+				cleared++
+			})
+		})
+		flushSync()
+		asked = 0
+		vm.sel.pick({ row: 'a', field: 'name' })
+		flushSync()
+		vm.sel.move(1, 0)
+		flushSync()
+		expect(vm.sel.focus?.row).not.toBe('a')
+		expect(asked).toBe(0)
+		vm.sel.pickRow('b')
+		flushSync()
+		expect(asked).toBe(1)
+		expect(cleared).toBe(1)
+		expect(vm.sel.rows).toEqual(['b'])
+		stop()
 	})
 
 	it('answers for every row of a large selection in linear time', () => {

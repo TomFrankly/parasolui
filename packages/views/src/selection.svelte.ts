@@ -73,7 +73,8 @@ export class Selection {
 	}
 	set rows(v: string[]) {
 		this.all = false
-		this.#rows = v
+		// None, where none was: every arrow key over the values says so, and would mark each row drawn.
+		if (v.length || untrack(() => this.#rows.length)) this.#rows = v
 	}
 	#rows = $state.raw<string[]>([])
 	/** What the selected rows are a run of, when that's how they came. */
