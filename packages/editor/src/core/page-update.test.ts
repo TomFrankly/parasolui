@@ -31,8 +31,12 @@ const strange = () =>
 		},
 	});
 
-/** What shows, without the ids a menu counts up. */
-const shown = (view: EditorView) => view.dom.innerHTML.replace(/\bbits-c?\d+|\bc\d+-/g, 'id').replace(/ class=""/g, '');
+/** What shows, without the ids a menu counts up, and an element's classes in one order. */
+const shown = (view: EditorView) =>
+	view.dom.innerHTML
+		.replace(/\bbits-c?\d+|\bc\d+-/g, 'id')
+		.replace(/ class=""/g, '')
+		.replace(/ class="([^"]+)"/g, (_, names: string) => ` class="${names.split(' ').sort().join(' ')}"`);
 
 /** The view's own picture of the page, as lines: each thing drawn, inside what, its size, and whether it still waits to be drawn. */
 function picture(view: EditorView): string[] {

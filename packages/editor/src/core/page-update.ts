@@ -346,6 +346,13 @@ function updateRuns(page: Desc, now: Node, outerDeco: unknown, innerDeco: Source
 	return true;
 }
 
+/**
+ * Called once a view's change is drawn and before its selection is: the browser lays the page out
+ * for the selection, so classes the drawn blocks still need are given here and not after, which
+ * would lay it out twice. The view's DOM observer is stopped meanwhile.
+ */
+export const onDrawn = new WeakMap<EditorView, () => void>();
+
 const PARTS = ['update', 'updateChildren', 'updateOuterDeco'] as const;
 let told = false;
 
@@ -366,11 +373,10 @@ export function drawByBlock(view: EditorView): void {
 	page.update = function (node, outerDeco, innerDeco, v) {
 		const known = plugins.state === v.state.plugins;
 		plugins.state = v.state.plugins;
-		if (known && updateRuns(page, node, outerDeco, innerDeco as Source, v as Inside)) {
-			pageUpdate.short++;
-			return true;
-		}
-		pageUpdate.whole++;
-		return whole.call(page, node, outerDeco, innerDeco, v);
+		const short = known && updateRuns(page, node, outerDeco, innerDeco as Source, v as Inside);
+		pageUpdate[short ? 'short' : 'whole']++;
+		const drawn = short || whole.call(page, node, outerDeco, innerDeco, v);
+		if (drawn) onDrawn.get(v)?.();
+		return drawn;
 	};
 }

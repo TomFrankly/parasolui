@@ -222,6 +222,22 @@ describe('gap classes', () => {
 		expect(wrong(view)).toEqual([]);
 	});
 
+	it('are drawn before the selection is put on the page, so the browser lays it out once', () => {
+		const view = editorWith(doc(bullet('a'), bullet('b'), p('c')));
+		view.focus();
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+		const page = (view as unknown as { docView: { setSelection(...args: unknown[]): void } }).docView;
+		const put = page.setSelection;
+		const then: string[] = [];
+		page.setSelection = function (...args) {
+			then.push([...view.dom.children].map((el) => Number(el.classList.contains('pm-after-row'))).join(''));
+			return put.apply(this, args);
+		};
+		view.dispatch(view.state.tr.split(2));
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size - 3, view.state.schema.nodes.flat_list_item.create()));
+		expect(then).toEqual(['0110', '01110']);
+	});
+
 	it('need the view’s DOM observer to pause around their class writes (else ProseMirror reads each as an edit, forever)', () => {
 		const view = editorWith(doc(p('a')));
 		const observer = (view as unknown as { domObserver?: { stop?: unknown; start?: unknown } }).domObserver;

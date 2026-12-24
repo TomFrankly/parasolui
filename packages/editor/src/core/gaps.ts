@@ -17,6 +17,7 @@
  */
 import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { onDrawn } from './page-update';
 
 type Kind = {
 	/** The class the element after gets. */
@@ -110,8 +111,11 @@ class Gaps {
 	private burst = 0;
 	private trips = 0;
 	private paused: ReturnType<typeof setTimeout> | null = null;
+	/** The state last drawn. */
+	private state: EditorState;
 
 	constructor(private view: EditorView) {
+		this.state = view.state;
 		const observer = viewObserver.of(view);
 		if (typeof observer?.stop !== 'function' || typeof observer.start !== 'function') {
 			// Never write without the pause: ProseMirror would read each class change as an edit and redraw, forever. The page keeps plain gaps instead.
@@ -122,6 +126,7 @@ class Gaps {
 		this.watch = new MutationObserver((records) => this.redraw(records, true));
 		this.drawAll();
 		this.watch.observe(view.dom, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+		onDrawn.set(view, () => this.draw(true));
 	}
 
 	private drawAll(): boolean {
@@ -135,7 +140,7 @@ class Gaps {
 	}
 
 	/** Draws the gaps the view's last changes reach: each element put in or restyled, and the one after it and after each taken out. */
-	private redraw(records: MutationRecord[], unprompted: boolean): void {
+	private redraw(records: MutationRecord[], unprompted: boolean, quiet = false): void {
 		if (this.paused) return;
 		const touched = new Set<Element>();
 		const within: Element[] = [];
@@ -165,10 +170,12 @@ class Gaps {
 		// Still in the page, which may itself be out of the document for now (not `isConnected`).
 		const here = (el: Element) => this.view.dom.contains(el);
 		let changed = false;
-		this.quietly(() => {
+		const draw = () => {
 			for (const el of touched) if (here(el)) changed = drawGap(el) || changed;
 			for (const el of within) if (here(el)) changed = drawInside(el) || changed;
-		});
+		};
+		if (quiet) draw();
+		else this.quietly(draw);
 		// The class changes just made: never read back.
 		this.watch?.takeRecords();
 		if (changed && unprompted) this.guard();
@@ -201,16 +208,24 @@ class Gaps {
 	}
 
 	/**
-	 * Runs after the view draws a change and before it scrolls, so the gaps are in place when it
-	 * measures. A new state is an edit; the same state is the view redrawing what something else
-	 * changed in its DOM (a class taken off a block), which is how a fight with that something goes.
+	 * Runs when the view has drawn a change: before it puts the selection there (`onDrawn`, with its
+	 * observer stopped: `quiet`), and before it scrolls, for what it drew since (a selected block's
+	 * class). So the gaps are in place when it measures. A new state is an edit; the same state is
+	 * the view redrawing what something else changed in its DOM (a class taken off a block), which
+	 * is how a fight with that something goes.
 	 */
-	update(view: EditorView, before: EditorState): void {
+	private draw(quiet = false): void {
 		const records = this.watch?.takeRecords();
-		if (records?.length) this.redraw(records, view.state === before);
+		if (records?.length) this.redraw(records, this.view.state === this.state, quiet);
+	}
+
+	update(view: EditorView): void {
+		this.draw();
+		this.state = view.state;
 	}
 
 	destroy(): void {
+		onDrawn.delete(this.view);
 		this.watch?.disconnect();
 		if (this.paused) clearTimeout(this.paused);
 	}
