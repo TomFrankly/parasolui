@@ -445,7 +445,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}
@@ -532,6 +532,10 @@
 	/* ListRows.column: as wide as the column at most, the room left over split between the sides. */
 	.dv-list.column {
 		--dv-side: max(var(--parasol-space-4), (100% - var(--parasol-list-column, 44rem)) / 2);
+	}
+	/* An age ("10m", "3d") needs little of the room a date keeps, so the title gets it. */
+	.dv-list.ages {
+		--parasol-list-meta-width: 2em;
 	}
 	/* The app's heading over the rows (ViewHost `heading`), on the rows' own text edge. */
 	.dv-heading {
@@ -662,6 +666,10 @@
 		display: flex;
 		align-items: center;
 		font-size: var(--parasol-type-label);
+	}
+	/* A pill here follows the headline, so it has no edge to hang past. */
+	.dv-head-fields :global(.dv-fields) {
+		--dv-pill-hang: 0px;
 	}
 	.dv-title-under {
 		flex: 1;

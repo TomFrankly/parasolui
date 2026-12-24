@@ -538,6 +538,7 @@ Anything else in the package is private and can move.
 - `setRowIcon`
 - `setWidth`
 - `setWrap`
+- `shortAge`
 - `shortWhen`
 - `shownCover`
 - `shownFields`
