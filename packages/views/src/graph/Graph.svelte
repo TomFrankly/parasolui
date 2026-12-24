@@ -82,7 +82,7 @@
 	const heightOf = (id: string) => (void measured, heights.get(id) ?? 96)
 	const box = (id: string) => ({ ...placeOf(id), w: card, h: heightOf(id) })
 	/** The room the cards take. */
-	const room = $derived(movingId === null ? placed : { width: Math.max(placed.width, movingAt.x + card), height: Math.max(placed.height, movingAt.y + heightOf(movingId)) })
+	const room = $derived(movingId === null || !placed.at.has(movingId) ? placed : { width: Math.max(placed.width, movingAt.x + card), height: Math.max(placed.height, movingAt.y + heightOf(movingId)) })
 
 	/** The arrow picked with a click (Delete unlinks it). */
 	let picked = $state<Edge | null>(null)

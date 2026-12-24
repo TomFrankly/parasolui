@@ -130,16 +130,15 @@
 						if (!groups) return lineAt('', rows, i)
 						const { k, j } = groups.at(i)
 						const g = groups.groups[k]
-						return j < 0 ? { key: `h\u0000${g.key}`, kind: 'head', ids: [] } : lineAt(g.key, g.rows, j)
+						return j < 0 ? { key: `${g.key}\u0000h`, kind: 'head', ids: [] } : lineAt(g.key, g.rows, j)
 					},
 					indexOf(key) {
 						const cut = key.lastIndexOf('\u0000')
 						const [a, b] = [key.slice(0, cut), key.slice(cut + 1)]
 						const k = groups ? groups.group(a) : a ? -1 : 0
-						const n = k < 0 ? 0 : linesIn(groups ? rowsOf(groups.groups[k]) : rows)
-						if (Number(b) < n) return (groups ? groups.head(k) + 1 : 0) + Number(b)
-						const head = a === 'h' && groups ? groups.group(b) : -1
-						return head < 0 ? -1 : groups!.head(head)
+						if (k < 0) return -1
+						if (b === 'h') return groups ? groups.head(k) : -1
+						return Number(b) < linesIn(groups ? rowsOf(groups.groups[k]) : rows) ? (groups ? groups.head(k) + 1 : 0) + Number(b) : -1
 					},
 					estimate: vm.view.gallery.cover || vm.view.gallery.preview ? 280 : 140,
 					odd: groups?.odd(68, () => 0),
@@ -249,7 +248,7 @@
 		{#each vm.result.groups as g (g.key)}
 			<!-- A group is a row group: its header a row of its own, then its lines. -->
 			<div class="dv-group" role="rowgroup" data-testid="gallery-group">
-				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : win.keyIndex(`h\u0000${g.key}`) + 1} {@attach win.on && win.measure(`h\u0000${g.key}`, 28)}>
+				<div class="dv-head" role="row" data-flip-key="group:{g.key}" aria-rowindex={masonry ? undefined : win.keyIndex(`${g.key}\u0000h`) + 1} {@attach win.on && win.measure(`${g.key}\u0000h`, 28)}>
 					<div class="min-w-0" role="gridcell">
 						<GroupHeader label={g.label} hue={g.hue as Hue | undefined} count={rowCount(g)} measure={g.measure} collapsed={g.collapsed} ontoggle={() => vm.toggleGroup(g.key)} data-testid="group-{g.key}" />
 					</div>
