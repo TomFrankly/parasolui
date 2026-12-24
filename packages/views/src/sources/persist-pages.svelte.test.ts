@@ -454,8 +454,10 @@ describe('pages read as they’re opened', () => {
 		const pick = <T>(l: readonly T[]) => l[Math.floor(r() * l.length)]
 		localStorage.clear()
 		Channel.all.clear()
+		// (A day after the run before: a change is always later than the last one, and the trash is in the order of its times. Clearing the timers sets the clock back.)
+		const next = Math.max(Date.UTC(2030, 0, 1), Date.now() + 86_400_000)
 		vi.clearAllTimers()
-		vi.setSystemTime(Date.UTC(2030, 0, 1))
+		vi.setSystemTime(next)
 		const db = database()
 		await db.store().save('k', first())
 		db.reading = () => new Promise((d) => setTimeout(d, 3))
@@ -471,8 +473,10 @@ describe('pages read as they’re opened', () => {
 			void tab.source.loadBody?.(id).catch(() => {})
 			await settle(10)
 		}
-		/** Without what counts on from the run before: a new row's number, and the exact time of a change. */
-		const ids = (s: string) => s.replace(/row-([a-z0-9]+)-[a-z0-9]+/g, 'row-$1').replace(/\d{13}/g, 'then')
+		/** Without what counts on from the run before: a new row's id (here its place among the new ones), and the exact time of a change. */
+		const added: string[] = []
+		const place = (id: string) => (added.includes(id) || added.push(id), `row ${added.indexOf(id)}`)
+		const ids = (s: string) => s.replace(/row-[a-z0-9]+-[a-z0-9]+/g, place).replace(/\d{13}/g, 'then')
 		const out: string[] = []
 		const deleted = new Set<string>()
 		for (let n = 0; n < 25; n++) {
