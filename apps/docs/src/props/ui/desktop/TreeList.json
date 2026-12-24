@@ -115,6 +115,14 @@
 			"required": false,
 			"default": "600",
 			"description": "How far past the screen to draw, px."
+		},
+		{
+			"name": "immutable",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Promises that a node is a new object whenever a row would show it differently (`ReactiveTree`'s are), and that the rest of what `row` reads is state: a change then draws only the rows it touches again, not every row in the page. Off by default."
 		}
 	],
 	"extends": []

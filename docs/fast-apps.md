@@ -831,6 +831,10 @@ It reads every row to compare them, so what it saves depends on the list. One ro
 ListPane and DataTable draw only the rows on screen, so give a long list its new rows as they are, unless
 its rows are costly to draw or something else follows the list.
 
+`TreeList` draws every row it has on the page again when anything in the tree changes, since a row may
+show something changed in place. Nodes from `ReactiveTree` never change in place, so with those pass
+`immutable`: a letter in one title then draws one row, not 120.
+
 ## The command palette over many records
 
 By default the palette lists what it's given: an action's `page` (every note, for Open note…) is
