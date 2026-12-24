@@ -326,7 +326,8 @@ describe('what an app changes in place, with no event', () => {
 			load: () => copy(kept),
 			save: (_, all) => (n++, void (kept = copy(all as SavedSource))),
 			saveChanges: (_, list) => (n++, void (kept = copy(withChanges(kept!, copy(list))))),
-			...(names && { version: () => n }),
+			// (With `saveOver` the tab knows what its first changes go over. Without, it reads everything before them, and finds what's changed in place then.)
+			...(names && { version: () => (kept ? n : null), saveOver: (_, all, over) => (over === (kept ? n : null) ? ((kept = copy(all as SavedSource)), ++n) : null) }),
 		}
 		return { store, saved: () => JSON.stringify(kept) }
 	}
@@ -596,6 +597,35 @@ describe('what an app changes in place, with no event', () => {
 		expect(text()).toContain('mine')
 	})
 
+	it('with `only`, what the app loads over it isn’t one: nothing of it is left as the page goes', async () => {
+		vi.useFakeTimers()
+		const { store } = changes()
+		const source = new MemorySource(structuredClone(FIELDS), rows(4))
+		await persist(source, { store, only: ['name'], saveAfter: 1000 }).ready
+		source.write([{ row: 'r1', field: 'name', value: 'saved' }])
+		source.setBody('r1', page('saved'))
+		await vi.advanceTimersByTimeAsync(9000)
+		// An older copy of both, from the app's own server.
+		source.put({ id: 'r1', values: { name: 'older', n: 1 } })
+		source.setBody('r1', page('older'), { outside: true })
+		window.dispatchEvent(new Event('pagehide'))
+		expect(Object.values(localStorage).join()).toBe('')
+		// What's changed in place elsewhere still is one.
+		source.data[2].values.name = 'mine'
+		window.dispatchEvent(new Event('pagehide'))
+		expect(Object.values(localStorage).join()).toMatch(/^(?!.*older).*mine/)
+	})
+
+	it('a page put in with no event is in the save of another one', () => {
+		const source = new MemorySource(structuredClone(FIELDS), rows(4))
+		persist(source)
+		source.setBody('r1', page('one'))
+		source.write([{ row: 'r0', field: 'n', value: 1 }])
+		source.bodies.r3 = page('with no event')
+		source.setBody('r2', page('two'))
+		expect((JSON.parse(text()) as Stored).bodies).toEqual({ r1: page('one'), r2: page('two'), r3: page('with no event') })
+	})
+
 	it('and where there’s nothing, nothing more is saved', async () => {
 		const set = vi.spyOn(Storage.prototype, 'setItem')
 		const { source } = await opened({}, () => {})
@@ -738,6 +768,100 @@ describe('two tabs', () => {
 		expect(s.kept!.rows.map((r) => r.values.n)).toEqual([2, 9, 6])
 		expect(mine.source.cell('r1', 'n').value).toBe(9)
 	})
+	it('after a save of everything, what another device saves next isn’t left as this tab’s own when the page goes', async () => {
+		vi.useFakeTimers()
+		const { it: s, store } = shared()
+		// (With a row twice, nothing is held of what was saved.)
+		const mine = persist(new MemorySource(structuredClone(FIELDS), [...rows(3), ...rows(3).slice(2)]), { store })
+		await vi.runAllTimersAsync()
+		mine.save()
+		await vi.runAllTimersAsync()
+		const theirs = copy(s.kept)!
+		theirs.rows[1].values.name = 'Theirs'
+		s.kept = { ...theirs, at: theirs.at! + 1, by: 'other' }
+		new BroadcastChannel('parasol:app').postMessage(s.kept.at)
+		await vi.runAllTimersAsync()
+		expect(mine.source.cell('r1', 'name').value).toBe('Theirs')
+		mine.source.write([{ row: 'r0', field: 'n', value: 7 }])
+		window.dispatchEvent(new Event('pagehide'))
+		const left = Object.entries(localStorage).join()
+		expect(left).toContain('row:r0')
+		expect(left).not.toContain('row:r1')
+	})
+	it('that has a row’s values in another order than what’s saved takes it for no change', async () => {
+		vi.useFakeTimers()
+		const mine = persist(new MemorySource(structuredClone(FIELDS), rows(3)))
+		mine.source.write([{ row: 'r0', field: 'n', value: 1 }])
+		const saved = JSON.parse(text()) as Stored
+		saved.rows[1].values = { n: 7, name: 'Row 1' }
+		localStorage.setItem('app', JSON.stringify({ ...saved, at: saved.at! + 1, by: 'other', seen: { [saved.by!]: saved.at } }))
+		const set = vi.spyOn(Storage.prototype, 'setItem')
+		told()
+		expect(mine.source.cell('r1', 'n').value).toBe(7)
+		await vi.advanceTimersByTimeAsync(10_000)
+		window.dispatchEvent(new Event('pagehide'))
+		expect(set).not.toHaveBeenCalled()
+		mine.source.write([{ row: 'r2', field: 'n', value: 3 }])
+		expect(set).toHaveBeenCalledTimes(1)
+		expect(JSON.stringify((JSON.parse(text()) as Stored).rows)).toBe(JSON.stringify(mine.source.data))
+		set.mockRestore()
+	})
+	it('never replaces what another device saved after a save of everything, in a store that checks versions', async () => {
+		vi.useFakeTimers()
+		const db = { kept: null as Stored | null, n: 0 }
+		const over: unknown[] = []
+		const store: SourceStore = {
+			load: () => copy(db.kept),
+			version: () => (db.kept ? db.n : null),
+			save: (_, all) => (db.n++, void (db.kept = copy(all as Stored))),
+			saveChanges: (_, list, save) => {
+				over.push(save?.over)
+				if (save?.over !== undefined && save.over !== db.n) return null
+				db.kept = { ...copy(withChanges(db.kept!, copy(list))), v: 1, at: save!.at, by: save!.by }
+				return ++db.n
+			},
+		}
+		const { source, save } = persist(new MemorySource(structuredClone(FIELDS), rows(3)), { store })
+		source.setBody('r1', page('one'))
+		for (const again of [false, true]) {
+			if (again) save()
+			await vi.runAllTimersAsync()
+			// Another device's words, which nobody tells this one of.
+			const now = source.bodies.r1 as ReturnType<typeof page>
+			db.kept!.bodies!.r1 = { type: 'doc', content: [...now.content, ...page(`theirs ${again}`).content] }
+			db.kept!.rows[2].values.name = `Theirs ${again}`
+			Object.assign(db.kept!, { at: db.kept!.at! + 1, by: 'elsewhere' })
+			db.n++
+			source.setBody('r1', { type: 'doc', content: [...page(`mine ${again}`).content, ...now.content] })
+			await vi.runAllTimersAsync()
+			expect(JSON.stringify(db.kept!.bodies!.r1), `${again}`).toMatch(new RegExp(`mine ${again}.*one.*theirs ${again}`))
+			expect(db.kept!.rows[2].values.name).toBe(`Theirs ${again}`)
+			source.write([{ row: 'r0', field: 'n', value: 8 }])
+			await vi.runAllTimersAsync()
+		}
+		expect(over).not.toContain(undefined)
+	})
+	it('after signing out with a save on its way, a page that goes leaves nothing of it', async () => {
+		vi.useFakeTimers()
+		const { it: s, store } = shared()
+		const save = store.save
+		let sending = 0
+		store.save = async (...all) => (sending++, await new Promise((done) => setTimeout(done, 60_000)), save(...all))
+		store.remove = () => void (s.kept = null)
+		const mine = persist(new MemorySource(structuredClone(FIELDS), rows(3)), { store })
+		await vi.runAllTimersAsync()
+		mine.source.setBody('r1', page('private'))
+		mine.save()
+		await vi.advanceTimersByTimeAsync(1000)
+		expect(sending).toBe(1)
+		mine.source.setBody('r1', page('more private'))
+		void mine.clear()
+		window.dispatchEvent(new Event('pagehide'))
+		mine.stop()
+		expect(Object.keys(localStorage)).toEqual([])
+		await vi.runAllTimersAsync()
+		expect([s.kept, Object.keys(localStorage)]).toEqual([null, []])
+	})
 	it('told five times at once, asks the store once', async () => {
 		vi.useFakeTimers()
 		const { it: s, store } = shared()
@@ -842,6 +966,28 @@ describe('a tab told what another saved', () => {
 		other.source.write([{ row: 'r3', field: 'name', value: 'From the other' }])
 		await vi.runAllTimersAsync()
 		expect([s.loads, mine.source.cell('r3', 'name').value]).toEqual([1, 'From the other'])
+	})
+	it('told late of a save it has from the store already, asks for nothing', async () => {
+		let wait = 0
+		const { it: s, tab } = setUp(() => wait)
+		const mine = await tab(rows(4))
+		mine.source.write([{ row: 'r1', field: 'n', value: 1 }])
+		await vi.runAllTimersAsync()
+		const other = await tab([])
+		mine.source.write([{ row: 'r1', field: 'n', value: 2 }])
+		await vi.runAllTimersAsync()
+		wait = 3000
+		mine.source.write([{ row: 'r1', field: 'n', value: 3 }])
+		await vi.advanceTimersByTimeAsync(1000)
+		// Its own save reads the store first, and has the other's in it.
+		other.source.write([{ row: 'r2', field: 'n', value: 4 }])
+		await vi.advanceTimersByTimeAsync(1500)
+		expect(other.source.cell('r1', 'n').value).toBe(3)
+		s.loads = 0
+		await vi.advanceTimersByTimeAsync(1000)
+		expect(s.loads).toBe(0)
+		await vi.runAllTimersAsync()
+		expect([shows(mine), shows(other)]).toEqual([has(s.kept!), has(s.kept!)])
 	})
 	it('asks the store where it missed one, or something else was saved in between', async () => {
 		let lost = false

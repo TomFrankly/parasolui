@@ -103,6 +103,7 @@ export type SourceStore = {
 	 * With `version` it may answer, and then two devices that change the same page, or both delete a row, at the same moment keep both: `over` is the version
 	 * the changes were made over. While that's still what's kept, save them and answer with the new version. When it isn't, answer null with nothing
 	 * changed (or only where someone changed the same since, as `rowStore` does): what others saved is merged in and it's asked again. The check and the write have to be one step.
+	 * Have `saveOver` too: `save` answers with no version, so without it everything is loaded again before the first changes after one.
 	 */
 	saveChanges?(key: string, changes: SavedChange[], save?: { at: number; by: string; over?: StoreVersion }): Promise<StoreVersion | null | void> | StoreVersion | null | void
 	/**
@@ -597,6 +598,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const part = { rows: [...copies], from: moves.from, pages: [...pages], ...(sameValue(was.of.fields, fields) ? {} : { fields }), ...(trash ? { trash } : {}) }
 		return readsBack([part.rows, part.pages.flatMap(([, doc]) => (doc === undefined ? [] : [doc])), part.fields ?? [], trash ?? []]) ? part : null
 	}
+	/** With `only`: rows and pages the app loaded over what's saved, since the last save. They aren't as they're saved, and no change of anyone's. */
+	const loadedOver = new Set<string>()
 	const touch = (row: string, at: number, fields: Iterable<string>, more: { body?: boolean; added?: boolean } = {}) => {
 		const was = rowsChanged.get(row)
 		rowsChanged.set(row, { at, fields: new Set([...(was?.fields ?? []), ...fields]), body: more.body || was?.body, added: more.added || was?.added })
@@ -619,6 +622,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	const note = ({ changes = [], fields, order, outside, step }: SourceChange) => {
 		// With `only`, rows that load bring no change of the person's.
+		if (only && outside) changes.forEach((c) => loadedOver.add(c.row))
 		if (justSettings || (only && outside)) return
 		const at = changeTime(storedAt)
 		for (const c of changes) {
@@ -907,6 +911,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		nothing = fresh = outdated = false
 		confirmed = state
 		confirmedAs = { at, by: me }
+		loadedOver.clear()
 		for (const [id, c] of rowsChanged) if (c.at <= whenSent) rowsChanged.delete(id)
 		for (const k of ['fields', 'order', 'purged'] as const) if (changedAt[k] <= whenSent) changedAt[k] = 0
 		if (state.settings) sentSettings = settingText(state.settings)
@@ -967,6 +972,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				rows: was.rows,
 				found: [],
 				steps: changedInPlace(now, was, (id, page) => {
+					if (loadedOver.has(id)) return true
 					const c = rowsChanged.get(id)
 					return page ? source.bodies !== bodies || unread.has(id) || !!c?.body || !!c?.added : !!c || other.has(id) || !!by?.but?.has(id)
 				}),
@@ -1087,6 +1093,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 				named = null
 			}
 		}
+		// After a save of everything that had no answer, this tab doesn't know what its changes go over, and the store couldn't check: it's asked, once.
+		if (changed && store!.version && named === undefined && !nothing && !fresh && !outdated) behind = true
 		if (behind) {
 			await catchUp(visit)
 			if (visit !== cleared) return
@@ -1607,6 +1615,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		confirmedAs = { at: 0 }
 		named = undefined
 		asks = false
+		// (A save still on its way has what's forgotten: a page that goes now must leave nothing of it.)
+		going = null
+		loadedOver.clear()
 		plan(false)
 		goThroughAll()
 		line.reset()

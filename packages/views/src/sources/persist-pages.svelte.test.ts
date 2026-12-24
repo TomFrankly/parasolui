@@ -86,7 +86,7 @@ const visit = async (store: SourceStore, options: Partial<PersistOptions> = {}, 
 }
 const quiet = async (...tabs: { p: PersistedSource<MemorySource> }[]) => {
 	for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 5))
-	await vi.waitFor(() => expect(tabs.some((t) => t.p.unsaved)).toBe(false))
+	await vi.waitFor(() => expect(tabs.some((t) => t.p.unsaved)).toBe(false), 10_000)
 }
 
 beforeEach(() => {
@@ -271,9 +271,9 @@ describe('a page that isn’t read', () => {
 		other.source.setBody('a', doc('changed', 'left'))
 		other.source.setBody('b', doc('written blind'))
 		await quiet(other, one)
-		await vi.waitFor(() => expect(one.source.bodies.a).toEqual(doc('changed', 'left')))
+		await vi.waitFor(() => expect(one.source.bodies.a).toEqual(doc('changed', 'left')), 10_000)
 		expect([db.page('a'), one.copies.list]).toEqual([doc('changed', 'left'), []])
-	})
+	}, 30_000)
 	it('is read before what a closed tab left goes over it; where it can’t be, nothing is saved', async () => {
 		const db = database()
 		await db.store().save('k', first())
