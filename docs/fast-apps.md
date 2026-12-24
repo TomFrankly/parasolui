@@ -806,6 +806,31 @@ page holds (before and after alike), so read idle CPU from the medians and the m
 same tab, the video-page one reads a steady 74 ms/s once paused, though by hand in the same order
 the page's main thread does 0.2 ms/s (3.6 still playing on `?media=before`); run alone it reads 2.1.
 
+## Rows your app reads again
+
+An app that keeps its rows in files or a database reads them again after a change, and gets new objects
+for rows that say what they said before. A list tells rows apart by the object, so each one it shows is
+drawn again. `keepSame` (`@parasolui/ui/merge-values`) puts the old objects back where nothing changed:
+
+```ts
+folders = keepSame(folders, await readFolders(), (f) => f.id)
+```
+
+If nothing differs at all it returns the old list, so nothing that follows `folders` runs either.
+
+It reads every row to compare them, so what it saves depends on the list. One row of n changed
+(Chromium, a laptop, no throttling; time to the end of drawing, the median of 9):
+
+| | Rows drawn | Time |
+| --- | --- | --- |
+| Sidebar, 300 items | 300, to 1 | 0.6 ms, to 0.2 |
+| Sidebar, 3,000 items | 3,000, to 1 | 7.3 ms, to 1.4 |
+| ListPane, 1,000 rows | 24, to 1 | 0.3 ms, to 0.4 |
+| ListPane, 10,000 rows | 24, to 1 | 0.4 ms, to 1.6 |
+
+ListPane and DataTable draw only the rows on screen, so give a long list its new rows as they are, unless
+its rows are costly to draw or something else follows the list.
+
 ## The command palette over many records
 
 By default the palette lists what it's given: an action's `page` (every note, for Open note…) is

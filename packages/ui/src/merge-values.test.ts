@@ -1,6 +1,6 @@
 // Two changes of one thing put together: both stay where they touch different parts, and one is never dropped without saying so.
 import { describe, expect, it } from 'vitest'
-import { mergeDoc, mergeList, mergeValue } from './merge-values'
+import { keepSame, mergeDoc, mergeList, mergeValue } from './merge-values'
 
 const p = (text: string, id?: string) => ({ type: 'paragraph', ...(id ? { attrs: { id } } : {}), content: [{ type: 'text', text }] })
 const page = (...content: object[]) => ({ type: 'doc', content })
@@ -60,4 +60,84 @@ it('mergeDoc: a block one deleted while the other wrote in it stays', () => {
 	const base = page(p('One', '1'), p('Two', '2'))
 	expect(words(mergeDoc(base, page(p('One', '1')), page(p('One', '1'), p('Two, longer', '2'))).doc)).toEqual(['One', 'Two, longer'])
 	expect(words(mergeDoc(base, page(p('One', '1'), p('Two!', '2')), page(p('One', '1'))).doc)).toEqual(['One', 'Two!'])
+})
+
+describe('keepSame', () => {
+	type Row = { id: string; name: unknown; tags?: unknown[] }
+	const idOf = (r: Row) => r.id
+
+	it('is the list it was when nothing differs, and only what changed is new', () => {
+		const was: Row[] = [{ id: 'a', name: 'A', tags: ['x'] }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }]
+		const again = () => structuredClone(was)
+		expect(keepSame(was, again(), idOf)).toBe(was)
+		const now = again()
+		now[1]!.name = 'B!'
+		const got = keepSame(was, now, idOf)
+		expect(got.map((r, i) => r === was[i])).toEqual([true, false, true])
+		expect(got[1]).toBe(now[1])
+		// Moved, added and taken away.
+		expect(keepSame(was, [{ id: 'new', name: '' }, ...again().slice(1).reverse()], idOf).slice(1)).toEqual([was[2], was[1]])
+		expect(keepSame(was, again().slice(1), idOf)[0]).toBe(was[1])
+		expect(keepSame([], [], idOf)).toEqual([])
+	})
+
+	it('tells apart what only looks alike', () => {
+		class Money {
+			constructor(public n: number) {}
+		}
+		const pairs: [unknown, unknown, boolean][] = [
+			[new Date(5), new Date(5), true],
+			[new Date(5), new Date(6), false],
+			[new Date(NaN), new Date(NaN), true],
+			[NaN, NaN, true],
+			[0, -0, false],
+			[null, undefined, false],
+			[[], {}, false],
+			[[1], [1, undefined], false],
+			['1', 1, false],
+			[new Map([[1, 2]]), new Map([[1, 2]]), false],
+			[new Money(1), new Money(1), false],
+			[{ a: undefined }, {}, false],
+			[{ a: 1, b: [{ c: 2 }] }, { b: [{ c: 2 }], a: 1 }, true],
+		]
+		for (const [a, b, alike] of pairs) {
+			const was = [{ id: 'x', name: a }]
+			expect(keepSame(was, [{ id: 'x', name: b }], idOf) === was, `${String(a)} and ${String(b)}`).toBe(alike)
+		}
+		// The app's own way to tell.
+		const was = [{ id: 'x', name: new Money(1) }]
+		expect(keepSame(was, [{ id: 'x', name: new Money(1) }], idOf, (a, b) => (a.name as Money).n === (b.name as Money).n)).toBe(was)
+	})
+
+	it('gives the new list exactly, whatever was done to it (seeded), and one old object at most once', () => {
+		let seed = 5
+		const r = (n: number) => (seed = (seed * 1664525 + 1013904223) >>> 0) % n
+		const names = ['', 'é', 'e\u0301', '👩‍💻', 0, null, 'long '.repeat(50)]
+		const row = (id: string): Row => ({ id, name: names[r(names.length)], ...(r(2) ? { tags: Array.from({ length: r(3) }, () => r(2)) } : {}) })
+		let was: Row[] = []
+		for (let i = 0; i < 3000; i++) {
+			let now = structuredClone(was)
+			for (let k = r(4); k > 0; k--) {
+				const at = r(now.length + 1)
+				const what = r(7)
+				// The same id twice now and then.
+				if (what < 2) now.splice(at, 0, row(r(10) ? `n${i}` : `n${r(i + 1)}`))
+				else if (what === 2) now.splice(at, 1 + r(3))
+				else if (what === 3 && now[at]) now[at] = row(now[at].id)
+				else if (what === 4) now.reverse()
+				else if (what === 5) now.push(...now.splice(0, r(4)))
+				else if (r(20) === 0) now = []
+			}
+			const got = keepSame(was, now, idOf)
+			expect(got).toEqual(now)
+			expect(new Set(got).size).toBe(now.length)
+			if (new Set(was.map(idOf)).size === was.length && new Set(now.map(idOf)).size === now.length) {
+				const before = new Map(was.map((w) => [w.id, w]))
+				const right = now.map((n) => (JSON.stringify(before.get(n.id)) === JSON.stringify(n) ? before.get(n.id) : n))
+				expect(got.every((g, at) => g === right[at])).toBe(true)
+				expect(got === was).toBe(was.length === now.length && right.every((g, at) => g === was[at]))
+			}
+			was = got
+		}
+	})
 })

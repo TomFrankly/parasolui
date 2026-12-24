@@ -483,6 +483,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/merge-values`
 
 - `type MergedDoc`
+- `keepSame`
 - `mergeDoc`
 - `mergeList`
 - `mergeValue`

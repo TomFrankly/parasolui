@@ -4357,7 +4357,7 @@
 			"kind": "part",
 			"name": "mergeValue",
 			"group": "Helpers",
-			"summary": "Two sets of changes to one value put together, for a store that finds its data changed by another tab or device: `mergeValue(was, mine, theirs)` keeps what either changed, setting by setting (mine where both changed one); `mergeList` does it for a list by `id`; `mergeDoc` for a page, block by block, and says when both changed the same block (`conflict`), so the other page can be kept. `persistSource`, `persisted({ sync: true })` and `QuerySource` do it by themselves.",
+			"summary": "Two sets of changes to one value put together, for a store that finds its data changed by another tab or device: `mergeValue(was, mine, theirs)` keeps what either changed, setting by setting (mine where both changed one); `mergeList` does it for a list by `id`; `mergeDoc` for a page, block by block, and says when both changed the same block (`conflict`), so the other page can be kept. `persistSource`, `persisted({ sync: true })` and `QuerySource` do it by themselves. `keepSame(was, now, key)` is for rows an app reads again: the new list with each unchanged item's old object, and `was` itself when nothing differs, so a Sidebar or DocTabs draws only what changed.",
 			"import": "@parasolui/ui/merge-values",
 			"also": [
 				"mergeList",
@@ -4365,6 +4365,7 @@
 				"sameValue",
 				"sameText",
 				"setOwn",
+				"keepSame",
 				"type MergedDoc"
 			],
 			"origin": "Parasol UI"
