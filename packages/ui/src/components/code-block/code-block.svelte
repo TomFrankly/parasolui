@@ -31,7 +31,8 @@
 	import ParasolIcon from '../../icon.svelte'
 	import { kitHost } from '../../host'
 	import type { Root } from 'hast'
-	import { codeLines, highlightCode, keepLines, type CodeRun } from './highlight'
+	import { codeLines, highlightCode, type CodeRun } from './highlight'
+	import { keepLines } from './keep-lines'
 
 	let {
 		code,
