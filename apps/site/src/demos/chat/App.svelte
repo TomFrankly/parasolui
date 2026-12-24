@@ -37,7 +37,7 @@
 	import { scriptedEngine, type EngineMessage } from './engine'
 	import { TOOLS } from './tools'
 	import { STARTERS } from './scripts'
-	import { dateGroups, newId, store, type Chat, type Turn } from './store.svelte'
+	import { dateGroups, newId, store, watchChats, type Chat, type Turn } from './store.svelte'
 
 	const toaster = createToaster()
 	/** Where replies come from. A real provider would be another ChatEngine here. */
@@ -264,15 +264,20 @@
 	}
 
 	// Saved a moment after each change (the chats, the open one, the speed, the model, the tools).
+	let saving: ReturnType<typeof setTimeout> | undefined
+	const saveSoon = () => {
+		clearTimeout(saving)
+		saving = setTimeout(() => store.save(), 400)
+	}
 	$effect(() => {
-		void $state.snapshot(store.chats)
 		void store.open
 		void store.speed
 		void store.model
 		void $state.snapshot(store.tools)
-		const timer = setTimeout(() => store.save(), 400)
-		return () => clearTimeout(timer)
+		saveSoon()
 	})
+	$effect(() => watchChats(store.chats, saveSoon))
+	$effect(() => () => clearTimeout(saving))
 	// Leaving the demo stops what it was writing, and keeps it.
 	onDestroy(() => {
 		for (const control of Object.values(runs)) control.abort()
