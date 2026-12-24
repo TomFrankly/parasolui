@@ -3,6 +3,7 @@
   selection: those match everything in the field, so the browser restyled the whole page each time a
   block was selected. The page hides it on the block instead (core/hidden-selection.ts); a small
   field of its own (a formula, a cell's text) on the chip that's selected.
+  Its rules for a selected `li` are left out too: a list row here is a div.
 
   The separator is the hidden image after an inline chip: kept inline here, as Tailwind's preflight
   makes every img a block, which put an empty second line under any row ending in a mention.
@@ -35,21 +36,7 @@
 	user-select: text;
 }
 .ProseMirror-selectednode {
-	outline: 2px solid #8cf;
-}
-/* Make sure li selections wrap around markers. */
-li.ProseMirror-selectednode {
-	outline: none;
-}
-li.ProseMirror-selectednode:after {
-	content: '';
-	position: absolute;
-	left: -32px;
-	right: -2px;
-	top: -2px;
-	bottom: -2px;
-	border: 2px solid #8cf;
-	pointer-events: none;
+	outline: 2px solid #8cf; /* palette-data: ProseMirror's own ring, the same in every theme */
 }
 /* Protect against generic img rules. */
 img.ProseMirror-separator {
