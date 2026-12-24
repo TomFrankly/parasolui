@@ -73,12 +73,12 @@ import { untrack } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import { sameValue, setOwn } from '@parasolui/ui/merge-values'
 import { errorText } from '@parasolui/ui/sync'
-import { askBeforeLeaving, changeTime, keepUnsaved, KeptCopies, SaveLine, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
+import { askBeforeLeaving, changeTime, keepUnsaved, KeptCopies, onPageLeave, SaveLine, type Change, type KeptUnsaved } from '@parasolui/ui/unsaved'
 import type { DataSource, Field, SourceChange, Value } from '../core/model'
 import { setPage, type MemoryRow, type MemorySource } from './memory.svelte'
 import { changedSettings, settingText, withSettings, type SavedSettings, type SkipSetting } from './field-settings'
 import { changesOf, isSaved, isUnread, layOver, mark, mergeSaved, shapeOf, UNREAD, withChanges, type Left, type Lost, type SavedChange, type SavedSource, type Stored } from './saved-source'
-import { movesOf, putPart, readAgain, readsBack, textAgain, textOf, type Moves, type Part as Told, type SavedText } from './saved-parts'
+import { changedInPlace, movesOf, putPart, readAgain, readsBack, rowDiffers, textAgain, textOf, type InPlace, type Moves, type Part as Told, type SavedText } from './saved-parts'
 
 export type { SavedChange, SavedSource } from './saved-source'
 
@@ -200,6 +200,12 @@ export type PersistedSource<S extends MemorySource> = {
 	stop(): void
 }
 
+/** How long (ms) nothing is saved before it's looked at whether the app changed something in place, for how long at a time, and how long between those times. */
+const [LOOK_AFTER, LOOK_FOR, LOOK_AGAIN] = [1000, 4, 16]
+
+/** Whether what's changed in place in one of two rows is changed in the other. */
+const sharesValues = (a: MemoryRow, b: MemoryRow) => a.values === b.values || Object.keys(a.values).some((f) => typeof a.values[f] === 'object' && a.values[f] !== null && a.values[f] === b.values[f])
+
 /** What's saved, read: nothing, a source, or why it can't be used. */
 type Read = { none: true } | { stored: Stored } | { why: Unreadable; error: unknown }
 /** A version of the source, and the save it came from. */
@@ -215,7 +221,7 @@ function copyOf<T>(v: T): T {
 	if (Array.isArray(v)) return v.map(copyOf) as T
 	if (Object.getPrototypeOf(v) !== Object.prototype) return $state.snapshot(v) as T
 	const out: Record<string, unknown> = {}
-	for (const key of Object.keys(v)) out[key] = copyOf((v as Record<string, unknown>)[key])
+	for (const key of Object.keys(v)) setOwn(out, key, copyOf((v as Record<string, unknown>)[key]))
 	return out as T
 }
 const copyPages = (pages: Record<string, unknown>, ids = Object.keys(pages)) => {
@@ -478,9 +484,10 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	const heldText = (was: Held): SavedText | null => {
 		if (was.text) return was.text
 		const { bodies = {}, ...rest } = was.of
-		// Its rows as they are here (one may have its values in another order), and its pages in the source's order.
+		// Its rows as they are here (one may have its values in another order, but not others: those aren't saved), and its pages in the source's order.
+		const rows = was.rows.map((r, i) => (sameValue(r.values, was.of.rows[i].values) ? r : was.of.rows[i]))
 		const ids = [...new Set([...Object.keys(source.bodies), ...Object.keys(bodies)])].filter((id) => Object.hasOwn(bodies, id))
-		return (was.text = textOf(version, { ...rest, rows: was.rows, bodies: Object.fromEntries(ids.map((id) => [id, bodies[id]])) }, { shipped, at: 0 }) ?? undefined) ?? null
+		return (was.text = textOf(version, { ...rest, rows, bodies: Object.fromEntries(ids.map((id) => [id, bodies[id]])) }, { shipped, at: 0 }) ?? undefined) ?? null
 	}
 	const readText = (text: string | null): Read & { text?: SavedText } => {
 		if (text === null) return { none: true }
@@ -538,6 +545,12 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const live = new Map(moves.changed.map((i) => [i, data[i]]))
 		const own = <T>(v: T): T => (copy ? copyOf(v) : v)
 		return { data, live, copies: copy ? new Map([...live].map(([i, r]) => [i, own(r)])) : live, fields: fieldsNow(), ...(moves.from ? { rows: [...data] } : {}), ...(trash ? { trash: own(source.trash) } : {}) }
+	}
+	/** `was` sharing nothing with the source: a version that was put in it has its values, and what the app changes in place in one of them would look saved. */
+	const apart = (was: Held): Held => {
+		if (was.own) return was
+		const { rows, trash } = was.of
+		return { ...was, of: { ...was.of, rows: rows.map((r, i) => (sharesValues(r, was.rows[i]) ? copyOf(r) : r)), ...(trash ? { trash: copyOf(trash) } : {}) } }
 	}
 	/** Puts what a save of a part sent into what's confirmed, and makes that what the next save goes by. */
 	const confirmPart = (was: Held, { moves, pages, places }: Part, { data, live, copies, rows, fields, trash }: Sent, text?: SavedText): Held => {
@@ -729,13 +742,19 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const placeBefore = (i: number) => (before ? (before.get(rows[i].id) ?? -1) : i)
 		const sameValues = (i: number) => placeBefore(i) >= 0 && sameValue(rows[i].values, of.rows[placeBefore(i)].values)
 		const changed = new Set(rows.flatMap((r, i) => (sameValues(i) ? [] : [i])))
+		// What the app changed in place, of what they changed or deleted.
+		if (unlooked && changed.size > 50 && lookNow(stored)) return undefined
+		const mineToo = (i: number) => i >= 0 && (was.text && unlooked ? rowDiffers(was.text, i, was.rows[i]) : !sameValue(was.rows[i].values, of.rows[i].values))
+		if ([...changed].some((i) => mineToo(placeBefore(i))) || (before && of.rows.some((r, i) => !here.has(r.id) && mineToo(i)))) return undefined
+		if ([...otherPage].some((id) => !unread.has(id) && !sameValue(Object.hasOwn(old, id) ? old[id] : undefined, Object.hasOwn(source.bodies, id) ? source.bodies[id] : undefined))) return undefined
 		const next = (): Held => ({ ...was, of: stored, own: false, data: source.data, rows: [...source.data], bodies: source.bodies, places: before ? new Map() : was.places, text: text && inOurOrder(text), readsBack: text ? true : undefined })
 		/** A row or page keeps the order its values were added in here, and is saved that way next: what was read again is put so in the text. */
 		const inOurOrder = (text: SavedText): SavedText | undefined => {
 			const { data } = source
-			const apart = (mine: unknown, theirs: unknown) => JSON.stringify(mine) !== JSON.stringify(theirs)
-			const changed = data.flatMap((r, i) => (rows[i] !== of.rows[i] && apart(r, rows[i]) ? [i] : []))
-			const docs = new Map(pages.flatMap((id): [string, unknown][] => (bodies[id] !== old[id] && apart(source.bodies[id], bodies[id]) ? [[id, $state.snapshot(source.bodies[id])]] : [])))
+			// (One the app changed in place isn't as it's saved, and stays as they have it.)
+			const turned = (mine: unknown, theirs: unknown) => JSON.stringify(mine) !== JSON.stringify(theirs) && sameValue(mine, theirs)
+			const changed = data.flatMap((r, i) => (rows[i] !== of.rows[i] && turned(r, rows[i]) ? [i] : []))
+			const docs = new Map(pages.flatMap((id): [string, unknown][] => (bodies[id] !== old[id] && turned($state.snapshot(source.bodies[id]), bodies[id]) ? [[id, $state.snapshot(source.bodies[id])]] : [])))
 			if (!changed.length && !docs.size) return text
 			return textAgain(text, version, { rows: data, moves: { from: null, changed, gone: [] }, fields, pages: docs, ids: () => [] }, { shipped, at: 0 }) ?? undefined
 		}
@@ -748,14 +767,19 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			for (const id of inOrder) if (newPages.has(id)) putPage(id, bodies[id])
 			const mine = new Map(source.trash.map((t) => [t.row.id, t]))
 			source.trash = trash.map((t) => mine.get(t.row.id) ?? t)
-			const theirs = (i: number) => ({ id: rows[i].id, values: { ...rows[i].values } })
-			if (!sameRows || !sameFields) source.load(rows.map((r, i) => (changed.has(i) || otherPage.has(r.id) ? theirs(i) : was.rows[placeBefore(i)])), fields)
+			const theirs = (i: number) => copyOf(rows[i])
+			// (A row whose page alone is another keeps its values: the app may have changed one in place.)
+			const ours = (r: MemoryRow) => (otherPage.has(r.id) ? { id: r.id, values: { ...r.values } } : r)
+			if (!sameRows || !sameFields) source.load(rows.map((_, i) => (changed.has(i) ? theirs(i) : ours(was.rows[placeBefore(i)]))), fields)
 			else if (changed.size) source.put([...changed].map(theirs))
 		} finally {
 			applying = false
 		}
-		if (source.data.length !== rows.length || ![...changed].every((i) => source.data[i].id === rows[i].id && sameValue(source.data[i].values, rows[i].values))) return null
-		return next()
+		if (source.data.length !== rows.length) return null
+		const other = [...changed].filter((i) => source.data[i].id !== rows[i].id || !sameValue(source.data[i].values, rows[i].values))
+		if (!other.length) return next()
+		if (unlooked) lookBy = { held: next(), but: new Set(other.map((i) => rows[i].id)) }
+		return null
 	}
 	/**
 	 * Takes in what's saved now (which the store names `as`), by another tab or an earlier save of this one. False when it can't be used.
@@ -793,6 +817,10 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		const was = after || hadLast ? confirmed : sent && had === sent.at ? sent.state : base.state
 		seen = { ...stored.seen, ...(stored.by ? { [stored.by]: at } : {}) }
 		const shown = was === confirmed ? showRows(stored, read.text) : undefined
+		// (What the app changed in place is a change of this tab's too. What of it isn't in there is saved below.)
+		const before = unsaved
+		if (shown === undefined) lookNow(stored)
+		unsaved = before
 		goThroughAll()
 		if (shown !== undefined) {
 			held = shown
@@ -900,6 +928,111 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		})
 		return done
 	}
+	/**
+	 * A save goes by change events and by which rows are other objects, so what the app changed in place, with neither, isn't in it. After such a save
+	 * everything is looked at for that: a little at a time once nothing was saved for a moment, and what's left of it before the page goes.
+	 */
+	let unlooked = false
+	let look: { of: SavedSource; rows: readonly MemoryRow[]; steps: Generator<InPlace | undefined, void>; found: InPlace[] } | null = null
+	let lookTimer: ReturnType<typeof setTimeout> | undefined
+	/** What to look by where nothing is held: another tab's version, but the rows the source made something else of. */
+	let lookBy: { held: Held; but: Set<string> } | null = null
+	/** Goes on looking until `until`. True once it's done, with what was found counted as changed. `read`: a version read just now, which has the rows that are the same from the last. */
+	const looked = (until = Infinity, read?: SavedSource): boolean => {
+		if (!unlooked) return true
+		if (look?.of !== confirmed) {
+			const by = held?.of === confirmed ? { held, but: null } : lookBy?.held.of === confirmed ? lookBy : null
+			let was: Parameters<typeof changedInPlace>[1] | null = by && by.held
+			const now: SavedSource = { rows: source.data, bodies: source.bodies, trash: source.trash }
+			// (With `only` there's little enough of it to read again.)
+			if (only) {
+				const of = storage && text !== null ? (JSON.parse(text) as Stored) : confirmed
+				const had = new Set(of.rows.map((r) => r.id))
+				now.rows = source.data.map((r) => ({ id: r.id, values: pick(r) }))
+				now.trash = undefined
+				const rows = [...of.rows, ...now.rows.flatMap((r) => (had.has(r.id) ? [] : [{ id: r.id, values: {} }]))]
+				was = { of: { rows, bodies: of.bodies }, rows }
+			}
+			// Null: the next save goes through everything.
+			if (!was) return !(unlooked = false)
+			// Lists that are others than those saved are for the next save to go over, whenever that is.
+			const [data, bodies] = only ? [keptSent?.data, keptSent?.bodies] : [by!.held.data, by!.held.bodies]
+			const here = source.data === data ? null : new Set(source.data)
+			const other = new Set(here && was.rows.flatMap((r) => (only || !here.has(r) ? [r.id] : [])))
+			look = {
+				of: confirmed,
+				rows: was.rows,
+				found: [],
+				steps: changedInPlace(now, was, (id, page) => {
+					const c = rowsChanged.get(id)
+					return page ? source.bodies !== bodies || unread.has(id) || !!c?.body || !!c?.added : !!c || other.has(id) || !!by?.but?.has(id)
+				}),
+			}
+		}
+		for (let step = look.steps.next(); !step.done; step = look.steps.next()) {
+			if (step.value) look.found.push(step.value)
+			if (performance.now() >= until) return false
+		}
+		const { found, rows } = look
+		look = lookBy = null
+		unlooked = false
+		if (!found.length) return true
+		const at = changeTime(storedAt)
+		/** What the app changed itself, a row's values or a list in them, and it as it was saved. */
+		const were = new Map<unknown, unknown>()
+		const here = new Set(source.data.map((r) => r.id))
+		for (const one of found) {
+			if (one === 'trash') {
+				changedAt.purged = at
+				continue
+			}
+			if (one.was) {
+				const { values } = rows[one.at!]
+				were.set(values, one.was.values)
+				for (const f of one.fields) if (typeof values[f] === 'object' && values[f] !== null) were.set(values[f], one.was.values[f])
+			}
+			if (!one.body && !rowsChanged.has(one.row) && !here.has(one.row)) continue
+			touch(one.row, at, one.fields, { body: one.body })
+			if (only) touched.add(one.row)
+		}
+		// The versions kept may have the same objects: there they're as they were saved again, for what's changed here to be told by.
+		if (were.size)
+			for (const s of new Set([confirmed, base.state, sent?.state, read]))
+				s?.rows.forEach(({ id, values }, i) => {
+					if (were.has(values)) s.rows[i] = { id, values: were.get(values) as MemoryRow['values'] }
+					else if (Object.values(values).some((v) => were.has(v))) s.rows[i] = { id, values: Object.fromEntries(Object.entries(values).map(([f, v]) => [f, were.has(v) ? (were.get(v) as Value) : v])) }
+				})
+		keptChanges++
+		goThroughAll()
+		unsaved = true
+		return true
+	}
+	let stopped = false
+	const lookLater = (after = LOOK_AFTER) => {
+		clearTimeout(lookTimer)
+		if (!unlooked || stopped) return
+		lookTimer = setTimeout(() => {
+			// (A save to come plans it again.)
+			if (unsaved || sending || unreadable) return
+			if (!looked(performance.now() + LOOK_FOR)) lookLater(LOOK_AGAIN)
+			else if (!unsaved) return
+			else if (store) line.changed()
+			else saveNow()
+		}, after)
+	}
+	/** A save got there: `is` when it may have left something out. */
+	const plan = (is: boolean) => {
+		look = lookBy = null
+		unlooked = is
+		lookLater()
+	}
+	/** Looks at all that's left now: what's found is saved with what's unsaved. True where there's any. */
+	const lookNow = (read?: SavedSource): boolean => {
+		clearTimeout(lookTimer)
+		const before = everything
+		looked(Infinity, read)
+		return everything !== before
+	}
 	/** With `only`: counts the changes that can change what's saved, and what the last save had of them (and its lists: ones set from outside are news too). */
 	let keptChanges = 1
 	const keptNow = () => ({ changes: keptChanges, data: source.data, bodies: source.bodies })
@@ -914,6 +1047,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		rowsChanged.clear()
 		changedAt.fields = changedAt.order = changedAt.purged = 0
 		leaving?.confirmed()
+		plan(true)
 		return true
 	}
 	/** What a save that wasn't made is told: `saveOver` found another one there. */
@@ -973,8 +1107,8 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		if (visit !== cleared) return
 		if (sameKept()) return
 		const first = nothing || outdated || !changed
-		const was = held
 		const part = nothing ? null : since()
+		const was = held && part && apart(held)
 		const at = first ? 0 : signed().at
 		const send = async (all: SavedChange[]): Promise<unknown> => {
 			// (A row put back whose page isn't read still has it in the store.)
@@ -1089,6 +1223,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		else if (as !== undefined) named = as
 		got(next.of, at, at, said && whole ? { ...said, version: whole.version } : null)
 		held = 'rows' in next && all === everything ? next : null
+		plan(!!held?.own)
 	}
 
 	/** What localStorage holds, as this tab last read or wrote it. */
@@ -1114,6 +1249,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 			keptSent = keptNow()
 			got(done.state, at, at)
 			held = done.held
+			plan(!!held?.own)
 		}
 		const was = held
 		const part = since()
@@ -1344,6 +1480,15 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 	}
 	start()
 	confirmed = base.state
+	// Before what's unsaved is kept, where the store is asked.
+	const unlook =
+		source.raw && !justSettings && typeof window !== 'undefined'
+			? onPageLeave(() => {
+					const before = unsaved
+					lookNow()
+					if (unsaved && !before && !store) saveNow()
+				})
+			: () => {}
 	leaving = store ? keepUnsaved(key, notConfirmed, () => unsaved && saveNow()) : null
 	if (storage) fromStorage()
 	let opens: StoreVersion | null | undefined
@@ -1420,6 +1565,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		await ready
 		if (unsaved && unreadable) throw blocked
 		if (!storage && !store) return
+		lookNow()
 		if (unsaved) goThroughAll()
 		await line.flush()
 		if (unsaved && unreadable) throw blocked
@@ -1451,6 +1597,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		confirmedAs = { at: 0 }
 		named = undefined
 		asks = false
+		plan(false)
 		goThroughAll()
 		line.reset()
 	}
@@ -1474,6 +1621,7 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		},
 		ready,
 		save() {
+			lookNow()
 			if (answered && !unreadable) unsaved = true
 			keptChanges++
 			goThroughAll()
@@ -1506,6 +1654,9 @@ export function persistSource<S extends MemorySource>(source: S, options: Persis
 		stop() {
 			unsubscribe()
 			unask()
+			unlook()
+			lookNow()
+			stopped = true
 			if (heard) window.removeEventListener('storage', heard)
 			if (unsaved || sending) leaving?.keep()
 			leaving?.stop()

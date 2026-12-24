@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Field, Value } from '../core/model'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import { persistSource, type PersistOptions, type SavedChange, type SourceStore } from './persist.svelte'
-import { changesOf, type SavedSource, type Stored } from './saved-source'
+import { changesOf, withChanges, type SavedSource, type Stored } from './saved-source'
 import { movesOf, readAgain, textOf } from './saved-parts'
 
 const FIELDS: Field[] = [
@@ -20,6 +20,7 @@ const random = (seed: number) => () => {
 	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
 	return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
+const RUNS = Number((globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env.RUNS ?? 15)
 const open: { stop(): void }[] = []
 const persist = (source: MemorySource, more: Partial<PersistOptions> = {}) => {
 	const p = persistSource(source, { key: 'app', ...more })
@@ -275,6 +276,223 @@ describe('a save of what changed', () => {
 	})
 })
 
+/** Channels that tell each other at once (the real ones need real time). */
+const channels = () => {
+	const all = new Set<{ onmessage?: (e: { data: unknown }) => void }>()
+	vi.stubGlobal(
+		'BroadcastChannel',
+		class {
+			onmessage?: (e: { data: unknown }) => void
+			constructor() {
+				all.add(this)
+			}
+			postMessage(data: unknown) {
+				for (const c of all) if (c !== this) c.onmessage?.({ data: structuredClone(data) })
+			}
+			close() {
+				all.delete(this)
+			}
+		},
+	)
+}
+
+describe('what an app changes in place, with no event', () => {
+	const acts: Record<string, (s: MemorySource) => unknown> = {
+		'a value': (s) => (s.data[1].values.name = 'mine'),
+		'a list in a row': (s) => (s.data[1].values.tags as string[]).push('mine'),
+		'a row in the list': (s) => (s.data[1] = { id: 'r1', values: { name: 'mine' } }),
+		'a page': (s) => (s.bodies.r1 as ReturnType<typeof page>).content.push(page('mine').content[0]),
+		'a page of its own': (s) => (s.bodies.r1 = page('mine')),
+		'a page more': (s) => (s.bodies.r2 = page('mine')),
+	}
+	/** A save, and what's changed in place just before the next. */
+	const opened = async (more: Partial<PersistOptions> = {}, act: (s: MemorySource) => unknown) => {
+		vi.useFakeTimers()
+		const source = new MemorySource(structuredClone(FIELDS), rows(4).map((r) => ({ id: r.id, values: { ...r.values, tags: ['a'] } })))
+		source.setBody('r1', page('one'))
+		const p = persist(source, { saveAfter: 0, ...more })
+		await p.ready
+		source.write([{ row: 'r0', field: 'n', value: 1 }])
+		await vi.advanceTimersByTimeAsync(2000)
+		act(source)
+		source.write([{ row: 'r0', field: 'n', value: 2 }])
+		return { p, source }
+	}
+	const changes = (names = false) => {
+		let kept = null as SavedSource | null
+		let n = 0
+		const store: SourceStore = {
+			load: () => copy(kept),
+			save: (_, all) => (n++, void (kept = copy(all as SavedSource))),
+			saveChanges: (_, list) => (n++, void (kept = copy(withChanges(kept!, copy(list))))),
+			...(names && { version: () => n }),
+		}
+		return { store, saved: () => JSON.stringify(kept) }
+	}
+
+	for (const [what, act] of Object.entries(acts)) {
+		it(`${what} is saved a moment after the next save, and at once where the page goes, stops or asks`, async () => {
+			await opened({}, act)
+			await vi.advanceTimersByTimeAsync(1500)
+			expect(text()).toContain('mine')
+			for (const now of [() => window.dispatchEvent(new Event('pagehide')), (p: { stop(): void }) => p.stop(), (p: { flush(): unknown }) => p.flush(), (p: { save(): void }) => p.save()]) {
+				localStorage.clear()
+				const { p } = await opened({}, act)
+				// (A list that isn't as this tab left it is gone over whole.)
+				if (what !== 'a row in the list') expect(text()).not.toContain('mine')
+				await now(p)
+				expect(text()).toContain('mine')
+			}
+		})
+		it(`${what} is told to a store the same way`, async () => {
+			const later = changes()
+			await opened({ store: later.store }, act)
+			await vi.advanceTimersByTimeAsync(1500)
+			expect(later.saved()).toContain('mine')
+			localStorage.clear()
+			const { store } = changes()
+			await opened({ store }, act)
+			await vi.advanceTimersByTimeAsync(10)
+			// The store never hears of it again: the next visit has it from what this one left.
+			store.saveChanges = store.save = () => new Promise(() => {})
+			window.dispatchEvent(new Event('pagehide'))
+			const next = new MemorySource(structuredClone(FIELDS), [])
+			await persist(next, { store: { load: store.load, save: () => {} } }).ready
+			expect(JSON.stringify([next.data, next.bodies])).toContain('mine')
+		})
+	}
+
+	it('stays when another tab’s save comes in first', async () => {
+		const { source } = await opened({}, acts['a value'])
+		const theirs = JSON.parse(text()) as Stored & { at: number }
+		localStorage.setItem('app', JSON.stringify({ ...theirs, rows: theirs.rows.map((r) => (r.id === 'r2' ? { id: 'r2', values: { ...r.values, name: 'theirs' } } : r)), at: theirs.at + 1, by: 'other', seen: { ...theirs.seen, other: theirs.at + 1 } }))
+		told()
+		await vi.advanceTimersByTimeAsync(3000)
+		expect(source.data.map((r) => r.values.name)).toEqual(['Row 0', 'mine', 'theirs', 'Row 3'])
+		expect(text()).toContain('mine')
+		expect(text()).toContain('theirs')
+	})
+
+	it('stays when another tab changed the same row or page, or deleted it', async () => {
+		const theirs = {
+			changed: (s: SavedSource) => ((s.rows[1].values.n = 9), (s.bodies!.r1 = page('theirs'))),
+			deleted: (s: SavedSource) => (s.rows.splice(1, 1), delete s.bodies!.r1),
+		}
+		for (const what of ['a value', 'a page'])
+			for (const [they, act] of Object.entries(theirs))
+				for (const way of ['localStorage', 'changes', 'versions']) {
+					localStorage.clear()
+					channels()
+					const { store, saved } = changes(way === 'versions')
+					const { p, source } = await opened(way === 'localStorage' ? {} : { store }, acts[what])
+					await vi.advanceTimersByTimeAsync(10)
+					const all = JSON.parse(way === 'localStorage' ? text() : saved()) as Stored & { at: number; by: string }
+					act(all)
+					all.seen = { ...all.seen, [all.by]: all.at }
+					;[all.by, all.at] = ['other', all.at + 1]
+					if (way === 'localStorage') localStorage.setItem('app', JSON.stringify(all))
+					else await store.save('app', all)
+					if (way === 'localStorage') told()
+					else new BroadcastChannel('parasol:app').postMessage(all.at)
+					await vi.advanceTimersByTimeAsync(3000)
+					expect(JSON.stringify([source.data, source.bodies, p.copies.list]), `${what}, ${they}, ${way}`).toContain('mine')
+					p.stop()
+				}
+	})
+
+	it('is in what’s saved in the end, whatever two tabs and another device do meanwhile', async () => {
+		vi.useFakeTimers()
+		const fields: Field[] = [...FIELDS, { id: 'edited', name: 'Edited', type: 'date', auto: 'edited' }]
+		const IDS5 = rows(5).map((x) => x.id)
+		for (const way of ['localStorage', 'whole', 'changes', 'versions'])
+			for (let seed = 1; seed <= RUNS; seed++) {
+				localStorage.clear()
+				channels()
+				const r = random(seed)
+				const pick = <T>(list: readonly T[]) => list[Math.floor(r() * list.length)]
+				const { store, saved } = changes(way === 'versions')
+				if (way === 'whole') delete store.saveChanges
+				const start = rows(5).map((x) => ({ id: x.id, values: { ...x.values, tags0: ['a'], tags1: ['a'] } }))
+				const own = way === 'localStorage' ? {} : { store }
+				// The first save is the last visit's.
+				const last = persist(new MemorySource(structuredClone(fields), start), own)
+				await last.ready
+				last.source.setBody('r0', page('0'))
+				last.source.setBody('r1', page('1'))
+				await last.flush()
+				last.stop()
+				// (Two tabs take turns with a store that's handed everything, which this one has no lock for.)
+				const tabs = [0, ...(way === 'whole' ? [] : [1])].map(() => persist(new MemorySource(structuredClone(fields), []), { saveAfter: 0, ...own }).source)
+				await vi.advanceTimersByTimeAsync(1)
+				// (A row that was read and not saved again since is what a change is told by, so one made in it doesn't show.)
+				const settle = async (n: number) => {
+					for (const s of tabs) {
+						if (way === 'localStorage') told()
+						s.write([{ row: 'r4', field: 'n', value: n }])
+						await vi.advanceTimersByTimeAsync(1)
+					}
+				}
+				await settle(-1)
+				const has = () => (way === 'localStorage' ? text() : saved())
+				const marks: string[] = []
+				const acts: string[] = []
+				for (let n = 0; n < 25; n++) {
+					if (way === 'localStorage') told()
+					const who = Math.floor(r() * tabs.length)
+					const s = tabs[who]
+					const act = pick(['value', 'list', 'page', 'write', 'write', 'write', 'rows', 'other', 'wait', 'wait'])
+					acts.push(`${who} ${act}`)
+					const row = pick(s.data.filter((x) => IDS5.includes(x.id)))
+					if (['value', 'list', 'page'].includes(act)) marks.push(`mine${n}.`)
+					// Each in a cell or page that nobody else writes.
+					if (act === 'value') row.values[`m${n}`] = `mine${n}.`
+					else if (act === 'list') (row.values[`tags${who}`] as string[]).push(`mine${n}.`)
+					else if (act === 'page') (s.bodies[`r${who}`] as ReturnType<typeof page>).content.push(page(`mine${n}.`).content[0])
+					if (act === 'rows')
+						s.transact('Several', () => {
+							const extra = s.data.filter((x) => !IDS5.includes(x.id))
+							if (extra.length > 1 || (extra.length && r() < 0.5)) s.removeRows([pick(extra).id])
+							else s.addRow(pick([0, 2]))
+							// The page of a row whose values another tab may have changed.
+							s.setBody(pick(['r2', 'r3']), page(`${n}`))
+						})
+					if (act === 'other') {
+						const all = JSON.parse(has()) as Stored & { at: number; by: string }
+						pick(all.rows).values.name = `other ${n}`
+						if (r() < 0.6) all.seen = { ...all.seen, [all.by]: all.at }
+						;[all.by, all.at] = ['other', all.at + 1]
+						if (way === 'localStorage') localStorage.setItem('app', JSON.stringify(all))
+						else await store.save('app', all)
+						if (way !== 'localStorage' && r() < 0.7) new BroadcastChannel('parasol:app').postMessage(all.at)
+						await vi.advanceTimersByTimeAsync(1)
+						await settle(n)
+					} else if (act !== 'wait' && act !== 'rows') s.write([{ row: pick(s.data).id, field: 'n', value: n }])
+					await vi.advanceTimersByTimeAsync(act === 'wait' ? pick([100, 1100, 3000]) : 1)
+				}
+				await vi.advanceTimersByTimeAsync(5000)
+				expect(marks.filter((m) => !has().includes(m)), `${way}, seed ${seed}: ${acts.join(', ')}`).toEqual([])
+				for (const p of open.splice(0)) p.stop()
+			}
+	})
+
+	it('with `only`, is saved after a change to what isn’t kept', async () => {
+		await opened({ only: ['name', 'tags'] }, acts['a value'])
+		await vi.advanceTimersByTimeAsync(1500)
+		expect(text()).toContain('mine')
+	})
+
+	it('and where there’s nothing, nothing more is saved', async () => {
+		const set = vi.spyOn(Storage.prototype, 'setItem')
+		const { source } = await opened({}, () => {})
+		await vi.advanceTimersByTimeAsync(5000)
+		window.dispatchEvent(new Event('pagehide'))
+		source.setBody('r1', page('two'))
+		await vi.advanceTimersByTimeAsync(5000)
+		expect(set).toHaveBeenCalledTimes(3)
+		set.mockRestore()
+	})
+})
+
 describe('two tabs', () => {
 	it('in localStorage hold what’s saved after each of them, whatever they do and hear', () => {
 		for (let seed = 1; seed <= 60; seed++) {
@@ -336,25 +554,6 @@ describe('two tabs', () => {
 		expect((JSON.parse(text()) as Stored).rows).toEqual(copy(mine.source.data))
 	})
 
-	/** Channels that tell each other at once (the real ones need real time). */
-	const channels = () => {
-		const all = new Set<{ onmessage?: (e: { data: unknown }) => void }>()
-		vi.stubGlobal(
-			'BroadcastChannel',
-			class {
-				onmessage?: (e: { data: unknown }) => void
-				constructor() {
-					all.add(this)
-				}
-				postMessage(data: unknown) {
-					for (const c of all) if (c !== this) c.onmessage?.({ data: structuredClone(data) })
-				}
-				close() {
-					all.delete(this)
-				}
-			},
-		)
-	}
 	/** A store both tabs of a browser use, that takes as long as `wait` says. */
 	const shared = () => {
 		channels()

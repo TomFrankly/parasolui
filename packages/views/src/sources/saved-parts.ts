@@ -4,7 +4,7 @@
  * again from the text already there and the rows and pages that changed. The text is the one
  * `JSON.stringify` gives for the whole.
  */
-import { setOwn } from '@parasolui/ui/merge-values'
+import { sameValue, setOwn } from '@parasolui/ui/merge-values'
 import type { MemoryRow } from './memory.svelte'
 import type { SavedSource } from './saved-source'
 
@@ -165,6 +165,52 @@ export function textAgain(was: SavedText, v: number, now: { rows: readonly Memor
 		pages = listAgain(was.text, was.pages, from, fresh)
 	}
 	return put(v, rows, now.fields, pages, ids, now.trash ? trashText(now.trash) : was.trash, rest)
+}
+
+/** Whether the row that was item `i` of a text isn't as it is there. */
+export function rowDiffers({ text, rows }: SavedText, i: number, row: MemoryRow): boolean {
+	let at = rows.start
+	for (let k = 0; k < i; k++) at += rows.lengths[k] + 1
+	return text.slice(at, at + rows.lengths[i]) !== rowText(row)
+}
+/** Something that isn't as it was saved: a row with the values that differ, its page, or the trash. `was`: the held row `at` changed itself, and this is it as the text has it. */
+export type InPlace = { row: string; fields: string[]; at?: number; was?: MemoryRow; body?: boolean } | 'trash'
+const differing = (a: MemoryRow, b: MemoryRow): string[] =>
+	[...new Set([...Object.keys(a.values), ...Object.keys(b.values)])].filter((f) => Object.hasOwn(a.values, f) !== Object.hasOwn(b.values, f) || !sameValue(a.values[f], b.values[f]))
+type Plain = Pick<SavedSource, 'rows' | 'bodies' | 'trash'>
+/**
+ * Goes over everything in `now` for what isn't as it was in the last save, `of` (whose rows were `rows`) or its `text`, which has what
+ * shares its objects with `now`. One row or page at each step, with what differs. What `skip` answers true for isn't looked at.
+ */
+export function* changedInPlace(now: Plain, { of, rows, text }: { of: Plain; rows: readonly MemoryRow[]; text?: SavedText }, skip: (id: string, page: boolean) => boolean): Generator<InPlace | undefined, void> {
+	const { bodies = {}, trash = [] } = now
+	let places: Map<string, number> | undefined
+	const rowAt = (i: number, id: string) => (now.rows[i]?.id === id ? now.rows[i] : now.rows[(places ??= new Map(now.rows.map((r, i) => [r.id, i]))).get(id) ?? -1])
+	let at = text?.rows.start ?? 0
+	for (const [i, { id }] of rows.entries()) {
+		const had = text?.text.slice(at, (at += text.rows.lengths[i]))
+		at++
+		const r = skip(id, false) ? undefined : rowAt(i, id)
+		// (Beside a text, what's held is the app's own row, which another may have taken the place of since it was changed.)
+		const itself = !!text && had !== rowText(rows[i])
+		const here = !!r && (text ? (r === rows[i] ? itself : had !== rowText(r)) : !sameValue(r.values, of.rows[i].values))
+		if (!itself && !here) yield
+		else {
+			const was = text ? (JSON.parse(had!) as MemoryRow) : of.rows[i]
+			yield { row: id, fields: [...new Set([...(itself ? differing(was, rows[i]) : []), ...(here ? differing(was, r) : [])])], ...(itself ? { at: i, was } : {}) }
+		}
+	}
+	const pages = of.bodies ?? {}
+	const ids = text?.ids ?? Object.keys(pages)
+	at = text?.pages.start ?? 0
+	for (const [i, id] of ids.entries()) {
+		const had = text?.text.slice(at, (at += text.pages.lengths[i]))
+		at++
+		const same = skip(id, true) || (Object.hasOwn(bodies, id) && (text ? had === pageText(id, bodies[id]) : sameValue(pages[id], bodies[id])))
+		yield same ? undefined : { row: id, fields: [], body: true }
+	}
+	for (const id of Object.keys(bodies)) if (!Object.hasOwn(pages, id) && !skip(id, true)) yield { row: id, fields: [], body: true }
+	if (text ? trashText(trash) !== text.trash : !sameValue(of.trash ?? [], trash)) yield 'trash'
 }
 
 /** Whether a value is the same once it's been JSON text: not where it has a NaN, a -0, an undefined, a date, … */
