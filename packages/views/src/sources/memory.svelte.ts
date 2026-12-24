@@ -89,6 +89,17 @@ const HUES: Hue[] = ['blue', 'green', 'amber', 'violet', 'rose', 'teal', 'orange
 const LIMIT = 200
 
 const emptyOf = (f: Field): Value => (f.type === 'multi' ? [] : f.type === 'checkbox' ? false : null)
+/** Whether two values say the same, looking into lists and plain objects. One object is never sure to: it may have been changed in place. */
+function alike(a: unknown, b: unknown): boolean {
+	if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return Object.is(a, b)
+	if (a === b) return false
+	const list = Array.isArray(a)
+	if (list !== Array.isArray(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false
+	if (list) return a.length === (b as unknown[]).length && a.every((v, i) => alike(v, (b as unknown[])[i]))
+	if (Object.getPrototypeOf(a) !== Object.prototype) return false
+	const [k, l] = [Object.keys(a), Object.keys(b)]
+	return k.length === l.length && k.every((key, i) => key === l[i] && alike((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
+}
 const sameRow = (a: MemoryRow, b: MemoryRow) => a === b || a.id === b.id
 /** Two stored values are the same (values are JSON: text, numbers, lists of ids). */
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify($state.snapshot(a)) === JSON.stringify(b)
@@ -213,15 +224,17 @@ export class MemorySource implements DataSource {
 		// Two rows of one id can't be told apart by it: then the rows are read afresh.
 		if (this.raw && was && of && !positionsOf(was).once) this.#repeats = true
 		const change = this.raw && was && of && !this.#repeats ? changeBetween(of, data, sameRow) : null
-		if (was && change) {
-			this.#lastRowsOf = data
-			if (!change.gone.length && !change.came.length) return was
-			return (this.#lastRows = changed(was, carryList(was, change, data.length, (i) => data[i].id), change))
-		}
+		if (was && change) return this.#carryIds(was, data, change)
 		const ids = data.map((r) => r.id)
 		this.#lastRowsOf = data
 		if (was && was.length === ids.length && ids.every((id, i) => id === was[i])) return was
 		return (this.#lastRows = this.#steady(ids))
+	}
+	/** The rows' ids after a change to `was`: the same list when no row was added, removed or moved. */
+	#carryIds(was: string[], data: MemoryRow[], change: Change): string[] {
+		this.#lastRowsOf = data
+		if (!change.gone.length && !change.came.length) return was
+		return (this.#lastRows = changed(was, carryList(was, change, data.length, (i) => data[i].id), change))
 	}
 	/** Raw: says nothing changes this list in place, so what the views work out from it can be kept (core/changes). Deep rows can change with no new list. */
 	#steady<T extends readonly unknown[]>(list: T): T {
@@ -445,18 +458,35 @@ export class MemorySource implements DataSource {
 	 * undo history, whose snapshots would put the old data back.
 	 */
 	load(rows: MemoryRow[], fields?: Field[]) {
-		this.#noteRows(untrack(() => this.#data), rows)
+		const before = untrack(() => this.#data)
+		const ids = this.raw && this.#placesNow().once && !this.#repeats && !this.#copies.size ? this.#idsOf(before) : null
+		const found = ids && changeBetween(before, rows, sameRow)
+		// Not when two of the new rows have one id: at least one of them is among those that came.
+		const left = new Set(found?.gone.map((i) => before[i].id))
+		const came = new Set(found?.came.map((i) => rows[i].id))
+		const change = found && came.size === found.came.length && ![...came].some((id) => this.#row(id) && !left.has(id)) ? found : null
+		this.#noteRows(before, rows, change)
+		/** The rows that may say something else than before. One given again as the same object may have been changed in place. */
+		const other: string[] = []
 		for (const r of rows) {
 			const old = this.#row(r.id)
-			if (!old || old === r) continue
+			if (!old || (change && old !== r && alike(old, r))) continue
+			other.push(r.id)
+			if (old === r) continue
 			for (const k of new Set([...Object.keys(old.values), ...Object.keys(r.values)]))
 				if (Object.hasOwn(old.values, k) !== Object.hasOwn(r.values, k) || !same(old.values[k], r.values[k])) this.#touch(r.id, 'update', k)
 		}
+		const epoch = untrack(() => this.#epoch)
 		if (fields) this.fields = fields
 		this.data = rows
+		if (change) {
+			this.#carryIds(ids!, rows, change)
+			if (!fields) this.#carryColumns(epoch, other)
+		}
 		this.#forget()
 		this.#emit({ outside: true, fields: !!fields })
 	}
+
 
 	/**
 	 * Takes rows from outside without reloading the rest: a saved document, an uploaded file,
@@ -837,7 +867,15 @@ export class MemorySource implements DataSource {
 		return reads
 	}
 
-	/** After a step: the written fields' columns take the new values in place of the old (a copy each), and their versions bump. */
+	/** Raw, new rows from outside: the columns read before them (`epoch`) stay, with the rows that say something else (`other`) to read again. */
+	#carryColumns(epoch: number, other: string[]): void {
+		for (const [field, c] of this.#columns) {
+			const keep = c.epoch === epoch && (!c.formula || (!!c.reads && !this.formulas))
+			c.epoch = untrack(() => this.#epoch)
+			this.#noteLate(field, c, keep, other, c.ver)
+		}
+	}
+	/** After a step: the written fields' columns note the rows to read again, and their versions bump. */
 	#patchColumns(changes: RowChange[], fieldsChanged: boolean) {
 		if (fieldsChanged) {
 			this.#columns.clear()
