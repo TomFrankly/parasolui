@@ -603,6 +603,11 @@ export interface DataSource {
 	 * the rows near the screen, and rows opened by a link). Left out, a row is known when it's in `rows`.
 	 */
 	has?(id: string): boolean
+	/**
+	 * How many rows have a value typed over a formula field's formula (the mark on its column header),
+	 * for a source that knows without working the formula out in each. Left out, every row's `cell` is read.
+	 */
+	typedIn?(field: string): number
 	/** Whether a row's page has come, for a source that fetches it when it's opened. Left out, always. */
 	bodyLoaded?(row: string): boolean
 	/**

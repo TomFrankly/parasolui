@@ -1,5 +1,6 @@
 // A field's column is kept while rows are written, and brought up to date when it's next asked for:
 // it always says what the cells do, and asking after a write reads only the rows written.
+import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import type { Field } from '../core/model'
@@ -113,5 +114,51 @@ describe('MemorySource columns', () => {
 		void s.column('when')
 		// Every row but the one written, whose copy doesn't count.
 		expect(new Set(read.filter((x) => x.endsWith('.due'))).size).toBe(49)
+	})
+})
+
+describe('MemorySource typedIn', () => {
+	it.each([true, false])('counts the values typed over a formula, as the cells say, through any change (raw %s)', (raw) => {
+		const s = new MemorySource(structuredClone(FIELDS), Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, values: { name: `R${i}`, n: i, ...(i % 5 ? {} : { label: 'mine' }) } })), { raw })
+		const plain = (f: string) => s.rows.filter((id) => s.cell(id, f).origin === 'typed').length
+		const seen: number[] = []
+		const stop = $effect.root(() => {
+			const label = $derived(s.typedIn('label'))
+			$effect(() => void seen.push(label))
+		})
+		flushSync()
+		for (let k = 0; k < 120; k++) {
+			const any = () => s.rows[rnd(s.rows.length)]
+			const kind = rnd(12)
+			if (kind < 4) s.write([{ row: any(), field: ['label', 'twice', 'n'][rnd(3)], value: k }])
+			if (kind === 4 || kind === 5) s.write([{ row: any(), field: 'label', revert: true }])
+			if (kind === 6) s.addRow()
+			if (kind === 7 && s.rows.length > 4) s.removeRows([any()])
+			if (kind === 8) s.undo()
+			if (kind === 9) s.redo()
+			if (kind === 10) s.put({ id: `p${rnd(20)}`, values: { name: 'P', label: 'put' } })
+			if (kind === 11 && !rnd(4)) s.load(s.data.slice(0, 20).map((r) => ({ id: r.id, values: { n: 1, ...(rnd(2) ? { label: 'x' } : {}) } })))
+			flushSync()
+			expect([s.typedIn('label'), s.typedIn('twice'), s.typedIn('name')], `${k}`).toEqual([plain('label'), plain('twice'), 0])
+			expect(seen.at(-1)).toBe(plain('label'))
+		}
+		s.setFormula('label', '{Name}!')
+		flushSync()
+		expect(seen.at(-1)).toBe(plain('label'))
+		s.setFormula('label', undefined)
+		expect(s.typedIn('label')).toBe(0)
+		stop()
+	})
+
+	it('works no formula out, and looks at one row when one is written', () => {
+		const { rows } = counted(2000)
+		let ran = 0
+		const s = new MemorySource(FIELDS, rows, { formulas: { run: (_f, _fields, read) => (ran++, { value: Number(read('n')) }) } })
+		expect(s.typedIn('twice')).toBe(0)
+		s.write([{ row: 'r5', field: 'twice', value: 1 }])
+		expect(s.typedIn('twice')).toBe(1)
+		s.undo()
+		expect(s.typedIn('twice')).toBe(0)
+		expect(ran).toBe(0)
 	})
 })

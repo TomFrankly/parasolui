@@ -1647,7 +1647,7 @@ export class ViewModel {
 		this.sel.prune()
 	}
 
-	overrides = (field: string) => overridesInField(this.source, field).length
+	overrides = (field: string) => this.source.typedIn?.(field) ?? overridesInField(this.source, field).length
 
 	undo() {
 		const v = this.#viewUndo.at(-1)

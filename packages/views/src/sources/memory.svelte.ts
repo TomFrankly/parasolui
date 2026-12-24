@@ -492,6 +492,12 @@ export class MemorySource implements DataSource {
 		if (this.#fieldsChanged) full.fields = true
 		if (this.#moved) full.order = true
 		this.#patchColumns(changes, this.#fieldsChanged)
+		for (const [field, { ids }] of this.#typed)
+			for (const { row } of changes) {
+				const r = untrack(() => this.#row(row))
+				if (r && Object.hasOwn(r.values, field)) ids.add(row)
+				else ids.delete(row)
+			}
 		this.#pending.clear()
 		this.#fieldsChanged = this.#moved = false
 		for (const l of this.#listeners) l(full)
@@ -859,6 +865,29 @@ export class MemorySource implements DataSource {
 			const values: Value[] = new Array(data.length)
 			for (let i = 0; i < data.length; i++) values[i] = this.#valueIn(data[i], f)
 			return keep(this.#steady(values))
+		})
+	}
+
+	/** Raw: the rows with a value typed over a formula, by its field, kept while rows are written. */
+	#typed = new Map<string, { epoch: number; all: number; ids: Set<string> }>()
+	/** How many rows have a value typed over a field's formula (DataSource.typedIn): a look at what's stored, no formula worked out. */
+	typedIn(field: string): number {
+		const data = this.#data
+		const epoch = this.#epoch
+		const all = this.#colAll
+		if (!this.#fieldById.get(field)?.formula) return 0
+		const typed = (r: MemoryRow) => Object.hasOwn((this.raw && this.#copies.get(r.id) || r).values, field)
+		if (!this.raw) return data.filter(typed).length
+		void this.#colVer[field]
+		return untrack(() => {
+			if (this.#copies.size || !this.#placesNow().once) return data.filter(typed).length
+			let t = this.#typed.get(field)
+			if (!t || t.epoch !== epoch || t.all !== all) {
+				t = { epoch, all, ids: new Set() }
+				for (const r of data) if (typed(r)) t.ids.add(r.id)
+				this.#typed.set(field, t)
+			}
+			return t.ids.size
 		})
 	}
 
