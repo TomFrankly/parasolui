@@ -19,7 +19,7 @@
   a week on in a month), the month following.
 -->
 <script lang="ts">
-	import { tick } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import * as Popover from '@parasolui/ui/popover'
@@ -112,19 +112,55 @@
 	const LANE = $derived(BAR + LANE_GAP)
 	/** Each week's height, by week. */
 	let weekHs = $state<number[]>([])
-	/** On Auto: each bar's height, by week and row. */
-	let barHs = $state<Record<string, number>>({})
+	/** On Auto: each measured bar's height, by week and row. Taken together: every one set works the weeks out again. */
+	let barHs = $state.raw<ReadonlyMap<string, number>>(new Map())
 	const barKey = (week: number, id: string) => `${week}\u0000${id}`
+	const barKeys = new Map<Element, string>()
+	const barsNew = new Set<Element>()
+	let barSizes: ResizeObserver | undefined
+	function takeHeights(bars: Iterable<Element>) {
+		const next = new Map(barHs)
+		let changed = false
+		for (const el of bars) {
+			const [key, h] = [barKeys.get(el), el.clientHeight]
+			if (key === undefined || next.get(key) === h) continue
+			next.set(key, h)
+			changed = true
+		}
+		if (changed) barHs = next
+	}
+	const measureBar = (key: string) => (el: Element) => {
+		barKeys.set(el, key)
+		barsNew.add(el)
+		barSizes ??= new ResizeObserver((entries) => takeHeights(entries.map((e) => e.target)))
+		barSizes.observe(el)
+		return () => {
+			barSizes!.unobserve(el)
+			barKeys.delete(el)
+			barsNew.delete(el)
+		}
+	}
+	// The bars just drawn, once they all are.
+	$effect(() => {
+		void full
+		void toMeasure
+		if (!barsNew.size) return
+		untrack(() => takeHeights(barsNew))
+		barsNew.clear()
+	})
 	const weekWas = perPlace<readonly CalEvent[]>()
 	const byWeek = $derived(eventsByWeek(weeks, events).map((evs, i) => weekWas(i, evs, () => evs)))
 	/** Every event of each week in its lane, as if all fit: the lanes the room is measured against. */
 	const fullWas = perPlace<ReturnType<typeof layWeek>>()
 	const full = $derived(weeks.map((w, i) => fullWas(i, [w, byWeek[i]], (was) => keepBars(was, layWeek(w, byWeek[i], byWeek[i].length)))))
-	const topsOf = $derived(weeks.map((_, i) => laneTops(full[i].bars, (b) => (auto && barHs[barKey(i, b.ev.id)]) || BAR)))
+	const topsOf = $derived.by(() => {
+		const [heights, plain] = [auto ? barHs : null, BAR]
+		return weeks.map((_, i) => laneTops(full[i].bars, (b) => heights?.get(barKey(i, b.ev.id)) || plain))
+	})
 	// On Auto: how many of each week's lanes are drawn unseen to be measured. Before a week is measured
 	// its room is its share of the window; a lane once measured stays so while the week shows.
 	const lanesWas = new Map<string, number>()
-	const toMeasure = $derived.by(() => {
+	const toMeasure = $derived.by((): readonly number[] => {
 		if (!auto) return []
 		const now = weeks.map((w, i) => {
 			const room = (weekHs[i] || window.innerHeight / weeks.length) - HEAD - 4
@@ -422,9 +458,10 @@
 {/snippet}
 
 {#snippet measured(b: Bar, week: number)}
+	{@const key = barKey(week, b.ev.id)}
 	<!-- A bar as the month draws it on Auto, with its title's text alone (a title being typed would be a second field). -->
 	<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:--span={b.span}>
-		<div class="dv-cal-item rows" bind:clientHeight={() => barHs[barKey(week, b.ev.id)] ?? 0, (h) => (barHs[barKey(week, b.ev.id)] = h)}>
+		<div class="dv-cal-item rows" {@attach measureBar(key)}>
 			<span class="dv-cal-top">
 				<RowIcon {vm} id={b.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
 				<span class="dv-cal-title block truncate font-medium"><span class="dv-cal-measure-text" style:-webkit-line-clamp={MAX_TITLE_LINES}><BreakText text={vm.title(b.ev.id)} /></span></span>
