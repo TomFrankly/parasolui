@@ -1139,7 +1139,7 @@
 		},
 		"bg": {
 			"$value": "{surface.bg-1}",
-			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it; a near-black page (OKLCH L < 0.2) keeps the page color and shows the block by code.edge.",
+			"$description": "Code block fill. Dark themes: one step above the page (surface.raised-1), never below it.",
 			"$extensions": {
 				"com.parasolui": {
 					"css": "--parasol-code-bg"

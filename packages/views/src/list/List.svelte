@@ -34,7 +34,7 @@
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
 	import { frameStyle } from '@parasolui/ui/picture'
-	import { initialOf, listCard, listOwnFields, listPlaceholder, listRows, openTip, shortWhen, shownCover, titleRenames } from '../core/view'
+	import { initialOf, listCard, listOwnFields, listPlaceholder, listRows, openTip, shortAge, shortWhen, shownCover, titleRenames } from '../core/view'
 	import { rowCount } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { SvelteSet } from 'svelte/reactivity'
@@ -46,9 +46,10 @@
 	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
 	import { holdsTouch } from '@parasolui/ui/drag'
-	import { CheckMark } from '@parasolui/ui/value'
+	import { CheckMark, relativeClock } from '@parasolui/ui/value'
 	import { viewport } from '@parasolui/ui/viewport'
 	import { canCheck, checkStateOf, toggledCheck } from '../core/check'
+	import { viewHeading } from '../parts/view-heading'
 	import { tick, untrack } from 'svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -74,6 +75,7 @@
 			if (m.keys === keys) m.keys = null
 		}
 	})
+	const heading = viewHeading()
 	const cover = $derived(vm.view.gallery.cover)
 	/** Layout settings' Click to rename: a click on a title types in it, with Open beside it. */
 	const renames = $derived(titleRenames(vm.view))
@@ -90,8 +92,10 @@
 	 * no value too, so the rows are one height (as Mail's, Notes' and Notion's rows are).
 	 */
 	const reserve = $derived(lineFields.some((f) => !f.primary && f.id !== shownCover(vm.view)))
+	/** The property a row leads with, over its title (ListRows.headline). */
+	const headline = $derived(rows.headline ? vm.source.fields.find((f) => f.id === rows.headline) : undefined)
 	/** One line: title, then the properties at its end (ListRows.inline). */
-	const oneLine = $derived(rows.inline || rows.lines === 1)
+	const oneLine = $derived(!headline && (rows.inline || rows.lines === 1))
 	/**
 	 * A card (ListRows.previewLines, .titleLines): its lines are shared. The title takes what it wraps
 	 * to, the properties one line when the row has a value among them, the preview the rest (ListRow
@@ -150,7 +154,7 @@
 	function aside(id: string): string | undefined {
 		if (!asideField) return undefined
 		const v = vm.cell(id, asideField.id).value
-		return isEmpty(v) ? undefined : ((asideField.type === 'date' && !vm.kind(asideField)?.def?.format && shortWhen(v)) || vm.format(v, asideField))
+		return isEmpty(v) ? undefined : ((asideField.type === 'date' && !vm.kind(asideField)?.def?.format && (rows.asideDate === 'age' ? shortAge(v, new Date(relativeClock.now)) : shortWhen(v))) || vm.format(v, asideField))
 	}
 	/** The preview line: the page's opening words, or a text property's. */
 	function preview(id: string): string {
@@ -344,7 +348,7 @@
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
 			{@const ticked = checkField ? checkOf(id) : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
+			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:headed={!!headline} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
 				<div class="dv-main" class:nest={nests || !!checkField} class:checked={ticked === 'checked'} role="gridcell">
 					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title; then its checkbox. On a phone the toggle is at the row's end instead. -->
@@ -362,6 +366,13 @@
 							{#if pic}<img src={pic} alt="" draggable="false" style={vm.view.gallery.fit === 'cover' ? frameStyle(framed) : 'object-fit: contain;'} onerror={() => failed.add(pic)} />
 							{:else if letter}<span class="dv-initial" aria-hidden="true" data-testid="list-initial">{letter}</span>{/if}
 						</span>
+					{/snippet}
+					{#snippet headlineMark()}
+						<span class="dv-head-fields"><ItemFields {vm} {id} fields={lineFields} line {placeholder} onplaceholder={setFromPlaceholder(id)} /></span>
+						{@render unreadMark()}
+					{/snippet}
+					{#snippet titleUnder()}
+						<span class="dv-line dv-title-under"><ItemTitle {vm} {id} lines={1} /></span>
 					{/snippet}
 					{#snippet unreadMark()}
 						{#if unread(id)}<span class="dv-unread" role="img" aria-label="Unread" data-testid="list-unread-dot"></span>{/if}
@@ -394,12 +405,13 @@
 						lines={card ? cardLines : undefined}
 						leading={lead ? thumb : undefined}
 						trailing={rows.inline ? inline : cover && pic && rows.picture !== 'start' ? thumb : undefined}
-						sub={card ? (reserve && hasValues(id) ? cardLine : undefined) : oneLine || (!reserve && !(rows.lines === 3 && rows.preview)) ? undefined : under}
-						mark={unreadField ? unreadMark : undefined}
-						wrap={!rows.lines && !rows.inline}
-						fixed={!!rows.lines || rows.inline}>
+						sub={headline ? titleUnder : card ? (reserve && hasValues(id) ? cardLine : undefined) : oneLine || (!reserve && !(rows.lines === 3 && rows.preview)) ? undefined : under}
+						mark={headline ? headlineMark : unreadField ? unreadMark : undefined}
+						wrap={!rows.lines && !rows.inline && !headline}
+						fixed={!!rows.lines || rows.inline || !!headline}>
 						{#snippet titleContent()}
-							{#if renames}
+							{#if headline}<span class="dv-headline" data-testid="list-headline">{vm.format(vm.cell(id, headline.id).value, headline)}</span>
+							{:else if renames}
 								<!-- Layout settings' Click to rename: the title is a field (a click types in it), and Open sits right after it on hover. -->
 								<span class="dv-title-line" class:editing={vm.renaming === id}>
 									<RowIcon {vm} {id} class="dv-list-icon" size="var(--dv-list-icon-size)" place="list" toggle={false} />
@@ -433,7 +445,10 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+	{#if heading?.()}
+		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
+	{/if}
 	<div {@attach win.body}></div>
 	<!-- Why there's nothing, above New (so it's read first). -->
 	<!-- Also when grouped: a view whose groups are all empty (and hidden) would otherwise draw nothing (as Table does). -->
@@ -510,13 +525,23 @@
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;
-		padding: var(--parasol-space-3) var(--parasol-space-4) var(--parasol-space-6);
+		--dv-side: var(--parasol-space-4);
+		padding-block: var(--parasol-space-3) var(--parasol-space-6);
+		padding-inline: var(--dv-side) calc(var(--dv-side) - var(--dv-gutter, 0px));
+	}
+	/* ListRows.column: as wide as the column at most, the room left over split between the sides. */
+	.dv-list.column {
+		--dv-side: max(var(--parasol-space-4), (100% - var(--parasol-list-column, 44rem)) / 2);
+	}
+	/* The app's heading over the rows (ViewHost `heading`), on the rows' own text edge. */
+	.dv-heading {
+		padding: var(--parasol-space-3) var(--parasol-space-3) var(--parasol-space-5);
 	}
 	/* Where the kit draws the scrollbar, its kept gutter is part of the end's inset (as the
 	   calendar's is): a row ends as far from the list's side as it starts. */
 	@supports selector(::-webkit-scrollbar) {
 		.dv-list {
-			padding-inline-end: calc(var(--parasol-space-4) - var(--parasol-scrollbar-gutter));
+			--dv-gutter: var(--parasol-scrollbar-gutter);
 		}
 	}
 	/* No rubber band, only while it scrolls (markScrolls): a list grown to its rows inside a page
@@ -555,7 +580,7 @@
 	/* The row around a ListRow: ListPane's row (its side padding, radius and hover), at the height its lines need. */
 	.dv-item {
 		position: relative;
-		padding: var(--parasol-space-2-5) var(--parasol-space-3);
+		padding: var(--parasol-list-row-pad, var(--parasol-space-2-5)) var(--parasol-space-3);
 		border-radius: var(--parasol-radius-6);
 		user-select: none;
 		cursor: default;
@@ -621,6 +646,26 @@
 		max-width: 100%;
 		min-height: 1lh;
 		font-size: var(--parasol-type-label);
+	}
+	/* ListRows.headline: the property the row leads with, cut to fit, the row's values after it. */
+	.dv-headline {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* The values sit right after the headline, not at the end of its room. */
+	.dv-item.headed :global(.parasol-list-item-title) {
+		flex: 0 1 auto;
+	}
+	.dv-head-fields {
+		display: flex;
+		align-items: center;
+		font-size: var(--parasol-type-label);
+	}
+	.dv-title-under {
+		flex: 1;
+		color: var(--muted-foreground);
 	}
 	/* Click to rename: the title sits at its own width, Open right after it, both on the first line. */
 	.dv-title-line {

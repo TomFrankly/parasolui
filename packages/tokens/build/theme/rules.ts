@@ -89,10 +89,12 @@ const syntaxHue =
 		color(ctx.hue(ctx.seed.syntax[role]))
 /** surface.raised-1's step above a dark page (OKLCH L): Dark's code block, #262626 on #1f1f1f. */
 export const RAISED_1_DL = 0.029
+/** The same step on a near-black page, where RAISED_1_DL barely reads. */
+export const RAISED_1_NEAR_BLACK_DL = 0.045
 /**
  * A dark page under this OKLCH lightness is near-black (Dark's #1f1f1f is 0.239; High Contrast
- * Dark, Yin, Hacker and Terminal Amber are 0.145 and under to 0.18): a lighter step barely
- * reads there, so code keeps the page colour and shows by its edge.
+ * Dark, Yin, Hacker and Terminal Amber are 0.145 and under to 0.18): a small step barely reads
+ * there, so surfaces that step up from the page take a bigger one.
  */
 export const NEAR_BLACK_L = 0.2
 /** annotator.stage's step above a near-black page (OKLCH L), the same as menu.panel-bg's. */
@@ -685,7 +687,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'surface.card': ref('surface.bg-0'),
 	// One step above the page: Dark's code block (#262626 on #1f1f1f, +0.029 OKLCH L). Light raises
 	// with a shadow, not a lighter fill, so its raised-1 is the page.
-	'surface.raised-1': s(ref('surface.bg-0'), lift(BG0, RAISED_1_DL)),
+	'surface.raised-1': s(ref('surface.bg-0'), nearBlack(lift(BG0, RAISED_1_NEAR_BLACK_DL), lift(BG0, RAISED_1_DL))),
 	// A bounded text field's fill, a step above the surface it sits on (as Claude, Plane, Linear):
 	// light lifts toward white (a field on a tinted panel reads raised, on white stays white); dark
 	// lays a faint wash of the text color, so it lifts on any panel, menu or page.
@@ -801,9 +803,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	...highlight('red'),
 
 	// Code: syntax colours from the seed's syntax hues at the text role's lightness, kept to 4.5:1 on code.bg.
-	// Dark themes: a step above the page (raised-1), never below it; near-black pages keep the page
-	// and show the block by its edge (design-tokens.md, Code blocks in dark themes).
-	'code.bg': s(ref('surface.bg-1'), nearBlack(ref('surface.bg-0'), ref('surface.raised-1'))),
+	// Dark themes: a step above the page (raised-1), never below it (design-tokens.md, Code blocks in dark themes).
+	'code.bg': s(ref('surface.bg-1'), ref('surface.raised-1')),
 	// Code text keeps 4.5:1 (its level's floor) on the code fill, which isn't one of the text surfaces.
 	'code.fg': refOrSolved('text.foreground', 4.5, ['code.bg']),
 	'code.edge': s(ref('tone.edge'), ref('border.1')),
@@ -881,7 +882,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'ai.error': alpha(ref('text.destructive-text'), 0.1),
 	'ai.error-text': ref('text.destructive-text'),
 	// A chat message's bubble. Hacker and Terminal Amber set a wash of their glow by hand.
-	'ai.bubble': lit('color-mix(in srgb, var(--muted) 55%, transparent)'),
+	'ai.bubble': s(lit('color-mix(in srgb, var(--muted) 55%, transparent)'), lit('color-mix(in srgb, var(--muted) 85%, transparent)')),
 
 	// Tones: the older component palette.
 	'tone.sunken': s(ref('surface.bg-1'), ref('surface.bg-2')),
@@ -925,6 +926,7 @@ export const ELEVATION_RULES: Record<string, Rule> = {
 	'elevation.alpha.popover.a3': keep,
 	'elevation.alpha.popover.a4': keep,
 	'elevation.fab': keep,
+	'elevation.chat-box': keep,
 	'shadow.inset-top': keep,
 	'shadow.inset-bottom': keep,
 }
@@ -946,8 +948,8 @@ export const LEVEL_RULES: Record<ContrastLevel, Record<string, Rule>> = {
 		'control.track-edge': ref('border.2'),
 		'menu.border': ref('border.1'),
 		'formula.chip-selected': ref('surface.selection'),
-		// The bubble's 55% hover surface, laid solid on the page.
-		'ai.bubble': alpha(ref('surface.hover'), 0.55),
+		// The bubble's share of the hover surface, laid solid on the page.
+		'ai.bubble': alpha(ref('surface.hover'), s(0.55, 0.85)),
 		'elevation.edge.hair': (ctx) => color(ctx.color('border.1')),
 	},
 }

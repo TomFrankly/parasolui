@@ -1,7 +1,7 @@
 // A List view's row options (2026-11-23): picture side, a property beside the title, a set number
 // of lines and a preview line, for mail- and contacts-style lists that go down to ~240px.
 import { describe, expect, it } from 'vitest'
-import { initialOf, listOwnFields, listRows, makeView, shortWhen } from './view'
+import { initialOf, listOwnFields, listRows, makeView, shortAge, shortWhen } from './view'
 import type { Field } from './model'
 
 const FIELDS: Field[] = [
@@ -37,6 +37,22 @@ describe('listOwnFields', () => {
 	it('takes nothing for a page-content preview', () => {
 		const view = makeView(FIELDS, { kind: 'list', list: { lines: 3, preview: 'content' } })
 		expect([...listOwnFields(view)]).toEqual([])
+	})
+})
+
+describe('shortAge', () => {
+	const now = new Date(2026, 10, 23, 12, 0)
+	it('counts minutes, hours, then days', () => {
+		expect(shortAge('2026-11-23T12:00', now)).toBe('now')
+		expect(shortAge('2026-11-23T11:50', now)).toBe('10m')
+		expect(shortAge('2026-11-23T09:00', now)).toBe('3h')
+		expect(shortAge('2026-11-22T11:00', now)).toBe('1d')
+		expect(shortAge('2026-11-20', now)).toBe('3d')
+	})
+	it('shows the date past a week and for a time to come', () => {
+		expect(shortAge('2026-11-02T09:00', now)).toBe(shortWhen('2026-11-02T09:00', now))
+		expect(shortAge('2026-11-25T09:00', now)).toBe(shortWhen('2026-11-25T09:00', now))
+		expect(shortAge('soon', now)).toBeUndefined()
 	})
 })
 

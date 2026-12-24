@@ -129,7 +129,7 @@
 	--color-parasol-bg-1: #140d03;
 	--color-parasol-bg-2: #0d0803;
 	--color-parasol-drawer-well: #231706;
-	--color-parasol-raised-1: #1f160a;
+	--color-parasol-raised-1: #231a0e;
 	--color-parasol-field-bg: color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent);
 	--color-parasol-view-bg: var(--color-parasol-bg-0);
 	--color-parasol-hover: #231909;
@@ -242,9 +242,9 @@
 	--color-highlight-pink-border: #ad7600;
 	--color-highlight-red: #654300;
 	--color-highlight-red-border: #b47b00;
-	--parasol-code-bg: var(--color-parasol-bg-0);
+	--parasol-code-bg: var(--color-parasol-raised-1);
 	--parasol-code-fg: #ffcb7e;
-	--parasol-code-edge: #3a2706;
+	--parasol-code-edge: #452f0a;
 	--parasol-code-inline-bg: rgba(255, 176, 0, 0.12);
 	--parasol-code-inline-fg: #ffeacd;
 	--parasol-code-well: var(--parasol-code-bg);
@@ -301,7 +301,7 @@
 	--parasol-ai-written-text: var(--success-text);
 	--parasol-ai-error: color-mix(in srgb, var(--color-parasol-red-1) 10%, transparent);
 	--parasol-ai-error-text: var(--destructive-text);
-	--parasol-ai-bubble: color-mix(in srgb, var(--color-parasol-text-1) 10%, transparent);
+	--parasol-ai-bubble: color-mix(in srgb, var(--color-parasol-text-1) 13%, transparent);
 	--parasol-tone-sunken: #0a0602;
 	--parasol-tone-edge: #231706;
 	--parasol-tone-hover: #231706;
@@ -335,6 +335,7 @@
 	--parasol-popover-a2: var(--parasol-shadow-alpha-30);
 	--parasol-popover-a3: var(--parasol-shadow-alpha-35);
 	--parasol-popover-a4: var(--parasol-shadow-alpha-50);
+	--parasol-elevation-chat-box: 0px 0px 0px 0px rgb(0 0 0 / 0);
 	--parasol-elevation-fab: 0px 1px 1px 0px rgb(0 0 0 / 0.4), 0px 2px 4px 0px rgb(0 0 0 / 0.35), 0px 4px 8px -2px rgb(0 0 0 / 0.5);
 	--shadow-parasol-inset-top: inset 0px 4px 8px 0px rgb(0 0 0 / 0.12);
 	--shadow-parasol-inset-bottom: inset 0px -4px 8px 0px rgb(0 0 0 / 0.12);
