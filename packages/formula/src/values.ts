@@ -42,7 +42,17 @@ export function withoutStacks<T>(run: () => T): T {
 	}
 }
 
-export class FormulaFailure extends Error {
+/** An error made without its stack inside `withoutStacks`. */
+export class QuietError extends Error {
+	constructor(message: string) {
+		const depth = hushed ? stackDepth() : undefined
+		if (depth !== undefined) setStackDepth(0)
+		super(message)
+		if (depth !== undefined) setStackDepth(depth)
+	}
+}
+
+export class FormulaFailure extends QuietError {
 	readonly kind: FormulaError['kind']
 	from: number
 	to: number
@@ -56,10 +66,7 @@ export class FormulaFailure extends Error {
 		to = 0,
 		located = false,
 	) {
-		const depth = hushed ? stackDepth() : undefined
-		if (depth !== undefined) setStackDepth(0)
 		super(message)
-		if (depth !== undefined) setStackDepth(depth)
 		this.name = 'FormulaFailure'
 		this.kind = kind
 		this.from = from
@@ -95,8 +102,12 @@ export function typeLabel(type: string): string {
 }
 
 export function formatNumber(n: number): string {
-	if (Number.isInteger(n)) return String(n)
-	return String(parseFloat(n.toPrecision(12)))
+	return String(printedNumber(n))
+}
+
+/** The number as it's shown: 12 digits, so 0.1 + 0.2 is 0.3. */
+export function printedNumber(n: number): number {
+	return Number.isInteger(n) ? n : parseFloat(n.toPrecision(12))
 }
 
 export function formatFormulaValue(value: FormulaValue): string {
@@ -144,16 +155,16 @@ function shortUrl(url: string): string {
 	return url.length > 60 ? `${url.slice(0, 57)}…` : url
 }
 
-function markKey(run: FormulaTextRun): string {
-	return [
-		run.bold ? 'b' : '',
-		run.italic ? 'i' : '',
-		run.strikethrough ? 's' : '',
-		run.underline ? 'u' : '',
-		run.code ? 'c' : '',
-		run.color || '',
-		run.link || '',
-	].join('\u0001')
+function sameMarks(a: FormulaTextRun, b: FormulaTextRun): boolean {
+	return (
+		!a.bold === !b.bold &&
+		!a.italic === !b.italic &&
+		!a.strikethrough === !b.strikethrough &&
+		!a.underline === !b.underline &&
+		!a.code === !b.code &&
+		(a.color || '') === (b.color || '') &&
+		(a.link || '') === (b.link || '')
+	)
 }
 
 function runHasMarks(run: FormulaTextRun): boolean {
@@ -200,11 +211,12 @@ export function makeRichText(
 	runs: FormulaTextRun[],
 	ctx?: FormulaCallContext,
 ): FormulaValue {
+	if (runs.length === 1 && !runHasMarks(runs[0])) return makeText(runs[0].text || '', ctx)
 	const merged: FormulaTextRun[] = []
 	for (const run of runs) {
 		if (!run.text) continue
 		const previous = merged[merged.length - 1]
-		if (previous && markKey(previous) === markKey(run)) {
+		if (previous && sameMarks(previous, run)) {
 			previous.text += run.text
 			continue
 		}
@@ -297,6 +309,11 @@ export function makeText(
 	ctx?: FormulaCallContext,
 	knownGraphemes?: number,
 ): FormulaValue {
+	// A character is at least one UTF-16 unit, so text this short can't be over the limit.
+	if (knownGraphemes == null && typeof value === 'string' && value.length <= FORMULA_LIMITS.text) {
+		ctx?.charge(value.length)
+		return { type: 'text', value }
+	}
 	const count =
 		knownGraphemes ??
 		graphemeCount(value, ctx, FORMULA_LIMITS.text + 1)
@@ -346,6 +363,19 @@ export function makeList(
 }
 
 /**
+ * Characters that are one grapheme each whatever is beside them, so the text needs no segmenter
+ * (which costs about 100 times more): Latin, Greek, Cyrillic, Chinese, Japanese and common
+ * punctuation. Combining marks, emoji, joiners and \r (\r\n is one) aren't here.
+ */
+const ONE_EACH =
+	/^[\0-\x0c\x0e-\u02ff\u0370-\u0377\u037a-\u037f\u0384-\u0482\u048a-\u052f\u2010-\u2027\u2030-\u205e\u20a0-\u20c0\u2190-\u23ff\u3000-\u3029\u3030-\u3098\u309b-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff01-\uff9d]*$/
+
+/** Whether every UTF-16 unit of the text is a character of its own. */
+export function oneUnitEach(text: string): boolean {
+	return typeof text === 'string' && ONE_EACH.test(text)
+}
+
+/**
  * Grapheme length, stopping once `cap` is passed.
  * Charges the characters actually scanned.
  */
@@ -354,6 +384,10 @@ export function graphemeCount(
 	ctx?: FormulaCallContext,
 	cap = Infinity,
 ): number {
+	if (oneUnitEach(text) && text.length < cap) {
+		ctx?.charge(text.length)
+		return text.length
+	}
 	const segmenter = formulaSegmenter()
 	if (!segmenter) {
 		const units = Array.from(text)

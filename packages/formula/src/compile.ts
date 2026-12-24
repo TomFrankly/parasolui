@@ -18,7 +18,7 @@ import { branchKind, branchMismatch, conditionMessage, logicFunctions } from './
 import { FormulaImagePending } from './image'
 import { markedAt } from './marked'
 import { registryIsFixed } from './registry'
-import { graphemes } from './text'
+import { glyphsOf } from './text'
 import { EMPTY, FormulaFailure, FORMULA_LIMITS, formatFormulaValue, listOf, makeRichText, makeText, textOf, textRuns, typeLabel, valuesEqual } from './values'
 
 type Call = Extract<FormulaNode, { kind: 'call' }>
@@ -650,7 +650,7 @@ function indexed(run: Run, target: FormulaValue, index: FormulaValue, node: Extr
 	if (target.type === 'list' || target.type === 'empty') return listOf(target).at(at) ?? EMPTY
 	if (target.type === 'text' || target.type === 'richtext') {
 		try {
-			return markedAt(target, graphemes(textOf(target), run.ctx), at, run.ctx)
+			return markedAt(target, glyphsOf(textOf(target), run.ctx), at, run.ctx)
 		} catch (error) {
 			return run.caught(error, node)
 		}

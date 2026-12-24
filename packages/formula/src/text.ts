@@ -5,11 +5,11 @@
 import type { FormulaCallContext, FormulaTextRun, FormulaValue } from './types'
 
 import {
-	graphemeOffset,
 	mapMarkedGraphemes,
 	markedGraphemeSlice,
 	markedSubstring,
 	sliceRuns,
+	type Glyphs,
 } from './marked'
 import {
 	FORMULA_LIMITS,
@@ -17,9 +17,18 @@ import {
 	graphemeCount,
 	makeList,
 	makeRichText,
+	makeText,
+	oneUnitEach,
 	textOf,
 	textRuns,
 } from './values'
+
+/** A text's graphemes, without making a list when the text can stand for one. */
+export function glyphsOf(text: string, ctx?: FormulaCallContext): Glyphs {
+	if (!oneUnitEach(text)) return graphemes(text, ctx)
+	ctx?.charge(text.length)
+	return text
+}
 
 export function graphemes(text: string, ctx?: FormulaCallContext): string[] {
 	const segmenter = formulaSegmenter()
@@ -52,7 +61,7 @@ export function sliceText(
 	if (value.type === 'list') {
 		return makeList(value.value.slice(start, end))
 	}
-	const parts = graphemes(textOf(value), ctx)
+	const parts = glyphsOf(textOf(value), ctx)
 	return markedGraphemeSlice(value, parts, start, end, ctx)
 }
 
@@ -62,7 +71,7 @@ export function substringText(
 	end: number | undefined,
 	ctx?: FormulaCallContext,
 ): FormulaValue {
-	const parts = graphemes(textOf(value), ctx)
+	const parts = glyphsOf(textOf(value), ctx)
 	return markedSubstring(value, parts, start, end, ctx)
 }
 
@@ -78,10 +87,10 @@ export function padText(
 	}
 	const sourceRuns = textRuns(value)
 	const source = sourceRuns.map((run) => run.text).join('')
-	const glyphs = graphemes(source, ctx)
+	const glyphs = glyphsOf(source, ctx)
 	const padValue: FormulaValue = pad ?? { type: 'text', value: ' ' }
 	const padRuns = textRuns(padValue)
-	const padGlyphs = graphemes(padRuns.map((run) => run.text).join(''), ctx)
+	const padGlyphs = glyphsOf(padRuns.map((run) => run.text).join(''), ctx)
 	if (!padGlyphs.length || glyphs.length >= length) {
 		return makeRichText(sourceRuns, ctx)
 	}
@@ -90,11 +99,17 @@ export function padText(
 		ctx.fail('Padding is limited to 100,000 characters.')
 	}
 	const fill: FormulaTextRun[] = []
+	/** The runs of each pad character, cut the first time round. */
+	const cut: FormulaTextRun[][] = []
+	let offset = 0
 	for (let i = 0; i < need; i++) {
-		const glyphIndex = i % padGlyphs.length
-		const local = graphemeOffset(padGlyphs, glyphIndex)
-		const glyph = padGlyphs[glyphIndex]
-		fill.push(...sliceRuns(padRuns, local, local + glyph.length))
+		const at = i % padGlyphs.length
+		if (at === cut.length) {
+			const start = offset
+			offset += padGlyphs[at].length
+			cut.push(sliceRuns(padRuns, start, offset))
+		}
+		for (const run of cut[at]) fill.push(run)
 	}
 	const next = atStart ? [...fill, ...sourceRuns] : [...sourceRuns, ...fill]
 	return makeRichText(next, ctx)
@@ -124,7 +139,8 @@ export function capitalizeText(
 	value: FormulaValue,
 	ctx?: FormulaCallContext,
 ): FormulaValue {
-	const glyphs = graphemes(textOf(value), ctx)
+	const glyphs = glyphsOf(textOf(value), ctx)
+	if (typeof glyphs === 'string' && value.type === 'text') return makeText(glyphs.charAt(0).toUpperCase() + glyphs.slice(1), ctx)
 	return mapMarkedGraphemes(
 		value,
 		glyphs,

@@ -5,9 +5,10 @@ import {
 	regexSplit,
 	regexTest,
 } from '../regex'
-import { mapMarkedGraphemes, sliceRuns } from '../marked'
+import { mapMarkedGraphemes, mapMarkedRuns, sliceRuns } from '../marked'
 import {
 	capitalizeText,
+	glyphsOf,
 	graphemes,
 	padText,
 	repeatText,
@@ -151,12 +152,9 @@ export const textFunctions: FormulaFunctionSpec[] = [
 		examples: [{ formula: 'upper("sun")', result: '"SUN"' }],
 		impl: (args, ctx) => {
 			const value = args[0] as FormulaValue
-			return mapMarkedGraphemes(
-				value,
-				graphemes(textOf(value), ctx),
-				(glyph) => glyph.toUpperCase(),
-				ctx,
-			)
+			const glyphs = glyphsOf(textOf(value), ctx)
+			if (typeof glyphs === 'string') return mapMarkedRuns(value, (text) => text.toUpperCase(), ctx)
+			return mapMarkedGraphemes(value, glyphs, (glyph) => glyph.toUpperCase(), ctx)
 		},
 	},
 	{
@@ -169,12 +167,10 @@ export const textFunctions: FormulaFunctionSpec[] = [
 		examples: [{ formula: 'lower("SUN")', result: '"sun"' }],
 		impl: (args, ctx) => {
 			const value = args[0] as FormulaValue
-			return mapMarkedGraphemes(
-				value,
-				graphemes(textOf(value), ctx),
-				(glyph) => glyph.toLowerCase(),
-				ctx,
-			)
+			const glyphs = glyphsOf(textOf(value), ctx)
+			// A capital sigma's lower case depends on the letters beside it, and here each is on its own.
+			if (typeof glyphs === 'string' && !glyphs.includes('Σ')) return mapMarkedRuns(value, (text) => text.toLowerCase(), ctx)
+			return mapMarkedGraphemes(value, glyphs, (glyph) => glyph.toLowerCase(), ctx)
 		},
 	},
 	{
