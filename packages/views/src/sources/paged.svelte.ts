@@ -33,6 +33,7 @@
  * over the rows in the browser. It is read-only: no edits, new rows or undo.
  */
 import { untrack } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
 import type { Abilities, CellData, DataSource, Field, Value } from '../core/model'
 import type { FieldKinds } from '../core/kinds'
 import { HeldIndex, isPendingRow, pageQueryKey, type PageAnswer, type PageQuery, type PageRequest, type PageRow, type PagedSupports } from '../core/paged'
@@ -110,9 +111,9 @@ export class PagedSource implements DataSource {
 	/** Pages held, by number; a Map keeps the order they were last used in, oldest first. */
 	#pages = new Map<number, Page>()
 	#asking = new Map<number, AbortController>()
-	/** Each held row's values, by id. */
-	#values = new Map<string, Record<string, Value>>()
-	/** Bumps when pages come or go. */
+	/** Each held row's values, by id: a value on screen wakes only for its own row. */
+	#values = new SvelteMap<string, Record<string, Value>>()
+	/** Bumps when the rows held, or their places, change. */
 	#version = $state(0)
 	/** The rows last said to be near the screen. */
 	#wanted: [number, number] = [0, 0]
@@ -210,7 +211,6 @@ export class PagedSource implements DataSource {
 	}
 
 	cell(row: string, field: string): CellData {
-		void this.#version
 		const v = this.#values.get(row)
 		if (!v) return EMPTY
 		const value = v[field] ?? null
@@ -335,17 +335,26 @@ export class PagedSource implements DataSource {
 		const total = Math.max(0, Math.floor(answer.total))
 		const rows = (answer.rows ?? []).slice(0, this.pageSize)
 		// A page asked for again (a quiet refresh) lets go of the rows it no longer has.
-		this.#drop(p)
+		const before = this.#pages.get(p)?.rows
+		const same = total === this.total && !!before && before.length === rows.length && before.every((r, i) => r.id === rows[i].id)
+		this.#pages.delete(p)
 		this.#pages.set(p, { rows })
-		for (const r of rows) this.#values.set(r.id, r.values ?? {})
+		for (const r of rows) {
+			const values = r.values ?? {}
+			// (An app may hand over the object it gave before, changed since: that wakes nothing by itself.)
+			if (values === this.#values.get(r.id)) this.#values.delete(r.id)
+			this.#values.set(r.id, values)
+		}
+		if (before && !same) this.#forget(before)
 		if (total !== this.total) {
 			this.total = total
 			// Pages now past the end go.
-			for (const q of [...this.#pages.keys()]) if (q * this.pageSize >= total) this.#drop(q)
+			this.#drop([...this.#pages.keys()].filter((q) => q * this.pageSize >= total))
 		}
 		this.stale = false
+		const held = this.#pages.size
 		this.#evict()
-		this.#version++
+		if (!same || this.#pages.size !== held) this.#version++
 		// The total may have shown pages to ask for (the first answer of a query).
 		this.#load()
 	}
@@ -354,19 +363,20 @@ export class PagedSource implements DataSource {
 	#evict() {
 		if (this.#pages.size <= this.maxPages) return
 		const keep = new Set(this.#needed())
-		for (const p of [...this.#pages.keys()]) {
-			if (this.#pages.size <= this.maxPages) break
-			if (!keep.has(p)) this.#drop(p)
-		}
+		const old = [...this.#pages.keys()].filter((p) => !keep.has(p))
+		this.#drop(old.slice(0, this.#pages.size - this.maxPages))
 	}
 
-	#drop(p: number) {
-		const page = this.#pages.get(p)
-		if (!page) return
-		this.#pages.delete(p)
-		const still = new Set<string>()
-		for (const other of this.#pages.values()) for (const r of other.rows) still.add(r.id)
-		for (const r of page.rows) if (!still.has(r.id)) this.#values.delete(r.id)
+	#drop(pages: number[]) {
+		const rows = pages.flatMap((p) => this.#pages.get(p)?.rows ?? [])
+		for (const p of pages) this.#pages.delete(p)
+		if (rows.length) this.#forget(rows)
+	}
+	/** Lets go of rows' values, but for those a page still holds. */
+	#forget(rows: PageRow[]) {
+		const gone = new Set(rows.map((r) => r.id))
+		for (const page of this.#pages.values()) for (const r of page.rows) gone.delete(r.id)
+		for (const id of gone) this.#values.delete(id)
 	}
 
 	/** The pages held, by number (for tests and a status line). */

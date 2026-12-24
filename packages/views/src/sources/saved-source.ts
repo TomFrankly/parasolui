@@ -33,6 +33,13 @@ export type SavedChange =
 	/** The changed settings (`only: 'settings'`). */
 	| { type: 'settings'; settings: SavedSettings }
 
+/**
+ * Stands in `bodies` for a page the store has and this tab hasn't read (`SourceStore.loadBody`): not empty and not deleted, just not known.
+ * The same in two versions, so nothing that compares or merges them touches the page. It's never saved.
+ */
+export const UNREAD: object = Object.freeze({ '\0page': 'unread' })
+export const isUnread = (page: unknown) => page === UNREAD || (!!page && typeof page === 'object' && (page as Record<string, unknown>)['\0page'] === 'unread')
+
 /** A copy to keep of what lost out. */
 export type Lost = Pick<KeptCopy, 'of' | 'label' | 'why' | 'value'>
 
@@ -80,7 +87,8 @@ export function mergeSaved(base: SavedSource, mine: SavedSource, theirs: SavedSo
 	const lost: Lost[] = []
 	const rows = mergeList(wholes(base), wholes(mine), wholes(theirs), (b, m, t) => {
 		if (sameValue(m, t)) return m
-		const page = mergeDoc(b?.body ?? null, m.body, t.body)
+		// (A row both put back from the trash, its page read there and not here.)
+		const page = isUnread(m.body) ? { doc: t.body, conflict: false } : mergeDoc(b?.body ?? null, m.body, t.body)
 		if (page.conflict && t.body !== null) lost.push({ of: t.id, label: label(t.values, theirs.fields), why: 'changed', value: { values: t.values, body: t.body } })
 		return { id: m.id, values: mergeCells(b?.values ?? {}, m.values, t.values), body: page.doc }
 	})
@@ -95,7 +103,10 @@ export function mergeSaved(base: SavedSource, mine: SavedSource, theirs: SavedSo
 	if (fields) saved.fields = fields
 	if (mine.trash || theirs.trash) {
 		const items = (s: SavedSource) => (s.trash ?? []).map((item) => ({ id: item.row.id, item }))
-		saved.trash = mergeList(items(base), items(mine), items(theirs), (_, m) => m)
+		// (Deleted in both, a moment apart: the later one, or two tabs would each put its own back for as long as they're open.)
+		const one = (b: { item: TrashItem } | undefined, m: { id: string; item: TrashItem }, t: { id: string; item: TrashItem }) =>
+			(b && sameValue(b.item, m.item)) || (!(b && sameValue(b.item, t.item)) && t.item.deleted > m.item.deleted) ? t : m
+		saved.trash = mergeList(items(base), items(mine), items(theirs), one)
 			.map((t) => t.item)
 			.filter((t) => !here.has(t.row.id))
 	}
@@ -125,6 +136,38 @@ export function changesOf(was: SavedSource, now: SavedSource): SavedChange[] {
 	if (now.fields && !sameValue(wholes(was).map((r) => r.id), order)) out.push({ type: 'order', order })
 	if (now.trash && !sameValue(was.trash ?? [], now.trash)) out.push({ type: 'trash', trash: now.trash })
 	return out
+}
+
+/** `saved` with `changes` made to it in order, as a store that keeps each row by itself has it then. */
+export function withChanges(saved: SavedSource, changes: readonly SavedChange[]): SavedSource {
+	const out: SavedSource = { ...saved }
+	let rows = new Map(saved.rows.map((r) => [r.id, r]))
+	const bodies = { ...saved.bodies }
+	/** What's gone from the rows or the trash: its page is too, unless it's in the other. */
+	const gone = new Set<string>()
+	for (const c of changes) {
+		if (c.type === 'row') {
+			const values = { ...rows.get(c.id)?.values }
+			for (const f of Object.keys(c.values)) setOwn(values, f, c.values[f])
+			for (const f of c.unset) delete values[f]
+			rows.set(c.id, { id: c.id, values })
+			if (c.body != null) setOwn(bodies, c.id, c.body)
+			else if ('body' in c) delete bodies[c.id]
+		} else if (c.type === 'remove') {
+			rows.delete(c.id)
+			gone.add(c.id)
+		} else if (c.type === 'order') {
+			const was = rows
+			rows = new Map([...c.order, ...was.keys()].flatMap((id) => (was.has(id) ? [[id, was.get(id)!] as const] : [])))
+		} else if (c.type === 'trash') {
+			for (const t of out.trash ?? []) gone.add(t.row.id)
+			out.trash = c.trash
+		} else if (c.type === 'fields') out.fields = c.fields
+		else out.settings = c.settings
+	}
+	for (const t of out.trash ?? []) gone.delete(t.row.id)
+	for (const id of gone) if (!rows.has(id)) delete bodies[id]
+	return { ...out, rows: [...rows.values()], bodies }
 }
 
 /**

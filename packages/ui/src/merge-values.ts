@@ -39,12 +39,19 @@ export function mergeList<T>(base: readonly T[], mine: readonly T[], theirs: rea
 	}
 	// The one that moved things sets the order; the other's additions go in where they stood.
 	const [lead, other] = moved(t) && !moved(m) ? [t, m] : [m, t]
-	const order = [...lead.keys()].filter(kept)
-	let after = -1
+	// By the item they follow there (null: before them all). One that both lists have is always kept.
+	const added = new Map<string | null, string[]>()
+	let after: string | null = null
 	for (const name of other.keys()) {
-		const at = order.indexOf(name)
-		if (at >= 0) after = at
-		else if (kept(name)) order.splice(++after, 0, name)
+		if (lead.has(name)) after = name
+		else if (!kept(name)) continue
+		else if (added.has(after)) added.get(after)!.push(name)
+		else added.set(after, [name])
+	}
+	const order = [...(added.get(null) ?? [])]
+	for (const name of lead.keys()) {
+		if (kept(name)) order.push(name)
+		if (added.has(name)) for (const n of added.get(name)!) order.push(n)
 	}
 	return order.map((n) => (m.has(n) && t.has(n) ? merge(b.get(n), m.get(n)!, t.get(n)!) : ((m.has(n) ? m.get(n) : t.get(n)) as T)))
 }

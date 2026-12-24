@@ -54,15 +54,16 @@ Someone will have your app open twice. Each part saves only what changed and put
 | How you save                    | Two tabs in one browser                | Two devices                                                                       |
 | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
 | `persistSource` in localStorage | Merged, and each tab shows the other's | Doesn't apply                                                                     |
-| `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveChanges`                |
-| `persistedViews`                | Merged                                 | Merged, unless both save within the same moment                                   |
+| `persistSource` with a `store`  | Merged, and each tab shows the other's | Merged, unless both save within the same moment; see `saveOver` and `saveChanges` |
+| `persistedViews`                | Merged                                 | Merged, unless both save within the same moment; see its store's `saveChanges`    |
 | `persisted`                     | Merged; `sync: true` also shows it     | Doesn't apply                                                                     |
 | `QuerySource`, `saveQueue`      | Each value or row is saved by itself   | The same; tell `QuerySource` what changed with `applyChanges` and `refreshBodies` |
 
 - Changes to different values, or to different blocks of a page, are all kept. When two people changed the same block, the one on screen stays and the other becomes a copy.
-- `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one.
+- `load` and `save` replace the whole source, so two devices that save at the same instant can still lose a change: neither has seen the other's. If your store is on a server, give it `saveChanges(key, changes)` too. It gets each changed row, page or property by itself, and your server applies them one by one. A page, and the list of rows, of properties or of the trash, still replace what's there, so with `version` it can also answer `null` when `save.over`, the version the changes were made over, isn't the last any more: nothing is saved then, and it's called again once what others saved is merged in. [`rowStore`](#save-only-the-rows-that-changed) does all of this.
+- A store that keeps the whole source as one value can refuse a save made over an old one. Give it `version(key)`, which names what's there now, and `saveOver(key, saved, version)`, which saves only while that's still the version, and answers with the new one or `null`. A refused save is merged with what's there and sent again. The check and the write must be one step (`update … where version = ?`, or a request with `If-Match`). If yours can't do that, leave both out. A store with `saveChanges` and `version` should have `saveOver` too: `save` doesn't say which version it made, so without `saveOver` everything is loaded again before the first changes that follow it.
 - When your server tells the app that the views changed on another device, call `views.refresh()`. It asks the store again and joins the answer with what isn't saved here yet.
-- `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. Use a `QuerySource` for those.
+- `persistSource` needs every page in the source, because a page that isn't there counts as deleted. A source that reads its pages when they open (it has `loadBody` or `bodyLoaded`) throws. To read them that way, [give the store `loadBody`](#read-pages-when-theyre-opened), or use a `QuerySource`.
 - A server can also check: keep a version with each page, and refuse a save made from an older one.
 
 ### When something couldn't be saved
@@ -342,13 +343,71 @@ await tasks.ready
 if (tasks.error) throw tasks.error // Couldn't be read: show that, not an empty app.
 ```
 
+Each change to a view sends all of them. Views are small, so that's often fine; a store with `saveChanges(changes)` is sent only what changed, and two devices that change different views in the same moment then both keep theirs. Each change is `{ view }` (put it in its place, or last), `{ remove: id }` or `{ order: ids }`. `save` still fills an empty store.
+
 Draw `tasks.source` with `views`. The source shows the seed until `ready`. Saves wait for a quiet moment (`saveAfter`, 300 ms), so typing in a page doesn't send every key over IPC. If the window closes in that moment, the next visit [saves what was left](#when-the-tab-closes). Before a reload of your own, `await` the `flush()` that `persistSource` also returns: it sends what is still waiting and settles once the store has it, or rejects with the store's error.
 
 Pass `<DesktopShell remember>` (the default outside an embedded shell) and the sidebar and dock panes keep their sizes in the window's localStorage, which Electron keeps on disk for the app.
 
+### Save only the rows that changed
+
+With `kept:save`, one edited value sends and writes the whole source, and the store is asked for all of it before each save. `rowStore` keeps each row and each page under its own key, so a save writes the row that changed, and another window reads only that row. It needs a place that keeps values by key and a transaction around each piece of work. In the main process:
+
+```js
+import { rowStore } from '@parasolui/views/row-store'
+
+const db = new Database(join(app.getPath('userData'), 'app.db'))
+db.exec('create table if not exists entries (key text primary key, json text) without rowid')
+const get = db.prepare('select json from entries where key = ?').pluck()
+const list = db.prepare('select key, json from entries where key >= ? and key < ?').raw()
+const put = db.prepare('insert or replace into entries values (?, ?)')
+const remove = db.prepare('delete from entries where key = ?')
+
+const rows = rowStore({
+	async transact(work) {
+		db.exec('begin immediate')
+		try {
+			const done = await work({
+				get: (key) => JSON.parse(get.get(key) ?? 'null'),
+				list: (prefix) => list.all(prefix, `${prefix}\u{10ffff}`).map(([key, json]) => [key, JSON.parse(json)]),
+				put: (key, value) => put.run(key, JSON.stringify(value)),
+				delete: (key) => remove.run(key),
+			})
+			db.exec('commit')
+			return done
+		} catch (error) {
+			if (db.inTransaction) db.exec('rollback')
+			throw error
+		}
+	},
+})
+for (const name of Object.keys(rows)) ipcMain.handle(`rows:${name}`, (_, ...args) => rows[name](...args))
+```
+
+Open a connection for it alone, as here, so nothing else your app writes ends up in its transactions. In the preload script:
+
+```js
+const calls = ['load', 'save', 'saveChanges', 'version', 'saveOver', 'loadSince', 'remove']
+contextBridge.exposeInMainWorld('rows', Object.fromEntries(calls.map((name) => [name, (...args) => ipcRenderer.invoke(`rows:${name}`, ...args)])))
+```
+
+In the renderer, pass `store: window.rows` to `persistSource`. Data already under `kept` doesn't move by itself: when `await window.rows.version('tasks')` is `null`, save the old value there once with `window.rows.save('tasks', old)`, before you call `persistSource`.
+
+### Read pages when they're opened
+
+The pages are often most of the data. `rowStore({ transact, pagesWhenOpened: true })` leaves them out when a source opens, and reads each one when someone opens its row. Add `loadBody` to `calls` in the preload script, and pass the store as before. 5,000 rows with 5,000 pages then open about four times as fast and take a ninth of the memory.
+
+- A row's page in a view waits for its text, and says so with a way to try again when it couldn't be read. An editor of your own has to wait too: draw it once `source.bodyLoaded(id)` is true. What's written before that replaces the page.
+- A page that nobody has opened isn't known, which is not the same as empty. It stays in the store, whatever happens to its row, until the row is deleted from the trash.
+- `migrate` gets every page, so the first visit after a new `version` reads them all.
+- `clear()` forgets the pages too, so a source that stays on screen after it has only those that were opened.
+- If one tab deletes a row from the trash while another changes it, the row comes back with what the other tab has: without its page, if it wasn't opened there.
+
+A store of your own can do the same with `saveChanges`, `version` and `loadBody(key, row)`, which answers with one row's page, or `null` when it has none. `load` then leaves out `bodies`, or any pages in it.
+
 ### Rows in their own table
 
-Saving the whole source as one JSON value is fine for thousands of rows. For more, or for data other code reads, keep rows in a table and use a `QuerySource`: its transport runs each query in SQLite and gets each kind of save as its own call:
+`persistSource` holds every row in memory, which is fine for thousands of them. For more, or for data other code reads, keep rows in a table and use a `QuerySource`: its transport runs each query in SQLite and gets each kind of save as its own call:
 
 - `query` and `records` read windows of rows and single rows.
 - `write` saves edited values, one request at a time. If it can't get through, the values stay on screen and are sent again. To refuse them, throw [`SaveRefused`](#when-something-couldnt-be-saved) or answer `false`.
