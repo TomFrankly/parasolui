@@ -1592,11 +1592,20 @@
 		color: var(--foreground);
 	}
 }
-.pm-dragging,
-.pm-dragging * {
-	cursor: grabbing !important;
+/* The cursor while blocks are dragged is on one element over the page: a rule for everything on the
+   page (or on what it's in, as a cursor is inherited) has the browser style all of it again as a
+   drag starts and ends. The grip is beside the page. */
+.pm-dragging .pm-grip {
+	cursor: grabbing;
 }
-.pm-dragging .pm-doc {
+.pm-drag-cover {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	cursor: grabbing;
+}
+/* Selected text isn't shown as selected meanwhile; with none, there's nothing to hide. */
+.pm-dragging.has-text-selected .pm-doc {
 	user-select: none;
 }
 .pm-drop-line {
@@ -1749,9 +1758,9 @@
 	cursor: col-resize !important;
 	user-select: none;
 }
-.pm-dragging.is-copying,
-.pm-dragging.is-copying * {
-	cursor: copy !important;
+.pm-dragging.is-copying .pm-grip,
+.pm-dragging.is-copying .pm-drag-cover {
+	cursor: copy;
 }
 
 /* The drag ghost (block-handles/ghost.ts): the dragged blocks drawn faded beside the pointer, in

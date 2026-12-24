@@ -119,6 +119,7 @@ function lineFor(list: readonly (Kid | null)[], index: number, depth: number | n
 	// Where the container's blocks start: a block's left less its own indent.
 	const base = beside.rect.left - (parseFloat(getComputedStyle(beside.dom).marginLeft) || 0);
 	const left = depth === null ? beside.rect.left : base + depth * depthStep();
-	const right = Math.max(...list.filter((k): k is Kid => !!k).map((k) => k.rect.right));
+	let right = beside.rect.right;
+	for (const k of list) if (k && k.rect.right > right) right = k.rect.right;
 	return { top, left, width: Math.max(24, right - left) };
 }
