@@ -254,6 +254,21 @@ export class MemorySource implements DataSource {
 		void this.rows
 		return untrack(() => this.#row(id)) !== undefined
 	}
+	/**
+	 * A row by its id, looked up rather than searched for: `data`'s own object, so read it and don't
+	 * change it in place. Read in a derived or an effect it wakes when that row's values change, or it
+	 * comes or goes, and not for any other row.
+	 */
+	row(id: string): MemoryRow | undefined {
+		void this.#epoch
+		void this.#there[id]
+		if (this.raw) void this.#versions[id]
+		if ($effect.tracking()) this.#watched.add(id)
+		return (this.raw ? this.#copies.get(id) : undefined) ?? this.#row(id)
+	}
+	/** Bumps as a row that `row` was asked for comes or goes. */
+	#there = $state<Record<string, number>>({})
+	#watched = new Set<string>()
 	/** The rows' ids. A few rows added, removed or moved since they were last read cost a look at each row, not every id again. */
 	#idsOf(data: MemoryRow[]): string[] {
 		const was = this.#lastRows
@@ -503,6 +518,7 @@ export class MemorySource implements DataSource {
 				if (r && Object.hasOwn(r.values, field)) ids.add(row)
 				else ids.delete(row)
 			}
+		if (this.#watched.size) for (const { row, kind } of changes) if (kind !== 'update' && this.#watched.has(row)) this.#there[row] = (untrack(() => this.#there[row]) ?? 0) + 1
 		this.#pending.clear()
 		this.#fieldsChanged = this.#moved = false
 		for (const l of this.#listeners) l(full)

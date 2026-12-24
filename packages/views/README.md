@@ -121,6 +121,8 @@ starters and let people pick it, or keep a phone's views under a key of their ow
 - `source.rows` is the row ids, in order (strings), and `source.data` is the rows themselves
   (`{ id, values }`). Read `data`; don't change it in place.
 - `source.cell(row, field).value` is one value of one row, a formula's result included.
+- `source.row(id)` is one row (`{ id, values }`), or undefined when there's none. Read in a derived, it
+  wakes for that row only. Use it in place of a `Map` of `data` of your own.
 - `source.write([{ row, field, value }], 'Rename')` changes values, as one undo step, as an edit
   in the view does. Use it to change one property and leave the rest.
 - `source.addRow(at)` adds an empty row (last, without `at`) and answers its id, and
