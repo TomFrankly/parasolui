@@ -6,7 +6,8 @@
 	"sideEffects": [
 		"*.css",
 		"./src/extensions/media/paths.ts",
-		"./src/extensions/media/upload.ts"
+		"./src/extensions/media/upload.ts",
+		"./src/model/together.ts"
 	],
 	"exports": {
 		".": "./src/index.ts",
