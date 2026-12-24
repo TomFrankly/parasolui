@@ -17,6 +17,7 @@
 //
 // One listener per document. DesktopShell installs it, so an app on the kit has it from the start.
 import { glidesIn } from './focus-glide'
+import { installStrayCaret } from './stray-caret'
 
 export const FOCUS_FIT_ATTR = 'data-focus-fit'
 
@@ -252,6 +253,7 @@ export function installFocusFit(doc: Document = document): () => void {
 	const removeFocusSource = installFocusSource(doc, (focused) => {
 		if (doc.activeElement === focused) measure(focused)
 	})
+	const removeStrayCaret = installStrayCaret(doc)
 	let marked: HTMLElement | null = null
 	const clear = () => {
 		marked?.removeAttribute(FOCUS_FIT_ATTR)
@@ -310,6 +312,7 @@ export function installFocusFit(doc: Document = document): () => void {
 		doc.removeEventListener('focusin', onFocusIn, true)
 		doc.removeEventListener('focusout', onFocusOut, true)
 		removeFocusSource()
+		removeStrayCaret()
 		installed.delete(doc)
 	}
 }
