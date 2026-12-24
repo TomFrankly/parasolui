@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { DesktopShell, Sidebar, SidebarItem, SidebarSection, SidebarDrawer, CommandPalette, EmptyState } from '@parasolui/ui/desktop'
+	import { DesktopShell, Sidebar, SidebarItem, SidebarSection, SidebarDrawer, EmptyState } from '@parasolui/ui/desktop'
 	import { Notice } from '@parasolui/ui/notice'
 	import { Button } from '@parasolui/ui/button'
 	import { Toaster } from '@parasolui/ui/toast'
@@ -7,7 +7,8 @@
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import { viewport } from '@parasolui/ui/viewport'
-	import { openLater } from '@parasolui/views'
+	import { lazy, openLater, whenIdle } from '@parasolui/ui/lazy'
+	import { layoutOf } from '@parasolui/views'
 	import { tick } from 'svelte'
 	import { toaster } from './toaster'
 	import { PAGES, SECTIONS, bySlug, type Page } from './lib/schema'
@@ -25,6 +26,18 @@
 
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
+	// The palette's code comes once the first page has drawn and the browser is idle.
+	const palette = lazy(() => import('./command-palette'), 'The command bar', { pick: (m) => m.CommandPalette })
+	$effect(() => whenIdle(palette))
+	const openPalette = (at: string | null) =>
+		openLater(
+			palette,
+			() => {
+				paletteAt = at
+				paletteOpen = true
+			},
+			{ toaster },
+		)
 
 	// Settings: its code loads the first time it's opened, or as its row is pointed at.
 	let settingsOpen = $state(false)
@@ -68,10 +81,7 @@
 			icon: 'lucide:command',
 			keys: ['Mod+K'],
 			hidden: true,
-			run: () => {
-				paletteAt = null
-				paletteOpen = true
-			},
+			run: () => openPalette(null),
 		},
 		{
 			id: 'view.toggleSidebar',
@@ -94,10 +104,7 @@
 			run: () => openSettings(),
 		},
 		...PAGES.map((p) => ({ id: `go.${p.slug}`, label: `Go to ${p.section}: ${p.label}`, group: 'Go to', icon: p.icon, run: () => go(p) })),
-		themeAction(theme, () => {
-			paletteAt = 'theme.set'
-			paletteOpen = true
-		}),
+		themeAction(theme, () => openPalette('theme.set')),
 	)
 	const finds = $derived(store.finds())
 	/** Settings' shortcut (rebindable) as key caps, for its row's tooltip. */
@@ -125,7 +132,7 @@
 		{#if list.length}
 			<SidebarSection label={section}>
 				{#each list as p (p.slug)}
-					<SidebarItem icon={p.icon} label={p.label} count={store.count(p)?.toLocaleString()} active={p.slug === page.slug} onclick={() => go(p, after)} />
+					<SidebarItem icon={p.icon} label={p.label} count={store.count(p)?.toLocaleString()} active={p.slug === page.slug} prefetch={() => layoutOf(store.views[p.slug].view.kind).preload()} onclick={() => go(p, after)} />
 				{/each}
 			</SidebarSection>
 		{/if}
@@ -155,7 +162,7 @@
 		{#if settingsCode.current}
 			<settingsCode.current bind:open={settingsOpen} bind:page={settingsPage} {actions} />
 		{/if}
-		<CommandPalette {actions} {finds} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands and rows" remember="parasol-bench:palette" />
+		{#if palette.current}<palette.current {actions} {finds} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands and rows" remember="parasol-bench:palette" />{/if}
 	{/snippet}
 	<main class="flex min-h-0 min-w-0 flex-1 flex-col">
 		{#if store.failed}
