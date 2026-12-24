@@ -1322,6 +1322,7 @@ export class ViewModel {
 	/** What a copy takes: the range's rows and fields, else the selected rows' shown fields (with stand-ins for rows not loaded). */
 	#copied(): { rows: string[]; fields: string[] } {
 		if (this.sel.size) return this.sel.block
+		if (!this.sel.all && !this.positional) return { rows: this.sel.among(this.rows), fields: this.fieldIds }
 		// Every row the query matches is selected, though not all are held.
 		const from = this.sel.all ? orderSlice(this.order, 0, this.order.length) : this.rows
 		return { rows: from.filter((r) => isPendingRow(r) || this.sel.isRow(r)), fields: this.fieldIds }
