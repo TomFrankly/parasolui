@@ -133,7 +133,7 @@
 	/** On Auto: each measured bar's height, by week and row. Taken together: every one set works the weeks out again. */
 	let barHs = $state.raw<ReadonlyMap<string, number>>(new Map())
 	const barKey = (week: number, id: string) => `${week}\u0000${id}`
-	const barKeys = new Map<Element, string>()
+	const barKeys = new Map<Element, () => string>()
 	const barsNew = new Set<Element>()
 	/** A new object for each bar drawn, for the effect that takes them. */
 	let barAdded = $state.raw({})
@@ -142,14 +142,15 @@
 		const next = new Map(barHs)
 		let changed = false
 		for (const el of bars) {
-			const [key, h] = [barKeys.get(el), el.clientHeight]
+			const [key, h] = [barKeys.get(el)?.(), el.clientHeight]
 			if (key === undefined || next.get(key) === h) continue
 			next.set(key, h)
 			changed = true
 		}
 		if (changed) barHs = next
 	}
-	const measureBar = (key: string) => (el: Element) => {
+	/** `key` is asked as a height is taken: a bar whose week moves up or down a row is taken again only when its size changes. */
+	const measureBar = (key: () => string) => (el: Element) => {
 		barKeys.set(el, key)
 		barsNew.add(el)
 		barAdded = {}
@@ -181,13 +182,15 @@
 		return weeks.map((_, i) => laneTops(full[i].bars, (b) => heights?.get(barKey(i, b.ev.id)) || plain))
 	})
 	// On Auto: how many of each week's lanes are drawn unseen to be measured. Before a week is measured
-	// its room is its share of the window; a lane once measured stays so while the week shows.
+	// its room is its share of the window; a lane once measured stays so while the week shows. A week the
+	// month before or after shows too has every bar measured as it comes, since it's kept on the way there.
 	const lanesWas = new Map<string, number>()
+	const shared = $derived(new Set(auto ? [-1, 1].flatMap((n) => weeksFor(stepAnchor(anchor, 'month', n), 'month', cal.weekStart, cal.weekends).map((w) => w[0])) : []))
 	const toMeasure = $derived.by((): readonly number[] => {
 		if (!auto) return []
 		const now = weeks.map((w, i) => {
 			const room = (weekHs[i] || window.innerHeight / weeks.length) - HEAD - 4
-			return [w[0], Math.max(lanesThatCould(topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
+			return [w[0], shared.has(w[0]) ? Infinity : Math.max(lanesThatCould(topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
 		})
 		lanesWas.clear()
 		for (const [day, n] of now) lanesWas.set(day, n)
@@ -481,10 +484,9 @@
 {/snippet}
 
 {#snippet measured(b: Bar, week: number)}
-	{@const key = barKey(week, b.ev.id)}
 	<!-- A bar as the month draws it on Auto, with its title's text alone (a title being typed would be a second field). -->
 	<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:--span={b.span}>
-		<div class="dv-cal-item rows" {@attach measureBar(key)}>
+		<div class="dv-cal-item rows" {@attach measureBar(() => barKey(week, b.ev.id))}>
 			<span class="dv-cal-top">
 				<RowIcon {vm} id={b.ev.id} size="1.15em" place="card" toggle={false} class="dv-cal-icon" />
 				<span class="dv-cal-title block truncate font-medium"><span class="dv-cal-measure-text" style:-webkit-line-clamp={MAX_TITLE_LINES}><BreakText text={vm.title(b.ev.id)} /></span></span>
@@ -563,7 +565,7 @@
 				</div>
 				<div class="dv-cal-weeks">
 					{#if auto}
-						<!-- The bars of each week that could fit, at their width, unseen, for their height (`barHs`). -->
+						<!-- The bars of each week that could fit (toMeasure), at their width, unseen, for their height (`barHs`). -->
 						<div class="dv-cal-measure" aria-hidden="true" inert>
 							{#each full as wk, wi (weeks[wi][0])}
 								<div class="dv-cal-measure-week">
