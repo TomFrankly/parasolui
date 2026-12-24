@@ -198,7 +198,7 @@ describe('what goes on being told', () => {
 	const FORMULA: Field = { id: 'sum', name: 'Sum', type: 'number', formula: '{Size}' }
 	/** Draws each read in an effect of its own, as a table draws its cells. */
 	const draw = <T>(...reads: (() => T)[]) => {
-		const seen: T[][] = reads.map(() => [])
+		const seen = reads.map((): T[] => [])
 		const stops = reads.map((read, i) =>
 			$effect.root(() => {
 				$effect(() => void seen[i].push(read()))

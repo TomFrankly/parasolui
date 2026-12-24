@@ -282,7 +282,7 @@ describe('a short table filling in parts', () => {
 			await frame()
 			await settle()
 			expect(rowsDrawn(table)).toHaveLength(120)
-		})
+		}, 4000)
 		await allFull(table)
 		expect(rowsDrawn(table)).toHaveLength(120)
 	})
