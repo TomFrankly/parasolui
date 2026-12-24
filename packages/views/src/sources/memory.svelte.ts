@@ -1017,9 +1017,9 @@ export class MemorySource implements DataSource {
 			const valueOf = this.#valuesOf(f)
 			const clock = formula ? clockKey() : ''
 			const adds = settled && grownFrom(rows) === c.rows
-			// A formula's after a write, or of other rows: only if it was worked out from what the rows hold now. One that can't say has rows to read again from `recalculate` alone, which names them all.
+			// A formula's after a write, or of other rows: only if it was worked out from what the rows hold now. One that can't say, once asked for, has rows to read again from `recalculate` alone, which names them all.
 			const from = kept && formula && c.from && (c.late || !adds) ? this.#fromNow(c, f) : null
-			const stands = kept && c.clock === clock && (!formula || !!from || !c.from || (adds && !c.late))
+			const stands = kept && c.clock === clock && (!formula || !!from || (!c.from && (c.asked || !asked)) || (adds && !c.late))
 			const keep = (values: Value[], from = formula ? this.#fromOf(f, values) : null) => {
 				this.#columns.set(field, { rows, epoch, all, formula, type, ver, values, clock, late: null, from, asked })
 				return values

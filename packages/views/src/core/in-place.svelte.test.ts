@@ -11,6 +11,7 @@ import { runQuery } from './query'
 import { summaryValue } from './summary'
 import { makeView, type ViewConfig } from './view'
 import { isState } from './is-state.svelte'
+import { setRefResolver, type RefResolver } from './refs'
 import type { Field, Value } from './model'
 
 const FIELDS: Field[] = [
@@ -195,6 +196,20 @@ describe('what an app changes in place', () => {
 			Object.assign(s.data[n - 1].values, { n: 50, on: '2026-05-05' })
 			expect([s.column('n').at(-1), s.column('on').at(-1)]).toEqual([50, '2026-05-05'])
 		}
+	})
+
+	it('a formula over a relation’s name, which can change with no row changing, is worked out when it is first asked for', () => {
+		let name = 'Before'
+		setRefResolver({ resolve: () => ({ name }) } as unknown as RefResolver)
+		const fields: Field[] = [{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'to', name: 'To', type: 'ref' }, { id: 'says', name: 'Says', type: 'text', formula: 'to {To}' }]
+		const s = new MemorySource(fields, [{ id: 'r', values: { name: 'R', to: 'x' } }], { raw: true })
+		runQuery(s, makeView(fields, { name: 'V', kind: 'table', filters: [{ id: 'a', field: 'name', op: 'is', value: 'nobody' }, { id: 'b', field: 'says', op: 'is', value: 'x' }] }))
+		name = 'After'
+		expect(s.column('says')).toEqual(['to After'])
+		// Asked for, it stays till something here changes.
+		name = 'Later'
+		expect(s.column('says')).toEqual(['to After'])
+		setRefResolver(null)
 	})
 
 	it('knows Svelte state from a plain object', () => {
