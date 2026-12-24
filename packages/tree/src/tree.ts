@@ -35,8 +35,58 @@ const TOP = ''
 const keyOf = (parent: string | null) => parent ?? TOP
 /** The fetched-set key for a parent's children of only some kinds. */
 const kidsKey = (parent: string | null, kinds: string[]) => `${keyOf(parent)}\u0000${kinds.join(',')}`
-const sorted = <N extends TreeNode>(list: N[]) => list.sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+/** How siblings sort: by key, then by id for two that share one, so no two are equal. */
+const bySibling = (a: TreeNode, b: TreeNode) => (a.order < b.order ? -1 : a.order > b.order ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 const randomId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+
+/**
+ * A parent's loaded children, kept in order as they change: a renamed page among thousands costs
+ * finding its place, not sorting them all again. An app may change a record where it is, telling
+ * nobody, so a list is only as good as its records say when it's read (`holds`).
+ */
+type Kids<N> = {
+	/** In order, trashed ones too. */
+	all: N[]
+	/** The key each was put in order by. */
+	keys: string[]
+	/** No two share a key, and every key is one. A list where they do (a broken import) is sorted again after each change. */
+	distinct: boolean
+	/** Changes since it was last read. After many in a row it's sorted once, when it's read, instead. */
+	changes: number
+	/** `all` itself was handed out, so it's no longer ours to change or to trust. */
+	lent: boolean
+}
+
+/** What every node with nothing inside has, never changed. */
+const NONE: Kids<never> = { all: [], keys: [], distinct: true, changes: 0, lent: false }
+
+/** Where a key is among keys in order, or where it would go. */
+function placeOf(keys: readonly string[], key: string): number {
+	let lo = 0
+	let hi = keys.length
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1
+		if (keys[mid] < key) lo = mid + 1
+		else hi = mid
+	}
+	return lo
+}
+
+/** The ones not in the trash, in a list of their own. A long list is copied whole: seldom is one of them in the trash. */
+function untrashed<N extends TreeNode>(all: readonly N[]): N[] {
+	let at = 0
+	if (all.length > 32) while (at < all.length && !all[at].trashed) at++
+	if (at === all.length) return all.slice()
+	const out: N[] = []
+	for (let i = 0; i < all.length; i++) if (!all[i].trashed) out.push(all[i])
+	return out
+}
+
+/** Whether every record still has the key it was put in order by. */
+function holds({ all, keys }: Kids<TreeNode>): boolean {
+	for (let i = 0; i < keys.length; i++) if (all[i].order !== keys[i]) return false
+	return true
+}
 
 /**
  * Everything inside a node, depth first, each node once: a sync can bring parents that go in a
@@ -66,6 +116,14 @@ export function titleMatch(title: string, query: string): number {
 	return !q ? 1 : t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : -1
 }
 
+/** `titleMatch` with the query already trimmed and in lower case. */
+function matchOf(title: string, q: string): number {
+	if (!q) return 1
+	const t = title.toLowerCase()
+	const at = t.indexOf(q)
+	return at > 0 ? 2 : at < 0 ? -1 : t.length === q.length ? 0 : 1
+}
+
 export type SearchOptions<N extends TreeNode> = {
 	/** The most it returns (default 20). */
 	limit?: number
@@ -80,15 +138,27 @@ export type SearchOptions<N extends TreeNode> = {
 export class Tree<N extends TreeNode = TreeNode> {
 	readonly kinds: Kinds
 	#nodes = new Map<string, N>()
-	#kids = new Map<string, N[]>()
+	/** Each parent's children in order, once they've been read. */
+	#kids = new Map<string, Kids<N>>()
 	/** Each parent's children's ids (the top level under TOP), kept as nodes come and go, so a parent's children are found without walking every node. */
 	#under = new Map<string, Set<string>>()
+	/**
+	 * An app changed a record's parent where it is and gave it back, so `#under` has it in two places.
+	 * From then on each parent's children are gathered and sorted again after a change.
+	 */
+	#astray = false
+	/** For a subclass that wants it (null: nobody does): the parent each node that left one was in when an event last told of it, until the subclass has told of it leaving. */
+	protected left: Map<string, string | null> | null = null
 	#fetched = new Set<string>()
 	#asked = new Set<string>()
 	/** Above 0 while a loader is being asked: events wait for a microtask, so a read in a reactive UI never writes state. */
 	#asking = 0
 	/** Goes up on every `load`, so a loader's late answer for a tree since replaced is dropped. */
 	#gen = 0
+	/** Goes up on every change to what the tree holds: a filter or a rank a search asks may load or change nodes. */
+	#edits = 0
+	/** The nodes a loader brought that no event has told of yet. */
+	#waiting = new Set<string>()
 	#listeners = new Set<(e: TreeEvent) => void>()
 	#opts: TreeOptions<N>
 
@@ -112,6 +182,16 @@ export class Tree<N extends TreeNode = TreeNode> {
 	has(id: string): boolean {
 		return this.#nodes.has(id)
 	}
+	/** For a subclass: whether a node is loaded, and an event has said so. */
+	protected isTold(id: string): boolean {
+		return this.#nodes.has(id) && !this.#waiting.has(id)
+	}
+	/** For a subclass: the same for a parent, which one of its children tells of too. */
+	protected isParentTold(parent: string | null): boolean {
+		if (parent === null || this.isTold(parent)) return true
+		for (const id of this.#under.get(parent) ?? []) if (!this.#waiting.has(id)) return true
+		return false
+	}
 	/** Every loaded node, trashed ones too (for saving). */
 	all(): N[] {
 		return [...this.#nodes.values()]
@@ -122,12 +202,29 @@ export class Tree<N extends TreeNode = TreeNode> {
 
 	/** A node's children in order (the top level for null), without trashed ones unless asked; `listed` keeps only what a sidebar shows. */
 	children(parent: string | null, opts: { trashed?: boolean; listed?: boolean } = {}): readonly N[] {
-		const kind = parent === null ? null : (this.get(parent)?.kind ?? null)
-		this.#fetchKids(parent, opts.listed && kind !== null ? this.kinds.get(kind)?.listed : undefined)
-		const all = this.#loadedKids(parent)
-		if (opts.trashed && !opts.listed) return all
-		return all.filter((n) => (opts.trashed || !n.trashed) && (!opts.listed || this.kinds.listed(kind, n.kind)))
+		const kind = this.#kindOf(parent)
+		const kids = this.#read(parent, kind, opts)
+		if (opts.trashed && !opts.listed) {
+			kids.lent = true
+			return kids.all
+		}
+		if (!opts.listed) return untrashed(kids.all)
+		return kids.all.slice().filter(this.#shows(kind, opts))
 	}
+	#kindOf(parent: string | null): string | null {
+		return parent === null ? null : (this.get(parent)?.kind ?? null)
+	}
+	/** A parent's children, asking the loader for what a read of them needs. */
+	#read(parent: string | null, kind: string | null, opts: { trashed?: boolean; listed?: boolean }): Kids<N> {
+		this.#fetchKids(parent, opts.listed && kind !== null ? this.kinds.get(kind)?.listed : undefined)
+		return this.#loadedKids(parent, opts.trashed && !opts.listed)
+	}
+	/** Whether a read of a parent's children gives one, by the parent's kind. */
+	#shows(kind: string | null, opts: { trashed?: boolean; listed?: boolean }): (n: N) => boolean {
+		return (n) => (opts.trashed || !n.trashed) && (!opts.listed || this.kinds.listed(kind, n.kind))
+	}
+	/** The `children` whose answer `hasChildren` knows without asking for the list; an app's own is asked. */
+	protected known: unknown = Tree.prototype.children
 	/** True when the node has children (that a sidebar lists, with `listed`). Before they're loaded, TreeOptions' `hasChildren` may answer. */
 	hasChildren(id: string, opts: { listed?: boolean } = {}): boolean {
 		const n = this.#nodes.get(id)
@@ -138,7 +235,9 @@ export class Tree<N extends TreeNode = TreeNode> {
 				if (hint !== undefined) return hint
 			}
 		}
-		return this.children(id, opts).length > 0
+		if (this.children !== this.known || this.#astray) return this.children(id, opts).length > 0
+		const kind = this.#kindOf(id)
+		return this.#read(id, kind, opts).all.some(this.#shows(kind, opts))
 	}
 	/** Whether a parent's children have been asked of the loader (always true with no `fetch`). */
 	isFetched(parent: string | null): boolean {
@@ -152,25 +251,90 @@ export class Tree<N extends TreeNode = TreeNode> {
 	 */
 	search(query: string, opts: SearchOptions<N> = {}): N[] {
 		const limit = opts.limit ?? 20
+		const q = query.trim().toLowerCase()
+		const { fetch, fetchNode } = this.#opts
+		const asks = !!(opts.filter || opts.rank)
+		/** A filter, a rank or a look at what's above a node may load more, so they're asked about every match, in the order they're found. */
+		const loads = (!!fetchNode && !opts.trashed) || (asks && !!(fetch || fetchNode || this.#opts.search))
+		/** The matches by how good they are, each in the order they're found. */
+		const matches: Iterable<N>[] = [[], [], [], []]
+		const add = (n: N, how: number) => (matches[how] as N[]).push(n)
+
 		const found = new Map<string, number>()
 		if (this.#opts.search) {
 			// What the loader matched on other things than the title (a body's text) comes after the title matches.
 			for (const n of this.#ask(() => this.#opts.search!(query, { limit }))) {
-				const s = titleMatch(n.title, query)
-				found.set(n.id, s >= 0 ? s : 3)
+				const how = matchOf(n.title, q)
+				found.set(n.id, how >= 0 ? how : 3)
+			}
+			for (const [id, how] of found) add(this.#nodes.get(id)!, how)
+		}
+		// Only now: what the loader found may be in the trash.
+		const isTrashed = opts.trashed ? (): boolean => false : this.#trashCheck()
+		let keep = (n: N) => (!opts.filter || opts.filter(n)) && !isTrashed(n)
+		let rank = opts.rank && ((n: N) => opts.rank!(n) ?? 0)
+		// A copy when the app is asked about them: it may change the tree as they're gone through.
+		if (!q && !loads && !found.size) matches[1] = asks ? [...this.#nodes.values()] : this.#nodes.values()
+		else {
+			const hits: N[] = []
+			for (const n of this.#nodes.values()) {
+				const how = matchOf(n.title, q)
+				if (how < 0) continue
+				if (loads) hits.push(n)
+				if (!found.has(n.id)) add(n, how)
+			}
+			if (loads) {
+				const kept = new Set([...[...found.keys()].map((id) => this.#nodes.get(id)!), ...hits.filter((n) => !found.has(n.id))].filter(keep))
+				keep = (n) => kept.has(n)
+				if (rank) {
+					const ranks = new Map([...kept].map((n) => [n, rank!(n)]))
+					rank = (n) => ranks.get(n)!
+				}
 			}
 		}
-		for (const n of this.#nodes.values()) {
-			const s = titleMatch(n.title, query)
-			if (s >= 0 && !found.has(n.id)) found.set(n.id, s)
+
+		// Best first, and no further than it takes.
+		const out: N[] = []
+		const enough = limit >= 0 ? limit : Infinity
+		for (const list of matches) {
+			const from = out.length
+			for (const n of list) {
+				if (!rank && out.length >= enough) break
+				if (keep(n)) out.push(n)
+			}
+			if (rank && out.length > from) {
+				const ranked = out.splice(from).map((n) => ({ n, r: rank!(n) }))
+				for (const { n } of ranked.sort((a, b) => a.r - b.r)) out.push(n)
+			}
+			if (out.length >= enough) break
 		}
-		return [...found]
-			.map(([id, s]) => ({ n: this.#nodes.get(id)!, s }))
-			.filter(({ n }) => n && (!opts.filter || opts.filter(n)) && (opts.trashed || !this.isTrashed(n.id)))
-			.map((x) => ({ ...x, r: opts.rank?.(x.n) ?? 0 }))
-			.sort((a, b) => a.s - b.s || a.r - b.r)
-			.slice(0, limit)
-			.map((x) => x.n)
+		return out.slice(0, limit)
+	}
+	/** `isTrashed` for many nodes: while nothing changes, what's known of a parent answers for everything in it. */
+	#trashCheck(): (n: N) => boolean {
+		if (this.#opts.fetchNode) return (n) => this.isTrashed(n.id)
+		const edits = this.#edits
+		const known = new Map<string, boolean>()
+		const inTrash = (id: string): boolean => {
+			const below: string[] = []
+			let trashed = false
+			for (let at: string | null = id; at !== null; ) {
+				const n = this.#nodes.get(at)
+				const was = n && known.get(at)
+				if (!n || was === false) break
+				below.push(at)
+				if (was || n.trashed !== undefined) {
+					trashed = true
+					break
+				}
+				// Parents in a circle come back to this, and stop.
+				known.set(at, false)
+				at = n.parent
+			}
+			if (trashed) for (const b of below) known.set(b, true)
+			return trashed
+		}
+		return (n) => (edits !== this.#edits ? this.isTrashed(n.id) : n.trashed !== undefined || (n.parent !== null && inTrash(n.parent)))
 	}
 
 	/** From the top down to this node, itself last (breadcrumbs). Empty when it isn't in the tree. */
@@ -179,13 +343,13 @@ export class Tree<N extends TreeNode = TreeNode> {
 		const seen = new Set<string>()
 		for (let n = this.get(id); n && !seen.has(n.id); n = n.parent === null ? undefined : this.get(n.parent)) {
 			seen.add(n.id)
-			out.unshift(n)
+			out.push(n)
 		}
-		return out
+		return out.reverse()
 	}
 	/** Everything inside a node, depth first, trashed ones too (asking the loader for each level). */
 	descendants(id: string): N[] {
-		return inside(id, (p) => this.children(p, { trashed: true }))
+		return inside(id, (p) => this.#every(p))
 	}
 	/** True when the node or anything above it is in the trash. */
 	isTrashed(id: string): boolean {
@@ -193,7 +357,9 @@ export class Tree<N extends TreeNode = TreeNode> {
 	}
 	/** The trash: each node put there (not what went in with it), latest first. */
 	trashed(): N[] {
-		return this.all().filter((n) => n.trashed !== undefined).sort((a, b) => b.trashed! - a.trashed!)
+		const list: N[] = []
+		for (const n of this.#nodes.values()) if (n.trashed !== undefined) list.push(n)
+		return list.sort((a, b) => b.trashed! - a.trashed!)
 	}
 
 	// Changing
@@ -204,8 +370,9 @@ export class Tree<N extends TreeNode = TreeNode> {
 		if (!n) return `No node ${id}`
 		if (parent !== null) {
 			if (!this.get(parent)) return `No node ${parent}`
-			if (this.path(parent).some((p) => p.id === id)) return "A node can't go inside itself"
-			if (this.isTrashed(parent)) return "Can't move into the trash"
+			const up = this.path(parent)
+			if (up.some((p) => p.id === id)) return "A node can't go inside itself"
+			if (up.some((p) => p.trashed !== undefined)) return "Can't move into the trash"
 		}
 		return this.kinds.refuse(parent === null ? null : this.get(parent)!.kind, n.kind)
 	}
@@ -243,12 +410,13 @@ export class Tree<N extends TreeNode = TreeNode> {
 	 * changing as few keys as it can. Others already inside keep their keys.
 	 */
 	arrange(parent: string | null, ids: string[]): string[] {
-		const list = ids.filter((id, i) => this.has(id) && ids.indexOf(id) === i && !this.canMove(id, parent))
+		const met = new Set<string>()
+		const list = ids.filter((id) => !met.has(id) && (met.add(id), this.has(id)) && !this.canMove(id, parent))
 		const keep = new Set(longestRun(list.map((id) => (this.get(id)!.parent === parent ? this.get(id)!.order : null))).map((i) => list[i]))
 		const changed: string[] = []
 		for (let i = 0; i < list.length; i++) {
 			if (keep.has(list[i])) continue
-			const next = list.slice(i + 1).find((id) => keep.has(id))
+			const next = i === 0 ? list.find((id) => keep.has(id)) : undefined
 			this.#set({ ...this.get(list[i])!, parent, order: this.#keyFor(parent, i === 0 ? (next ? { before: next } : {}) : { after: list[i - 1] }, list[i]) })
 			changed.push(list[i])
 		}
@@ -299,9 +467,11 @@ export class Tree<N extends TreeNode = TreeNode> {
 
 	/** Replaces every node (a saved tree, a fresh fetch). Missing or broken order keys are made, in the list's order. */
 	load(nodes: N[]) {
+		this.#edits++
 		this.#nodes.clear()
 		this.#kids.clear()
 		this.#under.clear()
+		this.#astray = false
 		this.#fetched.clear()
 		this.#asked.clear()
 		this.#gen++
@@ -376,23 +546,55 @@ export class Tree<N extends TreeNode = TreeNode> {
 		}
 		return nodes.map((n) => this.#nodes.get(n.id)!)
 	}
-	/** A parent's loaded children in order, trashed ones too, without asking the loader. */
-	#loadedKids(parent: string | null): N[] {
+	/** A parent's loaded children in order, without asking the loader. `lend` when the list itself is to be handed out. */
+	#loadedKids(parent: string | null, lend = false): Kids<N> {
 		const key = keyOf(parent)
-		let all = this.#kids.get(key)
-		if (!all) {
-			all = sorted([...(this.#under.get(key) ?? [])].map((id) => this.#nodes.get(id)!))
-			this.#kids.set(key, all)
+		let kids = this.#kids.get(key)
+		if (!kids || (kids.changes && !holds(kids)) || (lend && kids === NONE)) {
+			const all: N[] = []
+			for (const id of this.#under.get(key) ?? []) all.push(this.#nodes.get(id)!)
+			if (!lend && !all.length) return this.#kids.set(key, NONE), NONE
+			all.sort(bySibling)
+			// One removed after its parent was changed where it is leaves a hole here.
+			const keys = all.map((n: N | undefined) => n?.order as string)
+			const distinct = keys.every((k, i) => typeof k === 'string' && (i === 0 || keys[i - 1] < k))
+			kids = { all, keys, distinct, changes: 0, lent: false }
+			this.#kids.set(key, kids)
 		}
-		return all
+		if (kids.changes) kids.changes = 0
+		return kids
+	}
+	/** All of a parent's children, for the tree's own use: it doesn't hold on to the list, as whoever asks for it may. */
+	#every(parent: string | null): readonly N[] {
+		const lent = this.#kids.get(keyOf(parent))?.lent
+		const list = this.children(parent, { trashed: true })
+		const kids = this.#kids.get(keyOf(parent))
+		if (kids && list === kids.all) kids.lent = !!lent
+		return list
 	}
 	/** The ids of everything loaded inside a node. */
 	#loadedBelow(id: string): string[] {
-		return inside(id, (p) => this.#loadedKids(p)).map((n) => n.id)
+		return inside(id, (p) => this.#loadedKids(p).all).map((n) => n.id)
 	}
 
-	#add(nodes: N[]) {
-		for (const n of nodes) this.#set(isKey(n.order) ? n : { ...n, order: keyBetween(this.#lastKey(n.parent, n.id), null) })
+	/** Puts nodes in as they are. One without a usable key goes after its siblings, in the list's order. */
+	#add(nodes: readonly N[]): void {
+		/** Each parent's last key so far, so a long list with no keys is gone through once. */
+		const last = new Map<string, string | null>()
+		for (const n of nodes) {
+			const key = keyOf(n.parent)
+			const old = this.#nodes.get(n.id)
+			let node = n
+			if (!isKey(n.order)) {
+				if (old || !last.has(key)) last.set(key, this.#lastKey(n.parent, n.id))
+				node = { ...n, order: keyBetween(last.get(key)!, null) }
+			}
+			this.#set(node, old)
+			if (!last.size) continue
+			// A node replaced may have been the last where it was: ask again.
+			if (old) last.delete(keyOf(old.parent)), last.delete(key)
+			else if (last.has(key) && (last.get(key) === null || node.order > last.get(key)!)) last.set(key, node.order)
+		}
 	}
 	#lastKey(parent: string | null, id: string): string | null {
 		let last: string | null = null
@@ -402,36 +604,85 @@ export class Tree<N extends TreeNode = TreeNode> {
 		}
 		return last
 	}
-	#set(n: N) {
-		const old = this.#nodes.get(n.id)
-		if (old) {
-			this.#kids.delete(keyOf(old.parent))
-			this.#under.get(keyOf(old.parent))?.delete(n.id)
-		}
-		this.#kids.delete(keyOf(n.parent))
-		let set = this.#under.get(keyOf(n.parent))
-		if (!set) this.#under.set(keyOf(n.parent), (set = new Set()))
+	#set(n: N, old = this.#nodes.get(n.id)) {
+		this.#edits++
+		const key = keyOf(n.parent)
+		const from = old && keyOf(old.parent)
+		if (from !== undefined) this.#leave(from, n.id, old!, from === key ? n : undefined)
+		if (from !== key) this.#change(key, undefined, n)
+		if (!old && this.#asking) this.#waiting.add(n.id)
+		let set = this.#under.get(key)
+		if (!set) this.#under.set(key, (set = new Set()))
 		set.add(n.id)
 		this.#nodes.set(n.id, n)
 	}
 	#drop(id: string) {
 		const n = this.#nodes.get(id)
 		if (!n) return
-		this.#kids.delete(keyOf(n.parent))
-		this.#under.get(keyOf(n.parent))?.delete(id)
+		this.#edits++
+		this.#leave(keyOf(n.parent), id, n)
 		this.#nodes.delete(id)
+	}
+	/** Takes a node from where its record says it is, or has `now` take its place there. */
+	#leave(from: string, id: string, old: N, now?: N): void {
+		if (!this.#under.get(from)?.delete(id) && !this.#astray) {
+			this.#astray = true
+			this.strayed()
+			// What was read stays as it was read; the rest is to be sorted again, from `#under`.
+			for (const [key, kids] of this.#kids) if (kids.changes) this.#kids.delete(key)
+		}
+		if (!now && this.left && !this.left.has(id) && !this.#waiting.has(id)) this.left.set(id, old.parent)
+		this.#change(from, old, now)
+	}
+	/** For a subclass: called as a record is first found to be somewhere other than where it was put, before anything changes for it. */
+	protected strayed(): void {}
+	/** For a subclass: every node's id with where it was put (`''` for the top level). */
+	protected *places(): Iterable<[id: string, parent: string]> {
+		for (const [parent, ids] of this.#under) for (const id of ids) yield [id, parent]
+	}
+	/** Whether a node is where its record says it is. */
+	protected isPlaced(n: N): boolean {
+		return !!this.#under.get(keyOf(n.parent))?.has(n.id)
+	}
+	/** Keeps a parent's children in order as one comes (`now`), goes (`old`) or is replaced (both). Dropped, they're sorted when they're next read. */
+	#change(key: string, old: N | undefined, now: N | undefined): void {
+		const kids = this.#kids.get(key)
+		if (!kids) return
+		const { all, keys } = kids
+		const drop = (): void => void this.#kids.delete(key)
+		if (this.#astray || kids === NONE || kids.lent || !kids.distinct || ++kids.changes > 4 + (keys.length >> 6)) return drop()
+		if (old) {
+			const at = placeOf(keys, old.order)
+			if (all[at] !== old) return drop()
+			if (now && now.order === old.order) return void (all[at] = now)
+			all.splice(at, 1)
+			keys.splice(at, 1)
+		}
+		if (now) {
+			const at = placeOf(keys, now.order)
+			if (typeof now.order !== 'string' || keys[at] === now.order) return drop()
+			all.splice(at, 0, now)
+			keys.splice(at, 0, now.order)
+		}
 	}
 	#emit(type: TreeEvent['type'], ids: string[]) {
 		const send = () => {
+			if (this.#waiting.size) for (const id of ids) this.#waiting.delete(id)
 			for (const fn of [...this.#listeners]) fn({ type, ids })
 		}
-		if (this.#asking > 0) queueMicrotask(send)
+		if (this.#asking) queueMicrotask(send)
 		else send()
 	}
 
 	/** A key for `id` at `place` among `parent`'s children. Trashed siblings count, so restoring one puts it back between the same neighbours. */
 	#keyFor(parent: string | null, place: Place, id: string): string {
-		let all = this.children(parent, { trashed: true }).filter((n) => n.id !== id)
+		const read = this.#every(parent)
+		const kids = this.#kids.get(keyOf(parent))
+		if (kids && read === kids.all && kids.distinct && !kids.lent && holds(kids)) {
+			const key = this.#keyIn(kids, place, id)
+			if (key !== undefined) return key
+		}
+		let all = read.filter((n) => n.id !== id)
 		if (new Set(all.map((n) => n.order)).size < all.length) all = this.#rekey(all)
 		const at = (sibling: string | null | undefined) => all.findIndex((n) => n.id === sibling)
 		let hi: number
@@ -443,8 +694,37 @@ export class Tree<N extends TreeNode = TreeNode> {
 		} else hi = all.length
 		return keyBetween(all[hi - 1]?.order ?? null, all[hi]?.order ?? null)
 	}
+	/** `#keyFor` where no two share a key, by looking the neighbors up; undefined when it takes all the siblings to tell. */
+	#keyIn({ all, keys }: Kids<N>, place: Place, id: string): string | undefined {
+		const find = (sibling: string | null | undefined) => {
+			if (sibling == null) return -1
+			const n = this.#nodes.get(sibling)
+			const at = n && n.id === sibling ? placeOf(keys, n.order) : -1
+			return at >= 0 && all[at] === n ? at : all.findIndex((n) => n.id === sibling)
+		}
+		/** The node itself is left out of the count: it's the one being placed. */
+		const own = find(id)
+		const count = own < 0 ? all.length : all.length - 1
+		const orderAt = (i: number) => keys[own >= 0 && i >= own ? i + 1 : i] ?? null
+		const at = (sibling: string | null | undefined) => {
+			const i = sibling === id ? -1 : find(sibling)
+			return own >= 0 && i > own ? i - 1 : i
+		}
+		let hi = count
+		if (place.after !== undefined) {
+			const after = at(place.after)
+			hi = place.after === null ? 0 : after < 0 ? count : after + 1
+		} else if (place.before !== undefined) {
+			const before = at(place.before)
+			hi = before < 0 ? count : before
+		} else if (place.index !== undefined) {
+			if (!count || !Number.isInteger(place.index) || all.some((n) => n.trashed !== undefined)) return undefined
+			hi = Math.min(count, Math.max(0, place.index))
+		}
+		return keyBetween(hi > 0 ? orderAt(hi - 1) : null, hi < count ? orderAt(hi) : null)
+	}
 	/** Fresh keys for siblings that share one (a broken import): the only time a change touches more than one node. */
-	#rekey(all: N[]): N[] {
+	#rekey(all: readonly N[]): N[] {
 		const keys = keysBetween(null, null, all.length)
 		const out = all.map((n, i) => ({ ...n, order: keys[i] }))
 		for (const n of out) this.#set(n)
