@@ -49,6 +49,138 @@ describe('RowWindow', () => {
 		expect(win.range.end).toBe(901)
 	})
 
+	it('starts at an item it was sent to before it was drawn, unless its scroller has moved', () => {
+		const list = items(1000)
+		const win = new RowWindow(() => list, () => 20, { overscan: 0 })
+		win.toKey('nowhere', 0)
+		expect(win.scrollTop).toBe(0)
+		win.toKey('k500', 7)
+		expect(win.range.start).toBe(500)
+		const el = document.createElement('div')
+		win.scroller(el)
+		expect(el.scrollTop).toBe(500 * 20 + 7)
+		// Only as it's first drawn.
+		el.scrollTop = 0
+		win.scroller(el)
+		expect(el.scrollTop).toBe(0)
+		const other = new RowWindow(() => list, () => 20)
+		other.toKey('k500', 7)
+		el.scrollTop = 40
+		other.scroller(el)
+		expect([el.scrollTop, other.scrollTop]).toEqual([40, 40])
+	})
+
+	for (const anchor of [false, true])
+		it(`takes in the drawn items' heights when asked, so where it's sent goes by them${anchor ? ' (anchored)' : ''}`, () => {
+			const list = items(1000)
+			const win = new RowWindow(() => list, () => 20, { overscan: 0, anchor })
+			win.toKey('k500', 0)
+			const el = document.createElement('div')
+			win.scroller(el)
+			const rowOf = (i: number, height: number) => {
+				const row = document.createElement('div')
+				row.getBoundingClientRect = () => ({ height }) as DOMRect
+				return { row, stop: win.measure(`k${i}`)(row) }
+			}
+			const drawn = [500, 501, 502].map((i) => rowOf(i, 50))
+			expect(win.measureNow()).toBe(true)
+			win.toKey('k500', 0)
+			// The undrawn ones are as tall as those measured, on average.
+			expect([el.scrollTop, win.scrollTop, win.range.start]).toEqual([25_000, 25_000, 500])
+			expect(win.measureNow()).toBe(false)
+			// Ahead of a scroller that isn't tall enough for it yet, until that scrolls.
+			let most = 26_000
+			let y = el.scrollTop
+			Object.defineProperty(el, 'scrollTop', { get: () => y, set: (v: number) => (y = Math.min(v, most)) })
+			win.toKey('k700', 0, true)
+			expect([el.scrollTop, win.scrollTop, win.range.start]).toEqual([26_000, 35_000, 700])
+			most = Infinity
+			win.toKey('k700', 0)
+			expect([el.scrollTop, win.scrollTop]).toEqual([35_000, 35_000])
+			// One no longer drawn is asked nothing.
+			drawn[0].stop?.()
+			drawn[0].row.getBoundingClientRect = () => ({ height: 90 }) as DOMRect
+			expect(win.measureNow()).toBe(false)
+			expect(new RowWindow(() => list, () => 20, { fixed: () => true }).measureNow()).toBe(false)
+		})
+
+	it('counts items as tall as another window found them, until its own are measured', () => {
+		const list = items(1000)
+		const el = document.createElement('div')
+		const drawn = (win: RowWindow<{ key: string }>, i: number, height: number) => {
+			const row = document.createElement('div')
+			row.getBoundingClientRect = () => ({ height }) as DOMRect
+			win.measure(`k${i}`)(row)
+		}
+		const first = new RowWindow(() => list, () => 20, { overscan: 0 })
+		first.scroller(el)
+		drawn(first, 0, 50)
+		first.measureNow()
+		expect(first.offsets[1000]).toBe(50_000)
+		const again = new RowWindow(() => list, () => 20, { overscan: 0 })
+		// Read before it's told, as a layout may.
+		expect(again.offsets[1000]).toBe(20_000)
+		again.startLike(first.averages)
+		expect(again.offsets[1000]).toBe(50_000)
+		again.toKey('k500', 0)
+		expect(again.range.start).toBe(500)
+		again.scroller(document.createElement('div'))
+		drawn(again, 0, 30)
+		drawn(again, 1, 30)
+		again.measureNow()
+		expect(again.offsets[1000]).toBe(30_000)
+		// Too late: it goes by its own.
+		again.startLike(first.averages)
+		expect(again.offsets[1000]).toBe(30_000)
+	})
+
+	it('puts an item where it was by the height of the ones not drawn yet', () => {
+		const at = (i: number) => ({ key: `k${i}` })
+		const whole = { count: 1000, at, indexOf: (k: string) => Number(k.slice(1)), estimate: 20 }
+		for (const mode of ['whole', 'positional'] as const) {
+			const win = new RowWindow(() => [], () => 0, { overscan: 0, [mode]: () => whole })
+			win.scroller(document.createElement('div'))
+			const drawn = (i: number, height: number) => {
+				const row = document.createElement('div')
+				row.getBoundingClientRect = () => ({ height }) as DOMRect
+				win.measure(`k${i}`)(row)
+			}
+			const where = (key: string) => {
+				let y = 0
+				win.putAt(key, (now) => ((y = now), now))
+				return y
+			}
+			expect(win.putAt('k100', () => 5000, 2)).toBe(true)
+			expect(where('k100')).toBe(5000)
+			expect(win.putAt('k100', () => 5000)).toBe(false)
+			// The ones drawn there don't move it again; one above it that's drawn keeps its own height.
+			drawn(100, 90)
+			drawn(101, 90)
+			win.measureNow()
+			expect(where('k100')).toBe(5000)
+			drawn(50, 149)
+			win.measureNow()
+			expect(where('k100')).toBeCloseTo(99 * 50 + 149)
+			expect(win.putAt('k100', (now) => now - 99)).toBe(true)
+			expect(where('k100')).toBeCloseTo(5000)
+			// Nothing above it, nothing there, or no room.
+			expect(win.putAt('k0', () => 40)).toBe(false)
+			expect(win.putAt('gone', () => 40)).toBe(false)
+			expect(win.putAt('k100', () => 10)).toBe(false)
+		}
+	})
+
+	it('leaves scroll anchoring off on a scroller where something else has turned it off', () => {
+		const list = items(1000)
+		const el = document.createElement('div')
+		el.style.overflowAnchor = 'none'
+		new RowWindow(() => list, () => 20).scroller(el)
+		expect(el.style.overflowAnchor).toBe('none')
+		el.style.overflowAnchor = 'auto'
+		new RowWindow(() => list, () => 20).scroller(el)
+		expect(el.style.overflowAnchor).toBe('')
+	})
+
 	it('finds the item at a height', () => {
 		const list = items(500)
 		const win = new RowWindow(() => list, (it) => (it.key === 'k0' ? 40 : 20))
