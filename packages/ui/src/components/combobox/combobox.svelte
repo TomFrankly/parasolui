@@ -609,50 +609,48 @@
 				{@attach listFade()}
 				{@attach long && resized}
 			>
-				{#snippet optionRow(index: number, at: number, count: number)}
-					{@const row = items[index]}
-					{@const isSelected = selected(row)}
-					{@const isHighlighted = lit[index] === true}
-					<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
-					<!-- svelte-ignore a11y_click_events_have_key_events -->
-					<div
-						id={optionId(index)}
-						role="option"
-						tabindex="-1"
-						aria-selected={isSelected}
-						aria-disabled={disabled(row) || undefined}
-						aria-setsize={long ? count : undefined}
-						aria-posinset={long ? at + 1 : undefined}
-						data-slot="combobox-item"
-						data-highlighted={isHighlighted ? "" : undefined}
-						data-disabled={disabled(row) ? "" : undefined}
-						data-selected={isSelected ? "" : undefined}
-						class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
-						onpointermove={() => {
-							if (selectable(index)) highlight(index, "pointer");
-						}}
-						onpointerdown={(event) => event.preventDefault()}
-						onclick={() => choose(index)}
-					>
-						<span class={menuIndicatorClass}>
-							{#if isSelected}<ParasolIcon name="lucide:check" />{/if}
-						</span>
-						<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
-							{#if itemSnippet}
-								{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
-							{:else}
-								<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
-							{/if}
-						</span>
-					</div>
-				{/snippet}
 				{#snippet options(rows: number[], section: number)}
 					{@const { parts, gaps } = partsOf(rows.length, long ? tops[section] : 0, rowH, long ? near : ALL, far < 0 ? -1 : rows.indexOf(far))}
 					{#each parts as at (at < 0 ? GAP_KEYS[-at - 1] : key(items[rows[at]]))}
 						{#if at < 0}
 							<div role="presentation" class="[overflow-anchor:none]" style:height="{gaps[-at - 1]}px"></div>
 						{:else}
-							{@render optionRow(rows[at], at, rows.length)}
+							{@const index = rows[at]}
+							{@const row = items[index]}
+							{@const isSelected = selected(row)}
+							{@const isHighlighted = lit[index] === true}
+							<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
+							<!-- svelte-ignore a11y_click_events_have_key_events -->
+							<div
+								id={optionId(index)}
+								role="option"
+								tabindex="-1"
+								aria-selected={isSelected}
+								aria-disabled={disabled(row) || undefined}
+								aria-setsize={long ? rows.length : undefined}
+								aria-posinset={long ? at + 1 : undefined}
+								data-slot="combobox-item"
+								data-highlighted={isHighlighted ? "" : undefined}
+								data-disabled={disabled(row) ? "" : undefined}
+								data-selected={isSelected ? "" : undefined}
+								class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
+								onpointermove={() => {
+									if (selectable(index)) highlight(index, "pointer");
+								}}
+								onpointerdown={(event) => event.preventDefault()}
+								onclick={() => choose(index)}
+							>
+								<span class={menuIndicatorClass}>
+									{#if isSelected}<ParasolIcon name="lucide:check" />{/if}
+								</span>
+								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
+									{#if itemSnippet}
+										{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
+									{:else}
+										<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
+									{/if}
+								</span>
+							</div>
 						{/if}
 					{/each}
 				{/snippet}
