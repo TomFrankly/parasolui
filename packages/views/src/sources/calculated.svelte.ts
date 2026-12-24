@@ -3,13 +3,13 @@
  * from other data (a game's numbers from its shots, totals, a summary), so nothing in it is typed,
  * added, moved, deleted or opened. It is a MemorySource with every ability off and its fields
  * read-only; the view keeps everything that reads (filter, sort, group, hide, resize, copy,
- * summaries). The host recalculates and hands it new rows with `load` whenever what they come from
- * changes:
+ * summaries). The host recalculates and hands it the rows with `refresh` whenever what they come from
+ * changes, and only the values that came out different are drawn again (`load` draws them all):
  *
  *   const source = new CalculatedSource(FIELDS)
  *   $effect(() => {
  *     const rows = calculate(inputs)
- *     untrack(() => source.load(rows))
+ *     untrack(() => source.refresh(rows))
  *   })
  *
  * Give each field `computed` (what it's worked out from): the header marks it calculated and its
@@ -33,5 +33,8 @@ export class CalculatedSource extends MemorySource {
 
 	override load(rows: MemoryRow[], fields?: Field[]) {
 		super.load(rows, fields && readOnly(fields))
+	}
+	override refresh(rows: MemoryRow[], fields?: Field[]) {
+		super.refresh(rows, fields && readOnly(fields))
 	}
 }

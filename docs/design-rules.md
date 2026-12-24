@@ -1883,8 +1883,8 @@ kit's data view like any records, read-only: a `CalculatedSource`, never a hand-
 looks like every other table in the app. Read-only says plainly that nothing there is typed: to
 change a value, change what it comes from.
 
-**Do:** `new CalculatedSource(fields)` (`@parasolui/views`), and `source.load(rows, fields)` in an effect
-whenever the data it comes from changes. It turns off editing, New row, deleting, moving, adding
+**Do:** `new CalculatedSource(fields)` (`@parasolui/views`), and `source.refresh(rows, fields)` in an effect
+whenever the data it comes from changes, which draws again only what came out different. It turns off editing, New row, deleting, moving, adding
 or editing properties and Open (a row has no page). Give every field `computed`, saying what it is
 worked out from: the header marks it calculated and the tooltip says how. Rows are the things
 measured and columns the ways they're split (one per group), so a new group adds a column. Show an

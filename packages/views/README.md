@@ -128,6 +128,11 @@ starters and let people pick it, or keep a phone's views under a key of their ow
   Give it a row's whole values, or use `write` for one property.
 - `source.load(rows)` replaces every row, and clears undo: an earlier step would put the old rows
   back. Setting `source.data` does the same.
+- `source.refresh(rows)` makes the source these rows too, for an app that reads everything again (a
+  folder, a server's answer), and changes only what differs: a row that says the same isn't drawn
+  again, `subscribe` hears only of the rows that changed, and when nothing did it hears nothing and
+  undo stays. Give a changed row as a new object. `load` is for data that has nothing to do with
+  what was there.
 - `source.can` says what people can do. `edit` is for values, and rows can be deleted when it's on;
   `removeRows` sets deleting by itself, either way. Without `editFields` the properties stay as they
   are, and no new options are made from a name someone types, pastes or imports.

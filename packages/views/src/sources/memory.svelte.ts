@@ -102,6 +102,11 @@ function alike(a: unknown, b: unknown): boolean {
 	const [k, l] = [Object.keys(a), Object.keys(b)]
 	return k.length === l.length && k.every((key, i) => key === l[i] && alike((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
 }
+/** Whether two rows hold the same values, whatever order they were given in. */
+const sameValues = (a: Record<string, Value>, b: Record<string, Value>) => {
+	const keys = Object.keys(b)
+	return Object.keys(a).length === keys.length && keys.every((k) => Object.hasOwn(a, k) && (a[k] === b[k] || alike(a[k], b[k]) || same(a[k], b[k])))
+}
 const sameRow = (a: MemoryRow, b: MemoryRow) => a === b || a.id === b.id
 /** Two stored values are the same (values are JSON: text, numbers, lists of ids). */
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify($state.snapshot(a)) === JSON.stringify(b)
@@ -536,7 +541,46 @@ export class MemorySource implements DataSource {
 		this.#forget()
 		this.#emit({ outside: true, fields: !!fields })
 	}
-
+	/**
+	 * Makes the source these rows, from outside: what a folder, a server or a calculation says now.
+	 * It ends as `load` does, but only what differs changes: a row that says the same keeps its object
+	 * and isn't drawn again, and one change event names the rows that did (`outside`, as `put`'s). When
+	 * nothing differs there's no event and the undo steps stay; rows only added at the end leave them
+	 * too. A row that isn't among them goes, with its page.
+	 *
+	 * The object the source has already, given again, is taken as it was: give a changed row as a new one.
+	 */
+	refresh(rows: MemoryRow[], fields?: Field[]) {
+		this.#settle()
+		const before = untrack(() => this.#data)
+		const ids = new Set(rows.map((r) => r.id))
+		// Rows that share an id can't be told apart by it, and changed properties draw every value anyway.
+		if (ids.size !== rows.length || new Set(untrack(() => this.rows)).size !== before.length || (fields && !untrack(() => alike(this.fields, fields)))) return this.load(rows, fields)
+		const now = rows.map((r) => this.#row(r.id) ?? r)
+		const other = untrack(() => rows.filter((r, i) => now[i] !== r && !sameValues(now[i].values, r.values)))
+		const placed = untrack(() => now.length >= before.length && before.every((r, i) => r === now[i]))
+		if (placed && !other.length && now.length === before.length) return
+		if (!placed || now.length > before.length) {
+			this.#noteRows(before, now, this.raw ? changeBetween(before, now, sameRow) : null)
+			this.#data = now
+			const was = new Set(before.map((r) => r.id))
+			const gone = before.filter((r) => !ids.has(r.id))
+			for (const r of gone) delete this.bodies[r.id]
+			// What asked for a row that wasn't there, or shows one that's gone, is told as `load` tells everything.
+			const others = [...gone, ...now.filter((r) => !was.has(r.id))]
+			if (this.raw) for (const r of others) this.#bump(r.id)
+			else if (others.length) this.#epoch = untrack(() => this.#epoch) + 1
+		}
+		for (const r of other) {
+			const old = this.#row(r.id)!
+			for (const k of Object.keys(old.values)) if (!Object.hasOwn(r.values, k)) this.#unset(old, k)
+			for (const [k, v] of Object.entries(r.values)) this.#set(old, k, v, false)
+		}
+		// Rows only added at the end are ones an undo leaves be, as `put` has them.
+		if (placed && !other.length) for (const r of now.slice(before.length)) this.#arrived.add(r.id)
+		else this.#forget()
+		this.#emit({ outside: true })
+	}
 
 	/**
 	 * Takes rows from outside without reloading the rest: a saved document, an uploaded file,
@@ -774,9 +818,9 @@ export class MemorySource implements DataSource {
 		void this.#epoch
 		const r = (this.raw ? this.#copies.get(row) : undefined) ?? this.#row(row)
 		const f = this.#fieldById.get(field)
-		if (!r || !f) return { value: null, origin: 'none' }
 		// Raw: the value is read again when its row is replaced, not on every other change.
 		if (this.raw) void this.#versions[row]
+		if (!r || !f) return { value: null, origin: 'none' }
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
 		if (Object.hasOwn(r.values, field)) return this.#answer(row, f, { value: r.values[field], origin: 'typed', ...(formula !== undefined ? { formula } : {}) })
