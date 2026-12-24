@@ -26,9 +26,11 @@
 
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
-	// The palette's code comes once the first page has drawn and the browser is idle.
+	// The palette's code comes once the first page's rows are in and the browser is idle: before that
+	// the browser is idle too, waiting for the data, and the code would hold the data up.
 	const palette = lazy(() => import('./command-palette'), 'The command bar', { pick: (m) => m.CommandPalette })
-	$effect(() => whenIdle(palette))
+	const settled = $derived(store.loaded > 0 || !!store.failed)
+	$effect(() => (settled ? whenIdle(palette) : undefined))
 	const openPalette = (at: string | null) =>
 		openLater(
 			palette,
