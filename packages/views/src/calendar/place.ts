@@ -72,13 +72,14 @@ const SLACK = 7
  * ignored. With `span` (the first and last day shown), only the events on those days: a row whose
  * date is written well outside them (its text starts with a day more than a week away, and so does
  * its end's) is passed over before its date is read. `value` gets each row's place in `rows` too.
+ * With `only`, just the rows from place `from` to before `to`, and each event's row's place goes on `places`.
  */
-export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads): CalEvent[] {
+export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads, only?: { from: number; to: number; places: number[] }): CalEvent[] {
 	const out: CalEvent[] = []
 	// Every date value starts with its `YYYY-MM-DD`, so comparing the text with these finds the far ones.
 	const lo = span ? addDays(span[0], -SLACK) : ''
 	const hi = span ? addDays(span[1], SLACK + 1) : ''
-	for (let at = 0; at < rows.length; at++) {
+	for (let at = only?.from ?? 0; at < (only?.to ?? rows.length); at++) {
 		const id = rows[at]
 		const v = value(id, field, at)
 		let w: Value | undefined
@@ -100,6 +101,7 @@ export function eventsIn(rows: readonly string[], value: (row: string, field: st
 		const endTime = typeof w === 'string' && w.includes('T') && e >= start && r.ms !== null ? new Date(r.ms) : null
 		const end = e && e > start ? e : start
 		if (span && (start > span[1] || end < span[0])) continue
+		only?.places.push(at)
 		out.push({ id, start, end, time, endTime: endTime && time && endTime > time ? endTime : null })
 	}
 	return out

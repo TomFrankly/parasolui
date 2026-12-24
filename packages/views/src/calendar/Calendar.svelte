@@ -39,8 +39,9 @@
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { itemCopy, itemKey, menuItem } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, rowDates, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import { keepBars, keepEvents, perPlace } from './keep'
+	import { KeptDates, KeptEvents } from './kept-dates'
 	import TimeGrid from './TimeGrid.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -66,7 +67,8 @@
 
 	// Events in the view's order: the days shown's (`events`), and every row's only for the sidebar.
 	const dates = new DateReads()
-	const values = $derived(cal.field ? rowDates(vm.result.rows, columnReader(vm.source), cal.field.id, cal.end?.id ?? null) : null)
+	const kept = new KeptDates()
+	const values = $derived(cal.field ? kept.read(vm.result.rows, vm.source, cal.field.id, cal.end?.id ?? null) : null)
 	function eventsFor(span: readonly [string, string] | null): CalEvent[] {
 		if (!values) return []
 		dates.fit(values.rows.length)
@@ -75,8 +77,14 @@
 	// Each one that reads as it did is the one from before, and the list too when they all do (keep.ts):
 	// a row added elsewhere, or one of these moved a day, draws only what it changed.
 	let eventsWas: readonly CalEvent[] = []
-	const events = $derived((eventsWas = keepEvents(eventsWas, shownSpan ? eventsFor(shownSpan) : [])))
-	const allEvents = $derived(eventsFor(null))
+	const [shownEvents, everyEvent] = [new KeptEvents(dates), new KeptEvents(dates)]
+	const keptFor = (on: KeptEvents, span: readonly [string, string] | null) => {
+		if (!values) return []
+		dates.fit(values.rows.length)
+		return on.read(values, span)
+	}
+	const events = $derived((eventsWas = keepEvents(eventsWas, shownSpan ? keptFor(shownEvents, shownSpan) : [])))
+	const allEvents = $derived(keptFor(everyEvent, null))
 	const hidden = $derived(new Set(vm.view.hiddenRows))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
 	/** A row's event, wherever it falls. */
