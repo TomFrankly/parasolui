@@ -70,6 +70,42 @@ describe('PagedSource', () => {
 		expect(s.cell(all(s)[100], 'url').value).toBe(null)
 	})
 
+	it('an answer wakes only the values it changed, and the same rows again nothing', async () => {
+		const data = server(300)
+		const { asked, fetch } = controlled(data)
+		const s = new PagedSource(structuredClone(FIELDS), fetch, { pageSize: 50, maxPages: 3, initial: { total: 300, rows: answerPage(data, { ...q(), offset: 0, limit: 50 }).rows, query: q() } })
+		const woken: string[] = []
+		const stop = $effect.root(() => {
+			for (const id of ['l0', 'l1', 'l49']) $effect(() => void woken.push(`${id} ${s.cell(id, 'hits').value}`))
+			$effect(() => void woken.push(`rows ${s.rows.length} ${s.positionOf('l1')}`))
+		})
+		flushSync()
+		s.setQuery(q())
+		woken.length = 0
+		asked[0].answer()
+		await settle()
+		expect(woken).toEqual([])
+		asked[1].answer()
+		await settle()
+		expect(woken).toEqual(['rows 100 1'])
+		woken.length = 0
+		data.write([{ row: 'l1', field: 'hits', value: 99 }])
+		s.refresh()
+		flushSync()
+		expect(woken).toEqual(['l0 null', 'l1 null', 'l49 null', 'rows 0 -1'])
+		for (const a of asked.slice(2)) a.answer()
+		await settle()
+		expect(s.cell('l1', 'hits').value).toBe(99)
+		// The pages after push this one out: its values go with it.
+		for (const at of [100, 200]) {
+			s.want(at, at + 50)
+			for (const a of asked) a.answer()
+			await settle()
+		}
+		expect([s.held, s.cell('l1', 'hits').value, s.cell('l210', 'hits').value]).toEqual([[3, 4, 5], null, (210 * 31) % 17])
+		stop()
+	})
+
 	it('fetches the pages near the screen as it scrolls, once each', async () => {
 		const log: PageRequest[] = []
 		const s = new PagedSource(structuredClone(FIELDS), instant(server(1000), log), { pageSize: 50 })
