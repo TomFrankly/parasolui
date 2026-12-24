@@ -11,6 +11,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import type { Value } from '../core/model'
+	import { idsOf } from '../core/columns'
 	import { placeOf } from '../core/query'
 	import { editText } from '../core/types'
 	import type { ViewModel } from '../view-model.svelte'
@@ -24,7 +25,7 @@
 	const f = $derived(s ? vm.field(s.field) : undefined)
 	const rows = $derived.by(() => {
 		if (!s) return []
-		const place = placeOf(vm.source.rows)
+		const place = placeOf(idsOf(vm.source))
 		return s.rows.filter((r) => place(r) >= 0)
 	})
 	const anchor = $derived(s ? { getBoundingClientRect: () => s.at } : null)

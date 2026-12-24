@@ -3,7 +3,7 @@
  * row added) is read against what was read before: each row's place in the source is found once, and
  * only the rows from the first that reads otherwise to the last are gone over as events again.
  */
-import { positionsOf } from '../core/columns'
+import { idsOf, positionsOf } from '../core/columns'
 import type { DataSource, Value } from '../core/model'
 import { atRow, columnReader, eventsIn, rowDates, type CalEvent, type DateReads, type RowDates } from './place'
 
@@ -16,7 +16,7 @@ export class KeptDates {
 	#last: RowDates | null = null
 
 	read(rows: readonly string[], source: DataSource, field: string, endField: string | null): RowDates {
-		const from = source.rows
+		const from = idsOf(source)
 		// As columnReader: rows kept as deep state, or that repeat an id, are read a cell at a time.
 		if (!source.column || (source as { raw?: boolean }).raw === false || positionsOf(from).size !== from.length) return rowDates(rows, columnReader(source), field, endField)
 		this.#find(rows, from)

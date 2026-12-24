@@ -5,7 +5,7 @@
  * Only the rows on the days shown are read as dates: the rest are passed over by their text.
  */
 import { addDays, dayDate, dayKey, daysBetween } from '@parasolui/ui/date-picker'
-import { positionsOf } from '../core/columns'
+import { idsOf, positionsOf } from '../core/columns'
 import type { DataSource, Value } from '../core/model'
 import { dayOf } from '../core/types'
 import { lineStep } from '../parts/line-step'
@@ -120,8 +120,9 @@ export function eventsOf(rows: readonly string[], value: (row: string, field: st
 export function columnReader(source: DataSource): (row: string, field: string) => Value {
 	const cells = (row: string, field: string) => source.cell(row, field).value
 	if (!source.column || (source as { raw?: boolean }).raw === false) return cells
-	const at = positionsOf(source.rows)
-	if (at.size !== source.rows.length) return cells
+	const ids = idsOf(source)
+	const at = positionsOf(ids)
+	if (at.size !== ids.length) return cells
 	const cols = new Map<string, readonly Value[]>()
 	return (row, field) => {
 		const i = at.get(row)

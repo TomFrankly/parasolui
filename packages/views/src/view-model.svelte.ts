@@ -10,7 +10,7 @@ import { fieldById, isFilling, isPositional, orderAt, orderSlice, primaryField, 
 import { eachRowOnce } from './core/once-rows'
 import { allRows, holdGroupOrder, placeOf, rowComparator, runQuery, visibleRows, type QueryResult } from './core/query'
 import { pinRows } from './core/hold'
-import { isGrown } from './core/columns'
+import { idsOf, isGrown } from './core/columns'
 import { isIn, placeIn, placesIn, valuesOf } from './core/places'
 import { PAGED_LAYOUTS, comingOrder, isPendingRow, pageQueryOf, pendingRowAt, pendingRowId, positionalOrder } from './core/paged'
 import { isPaged } from './sources/paged.svelte'
@@ -2006,7 +2006,7 @@ export class ViewModel {
 		}
 		if (s.transact)
 			s.transact(ids.length === 1 ? 'Duplicate' : `Duplicate ${this.said(ids.length)}`, () => {
-				const place = placeOf(s.rows)
+				const place = placeOf(idsOf(s))
 				const values = ids.map(stored)
 				// Every row, and then what's in them: a source can put rows added one after another in at once.
 				// A copy goes just after its row, past the copies already made of rows above it.

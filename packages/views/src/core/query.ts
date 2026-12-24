@@ -133,7 +133,7 @@ export function runQuery(source: DataSource, view: ViewConfig, opts: QueryOption
 
 /** Sub-items nested row by row, by their ids: over any source. */
 function nestById(source: DataSource, field: string, r: QueryResult, n: Omit<Nesting, 'parentOf'>): QueryResult {
-	const at = positionsOf(source.rows)
+	const at = positionsOf(idsOf(source))
 	const isRow = (id: string) => at.has(id)
 	const col = columnOf(source, field)
 	const parents = new Map<string, string | null>()

@@ -211,8 +211,27 @@ export function handOut(ids: readonly string[], was?: { ids: readonly string[]; 
 	owned.set(list, ids)
 	return was && grownFrom(ids) === was.ids ? (grown(was.list, list) as string[]) : (list as string[])
 }
+/** The lists apps keep themselves, each with a copy of what it held when it was last read. */
+const asRead = new WeakMap<readonly string[], readonly string[]>()
+/**
+ * An app's own list of rows as it is now: it may change it in place (Svelte state, or a list it says
+ * it changed), and what's kept for a list goes by which list it is. The same copy while it holds the
+ * same; one that never changes in place (the kit's own, or one `grown`) is itself.
+ */
+function asItIs(rows: readonly string[]): readonly string[] {
+	if (steadyVersion(rows) || isGrown(rows)) return rows
+	const was = asRead.get(rows)
+	// Every one is read, so what's worked out from Svelte state is worked out again when any changes.
+	const now = rows.slice()
+	if (was && was.length === now.length && now.every((id, i) => id === was[i])) return was
+	asRead.set(rows, now)
+	return now
+}
 /** A source's ids as they are, whatever became of the list it handed out. Not to be handed on. */
-export const idsOf = (source: DataSource): readonly string[] => ownList(source.rows)
+export const idsOf = (source: DataSource): readonly string[] => {
+	const { rows } = source
+	return owned.get(rows) ?? asItIs(rows)
+}
 /** The list one handed out is a copy of, or the list itself. */
 export const ownList = (rows: readonly string[]): readonly string[] => owned.get(rows) ?? rows
 /** Each id's place in `rows` (the first, should one repeat), made once per array. */
