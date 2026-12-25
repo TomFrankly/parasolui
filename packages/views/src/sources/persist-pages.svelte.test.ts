@@ -179,6 +179,9 @@ describe('a page that isn’t read', () => {
 			const db = database()
 			await db.store().save('k', first())
 			const [one, other] = [await visit(db.store({ since })), await visit(db.store({ since }))]
+			// (Read there first, as an editor does: one typed over unread, and then found saved by another tab, keeps both texts.)
+			await other.source.loadBody('b')
+			db.read = []
 			let answer = () => {}
 			const held = new Promise<void>((r) => (answer = r))
 			// (Only the first reads wait: they have the page as it was by then.)
@@ -186,6 +189,7 @@ describe('a page that isn’t read', () => {
 			const read = Promise.all([one.source.loadBody('a'), one.source.loadBody('b')])
 			await vi.waitFor(() => expect(db.read).toEqual(['a', 'b']))
 			one.source.setBody('a', doc('typed here'))
+			await quiet(one)
 			other.source.setBody('b', doc('typed there'))
 			await quiet(other)
 			if (since) await vi.waitFor(() => expect(one.source.body('b')).toEqual(doc('typed there')))

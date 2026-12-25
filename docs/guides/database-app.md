@@ -399,7 +399,7 @@ In the renderer, pass `store: window.rows` to `persistSource`. Data already unde
 
 The pages are often most of the data. `rowStore({ transact, pagesWhenOpened: true })` leaves them out when a source opens, and reads each one when someone opens its row. Add `loadBody` to `calls` in the preload script, and pass the store as before. 5,000 rows with 5,000 pages then open about four times as fast and take a ninth of the memory.
 
-- A row's page in a view waits for its text, and says so with a way to try again when it couldn't be read. An editor of your own has to wait too: draw it once `source.bodyLoaded(id)` is true. What's written before that replaces the page.
+- A row's page in a view waits for its text, and says so with a way to try again when it couldn't be read. An editor of your own has to wait too: draw it once `source.bodyLoaded(id)` is true. What's written before that replaces the page, or is joined to it when another window saves first.
 - A page that nobody has opened isn't known, which is not the same as empty. It stays in the store, whatever happens to its row, until the row is deleted from the trash.
 - `migrate` gets every page, so the first visit after a new `version` reads them all.
 - `clear()` forgets the pages too, so a source that stays on screen after it has only those that were opened.
