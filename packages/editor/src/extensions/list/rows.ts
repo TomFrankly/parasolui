@@ -5,9 +5,9 @@
  */
 import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import type { Transaction } from 'prosemirror-state';
-import { blockStarts, childIndexAt, containerAt, containers, docContainer, isBlockNode, isContainer, posOf, siblings, type Container } from '../../model/blocks';
+import { blockPos, blockStarts, childIndexAt, containerAt, containerAtPos, containers, docContainer, isBlockNode, isContainer, posOf, siblings, type Container } from '../../model/blocks';
 import { depthOf, isChildless, nests, withDepth } from '../../model/depth';
-import { childrenToOutdent, groupEnd as rowsGroupEnd, listChildren, listOrdinals, rebaseDepths, survivorDepths, type FlatListKind, type FlatRow } from '../../model/flat';
+import { childrenToOutdent, listChildren, listOrdinals, rebaseDepths, survivorDepths, type FlatListKind, type FlatRow } from '../../model/flat';
 
 export type { FlatListKind } from '../../model/flat';
 
@@ -38,10 +38,10 @@ export const rowOf = (node: PMNode): FlatRow =>
 			: nests(node)
 				? { list: false, depth: depthOf(node), ...(isChildless(node) && { childless: true }) }
 				: { list: false, depth: 0, fixed: true };
-/** The children of a document (or a quote) as rows. */
-export function rowsOf(parent: PMNode): FlatRow[] {
+/** The children of a document (or a quote) as rows: all of them, or `from` up to `to`. */
+export function rowsOf(parent: PMNode, from = 0, to = parent.childCount): FlatRow[] {
 	const out: FlatRow[] = [];
-	parent.forEach((node) => out.push(rowOf(node)));
+	for (let i = from; i < to; i++) out.push(rowOf(parent.child(i)));
 	return out;
 }
 
@@ -114,7 +114,12 @@ export function rowContext($pos: ResolvedPos): { container: PMNode; start: numbe
 export const childStarts = (container: PMNode, start: number): number[] => siblings(container).map((p) => p + start);
 
 /** The index just past the block at `index` and the blocks nested under it. */
-export const groupEnd = (doc: PMNode, index: number): number => rowsGroupEnd(rowsOf(doc), index);
+export function groupEnd(doc: PMNode, index: number): number {
+	const { depth } = rowOf(doc.child(index));
+	let end = index + 1;
+	while (end < doc.childCount && rowOf(doc.child(end)).depth > depth) end++;
+	return end;
+}
 
 /** Blocks (a copy, a paste) moved so the shallowest starts at depth 0. A child that was one level deeper stays one level deeper. */
 export function rebaseFlatListDepths(nodes: PMNode[]): PMNode[] {
@@ -131,8 +136,7 @@ export function collectChildrenToOutdent(doc: PMNode, parentPos: number, parentN
 	const container = $at.parent;
 	const index = $at.index();
 	if (container.maybeChild(index) !== parentNode) return [];
-	const starts = childStarts(container, $at.start());
-	return childrenToOutdent(rowsOf(container), index).map((c) => ({ originalPos: starts[c.index], newDepth: c.depth }));
+	return childrenToOutdent(rowsOf(container, index, groupEnd(container, index)), 0).map((c) => ({ originalPos: $at.start() + blockPos(container, index + c.index), newDepth: c.depth }));
 }
 
 export function applyChildOutdenting(tr: Transaction, children: Array<{ originalPos: number; newDepth: number }>, mapFrom = 0): void {
@@ -171,7 +175,7 @@ function byContainer(doc: PMNode, positions: Iterable<number>): { container: Con
 	const groups = new Map<number, { container: Container; positions: number[] }>();
 	for (const pos of positions) {
 		if (pos < 0 || pos > doc.content.size) continue;
-		const container = containerAt(doc.resolve(pos));
+		const container = containerAtPos(doc, pos);
 		const group = groups.get(container.start) ?? { container, positions: [] };
 		group.positions.push(pos);
 		groups.set(container.start, group);
@@ -204,11 +208,15 @@ export function expandWithListChildren(doc: PMNode, positions: Iterable<number>)
  * began at.
  */
 export function outdentSurvivingListChildren(tr: Transaction, doc: PMNode, ranges: { from: number; to: number }[], mapFrom = 0): void {
+	const sorted = [...ranges].sort((a, b) => a.from - b.from);
 	for (const { container } of byContainer(doc, ranges.map((r) => r.from))) {
 		const starts = blockStarts(container);
+		/** How far the ranges that started by the row now looked at reach, and the next range. */
+		let gone = -1;
+		let next = 0;
 		const rows = rowsOf(container.node).map((row, i) => {
-			const end = starts[i] + container.node.child(i).nodeSize;
-			return { ...row, removed: ranges.some((r) => r.from <= starts[i] && r.to >= end) };
+			for (; next < sorted.length && sorted[next].from <= starts[i]; next++) gone = Math.max(gone, sorted[next].to);
+			return { ...row, removed: gone >= starts[i] + container.node.child(i).nodeSize };
 		});
 		for (const [index, depth] of survivorDepths(rows)) {
 			const mapped = tr.mapping.slice(mapFrom).map(starts[index]);

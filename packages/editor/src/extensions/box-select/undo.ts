@@ -12,7 +12,8 @@
 import { isHistoryTransaction, undoDepth } from 'prosemirror-history'
 import type { Node as PMNode } from 'prosemirror-model'
 import { Plugin, PluginKey, type EditorState } from 'prosemirror-state'
-import { blockIdAt, findBlockById } from '../../model/ids'
+import { nodeAt } from '../../model/blocks'
+import { blockIdAt, blockPlaces, findBlockById } from '../../model/ids'
 import { selectedBlocks, withBlockSelection } from './state'
 
 /** A selected block: its id, or `#pos` for one without. */
@@ -26,10 +27,12 @@ const marks = (state: EditorState): Mark[] => selectedBlocks(state).map((pos) =>
 
 function positions(doc: PMNode, list: Mark[]): number[] {
 	const out: number[] = []
+	// The page is gone through once for many of them.
+	const places = list.length > 1 ? blockPlaces(doc) : null
 	for (const m of list) {
-		const pos = m.startsWith('#') ? Number(m.slice(1)) : findBlockById(doc, m)?.pos
+		const pos = m.startsWith('#') ? Number(m.slice(1)) : places ? places.get(m) : findBlockById(doc, m)?.pos
 		// (Past the end when text above a block without an id was taken out elsewhere: `nodeAt` throws there.)
-		if (pos !== undefined && pos !== null && pos < doc.content.size && doc.nodeAt(pos)) out.push(pos)
+		if (pos !== undefined && pos < doc.content.size && nodeAt(doc, pos)) out.push(pos)
 	}
 	return out.sort((a, b) => a - b)
 }

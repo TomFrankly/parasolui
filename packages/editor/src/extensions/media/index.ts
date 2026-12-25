@@ -14,6 +14,7 @@ import { PictureView } from './picture-view';
 import { VideoView } from './view';
 import { EmbedView } from './embed-view';
 import { togglePlaySelected } from './play-key';
+import { sidedPlugin } from './sided';
 
 export * from './paths';
 export { paragraphAfterSelectedNode } from './commands';
@@ -58,6 +59,7 @@ export const media: Extension = {
 	plugins: () => [
 		// 941: the "Saving …" markers, next to the files handler (no events of its own).
 		{ plugin: pendingPlugin(), priority: 941 },
+		{ plugin: sidedPlugin(), priority: 0 },
 		// 990: a double-click on a picture is its lightbox's (the view's own prop before; first among plugins).
 		{ plugin: new Plugin({ props: { handleDoubleClickOn: (_view, _pos, node) => node.type.name === 'image' } }), priority: 990 },
 	],

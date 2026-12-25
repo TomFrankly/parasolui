@@ -5,6 +5,7 @@
  */
 import { overrideShellTip, shellTipOf } from '@parasolui/ui/desktop';
 import { describe, sourceOf, type Source } from './source';
+import { startOfText } from './words';
 
 export type Kind = 'text' | 'tooltip' | 'label' | 'placeholder' | 'alt';
 
@@ -162,5 +163,6 @@ export function tipOf(el: Element): { attr: string; text: string } | null {
 
 /** A little of what a part says, to find it again after a reload. */
 export function quoteOf(el: Element): string {
-	return (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+	const label = el.getAttribute('aria-label');
+	return (label ? label.replace(/\s+/g, ' ').trim() : startOfText(el, 40)).slice(0, 40);
 }

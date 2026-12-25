@@ -24,29 +24,47 @@ export function footnoteRefAt(s: string, i: number): { id: string; end: number }
 	return { id: m[1], end: i + m[0].length };
 }
 
-/** The footnotes' ids in the order their first references come: the first is footnote 1. */
-export function footnoteOrder(doc: Node): string[] {
-	const out: string[] = [];
-	doc.descendants((n) => {
-		if (n.type.name === 'footnote_ref' && n.attrs.label && !out.includes(String(n.attrs.label))) out.push(String(n.attrs.label));
-	});
+const refs = new WeakMap<Node, readonly string[]>();
+const NONE: readonly string[] = [];
+
+/** The labels a block's references have, in order, kept by block: only one that changed is looked through again. */
+function refsIn(block: Node): readonly string[] {
+	let out = refs.get(block);
+	if (out) return out;
+	const found: string[] = [];
+	const look = (n: Node) => {
+		if (n.type.name === 'footnote_ref' && n.attrs.label) found.push(String(n.attrs.label));
+	};
+	look(block);
+	block.descendants(look);
+	refs.set(block, (out = found.length ? found : NONE));
 	return out;
+}
+
+/** The footnotes' ids in the order their first references come: the first is footnote 1. */
+export const footnoteOrder = (doc: Node): string[] => orderIn(doc.children);
+
+function orderIn(blocks: readonly Node[]): string[] {
+	const out = new Set<string>();
+	for (const block of blocks) for (const label of refsIn(block)) out.add(label);
+	return [...out];
+}
+
+export const isNote = (node: Node): boolean => node.type.name === 'footnote';
+
+/** The footnotes among a page's blocks, in the order of their first references (ones nothing refers to last). */
+export function notesInOrder(blocks: readonly Node[]): Node[] {
+	const notes = blocks.filter(isNote);
+	if (!notes.length) return notes;
+	const order = new Map(orderIn(blocks).map((label, k) => [label, k]));
+	const rank = (n: Node) => order.get(String(n.attrs.label)) ?? order.size;
+	return notes.sort((a, b) => rank(a) - rank(b));
 }
 
 /** The page with its footnotes moved to the end, in the order of their first references (ones nothing refers to last). */
 export function footnotesLast(doc: Node): Node {
-	const rest: Node[] = [];
-	const notes: Node[] = [];
-	// top-level-ok: footnote definitions are the page's own blocks
-	doc.forEach((n) => (n.type.name === 'footnote' ? notes : rest).push(n));
-	if (!notes.length) return doc;
-	const order = footnoteOrder(doc);
-	const rank = (n: Node) => {
-		const k = order.indexOf(String(n.attrs.label));
-		return k < 0 ? order.length : k;
-	};
-	notes.sort((a, b) => rank(a) - rank(b));
-	return doc.type.create(doc.attrs, [...rest, ...notes]);
+	const notes = notesInOrder(doc.children);
+	return notes.length ? doc.type.create(doc.attrs, [...doc.children.filter((n) => !isNote(n)), ...notes]) : doc;
 }
 
 export const footnoteMarkdown: MarkdownRules = {

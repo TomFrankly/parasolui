@@ -31,6 +31,27 @@ status: ready
 - Show the editor once the page has loaded, not before with an empty `doc`.
 - If you take the document from the editor's view yourself, save `docJSON(doc)`, not `doc.toJSON()`.
 
+### Save only the blocks that changed
+
+`onchange` gets the whole page each time. To send or store only what changed, use its third argument, `{ from, to, blocks }`: put `blocks` in place of the page's blocks from index `from` up to `to`, which isn't included.
+
+```ts
+function save(id: string, doc: unknown, change?: PageChange) {
+	if (change) return patch(id, { base: revision, ...change })
+	return put(id, doc)
+}
+```
+
+The change is to the page the call before gave you or, the first time, to the page the editor opened with. Save the whole `doc` when:
+
+- There is no `change`. That's after a new `doc` came in, after an `onchange` that threw, and the first time for a page whose blocks weren't saved by this editor yet, such as one with no block ids.
+- Your stored page isn't the one the change was made to, for example because another tab saved it. Keep a revision number and check it where you store the page.
+- The last save failed.
+
+`onexit` gets the change as its fourth argument. Browsers send at most 64 KB from a tab that is closing, which a long page's JSON is over and one block's isn't.
+
+For a very long page, set `output="node"` too. The editor then hands over its document without writing the page's JSON, and `docJSON(block)` gives the JSON of each block that changed.
+
 ## When the page changes somewhere else
 
 Another tab, another device or a sync can change the page while it's open. Pass the new version as `doc`, and the editor puts the two together:
@@ -154,20 +175,43 @@ A picture or a file keeps its place while it uploads, even if someone moves or d
 
 ## Keep pages as Markdown files
 
-Read a file with `fromMarkdown`, and write it with `writeMarkdown` and the file's own format, so its line endings and last lines stay as they were:
+Open a file with `openMarkdown`. It gives the page, and a `write` that turns each save back into the file:
 
-```ts
-import { fromMarkdown, markdownFormat, writeMarkdown } from '@parasolui/editor/markdown'
-import { schema } from '@parasolui/editor/schema'
+```svelte
+<script lang="ts">
+	import type { Node } from 'prosemirror-model'
+	import { PageEditor } from '@parasolui/editor'
+	import { openMarkdown } from '@parasolui/editor/markdown'
+	import { schema } from '@parasolui/editor/schema'
 
-const page = fromMarkdown(file, schema)
-const format = markdownFormat(file)
-const saved = writeMarkdown(page, { format })
+	let { file, save }: { file: string; save: (text: string) => void } = $props()
+
+	const open = openMarkdown(file, schema)
+</script>
+
+<PageEditor initialDoc={open.doc} output="node" onchange={(page) => save(open.write(page as Node | null))} />
 ```
 
-What a page has no block for, such as raw HTML, math or front matter, shows as its source and is written back as it was. Some Markdown is still written another way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code.
+Every block that didn't change keeps its own text in the file, whatever its style: `*` bullets, a title underlined with `===`, three blank lines in a row. Only the blocks that were edited are written, so a save costs about the same on a long page as on a short one, and undoing an edit brings the file's text back. A page that is one long outline, table, quote or paragraph is the exception: a change in it reads all of that block again.
 
-Before the first save of a file your app didn't write, check what a save would change:
+If the file changes on disk while its page is open, open the new text and give its page to the editor as `doc` (`initialDoc` is read only once). Save through the new `write`: every block that stays the same still keeps its own text.
+
+An edited block is written the editor's way, with the same meaning: a heading underlined with `===` becomes `#`, and indented code becomes fenced code. A block beside it is written again only where its own text would now say something else, such as two paragraphs that only a deleted line kept apart. Numbered rows keep the numbers they had, so a new row in the middle gives 1, 2, 2, 3, which reads as 1 to 4.
+
+What a page has no block for, such as raw HTML, math or front matter, shows as its source and is written back as it was.
+
+To make a file from a page that didn't come from one, use `writeMarkdown`. `fromMarkdown` reads a file only once, with nothing kept for a save:
+
+```ts
+import { fromMarkdown, writeMarkdown } from '@parasolui/editor/markdown'
+
+const page = fromMarkdown(file, schema)
+const text = writeMarkdown(page)
+```
+
+`writeMarkdown` writes the whole page the editor's way. Give it `{ format: markdownFormat(file) }` to keep a file's line endings and last lines.
+
+Before the first `writeMarkdown` over a file your app didn't write, check what it would change:
 
 ```ts
 import { markdownChanges } from '@parasolui/editor/markdown'
@@ -177,4 +221,10 @@ const { changes, lost } = await markdownChanges(file, schema)
 
 `changes` lists each run of lines that would be written another way. `lost` lists the words the saved file wouldn't have. If `lost` isn't empty, keep a copy of the file or open it read-only.
 
-`MarkdownSource` edits the Markdown itself. Give each file its own with `{#key id}`, as above.
+`MarkdownSource` edits the Markdown itself. Give each file its own with `{#key id}`, as above. Its `onchange` gets the whole text at every letter. For long files, use `onedit`, which gets only what changed, and make the text when you save:
+
+```svelte
+<MarkdownSource value={file} label="Notes, Markdown" onedit={(edits, text) => saveSoon(text)} />
+```
+
+`edits` is a list of `{ from, to, insert }`, with positions in the text before the change. Call `text()` when the save runs, not in `onedit`: it gives the text as it is by then, even after the editor has closed.

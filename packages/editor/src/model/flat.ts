@@ -104,7 +104,8 @@ export function groupEnd(rows: readonly FlatRow[], index: number): number {
 /** The rows nested under row `index`: the deeper rows right after it. */
 export function listChildren(rows: readonly FlatRow[], index: number): number[] {
 	const out: number[] = [];
-	for (let i = index + 1; i < groupEnd(rows, index); i++) out.push(i);
+	const end = groupEnd(rows, index);
+	for (let i = index + 1; i < end; i++) out.push(i);
 	return out;
 }
 
@@ -204,7 +205,8 @@ export function setDepthChange(rows: readonly FlatRow[], indices: Iterable<numbe
 	const moved = new Set<number>();
 	for (const i of [...new Set(indices)].sort((a, b) => a - b)) {
 		if (i < 0 || i >= rows.length || rows[i].fixed || moved.has(i)) continue;
-		for (let j = i; j < groupEnd(rows, i); j++) {
+		const end = groupEnd(rows, i);
+		for (let j = i; j < end; j++) {
 			if (moved.has(j) || rows[j].fixed) continue;
 			next[j] += delta;
 			moved.add(j);
@@ -246,12 +248,16 @@ export function settleDepths(rows: readonly FlatRow[], previous: FlatRow | null)
  * Returns the new depth of each surviving row that changes. (outdentSurvivingListChildren)
  */
 export function survivorDepths(rows: readonly (FlatRow & { removed: boolean })[]): Map<number, number> {
-	const parentOf = (index: number): number | null => {
-		const depth = rows[index].depth;
-		if (depth <= 0) return null;
-		for (let i = index - 1; i >= 0; i--) if (rows[i].depth < depth) return rows[i].depth === depth - 1 ? i : null;
-		return null;
-	};
+	/** The row each is nested right under: the last one above it that's shallower, when that's by one level. */
+	const parents: (number | null)[] = [];
+	const above: number[] = [];
+	rows.forEach(({ depth }, index) => {
+		while (above.length && rows[above[above.length - 1]].depth >= depth) above.pop();
+		const last = above[above.length - 1];
+		parents.push(depth > 0 && last !== undefined && rows[last].depth === depth - 1 ? last : null);
+		above.push(index);
+	});
+	const parentOf = (index: number): number | null => parents[index];
 	const out = new Map<number, number>();
 	rows.forEach((row, index) => {
 		if (row.removed || row.depth === 0) return;

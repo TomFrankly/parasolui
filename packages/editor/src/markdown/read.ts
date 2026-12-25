@@ -43,7 +43,7 @@ function lineEndFor(lines: string[]): string {
 }
 
 /** The addresses a file gives its references (`[a]: https://…`), outside its code. */
-function definitionsOf(lines: string[]): Map<string, Definition> {
+export function definitionsOf(lines: string[]): Map<string, Definition> {
 	const all = new Map<string, Definition>();
 	let fence = '';
 	for (const [k, line] of lines.entries()) {
@@ -56,20 +56,23 @@ function definitionsOf(lines: string[]): Map<string, Definition> {
 	return all;
 }
 
-/** `[text][label]`, `[label][]` or `[label]` with its `[` at `i`, when the file gives that label an address. */
-function referenceAt(s: string, i: number, all: Map<string, Definition>) {
-	const close = all.size ? bracketClose(s, i) : -1;
+/** `[text][label]`, `[label][]` or `[label]` with its `[` at `i`, when the file gives that label an address. Every label looked for goes in `looked`. */
+function referenceAt(s: string, i: number, all: Map<string, Definition>, looked?: Set<string>) {
+	const close = all.size || looked ? bracketClose(s, i) : -1;
 	if (close < 0) return null;
 	const label = s.slice(i + 1, close);
 	const second = s[close + 1] === '[' ? bracketClose(s, close + 1) : -1;
 	const own = second > 0 ? s.slice(close + 2, second) : '';
-	const def = all.get(labelKey(own || label));
+	const key = labelKey(own || label);
+	looked?.add(key);
+	const def = all.get(key);
 	return def ? { label, href: def.href, ...(def.title && { title: def.title }), end: (second > 0 ? second : close) + 1, ref: own || label } : null;
 }
 
-function reader(schema: Schema, rules: Rules, options: ReadOptions = {}, refs = new Map<string, Definition>()): MarkdownReader {
+function reader(schema: Schema, rules: Rules, options: ReadOptions = {}, refs = new Map<string, Definition>(), looked?: Set<string>): MarkdownReader {
 	const eachLine = options.lineBreaks === 'paragraph';
-	let nested = 0;
+	// A file read in parts is already in its blocks.
+	let nested = looked ? 1 : 0;
 	const md: MarkdownReader = {
 		schema,
 		blocks: (lines) => {
@@ -89,7 +92,7 @@ function reader(schema: Schema, rules: Rules, options: ReadOptions = {}, refs = 
 			return withLineEnds(md.inline(joinLines(lines, mark, ends, eachLine)), mark, ends, schema);
 		},
 		blockAt: (lines, at) => rules.blocks.find((r) => r.starts(lines, at))?.name ?? null,
-		link: (text, at) => linkAt(text, at) ?? referenceAt(text, at, refs),
+		link: (text, at) => linkAt(text, at) ?? referenceAt(text, at, refs, looked),
 		bracketClose,
 		unescape,
 	};
@@ -210,10 +213,10 @@ function readInline(s: string, active: readonly Mark[], md: MarkdownReader, rule
 }
 
 /** True for a line of nothing but spaces and tabs (a no-break space is text). */
-const isBlank = (line: string) => !/[^ \t\f\v]/.test(line);
+export const isBlank = (line: string) => !/[^ \t\f\v]/.test(line);
 
 /** How far in a line starts: its leading spaces, a tab as four. */
-function indentOf(line: string): number {
+export function indentOf(line: string): number {
 	let width = 0;
 	for (const c of line) {
 		if (c === ' ') width++;
@@ -274,8 +277,36 @@ function indentedCode(lines: string[], at: number, indent: number, open: number[
 	return { node: withDepth(type.create(null, md.schema.text(text)), out.length ? depth : 0), next };
 }
 
-function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine = false): Node[] {
+/** Which of the lines to read, for a file read in parts (`readPart`): `at` is called before each block and blank line, with how many blocks there are. */
+type Part = { from: number; until: number; under: boolean; at(line: number, blocks: number): void };
+
+/** A run of lines indented by `indent` or more, up to line `end`, with that taken off: `lines`, from line `at` on. */
+type Inside = { indent: number; at: number; end: number; lines: string[] };
+
+/**
+ * The lines an indented block at line `i` reads from: its own, up to the first one indented less,
+ * with its indent off. A block's lines are the rest of those the one before it in the same run had,
+ * so `runs` keeps them: a long list under one row is gone through once, not once for each row.
+ */
+function linesInside(runs: Inside[], lines: string[], i: number, indent: number): string[] {
+	while (runs.length && (runs[runs.length - 1].end <= i || runs[runs.length - 1].indent > indent)) runs.pop();
+	const run = runs[runs.length - 1];
+	if (run?.indent === indent) {
+		if (i - run.at === 1) run.lines.shift();
+		else run.lines.splice(0, i - run.at);
+		run.at = i;
+		return run.lines;
+	}
+	let end = i + 1;
+	while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) >= indent)) end++;
+	const inside = lines.slice(i, end).map((line) => dedent(line, indent));
+	runs.push({ indent, at: i, end, lines: inside });
+	return inside;
+}
+
+function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine = false, part?: Part): Node[] {
 	const out: Node[] = [];
+	const runs: Inside[] = [];
 	/** The indents of the blocks above that are still open (the ones a block can nest under), outermost first. */
 	const open: number[] = [];
 	/** Blank lines since the last block. */
@@ -284,10 +315,13 @@ function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine 
 	const add = (nodes: Node[]) => {
 		const gap = blank;
 		blank = 0;
-		if (eachLine && out.length && nodes.length) nodes = [withGap(nodes[0], gap), ...nodes.slice(1)];
+		if (eachLine && (out.length || part?.under) && nodes.length) nodes = [withGap(nodes[0], gap), ...nodes.slice(1)];
 		out.push(...nodes);
 	};
-	for (let i = 0; i < lines.length; ) {
+	const until = part?.until ?? lines.length;
+	let i = part?.from ?? 0;
+	while (i < until) {
+		part?.at(i, out.length);
 		if (isBlank(lines[i])) {
 			blank++;
 			i++;
@@ -309,28 +343,46 @@ function readBlocks(lines: string[], md: MarkdownReader, rules: Rules, eachLine 
 			i += got.lines;
 			continue;
 		}
-		// An indented block reads from its own lines, up to the first one indented less, with its indent off.
-		let end = i + 1;
-		while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) >= indent)) end++;
-		const got = readBlock(
-			lines.slice(i, end).map((line) => dedent(line, indent)),
-			0,
-			md,
-			rules,
-			eachLine,
-		);
+		const got = readBlock(linesInside(runs, lines, i, indent), 0, md, rules, eachLine);
 		add(got.nodes.map((node) => withDepth(node, depth + depthOf(node))));
 		i += got.lines;
 	}
+	if (part) return part.at(i, out.length), out;
 	return rules.settle.reduce((blocks, settle) => settle(blocks), out);
 }
 
+/** The blocks one step of the reader made (one, but for a rule that makes several, and none for a line it leaves out), the lines it took, and the labels its text could be references to. */
+export type Piece = { from: number; to: number; nodes: Node[]; labels: ReadonlySet<string> | null };
+
+/**
+ * Reads the lines of a file from `from` to `until` (each the first line of a block that isn't
+ * indented) as the whole file's reader does: the rules still see the lines around them. `under`:
+ * something is above them. The blocks are as read, not looked over together (`settle`); `end` is
+ * the line reading stopped at, past `until` when the last block took more.
+ */
+export function readPart(lines: string[], schema: Schema, options: ReadOptions, refs: Map<string, Definition>, from: number, until: number, under: boolean): { pieces: Piece[]; end: number } {
+	const rules = rulesOf(schema);
+	const looked = new Set<string>();
+	const steps: { line: number; blocks: number; labels: ReadonlySet<string> | null }[] = [];
+	const at = (line: number, blocks: number) => {
+		steps.push({ line, blocks, labels: looked.size ? new Set(looked) : null });
+		looked.clear();
+	};
+	const nodes = readBlocks(lines, reader(schema, rules, options, refs, looked), rules, options.lineBreaks === 'paragraph', { from, until, under, at });
+	const pieces: Piece[] = [];
+	for (let k = 1; k < steps.length; k++) {
+		const [a, b] = [steps[k - 1], steps[k]];
+		if (!isBlank(lines[a.line])) pieces.push({ from: a.line, to: Math.min(b.line, lines.length), nodes: nodes.slice(a.blocks, b.blocks), labels: b.labels });
+	}
+	return { pieces, end: Math.min(steps[steps.length - 1]?.line ?? from, lines.length) };
+}
+
 /** A file's lines, its byte order mark left out (`markdownFormat` tells of it). */
-const split = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+export const splitLines = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
 
 /** Markdown text as blocks of `schema` (by its extensions' rules), or null when there are none. `options`: how it reads (ReadOptions). */
 export function markdownToNodes(text: string, schema: Schema, options: ReadOptions = {}): Node[] | null {
-	const lines = split(text);
+	const lines = splitLines(text);
 	const blocks = reader(schema, rulesOf(schema), options, definitionsOf(lines)).blocks(lines);
 	return blocks.length ? blocks : null;
 }
@@ -342,7 +394,7 @@ export function markdownToNodes(text: string, schema: Schema, options: ReadOptio
  * line break), and spaces at either end are dropped.
  */
 export function inlineMarkdown(text: string, schema: Schema): Node[] {
-	return text ? reader(schema, rulesOf(schema)).text(split(text)) : [];
+	return text ? reader(schema, rulesOf(schema)).text(splitLines(text)) : [];
 }
 
 /**
@@ -353,7 +405,7 @@ export function inlineMarkdown(text: string, schema: Schema): Node[] {
  * Obsidian vault as Obsidian shows it, for `writeMarkdown` with the same option to write back.
  */
 export function fromMarkdown(text: string, schema: Schema, options: ReadOptions = {}): Node {
-	const lines = split(text);
+	const lines = splitLines(text);
 	// Front matter is a file's own, so only here: a paragraph holding it as written.
 	const front = frontMatterLines(lines);
 	const matter = front ? verbatimParagraph(schema, lines.slice(0, front)) : null;

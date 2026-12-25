@@ -11,10 +11,10 @@
  * Left out (Markdown can't keep them, or they wait for a need): column widths, a header column,
  * merging cells from the UI (spans read and write), dragging rows and columns, sorting.
  */
-import { tableEditing } from 'prosemirror-tables';
 import type { Extension } from '../../core/extension';
 import { tableMarkdown } from '../../markdown/nodes/table';
 import { alignColumns, clearCells, deleteColumns, deleteRows, duplicateColumns, duplicateRows, insertColumn, insertRow, insertTable, toggleHeaderRow } from './commands';
+import { tableEditingPlugin } from './editing';
 import { tableGripsPlugin } from './grips';
 import { cellBelow, leaveTable, nextCellOrRow, previousCell, stayInCell, verticalArrow } from './keys';
 import { cellPaste, textTablePaste } from './paste';
@@ -72,7 +72,7 @@ export const table: Extension = {
 		{ plugin: tableScrollPlugin(), priority: 440 },
 		// 90: under the keymap (100), so Tab, Enter and Up and Down are ours; it takes Left and Right
 		// across cells, Shift+arrows (cell selection), the pointer's cell selection and fixing tables.
-		{ plugin: tableEditing(), priority: 90 },
+		{ plugin: tableEditingPlugin(), priority: 90 },
 	],
 	paste: () => [cellPaste, textTablePaste],
 };

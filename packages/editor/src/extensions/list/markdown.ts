@@ -11,7 +11,7 @@
 import type { Node } from 'prosemirror-model';
 import type { MarkdownRules, MarkdownWriter } from '../../core/markdown';
 import { depthOf, nests } from '../../model/depth';
-import { rulesOf } from '../../markdown/rules';
+import { rulesOf, settlesInPart } from '../../markdown/rules';
 import { readStart } from './schema';
 
 const LIST = /^(\s*)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*)|[ \t]*)$/s;
@@ -114,6 +114,6 @@ export const listMarkdown: MarkdownRules = {
 	write: { [ROW]: writeRow },
 	// A to-do's children line up under its text past the `- `, not past the box.
 	column: { [ROW]: (node, md) => (node.attrs.kind === 'todo' ? 2 : markerOf(md).length) },
-	settle: firstNumbers,
+	settle: settlesInPart(firstNumbers),
 	tight: (node, md) => node.type.name === ROW && !!layoutOf(md.parent)[md.index]?.tight,
 };

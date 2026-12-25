@@ -13,6 +13,8 @@
     parent handing back what it was given, late or not, changes nothing. Another file's text replaces
     the text and its undo: give each file its own editor (`{#key id}`) so nothing of one reaches another.
     Lines end as the file's do (Windows line endings stay).
+  - `onedit` gets only what changed (`{ from, to, insert }`), for a long file or one saved now and
+    then: nothing makes the whole text until the app calls the `text()` it comes with.
   - `shared`: the same text is edited in another editor too (a second pane). Its edits come in as
     just what changed: this editor's caret, selection, scroll and undo stay put.
   - `language` edits another language in place of Markdown (a code file): a CodeMirror language such
@@ -33,12 +35,14 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte'
 	import type { Extension } from '@codemirror/state'
-	import type { MarkdownSourceHandle } from './types'
+	import { lineEndOf, plainLines, textChange } from './text-change'
+	import type { MarkdownSourceEdit, MarkdownSourceHandle } from './types'
 
 	let {
 		value,
 		label,
 		onchange,
+		onedit,
 		onready,
 		wrap = true,
 		spellcheck = true,
@@ -57,6 +61,8 @@
 		label: string
 		/** Gets the whole text after each change. */
 		onchange?: (text: string) => void
+		/** Gets what each change changed, for a long file: the whole text isn't made until the app asks for it with `text()`, when it saves. Positions are in the text before the change; put several in from the last to the first. */
+		onedit?: (edits: MarkdownSourceEdit[], text: () => string) => void
 		/** Gets the editor's handle once it has loaded: `find()`, `focus()`, `lineAtY(y)`, `lineBox(line)` and `select(line)`. */
 		onready?: (handle: MarkdownSourceHandle) => void
 		/** Wraps long lines. Default: true. */
@@ -115,7 +121,12 @@
 		get extensions() {
 			return extensions
 		},
-		onchange: (text: string) => onchange?.(text),
+		get onchange() {
+			return onchange
+		},
+		get onedit() {
+			return onedit
+		},
 	}
 
 	$effect(() => {
@@ -153,6 +164,21 @@
 		if (ready) untrack(() => made?.setExtensions(next))
 	})
 
+	/** The plain text field's lines end in `\n`, whatever the file's do. */
+	const plain = $derived(plainLines(value))
+	/** Its text before what's being typed in it. */
+	let before = $derived(plain)
+	function typed(field: HTMLTextAreaElement) {
+		const eol = lineEndOf(value)
+		const inFile = (text: string) => (eol === '\n' ? text : text.replaceAll('\n', eol))
+		const { from, to, insert } = textChange(before, field.value)
+		const at = (pos: number) => inFile(before.slice(0, pos)).length
+		const edit = onedit && { from: at(from), to: at(to), insert: inFile(insert) }
+		before = field.value
+		onchange?.(inFile(field.value))
+		if (edit) onedit?.([edit], () => inFile(field.value))
+	}
+
 	onDestroy(() => {
 		gone = true
 		made?.destroy()
@@ -162,7 +188,7 @@
 
 <div class="parasol-source {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
 	{#if failed}
-		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} {value} oninput={(e) => onchange?.(e.currentTarget.value)}></textarea>
+		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} value={plain} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
 	{:else}
 		<div bind:this={host} class="parasol-source-host"></div>
 		{#if !ready}

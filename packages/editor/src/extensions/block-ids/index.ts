@@ -12,7 +12,8 @@ import { Mapping } from 'prosemirror-transform';
 import type { Extension } from '../../core/extension';
 import { keepRuleState } from '../../core/appended';
 import { changedSpan } from '../../model/changes';
-import { blockIdAt, fixIds, idBlocks, idBlocksIn, knownIds, newBlockId, type IdChange } from '../../model/ids';
+import { setAttributes } from '../../model/together';
+import { blockIdAt, blockPlaces, fixIds, idBlocksIn, knownIds, newBlockId, type IdChange } from '../../model/ids';
 
 /**
  * The ids of a document whose ids are all there and all different, so a change only has to
@@ -20,46 +21,62 @@ import { blockIdAt, fixIds, idBlocks, idBlocksIn, knownIds, newBlockId, type IdC
  */
 type Known = { doc: Node; ids: Set<string> };
 
-const idsIn = (blocks: { id: string | null }[]): string[] => blocks.flatMap((b) => (b.id ? [b.id] : []));
-
 /**
  * fixIds for a change to a document with known ids: the blocks the change touched are compared
- * with the ones they replaced. A block with no id gets one by the same rules (and the same calls
- * to `makeId`, in the same order); an id that's now on two blocks needs the whole page's rules
- * (which copy keeps it), so this gives up (false) and fixIds runs instead.
+ * with the ones they replaced. A block with no id, or with one another block has too (a block split
+ * in two, a copy), gets one by the same rules (and the same calls to `makeId`, in the same order).
+ * Gives up (false) when a block the change left alone is the one to get a new id: fixIds runs instead.
  */
 function fixTouched(tr: Transaction, trs: readonly Transaction[], known: Known, makeId: () => string, change: IdChange): boolean {
 	const span = changedSpan(trs);
 	if (!span) return true;
 	const grew = tr.doc.content.size - known.doc.content.size;
-	const old = idsIn(idBlocksIn(known.doc, span.from, span.to - grew));
+	const old = new Map(idBlocksIn(known.doc, span.from, span.to - grew).map((b) => [b.id, b.pos]));
 	const now = idBlocksIn(tr.doc, span.from, span.to);
-	const gone = new Set(old);
+	/** Every id but the changed blocks'. */
 	const used = known.ids;
-	for (const id of old) used.delete(id);
-	const missing: number[] = [];
-	const seen = new Set<string>();
-	for (const b of now) {
-		const id = b.id;
-		if (!id) missing.push(b.pos);
-		else if (seen.has(id) || used.has(id)) {
-			for (const g of gone) used.add(g);
-			return false;
-		} else seen.add(id);
+	for (const id of old.keys()) if (id) used.delete(id);
+	const first = new Map<string, number>();
+	const twice = new Set<string>();
+	for (const { id, pos } of now) {
+		if (!id) continue;
+		if (first.has(id) || used.has(id)) twice.add(id);
+		if (!first.has(id)) first.set(id, pos);
 	}
-	for (const id of seen) used.add(id);
+	/** The place that keeps an id two blocks have: the old block's, else the first. */
+	const keeper = new Map<string, number>();
+	if (twice.size) {
+		const places = new Set(now.map((b) => `${b.pos} ${b.id}`));
+		let left: Map<string, number> | undefined;
+		for (const id of twice) {
+			const other = used.has(id) ? (left ??= blockPlaces(known.doc)).get(id)! : null;
+			const was = other ?? old.get(id);
+			const at = was === undefined ? -1 : change.mapping.map(was, 1);
+			let keeps = places.has(`${at} ${id}`) ? at : first.get(id)!;
+			if (other !== null) {
+				const there = other < span.from ? other : other + grew;
+				if (at !== there && !(there < keeps && keeps !== at)) return false;
+				keeps = there;
+			}
+			keeper.set(id, keeps);
+		}
+	}
+	for (const id of first.keys()) used.add(id);
 	const fresh = () => {
 		let id = makeId();
 		while (used.has(id)) id = makeId();
 		used.add(id);
 		return id;
 	};
-	for (const pos of missing) {
+	const given: { pos: number; value: string }[] = [];
+	for (const { id: has, pos } of now) {
+		if (has && (!twice.has(has) || keeper.get(has) === pos)) continue;
 		let id: string | null = null;
-		const was = blockIdAt(change.before, change.back.map(pos, 1));
+		const was = has ? null : blockIdAt(change.before, change.back.map(pos, 1));
 		if (was && !used.has(was)) used.add((id = was));
-		tr.setNodeAttribute(pos, 'id', id ?? fresh());
+		given.push({ pos, value: id ?? fresh() });
 	}
+	setAttributes(tr, 'id', given);
 	return true;
 }
 
@@ -84,7 +101,7 @@ export const blockIdsPlugin = (makeId: () => string = newBlockId) => {
 			}
 			if (!(known && known.doc === before.doc && fixTouched(tr, trs, known, makeId, change))) {
 				fixIds(tr, makeId, change);
-				known = { doc: tr.doc, ids: new Set(idsIn(idBlocks(tr.doc))) };
+				known = { doc: tr.doc, ids: new Set(blockPlaces(tr.doc).keys()) };
 			}
 			// Not in the middle of a word an input method is composing: the block would be drawn again
 			// under it. The next change gives the ids.

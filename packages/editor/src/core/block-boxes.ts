@@ -11,7 +11,7 @@
  * beside a floated picture) are one even tint.
  */
 import type { EditorView } from 'prosemirror-view';
-import { blockSet, containerAt, isBlockNode, type Container } from '../model/blocks';
+import { blockSet, containerAtPos, isBlockNode, type Container } from '../model/blocks';
 import { depthOf } from '../model/depth';
 import { drawnBlocks, forgetRects, type DrawnBlock } from './rects';
 
@@ -147,7 +147,7 @@ class BlockBoxes {
 		const groups = new Map<number, Set<number>>();
 		for (const pos of new Set([...this.sets.values()].flat())) {
 			if (pos >= doc.content.size) continue;
-			const { start } = containerAt(doc.resolve(pos));
+			const { start } = containerAtPos(doc, pos);
 			if (!groups.has(start)) groups.set(start, new Set());
 			groups.get(start)!.add(pos);
 		}

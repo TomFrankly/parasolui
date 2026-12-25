@@ -20,19 +20,19 @@
  *
  * Moved here from boxSelect.ts in the restructure and split: state.ts, draw.ts.
  */
-import type { Node as PMNode } from 'prosemirror-model'
 import { Plugin, TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import { isHistoryTransaction } from 'prosemirror-history'
 import { DecorationSet, type EditorView } from 'prosemirror-view'
 import { showBoxes } from '../../core/block-boxes'
-import { blockOf, blockStarts, deleteBlockRanges } from '../../model/blocks'
+import { forView } from '../../core/decorations'
+import { blockOf, blockStarts, deleteBlockRanges, nodeAt, nodesAt } from '../../model/blocks'
 import { fillClipboard } from '../clipboard'
 import { outdentSurvivingListChildren, toggleTodosAt } from '../list'
 import { blockDecos, clear, decosOf, dragging, focus, hasBlockSelection, held, key, selectBlocks, selectedBlocks, type BoxMeta, type BoxState } from './state'
 
 function ranges(state: EditorState) {
 	return selectedBlocks(state).flatMap((from) => {
-		const node = state.doc.nodeAt(from)
+		const node = nodeAt(state.doc, from)
 		return node ? [{ from, to: from + node.nodeSize }] : []
 	})
 }
@@ -87,10 +87,7 @@ function typeAtEnd(view: EditorView) {
 
 /** Puts the selected blocks on the clipboard as a block copy does (clipboard.ts): list rows as nested lists, Markdown as text. */
 function copy(view: EditorView, event: ClipboardEvent): boolean {
-	const nodes = selectedBlocks(view.state).flatMap((pos): PMNode[] => {
-		const n = view.state.doc.nodeAt(pos)
-		return n ? [n] : []
-	})
+	const nodes = nodesAt(view.state.doc, selectedBlocks(view.state))
 	if (!nodes.length || !event.clipboardData) return false
 	event.preventDefault()
 	fillClipboard(event.clipboardData, nodes, view)
@@ -111,7 +108,7 @@ export function boxSelectPlugin(): Plugin<BoxState> {
 			},
 		},
 		props: {
-			decorations: (state) => decosOf(state),
+			decorations: (state) => forView(decosOf(state)),
 			handleKeyDown(view, e) {
 				if (!hasBlockSelection(view.state)) return false
 				if (['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) return false

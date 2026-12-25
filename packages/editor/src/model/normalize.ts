@@ -23,7 +23,7 @@
  */
 import { Fragment, type Node } from 'prosemirror-model';
 import { Transform } from 'prosemirror-transform';
-import { childIndexAt } from './blocks';
+import { blockPos, childIndexAt, nodesIn } from './blocks';
 import { depthAbove, nests } from './depth';
 
 declare module 'prosemirror-model' {
@@ -106,7 +106,7 @@ function removeEmptyContainers(tr: Transform, touched?: Touched) {
 		gone.push({ from: pos, to: pos + node.nodeSize });
 		return false;
 	};
-	if (touched) tr.doc.nodesBetween(touched.from, touched.to, look);
+	if (touched) nodesIn(tr.doc, touched.from, touched.to, look);
 	else tr.doc.descendants(look);
 	if (!gone.length) return;
 	if (every(tr.doc, hollow)) tr.replaceWith(0, tr.doc.content.size, blankBlock(tr.doc));
@@ -154,16 +154,17 @@ function mapTouched(tr: Transform, steps: number, touched: Touched): Touched {
 function unwrapNodes(tr: Transform, touched?: Touched) {
 	for (let pass = 0; pass < 4; pass++) {
 		const found: { pos: number; node: Node }[] = [];
-		const visit = (parent: Node, start: number, ancestors: Node[]) => {
-			parent.forEach((child, offset) => {
-				const pos = start + offset;
-				if (touched && parent === tr.doc && (pos + child.nodeSize < touched.from || pos > touched.to)) return;
-				if (child.isTextblock || child.isLeaf) return;
-				if (unwrapsHere(child, ancestors)) found.push({ pos, node: child });
-				else visit(child, pos + 1, [...ancestors, child]);
-			});
+		const look = (child: Node, pos: number, ancestors: Node[]): void => {
+			if (child.isTextblock || child.isLeaf) return;
+			if (unwrapsHere(child, ancestors)) found.push({ pos, node: child });
+			else child.forEach((inner, offset) => look(inner, pos + 1 + offset, [...ancestors, child]));
 		};
-		visit(tr.doc, 0, []);
+		const { doc } = tr;
+		if (touched) {
+			// The blocks that end or start at the span's edges too.
+			const first = Math.max(0, childIndexAt(doc, touched.from) - 1);
+			for (let i = first; i < doc.childCount && blockPos(doc, i) <= touched.to; i++) if (blockPos(doc, i + 1) >= touched.from) look(doc.child(i), blockPos(doc, i), []);
+		} else doc.forEach((child, pos) => look(child, pos, []));
 		if (!found.length) return;
 		for (const { pos, node } of found.reverse()) {
 			const blocks = heldBlocks(node);
@@ -209,8 +210,7 @@ function clampPage(doc: Node, touched: Touched, fixes: { pos: number; attrs: Rec
 	if (!doc.childCount) return;
 	const first = Math.min(childIndexAt(doc, touched.from), doc.childCount - 1);
 	const last = Math.min(childIndexAt(doc, Math.max(touched.from, touched.to - 1)), doc.childCount - 1);
-	let pos = 0;
-	for (let i = 0; i < first; i++) pos += doc.child(i).nodeSize;
+	let pos = blockPos(doc, first);
 	let prev: number | null = null;
 	if (first > 0) {
 		const above = doc.child(first - 1);
@@ -256,7 +256,7 @@ function breakLines(tr: Transform, touched?: Touched) {
 		if (parent.canReplace(index, index + 1, pieces)) found.push({ pos, node, pieces });
 		return false;
 	};
-	if (touched) tr.doc.nodesBetween(touched.from, touched.to, look);
+	if (touched) nodesIn(tr.doc, touched.from, touched.to, look);
 	else tr.doc.descendants(look);
 	for (const { pos, node, pieces } of found.reverse()) tr.replaceWith(pos, pos + node.nodeSize, pieces);
 }
