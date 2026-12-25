@@ -54,10 +54,8 @@ export function sortRows<T>(rows: readonly T[], columns: readonly TableColumn<T>
 	const compare = sort && columns.find((c) => c.key === sort.key)?.compare
 	if (!compare) return [...rows]
 	const sign = sort.dir === 'asc' ? 1 : -1
-	return rows
-		.map((row, i) => ({ row, i }))
-		.sort((a, b) => sign * compare(a.row, b.row) || a.i - b.i)
-		.map((x) => x.row)
+	// Array sort is stable, so ties keep the given order.
+	return [...rows].sort((a, b) => sign * compare(a, b) || 0)
 }
 
 /**
@@ -66,17 +64,24 @@ export function sortRows<T>(rows: readonly T[], columns: readonly TableColumn<T>
  * pick the first row, ↑ and End the last.
  */
 export function moveSelection(keys: readonly string[], current: string | null, key: string): string | undefined {
-	if (!keys.length) return undefined
-	const at = current === null ? -1 : keys.indexOf(current)
+	const to = stepTo(keys.length, () => (current === null ? -1 : keys.indexOf(current)), key)
+	return to === undefined ? undefined : keys[to]
+}
+
+/** `moveSelection` by position: `at` gives the selection's (-1 for none), asked only for a key that moves from it. */
+export function stepTo(count: number, at: () => number, key: string): number | undefined {
+	if (!count) return undefined
 	switch (key) {
 		case 'ArrowDown':
-			return keys[at < 0 ? 0 : Math.min(keys.length - 1, at + 1)]
-		case 'ArrowUp':
-			return keys[at < 0 ? keys.length - 1 : Math.max(0, at - 1)]
+			return Math.min(count - 1, at() + 1)
+		case 'ArrowUp': {
+			const from = at()
+			return from < 0 ? count - 1 : Math.max(0, from - 1)
+		}
 		case 'Home':
-			return keys[0]
+			return 0
 		case 'End':
-			return keys[keys.length - 1]
+			return count - 1
 		default:
 			return undefined
 	}

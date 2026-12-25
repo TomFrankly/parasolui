@@ -66,6 +66,9 @@
 		press = null;
 	}
 
+	/** A derived: a list has one Trigger a row, and another row's menu opening isn't news to this one's element. */
+	const state = $derived(menu.open && menu.value === value ? "open" : "closed");
+
 	const handlers: TriggerProps = {
 		oncontextmenu(event) {
 			if (disabled || event.defaultPrevented) return;
@@ -119,7 +122,7 @@
 		// lands, and opens the menu there (as Bits UI's own context menu trigger does).
 		style: "pointer-events: auto",
 		get "data-state"() {
-			return menu.open && menu.value === value ? ("open" as const) : ("closed" as const);
+			return state;
 		},
 	};
 

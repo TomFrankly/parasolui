@@ -23,7 +23,8 @@ export function scrolls(el: HTMLElement): boolean {
 
 /** Does it need its own tab stop: it scrolls and nothing inside it takes focus. */
 export function needsStop(el: HTMLElement): boolean {
-	return scrolls(el) && !el.querySelector(FOCUSABLE)
+	// The search first: most regions hold a button, and then each change inside costs no layout.
+	return !el.querySelector(FOCUSABLE) && scrolls(el)
 }
 
 /**
@@ -34,13 +35,11 @@ export function needsStop(el: HTMLElement): boolean {
 function watchScroll(el: HTMLElement, check: () => void, subtree = true): () => void {
 	check()
 	const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
-	const watchChildren = () => {
-		for (const child of el.children) sized?.observe(child)
-	}
 	sized?.observe(el)
-	watchChildren()
-	const changed = new MutationObserver(() => {
-		watchChildren()
+	for (const child of el.children) sized?.observe(child)
+	const changed = new MutationObserver((records) => {
+		// Only what came in: the rest is watched already.
+		for (const r of records) if (r.target === el) for (const node of r.addedNodes) if (node.parentNode === el && node.nodeType === 1) sized?.observe(node as Element)
 		check()
 	})
 	changed.observe(el, { childList: true, subtree })

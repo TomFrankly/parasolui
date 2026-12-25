@@ -74,6 +74,55 @@ describe('RowWindow', () => {
 		expect(win.parts.find((p) => p.key === 'k5')).toBe(parts.find((p) => p.key === 'k5'))
 	})
 
+	it('draws a far pin on its own in `drawn`, between the gaps of `range`, wherever the list is scrolled', () => {
+		const list = items(5000)
+		let pins = ['k900']
+		const win = new RowWindow(() => list, () => 20, { overscan: 100, pins: () => pins })
+		win.viewH = 400
+		for (const [at, pin] of [
+			[0, 'k900'],
+			[17_900, 'k900'],
+			[60_000, 'k900'],
+			[99_600, 'k0'],
+			[50_000, 'k4999'],
+			[50_000, 'k2494'],
+			[50_000, 'k2495'],
+		] as const) {
+			pins = [pin]
+			win.scrollTop = at
+			// Only the pins outside state changed: read again as a scroll would.
+			win.scrollTop = at + 1
+			const { drawn, range, near } = win
+			// Never the items between: the ones near the screen, the pin, and at most a gap.
+			expect(near.end - near.start).toBeLessThanOrEqual(32)
+			expect(drawn.length).toBeLessThanOrEqual(34)
+			// Each drawn item sits at its offset, and the whole is as tall as the list.
+			let y = range.top
+			for (const p of drawn) {
+				if ('gap' in p) y += p.gap
+				else expect([p.key, y]).toEqual([p.key, Number(p.key.slice(1)) * 20]), (y += 20)
+			}
+			expect(y + range.bottom).toBe(5000 * 20)
+			const keys = drawn.flatMap((p) => ('item' in p ? [p.key] : []))
+			expect(keys).toContain(pin)
+			expect(new Set(keys).size).toBe(keys.length)
+			for (let i = near.start; i < near.end; i++) expect(keys).toContain(`k${i}`)
+		}
+	})
+
+	it('keeps the same list in `drawn` while what is drawn stays the same', () => {
+		const list = items(1000)
+		const win = new RowWindow(() => list, () => 20, { overscan: 100, pins: () => ['k3'] })
+		win.viewH = 400
+		win.scrollTop = 4000
+		const d = win.drawn
+		win.scrollTop = 4004
+		expect(win.drawn).toBe(d)
+		win.scrollTop = 4020
+		expect(win.drawn).not.toBe(d)
+		expect(win.drawn.find((p) => p.key === 'k3')).toBe(d.find((p) => p.key === 'k3'))
+	})
+
 	it('draws every item in `parts` under the threshold', () => {
 		const list = items(10)
 		const win = new RowWindow(() => list, () => 20)
@@ -150,5 +199,30 @@ describe('RowWindow', () => {
 			draw(39, 40, () => 40)
 			expect(win.offsets[1000]).toBe(20 * 30 + 20 * 40 + 960 * 35)
 		})
+	})
+})
+
+describe('RowWindow.stays: the row a changed list keeps where it was', () => {
+	const ids = Array.from({ length: 40 }, (_, i) => `r${i}`)
+	const screen = [10, 11, 12, 13].map((index) => ({ id: `r${index}`, index }))
+	const stays = (now: string[]) => RowWindow.stays(screen, ids, new Map(now.map((id, i) => [id, i])))?.id
+	const without = (...gone: string[]) => ids.filter((id) => !gone.includes(id))
+
+	it('is the first that’s still listed', () => {
+		expect(stays(ids)).toBe('r10')
+		expect(stays(['new', 'new too', ...ids])).toBe('r10')
+		expect(stays(without('r10', 'r2'))).toBe('r11')
+		expect(stays([...ids.slice(0, 11), 'between', ...ids.slice(11)])).toBe('r10')
+	})
+	it('is never one that moved itself, near or far', () => {
+		expect(stays(['r10', ...without('r10')])).toBe('r11')
+		expect(stays([...without('r10'), 'r10'])).toBe('r11')
+		expect(stays(['r11', ...without('r11')])).toBe('r10')
+		expect(stays(['r10', 'r11', ...without('r10', 'r11')])).toBe('r12')
+	})
+	it('is none in a list turned round, or with none of them left', () => {
+		expect(stays([...ids].reverse())).toBeUndefined()
+		expect(stays(ids.slice(20))).toBeUndefined()
+		expect(stays([])).toBeUndefined()
 	})
 })

@@ -7,7 +7,8 @@
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
-	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type DropdownMenuPortal from "./dropdown-menu-portal.svelte";
 	import { focusBeside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
 	import { installFocusFit } from "../../focus-fit";
@@ -16,6 +17,7 @@
 	import { FILTER_FROM, filterMenuRows, menuRows, quickPickRow, quickPickRows, setMenuNumbers, typesText } from "./menu-keys.js";
 	import { keepScrollGutter } from "../../scroll-gutter";
 	import { phoneSheet } from "../../phone-sheet";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -56,6 +58,7 @@
 	$effect(() => void installFocusFit());
 
 	const root = getMenuRoot();
+	const isOpen = rootOpen("Menu.Root | Menu.Sub");
 	/** The trigger, found while open (it points at the content with aria-controls only then). */
 	let trigger: HTMLElement | null = null;
 
@@ -188,7 +191,7 @@
 	(upstream fixed it to the trigger width) and grows to the widest row, up to the menu cap
 	(`wide`: the window). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
-<DropdownMenuPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<DropdownMenuPrimitive.Content
 		bind:ref
 		data-slot="dropdown-menu-content"
@@ -255,4 +258,4 @@
 		{/if}
 		{@render children?.()}
 	</DropdownMenuPrimitive.Content>
-</DropdownMenuPortal>
+</LatePortal>

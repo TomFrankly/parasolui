@@ -102,3 +102,24 @@ describe('number keys (rule 31)', () => {
 		expect(long.onpick).not.toHaveBeenCalled()
 	})
 })
+
+it('opens in work that grows with its rows, not their square', async () => {
+	// Svelte copies every write made so far each time an effect wakes a block: one row doing that costs all the rows before it.
+	const copiedARow = async (n: number) => {
+		let copied = 0
+		const Plain = Map
+		vi.stubGlobal('Map', class<K, V> extends Plain<K, V> {
+			constructor(from?: Iterable<readonly [K, V]> | null) {
+				super(from)
+				if (from instanceof Plain) copied += from.size
+			}
+		})
+		await open({ rows: Array.from({ length: n }, (_, i) => `Row ${i}`) })
+		vi.unstubAllGlobals()
+		expect(shown(screen.getByTestId('menu'))).toHaveLength(n)
+		cleanup()
+		return copied / n
+	}
+	const few = await copiedARow(20)
+	expect(await copiedARow(200)).toBeLessThanOrEqual(few + 1)
+})

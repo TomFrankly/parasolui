@@ -100,15 +100,21 @@
 	const fullWidth = $derived(buttons * 24 + Math.max(0, buttons - 1) + 6)
 	const threshold = $derived(fullFrom ?? fullWidth * 2)
 	/** The parent's width; 0 until measured (and where nothing is laid out), which shows every button. */
-	let room = $state(0)
-	const folded = $derived(buttons > 1 && room > 0 && room < threshold)
+	let room = 0
+	/** Told only of a width that folds the bar or unfolds it: a pane being dragged wakes no bar at each step. */
+	let crossed = $state(0)
+	const folds = (width: number) => buttons > 1 && width > 0 && width < threshold
+	const folded = $derived.by(() => (void crossed, void threshold, folds(room)))
 	let menuOpen = $state(false)
 	/** The ⋯ menu's actions: every action when folded, else the `more` ones. */
 	const menuGroups = $derived(folded || menuAll ? [items, extra].filter((g) => g.length) : [extra])
 	const measure = (bar: HTMLElement) => {
 		const parent = bar.parentElement
 		if (!parent || typeof ResizeObserver === 'undefined') return
-		const ro = new ResizeObserver(() => (room = parent.clientWidth))
+		const ro = new ResizeObserver(() => {
+			room = parent.clientWidth
+			if (folds(room) !== folded) crossed++
+		})
 		ro.observe(parent)
 		return () => ro.disconnect()
 	}

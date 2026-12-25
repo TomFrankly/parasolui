@@ -62,6 +62,7 @@ function marks(s: string): string {
 }
 
 const FENCE = /^\s*(```|~~~)\s*([\w+#.-]*)\s*$/
+const CLOSE = { '```': /^\s*```\s*$/, '~~~': /^\s*~~~\s*$/ }
 const HEADING = /^(#{1,6})\s+(.*)$/
 const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/
@@ -98,25 +99,76 @@ export function parseMarkdown(text: string): ChatBlock[] {
 	return parseBlocks(text, 0)
 }
 
-function parseBlocks(text: string, quotes: number): ChatBlock[] {
+/**
+ * parseMarkdown for an answer still being written: the same blocks, read only from where the text
+ * could still change them. A line that has ended stays as it is, so once a block has ended before
+ * such a line, no later text changes it: it is kept, as the same object, and the next read starts there.
+ */
+export class MarkdownReader {
+	/** The blocks of the last text that are settled, and where the next one starts in it. */
+	#kept: ChatBlock[] = []
+	#at = 0
+	/** That text to the end of the line at `#at`: what settled them. */
+	#head = ''
+	/** The last read's inline HTML by its Markdown: a list or table still growing has only its end to work out. */
+	#seen = new Map<string, string>()
+
+	read(text: string): ChatBlock[] {
+		if (!text.startsWith(this.#head)) this.#forget()
+		const rest = text.slice(this.#at)
+		// A carriage return can end a line now and be half of one ending later: read whole.
+		if (rest.includes('\r')) {
+			this.#forget()
+			return parseMarkdown(text)
+		}
+		const before = this.#seen
+		const seen = (this.#seen = new Map())
+		const inline = (s: string) => {
+			let html = seen.get(s)
+			if (html === undefined) seen.set(s, (html = before.get(s) ?? inlineHtml(s)))
+			return html
+		}
+		let line = 0
+		let count = 0
+		const blocks = [...this.#kept, ...parseBlocks(rest, 0, inline, (l, c) => ((line = l), (count = c)))]
+		if (line) {
+			this.#kept = blocks.slice(0, this.#kept.length + count)
+			while (line--) this.#at = text.indexOf('\n', this.#at) + 1
+			this.#head = text.slice(0, text.indexOf('\n', this.#at) + 1)
+		}
+		return blocks
+	}
+
+	#forget() {
+		this.#kept = []
+		this.#at = 0
+		this.#head = ''
+		this.#seen = new Map()
+	}
+}
+
+/** `ended(line, blocks)`: no text added after the last line changes the first `blocks` blocks, and the next starts at `line`. */
+function parseBlocks(text: string, quotes: number, inline = inlineHtml, ended?: (line: number, blocks: number) => void): ChatBlock[] {
 	const lines = text.replace(/\r\n?/g, '\n').split('\n')
 	const out: ChatBlock[] = []
 	let para: string[] = []
 	const flush = () => {
-		if (para.length) out.push({ type: 'p', html: para.map(inlineHtml).join('<br>') })
+		if (para.length) out.push({ type: 'p', html: para.map((l) => inline(l)).join('<br>') })
 		para = []
 	}
 
 	let i = 0
 	while (i < lines.length) {
 		const line = lines[i]
+		if (ended && !para.length && i < lines.length - 1) ended(i, out.length)
 
 		const fence = FENCE.exec(line)
 		if (fence) {
 			flush()
 			const body: string[] = []
 			i++
-			while (i < lines.length && !new RegExp(`^\\s*${fence[1]}\\s*$`).test(lines[i])) body.push(lines[i++])
+			const close = CLOSE[fence[1] as '```' | '~~~']
+			while (i < lines.length && !close.test(lines[i])) body.push(lines[i++])
 			const open = i >= lines.length
 			i++ // the closing fence (or the end, while it streams)
 			out.push({ type: 'code', lang: fence[2], text: body.join('\n'), open })
@@ -133,7 +185,7 @@ function parseBlocks(text: string, quotes: number): ChatBlock[] {
 		if (heading) {
 			flush()
 			const level = Math.min(4, heading[1].length) as 1 | 2 | 3 | 4
-			out.push({ type: 'h', level, html: inlineHtml(headingText(heading[2])) })
+			out.push({ type: 'h', level, html: inline(headingText(heading[2])) })
 			i++
 			continue
 		}
@@ -155,9 +207,9 @@ function parseBlocks(text: string, quotes: number): ChatBlock[] {
 			const rows: string[][] = []
 			while (i < lines.length && isTableRow(lines[i])) {
 				const row = cells(lines[i++])
-				rows.push(head.map((_, c) => inlineHtml(row[c] ?? '')))
+				rows.push(head.map((_, c) => inline(row[c] ?? '')))
 			}
-			out.push({ type: 'table', head: head.map(inlineHtml), align: head.map((_, c) => align[c] ?? null), rows })
+			out.push({ type: 'table', head: head.map((c) => inline(c)), align: head.map((_, c) => align[c] ?? null), rows })
 			continue
 		}
 
@@ -165,7 +217,7 @@ function parseBlocks(text: string, quotes: number): ChatBlock[] {
 			flush()
 			const body: string[] = []
 			while (i < lines.length && QUOTE.test(lines[i])) body.push(QUOTE.exec(lines[i++])![1])
-			out.push({ type: 'quote', blocks: parseBlocks(body.join('\n'), quotes + 1) })
+			out.push({ type: 'quote', blocks: parseBlocks(body.join('\n'), quotes + 1, inline) })
 			continue
 		}
 
@@ -187,7 +239,7 @@ function parseBlocks(text: string, quotes: number): ChatBlock[] {
 				}
 				break
 			}
-			out.push({ type: 'list', list: buildList(raw, 0, raw.length) })
+			out.push({ type: 'list', list: buildList(raw, 0, raw.length, inline) })
 			continue
 		}
 
@@ -198,7 +250,7 @@ function parseBlocks(text: string, quotes: number): ChatBlock[] {
 	return out
 }
 
-function buildList(raw: { indent: number; ordered: boolean; num: number; text: string }[], from: number, to: number): ChatList {
+function buildList(raw: { indent: number; ordered: boolean; num: number; text: string }[], from: number, to: number, inline: (text: string) => string): ChatList {
 	const base = raw[from].indent
 	const list: ChatList = { ordered: raw[from].ordered, start: raw[from].num, items: [] }
 	let i = from
@@ -207,8 +259,8 @@ function buildList(raw: { indent: number; ordered: boolean; num: number; text: s
 		let end = i + 1
 		while (end < to && raw[end].indent > base) end++
 		list.items.push({
-			html: item.text.split('\n').map(inlineHtml).join('<br>'),
-			children: end > i + 1 ? buildList(raw, i + 1, end) : null,
+			html: item.text.split('\n').map((l) => inline(l)).join('<br>'),
+			children: end > i + 1 ? buildList(raw, i + 1, end, inline) : null,
 		})
 		i = end
 	}
