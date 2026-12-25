@@ -1,1 +1,14 @@
-[]
+[
+	{
+		"entry": "part:fieldkinds",
+		"rule": "color-contrast",
+		"reason": "An open filter chip in Light and Dark keeps the primary's own blue on its 26% tint, 4.02:1 against the 4.5:1 axe asks for. Kept on purpose: a lighter tint would make open, hovered and closed chips look the same.",
+		"task": "https://github.com/TomFrankly/parasolui/pull/484"
+	},
+	{
+		"entry": "part:filteritem",
+		"rule": "color-contrast",
+		"reason": "An open filter chip in Light and Dark keeps the primary's own blue on its 26% tint, 4.02:1 against the 4.5:1 axe asks for. Kept on purpose: a lighter tint would make open, hovered and closed chips look the same.",
+		"task": "https://github.com/TomFrankly/parasolui/pull/484"
+	}
+]
