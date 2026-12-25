@@ -145,6 +145,24 @@ class ChatStore {
 
 export const store = new ChatStore()
 
+/**
+ * Calls `changed` now and after any change to `chats`, from inside an effect. Each turn is watched on
+ * its own: a reply changes its turn with every word, and only that turn is read again.
+ */
+export function watchChats(chats: Chat[], changed: () => void) {
+	changed()
+	for (const c of chats)
+		$effect(() => {
+			for (const k in c) if (k !== 'turns') void c[k as keyof Chat]
+			changed()
+			for (const t of c.turns)
+				$effect(() => {
+					void $state.snapshot(t)
+					changed()
+				})
+		})
+}
+
 /** The sidebar's date groups, as ChatGPT's: Today, Yesterday, Previous 7 days, Previous 30 days, then Older. */
 export function dateGroups(chats: Chat[], now = Date.now()): { label: string; chats: Chat[] }[] {
 	const day = new Date(now)
