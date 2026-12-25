@@ -27,7 +27,9 @@
 	import LoadMore from '../parts/LoadMore.svelte'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { itemCopy, itemKey, lineStep } from '../parts/items'
+	import { itemCopy, itemKey } from '../parts/items'
+	import { columnStep } from '../parts/line-step'
+	import { placeInGroup } from '../core/group-places'
 	import { layoutMotion } from '../parts/reorder.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -174,7 +176,7 @@
 		}
 		// A card in a column off the screen across: the board scrolls to the column, which then draws.
 		const toColumn = async (id: string) => {
-			const g = columns.find((c) => !c.collapsed && far.has(c.key) && c.rows.includes(id))
+			const g = columns.find((c) => !c.collapsed && far.has(c.key) && placeInGroup(c.rows, id) >= 0)
 			if (!g || !root) return
 			root.scrollLeft = (lefts.get(g.key) ?? 0) - room.start
 			across = root.scrollLeft
@@ -193,9 +195,11 @@
 		if (subgroups) return
 		const arrow = (from: string, key: string) => {
 			const cols = groups.map((g) => (g.collapsed ? [] : g.rows))
-			if (key === 'ArrowRight' || key === 'ArrowLeft') return lineStep(cols, from, key === 'ArrowRight' ? 1 : -1)
-			const col = cols.find((c) => c.includes(from))
-			return col?.[Math.max(0, Math.min(col.length - 1, col.indexOf(from) + (key === 'ArrowDown' ? 1 : -1)))]
+			if (key === 'ArrowRight' || key === 'ArrowLeft') return columnStep(cols, from, key === 'ArrowRight' ? 1 : -1, placeInGroup)
+			for (const col of cols) {
+				const at = placeInGroup(col, from)
+				if (at >= 0) return col[Math.max(0, Math.min(col.length - 1, at + (key === 'ArrowDown' ? 1 : -1)))]
+			}
 		}
 		vm.arrow = arrow
 		return () => {

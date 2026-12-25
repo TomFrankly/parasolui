@@ -12,6 +12,7 @@
 	let {
 		vm,
 		id,
+		on,
 		n,
 		hidden,
 		noGrip,
@@ -21,6 +22,8 @@
 	}: {
 		vm: ViewModel
 		id: string
+		/** The row is selected. */
+		on: boolean
 		n: number
 		hidden: boolean
 		/** Sorted, rows can't be put in order by hand (nor dragged to another group): no grip to suggest
@@ -33,7 +36,6 @@
 		ongripdown: (e: PointerEvent, open: () => void) => void
 	} = $props()
 
-	const on = $derived(vm.sel.isRow(id))
 	// The view's one menu (the kit ContextMenu), under the grip. It's for the selected rows when this
 	// is one of them; else this row becomes the selection.
 	function openAt(grip: HTMLElement) {

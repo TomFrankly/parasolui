@@ -14,6 +14,7 @@ Anything else in the package is private and can move.
 - `CalculatedSource`
 - `type CardCover`
 - `CellValue`
+- `type ChangesSince`
 - `type DeleteWords`
 - `type Detail`
 - `type DetailProperty`
@@ -112,6 +113,7 @@ Anything else in the package is private and can move.
 - `type SourceStore`
 - `type Span`
 - `type StorageLike`
+- `type StoreVersion`
 - `type SyncWritesOptions`
 - `TabView`
 - `type TabViewOptions`
@@ -121,6 +123,7 @@ Anything else in the package is private and can move.
 - `VIEW_TYPE`
 - `ViewAddress`
 - `ViewBody`
+- `type ViewChange`
 - `type ViewClip`
 - `type ViewDraft`
 - `ViewHost`
@@ -657,5 +660,12 @@ Anything else in the package is private and can move.
 - `parseNdjsonLines`
 - `readRows`
 - `sha256Hex`
+
+## `@parasolui/views/row-store`
+
+- `type Entries`
+- `type RowStore`
+- `type RowStoreOptions`
+- `rowStore`
 
 ## `@parasolui/views/styles/views.css` (file)

@@ -15,6 +15,9 @@
 		vm,
 		group,
 		ids,
+		at,
+		cols,
+		placeOf,
 		scroller,
 		root,
 		reveals,
@@ -22,8 +25,13 @@
 	}: {
 		vm: ViewModel
 		group: string
-		/** This column's rows, top to bottom. */
-		ids: string[]
+		/** The group's rows, in order. */
+		ids: readonly string[]
+		/** Which of `cols` columns this is: every `cols`th row from here is its card. */
+		at: number
+		cols: number
+		/** Where a row is in `ids`, -1 when it isn't. */
+		placeOf: (id: string) => number
 		/** The gallery's scroll. */
 		scroller: HTMLElement | undefined
 		root: HTMLElement | undefined
@@ -40,16 +48,28 @@
 	})
 
 	const win = new RowWindow(
-		() => ids.map((id) => ({ key: id })),
-		() => (vm.view.gallery.cover || vm.view.gallery.preview ? 300 : 120),
-		{ threshold: 30 },
+		() => [],
+		() => 0,
+		{
+			threshold: 30,
+			// By place, so a row added to a long gallery costs a column what it draws, not a deal of every row.
+			whole: () => ({
+				count: Math.max(0, Math.ceil((ids.length - at) / cols)),
+				at: (i) => ({ key: ids[at + i * cols] }),
+				indexOf: (id) => {
+					const i = placeOf(id)
+					return i >= 0 && i % cols === at ? Math.floor(i / cols) : -1
+				},
+				estimate: vm.view.gallery.cover || vm.view.gallery.preview ? 300 : 120,
+			}),
+		},
 	)
 	$effect(() => (scroller ? win.scroller(scroller) : undefined))
 
 	const key = $props.id()
 	$effect(() => {
 		reveals.set(key, (id) => {
-			if (!ids.includes(id)) return false
+			if (win.keyIndex(id) < 0) return false
 			void win.reveal(id, () => el?.querySelector(`[data-row-id="${CSS.escape(id)}"]`))
 			return true
 		})
@@ -60,7 +80,7 @@
 <div bind:this={el} class="dv-col" role="rowgroup">
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it (it.key)}
+	{#each win.drawn as it (it.key)}
 		<div role="row" {@attach win.on && win.measure(it.key, gap)}>
 			<Card {vm} id={it.key} {group} fields={vm.fields} {width} onpick={(e) => pressItem(e, vm, it.key, root, 'masonry')} />
 		</div>

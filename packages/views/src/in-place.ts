@@ -71,3 +71,15 @@ function copyOf(v: object, keys: string[], values: unknown[]): object {
 	keys.forEach((key, i) => Object.defineProperty(out, key, { value: values[i], writable: true, enumerable: true, configurable: true }))
 	return out
 }
+
+const seenIn = new WeakMap<object, boolean>()
+/** Whether a value holds something `inPlace` can't look into (a class's instance, a Map), which may change with nothing to show for it. `v`: as `inPlace` handed it out, so the same object holds the same. */
+export function opaque(v: unknown, within: object[] = []): boolean {
+	if (typeof v !== 'object' || v === null || within.includes(v)) return false
+	const known = within.length ? undefined : seenIn.get(v)
+	if (known !== undefined) return known
+	const kind = kindOf(v)
+	const told = !kind || (kind !== 'date' && (within.length >= DEEP || Object.values(v).some((x) => opaque(x, [...within, v]))))
+	if (!within.length) seenIn.set(v, told)
+	return told
+}

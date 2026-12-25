@@ -71,6 +71,24 @@ describe('scroll thumb popout', () => {
 		expect(pop()?.textContent).toContain('Beta')
 	})
 
+	it('counts a row that is in two groups by its place in the group it names', async () => {
+		const both = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }]
+		const source = new MemorySource([FIELDS[0], { id: 'tags', name: 'Tags', type: 'multi', options: both }], Array.from({ length: 200 }, (_, i) => ({ id: `r${i}`, values: { name: `Row ${i + 1}`, tags: ['a', 'b'] } })))
+		const view = $state(makeView(source.fields, { kind: 'table' }))
+		view.group = { field: 'tags', collapsed: [] }
+		render(ViewHost, { source, view })
+		await settle()
+		const sc = document.querySelector('.dv-scroll') as HTMLElement
+		Object.defineProperty(sc, 'clientHeight', { configurable: true, get: () => 400 })
+		Object.defineProperty(sc, 'scrollHeight', { configurable: true, get: () => 400 * 33 + 400 })
+		await scrollTo(sc, 0)
+		await scrollTo(sc, 300 * 33)
+		const [, at, of] = /(\d+) of (\d+)/.exec(pop()!.textContent!)!.map(Number)
+		expect(pop()!.textContent).toContain('Beta')
+		expect(of).toBe(400)
+		expect(at).toBeGreaterThan(200)
+	})
+
 	it('sits beside the thumb inside an embedder\'s contained frame, not one frame offset away', async () => {
 		// A frame at (200, 100), 800 wide, with `contain: strict`: what a fixed element is placed against.
 		const frame = document.body.appendChild(document.createElement('div'))

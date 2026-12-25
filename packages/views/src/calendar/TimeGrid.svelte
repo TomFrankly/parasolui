@@ -18,6 +18,7 @@
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
 	import { menuItem } from '../parts/items'
+	import { keepBars, keepSlots } from './keep'
 	import { MAX_TITLE_LINES, isTimed, isWeekend, LANE_GAP, laneTops, layDay, layWeek, minutesOf, type CalEvent, type Slot } from './place'
 
 	let {
@@ -43,7 +44,7 @@
 		/** The days shown, in order. */
 		days: string[]
 		/** The events on the days shown (at least). */
-		events: CalEvent[]
+		events: readonly CalEvent[]
 		/** Whether a row has a date, so it moves with the others dragged (wherever it is on the calendar). */
 		dated: (id: string) => boolean
 		/** Rows drag to another time. */
@@ -82,16 +83,21 @@
 	const snap = (m: number, to = 15) => Math.round(m / to) * to
 
 	const today = $derived(todayKey())
-	const allDay = $derived(layWeek(days, events.filter((e) => !isTimed(e)), MAX_LANES))
+	// The bars of the All day strip and each day's events in the hours: one that sits as it did is the
+	// one from before (keep.ts), so a change draws only what it moved.
+	let allDayWas: ReturnType<typeof layWeek> | undefined
+	const allDay = $derived((allDayWas = keepBars(allDayWas, layWeek(days, events.filter((e) => !isTimed(e)), MAX_LANES))))
 	/** On Auto: each All day bar's height, by row, as drawn. */
 	let barHs = $state<Record<string, number>>({})
 	const tops = $derived(laneTops(allDay.bars, (b) => (auto && barHs[b.ev.id]) || LANE - LANE_GAP))
 	/** The strip's height: its lanes, then "+N more"'s line when a day has one. */
 	const allDayH = $derived(Math.max(LANE, tops[allDay.used] + (allDay.more.some(Boolean) ? LANE : 0)))
-	const slots = $derived(new Map(days.map((d) => [d, layDay(d, events)])))
+	let slotsWas = new Map<string, readonly Slot[]>()
+	const slots = $derived((slotsWas = new Map(days.map((d) => [d, keepSlots(slotsWas.get(d) ?? [], layDay(d, events))]))))
 	const head = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 	const long = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-	const hourName = (h: number) => new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).format(new Date(2000, 0, 1, h))
+	const HOUR_NAME = new Intl.DateTimeFormat(undefined, { hour: 'numeric' })
+	const hourName = (h: number) => HOUR_NAME.format(new Date(2000, 0, 1, h))
 	const clock = (m: number) => formatTime(`${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
 
 	// Now, kept to the minute.
@@ -129,9 +135,17 @@
 	}
 
 	// What a drag would do, drawn as a box where it lands: a move, a new end or a new row.
-	let ghost = $state<{ day: string; top: number; length: number; id: string | null } | null>(null)
+	type Ghost = { day: string; top: number; length: number; id: string | null }
+	let ghost = $state.raw<Ghost | null>(null)
+	/** Moves the ghost; the same one while the pointer stays in its quarter hour. */
+	const place = (g: Ghost) => {
+		if (!ghost || ghost.day !== g.day || ghost.top !== g.top || ghost.length !== g.length || ghost.id !== g.id) ghost = g
+	}
+	/** The block being moved: each block drawn asks for this, not for where its ghost is. */
+	const movingId = $derived(ghost?.id ?? null)
 	// A block whose end is being dragged: it takes the new length itself, with no ghost.
-	let sizing = $state<{ id: string; length: number } | null>(null)
+	let sizing = $state.raw<{ id: string; length: number } | null>(null)
+	const sizingId = $derived(sizing?.id ?? null)
 
 	function press(e: PointerEvent, s: Slot) {
 		if (e.button !== 0 || !cols) return
@@ -155,7 +169,7 @@
 			move: (m) => {
 				const day = dayAt(m.clientX) ?? s.ev.start
 				const top = Math.max(0, Math.min(24 * 60 - s.length, s.top + snap(minAt(m.clientY) - grab)))
-				ghost = { day, top, length: s.length, id: s.ev.id }
+				place({ day, top, length: s.length, id: s.ev.id })
 			},
 			end: (dragged, _, cancelled) => {
 				const g = ghost
@@ -177,7 +191,7 @@
 			scroller: scroller(),
 			move: (m) => {
 				const end = Math.max(s.top + 15, Math.min(24 * 60, snap(minAt(m.clientY))))
-				sizing = { id: s.ev.id, length: end - s.top }
+				if (sizing?.length !== end - s.top) sizing = { id: s.ev.id, length: end - s.top }
 			},
 			end: (_, __, cancelled) => {
 				const z = sizing
@@ -200,7 +214,7 @@
 			move: (m) => {
 				const to = snap(minAt(m.clientY))
 				const top = Math.max(0, Math.min(from, to))
-				ghost = resizable ? { day, top, length: Math.max(15, Math.abs(to - from)), id: null } : { day, top: Math.min(top, 23 * 60), length: 60, id: null }
+				place(resizable ? { day, top, length: Math.max(15, Math.abs(to - from)), id: null } : { day, top: Math.min(top, 23 * 60), length: 60, id: null })
 			},
 			end: (dragged, _, cancelled) => {
 				const g = ghost
@@ -271,21 +285,21 @@
 				<div class="dv-tg-col" class:can-add={canAdd} class:weekend={isWeekend(day)} data-tg-day={day} role="gridcell" tabindex="-1" aria-label={long.format(dayDate(day))} onpointerdown={(e) => create(e, day)} data-testid="calendar-hours-day">
 					{#each slots.get(day) ?? [] as s (s.ev.id)}
 						{@const on = vm.sel.isRow(s.ev.id)}
-						{@const length = sizing?.id === s.ev.id ? sizing.length : s.length}
+						{@const length = sizingId === s.ev.id && sizing ? sizing.length : s.length}
 						<div
 							class="dv-cal-item dv-tg-ev"
 							class:on={vm.showsSelected(s.ev.id)}
 							class:current={vm.opened === s.ev.id}
-							class:moving={ghost?.id === s.ev.id}
+							class:moving={movingId === s.ev.id}
 							class:draggable={editable}
-							class:sizing={sizing?.id === s.ev.id}
+							class:sizing={sizingId === s.ev.id}
 							class:short={length < 45}
 							data-row-id={s.ev.id}
 							data-testid="calendar-item"
 							role="button"
 							tabindex="-1"
 							aria-pressed={on}
-							style="{pos({ top: s.top, length })}; {tone(s.ev.id) ?? ''}; left: calc({s.col} / {s.cols} * 100%); width: {s.col === s.cols - 1 ? `calc(100% / ${s.cols} - 2px)` : `calc(min(100% - ${s.col} / ${s.cols} * 100%, 170% / ${s.cols}) - 2px)`}; z-index: {sizing?.id === s.ev.id ? 9 : 1 + s.col}"
+							style="{pos({ top: s.top, length })}; {tone(s.ev.id) ?? ''}; left: calc({s.col} / {s.cols} * 100%); width: {s.col === s.cols - 1 ? `calc(100% / ${s.cols} - 2px)` : `calc(min(100% - ${s.col} / ${s.cols} * 100%, 170% / ${s.cols}) - 2px)`}; z-index: {sizingId === s.ev.id ? 9 : 1 + s.col}"
 							onpointerdown={(e) => press(e, s)}
 							oncontextmenu={(e) => menuItem(e, vm, s.ev.id)}
 						>

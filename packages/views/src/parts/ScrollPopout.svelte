@@ -20,6 +20,8 @@
 	import { fixedFrameOf, toFixedFrame, type FixedFrame } from '@parasolui/ui/overlay'
 	import type { ViewModel } from '../view-model.svelte'
 	import { placeInGroup } from '../core/group-places'
+	import { onceRows } from '../core/once-rows'
+	import { placeOf } from '../core/query'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()
 
@@ -30,17 +32,27 @@
 	let last: number | null = null
 	let hide: ReturnType<typeof setTimeout> | undefined
 
-	// A positional window (a paged source's rows, or rows coming in parts) works without a Map of
-	// every row: ungrouped, an item's place is its ordinal; grouped, its headings are items too, so a
-	// row's place is found in the view's rows, and its group among the few groups.
-	const ordinal = $derived(win.positional ? null : new Map(vm.result.rows.map((id, i) => [id, i])))
+	// Only the row at the thumb is looked up, never a Map of every row made for it. Ungrouped, a
+	// positional window's item's place is its ordinal; else a row's place is found in the view's rows
+	// (an item can be a heading, or a line of cards), and its group among the groups.
+	const placeIn = $derived.by((): ((id: string) => number) => {
+		const { rows, groups } = vm.result
+		if (!groups || onceRows.has(rows)) return placeOf(rows)
+		// A row in several groups counts by its last place, in the group it's named with (`labelOf`).
+		const last = new Map(rows.map((id, i) => [id, i]))
+		return (id) => last.get(id) ?? -1
+	})
+	/** Up to this many groups are looked through for a row's, a frame of the scroll. */
+	const FEW_GROUPS = 200
 	const groupOf = $derived.by(() => {
+		const groups = vm.result.groups ?? []
+		if (groups.length <= FEW_GROUPS) return null
 		const m = new Map<string, string>()
-		if (!win.positional) for (const g of vm.result.groups ?? []) for (const id of g.rows) m.set(id, g.label)
+		for (const g of groups) for (const id of g.rows) m.set(id, g.label)
 		return m
 	})
-	// The same words either way: a row in several groups (a multi-choice) counts by its last group.
-	const labelOf = (id: string) => (win.positional ? vm.result.groups?.findLast((g) => placeInGroup(g.rows, id) >= 0)?.label : groupOf.get(id))
+	// A row in several groups (a multi-choice) counts by its last group.
+	const labelOf = (id: string) => (groupOf ? groupOf.get(id) : vm.result.groups?.findLast((g) => placeInGroup(g.rows, id) >= 0)?.label)
 
 	/** Where the scroller is on the screen, taken once as a scroll starts (it doesn't move while one goes on). */
 	let box: { top: number; edge: number } | null = null
@@ -74,9 +86,10 @@
 		let i = win.indexAt(y + 1)
 		for (; i < win.count && id === undefined; i++) id = rowOf(win.at(i))
 		const grouped = !!vm.result.groups
-		const n = id === undefined ? undefined : ordinal ? ordinal.get(id) : grouped ? vm.result.rows.lastIndexOf(id) : i - 1
-		if (n === undefined || n < 0) return
-		const all = ordinal || grouped ? vm.result.rows.length : win.count
+		const listed = !win.positional || grouped
+		const n = id === undefined ? -1 : listed ? placeIn(id) : i - 1
+		if (n < 0) return
+		const all = listed ? vm.result.rows.length : win.count
 		words = { group: grouped ? labelOf(id!) : undefined, at: `${(n + 1).toLocaleString()} of ${all.toLocaleString()}` }
 		shown = true
 		clearTimeout(hide)

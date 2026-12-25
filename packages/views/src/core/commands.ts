@@ -3,10 +3,12 @@
  * Each writes once, so it's one undo step. Read-only fields are skipped.
  */
 import type { CellRef, DataSource, Edit, Field, IconCellValue, TextEdit, Value } from './model'
+import { addRowsTo } from './add-rows'
 import { fieldById, isOverride } from './model'
 import { fromCell, type CopiedCells } from './cells'
 import { csvText, parseCSV, parseTSV, readCSVText, toCSV, toTSV } from './clipboard'
 import type { KindDefs } from './kinds'
+import { placeIn } from './places'
 import { exactText, formatValue, isEmpty, keepLinks } from './types'
 import { unitAt, unitSpaced } from './units'
 
@@ -105,7 +107,7 @@ export function pasteBlock(s: DataSource, text: string, at: { rows: string[]; fi
 	const out: Pasted = { wrote: 0, unfit: 0, locked: 0 }
 	const grid = parseTSV(text)
 	const wide = Math.max(...grid.map((l) => l.length))
-	const r0 = order.rows.indexOf(at.rows[0])
+	const r0 = placeIn(order.rows, at.rows[0])
 	const c0 = order.fields.indexOf(at.fields[0])
 	if (!at.rows.length || !at.fields.length || r0 < 0 || c0 < 0) return out
 	// The stored values go with this text, or not at all.
@@ -280,11 +282,9 @@ export function importCSV(s: DataSource, text: string): ImportResult {
 			const f = id ? fieldById(s, id) : undefined
 			if (f?.options) optionsBefore.set(f.id, new Set(f.options.map((o) => o.id)))
 		}
-		for (const line of body) {
-			const row = s.addRow!()
-			out.rows++
-			cols.forEach((field, i) => field && line[i]?.trim() && edits.push({ row, field, text: line[i] }))
-		}
+		const rows = addRowsTo(s, body.length)
+		out.rows = rows.length
+		body.forEach((line, r) => cols.forEach((field, i) => field && line[i]?.trim() && edits.push({ row: rows[r], field, text: line[i] })))
 		if (edits.length) s.writeText(edits)
 	}
 	const label = body.length === 1 ? 'Import a row' : `Import ${body.length} rows`

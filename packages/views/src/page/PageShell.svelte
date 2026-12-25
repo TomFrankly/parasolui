@@ -6,10 +6,10 @@
   as Notion's) and the title typed in place, and whatever the host puts under the title (`children`: properties,
   the editor, sub-pages). Only that body differs between pages; the shell is shared so they never
   drift apart. The scroll keeps the scrollbar's room on its end side (`scrollbar-gutter: stable`) and
-  pads its start side by as much (`gutterVariable`, measured: 0 with overlay scrollbars), so the
+  pads its start side by as much (`pageGutter`, measured: 0 with overlay scrollbars), so the
   column and Paper mode's sheet sit centered in the pane with classic scrollbars, while the cover
   takes that padding back and runs from the pane's start edge to the scrollbar. On a page that fits,
-  with no scrollbar, it runs to the pane's end edge too (`openGutter`).
+  with no scrollbar, it runs to the pane's end edge too (`pageGutter`).
 
   The cover is the kit's Cover: pointing at it shows Change and Reposition (its focal point and
   zoom), with `oncoverheight` its height choices and drag edge, and a page with no cover offers
@@ -98,8 +98,7 @@
 	import { PaperDesk, PaperReposition, paperBackground, type PaperFocus } from '@parasolui/ui/paper'
 	import { writingSetting, columnVars, editorTextVars, styleText, type TextOptions } from '@parasolui/ui/writing'
 	import { quietShellTooltips } from '@parasolui/ui/desktop'
-	import { gutterVariable } from '@parasolui/ui/scroll-area'
-	import { openGutter } from './open-gutter'
+	import { pageGutter } from './open-gutter'
 	import { FocusBars } from './focus-bars'
 	import { PAGE_COMMAND, type PageCommandDetail } from './page-command'
 
@@ -393,7 +392,7 @@
 	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
 	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the text takes the keys itself; this is a click beside it) -->
-	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} onscroll={topMoved} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} {@attach openGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
+	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} onscroll={topMoved} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach pageGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}
@@ -616,7 +615,7 @@
 		overscroll-behavior: none;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
 		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
-		   room as padding on the start side (gutterVariable), so the column and Paper mode's sheet sit
+		   room as padding on the start side (pageGutter), so the column and Paper mode's sheet sit
 		   centered in the pane; a gutter on both sides would do that too, but nothing draws in a
 		   gutter, and the cover would stop a scrollbar short of the pane's start edge. */
 		scrollbar-gutter: stable;

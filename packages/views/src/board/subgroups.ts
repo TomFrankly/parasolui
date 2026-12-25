@@ -3,7 +3,7 @@
  * and where an arrow key goes. Subgroups.svelte draws it; Board.svelte reads the row count.
  */
 import type { Subgroup } from '../core/query'
-import { lineStep } from '../parts/line-step'
+import { columnStep, type PlaceIn } from '../parts/line-step'
 
 /**
  * The board's grid rows, numbered as it is read: the column heads' row first, then each sub-group's
@@ -36,15 +36,20 @@ export function subgroupRows(subgroups: readonly Subgroup[], canAdd: boolean): {
  * cards there (folded ones skipped), and stop at the board's last. Undefined when the card isn't drawn.
  */
 export function subgroupArrow(subgroups: readonly Subgroup[], from: string, key: string): string | undefined {
+	return subgroupStep(subgroups, from, key, (rows, id) => rows.indexOf(id))
+}
+
+/** `subgroupArrow` over columns that can say where a card is without being looked through (placeInGroup). */
+export function subgroupStep(subgroups: readonly Subgroup[], from: string, key: string, placeIn: PlaceIn): string | undefined {
 	const open = subgroups.filter((s) => !s.collapsed)
 	const lines = open.map((s) => s.groups.map((g) => (g.collapsed ? [] : g.rows)))
-	const at = lines.findIndex((cols) => cols.some((c) => c.includes(from)))
+	const at = lines.findIndex((cols) => cols.some((c) => placeIn(c, from) >= 0))
 	if (at < 0) return undefined
-	if (key === 'ArrowRight' || key === 'ArrowLeft') return lineStep(lines[at], from, key === 'ArrowRight' ? 1 : -1)
+	if (key === 'ArrowRight' || key === 'ArrowLeft') return columnStep(lines[at], from, key === 'ArrowRight' ? 1 : -1, placeIn)
 	const by = key === 'ArrowDown' ? 1 : -1
-	const col = lines[at].findIndex((c) => c.includes(from))
+	const col = lines[at].findIndex((c) => placeIn(c, from) >= 0)
 	const cards = lines[at][col]
-	const to = cards.indexOf(from) + by
+	const to = placeIn(cards, from) + by
 	if (to >= 0 && to < cards.length) return cards[to]
 	for (let s = at + by; s >= 0 && s < lines.length; s += by) {
 		const next = lines[s][col]

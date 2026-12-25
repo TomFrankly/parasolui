@@ -16,7 +16,8 @@
 	import Cards from './Cards.svelte'
 	import { rowCount, type RowGroup, type Subgroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
-	import { subgroupArrow, subgroupRows } from './subgroups'
+	import { placeInGroup } from '../core/group-places'
+	import { subgroupRows, subgroupStep } from './subgroups'
 
 	let {
 		vm,
@@ -63,7 +64,7 @@
 	})
 	// The board's arrow keys, walked sub-group by sub-group (./subgroups).
 	$effect(() => {
-		const arrow = (from: string, key: string) => subgroupArrow(subgroups, from, key)
+		const arrow = (from: string, key: string) => subgroupStep(subgroups, from, key, placeInGroup)
 		vm.arrow = arrow
 		return () => {
 			if (vm.arrow === arrow) vm.arrow = null

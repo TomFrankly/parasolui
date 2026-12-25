@@ -228,6 +228,20 @@ function plainPage(doc: unknown): unknown {
 	}
 	return out
 }
+const isObject = (v: unknown) => typeof v === 'object' && v !== null
+/** A row's lists and other objects, in text ('' for none). */
+function objectsOf(values: Record<string, Value>): string {
+	const some = Object.entries(values).filter(([, v]) => isObject(v))
+	return some.length ? JSON.stringify(some) : ''
+}
+/** The longest such text that's kept, for a row to be compared by: one with more counts as changed each time it comes. */
+const LONGEST_KEPT = 1000
+/** Whether two rows have the same values. */
+function sameRow(a: Record<string, Value>, b: Record<string, Value>): boolean {
+	const keys = Object.keys(a)
+	return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && (Object.is(a[k], b[k]) || (isObject(a[k]) && sameJSON(a[k], b[k]))))
+}
+const cellKey = (row: string, field: string) => `${row.length} ${row}${field}`
 const samePage = (a: unknown, b: unknown) => sameJSON(a, b) || sameJSON(plainPage(a ?? null), plainPage(b ?? null))
 /** The same value, but for the spaces around it (many servers trim). */
 const sameSaved = (a: Value, b: Value) => sameJSON(a ?? null, b ?? null) || (typeof a === 'string' && typeof b === 'string' && a.trim() === b.trim())
@@ -289,6 +303,8 @@ export class QuerySource implements DataSource {
 	/** Row values by id: every held window's, and records opened. */
 	/** Each row's values. Reactive by row: a window arriving wakes the cells of its rows, not every cell drawn. */
 	#values: RowCache
+	/** Each held row's lists and other objects as they were when it was taken, in text: an app that has them too may change one in place, and send it again. */
+	#objects = new Map<string, string>()
 	/** The fields whose lists a window may have cut short (`cap`), by row, until the whole row comes. */
 	#cut = new Map<string, Set<string>>()
 	/** Whole rows on their way (`loadValues`). */
@@ -296,6 +312,7 @@ export class QuerySource implements DataSource {
 	/** Writes, undos and redos waiting for a cut value's whole, in the order they were made. */
 	#line: Promise<void> | null = null
 	#inLine = false
+	/** Goes up when the rows held, their places or the count change. (Values are read through `#values`, row by row.) */
 	#version = $state(0)
 	#wanted: [number, number] = [0, 0]
 	#dir = 1
@@ -354,10 +371,22 @@ export class QuerySource implements DataSource {
 	arrangedFresh = $state(false)
 	#arrange: { key: string; req: ArrangeRequest } | null = null
 	#arrangeGen = 0
+	/**
+	 * Changes heard of or saved here, numbered: the last one of each field, of which rows there are, and of a value whose save didn't
+	 * say what the server made of it. The arrangement and the calculations are asked again only where one they rest on came
+	 * after they were asked (`…At`; -1: not answered, or that failed).
+	 */
+	#changes = { n: 0, fields: new Map<string, number>(), rows: 0, unsaid: 0 }
+	#arrangeAt = -1
+	#sumsAt = -1
 	#arrangeCtl = new AbortController()
 	/** Calculations of a flat (positional) view, by request key (`summarize`). */
-	#sums = $state.raw<{ key: string; value: Record<string, string> } | null>(null)
+	#sums = $state.raw<{ key: string; value: Record<string, string> | undefined } | null>(null)
+	/** How many times they were asked for, and which of those `#sums` answers. */
+	#sumsTurn = { asked: 0, taken: 0 }
 	#sumsAsked = ''
+	/** What `#sumsAsked` asked. */
+	#sumsOf: { query: PageQuery; list: { field: string; kind: string }[] } | null = null
 
 	/** Changes a property's settings here at once and sends them to `saveField`. Present only with it. */
 	updateField?: (id: string, patch: Partial<Omit<Field, 'id'>>) => void
@@ -550,6 +579,7 @@ export class QuerySource implements DataSource {
 		this.#ctl.abort()
 		this.#ctl = new AbortController()
 		this.#asking.clear()
+		this.inFlight = 0
 		this.#version++
 		this.#load(true)
 	}
@@ -649,21 +679,32 @@ export class QuerySource implements DataSource {
 			e.total = answer.total
 			this.total = answer.total
 		}
+		const got = new Set<number>()
 		runs.forEach(([a], i) => {
 			const rows = answer.windows[i]?.rows ?? []
 			for (let k = 0; k * this.pageSize < rows.length; k++) {
 				const chunk = rows.slice(k * this.pageSize, (k + 1) * this.pageSize)
+				for (const r of chunk) this.#windowed(token, r)
+				// A page cut short is asked for again too, now first in its window.
+				if (k > 0 && e.total !== null && chunk.length < Math.min(this.pageSize, e.total - (a + k) * this.pageSize)) break
 				e.pages.delete(a + k)
 				e.pages.set(a + k, chunk)
-				for (const r of chunk) this.#windowed(token, r)
+				got.add(a + k)
 			}
 		})
+		// A server may send fewer rows than asked for (a limit of its own): the pages left out are asked for again (`#load`).
+		for (const p of pages) if (!got.has(p)) e.pages.delete(p)
+		// Nothing at all there, though the count says there is (rows gone since), or there's no count (its request failed): held as it is,
+		// or it would be asked for again at each answer, for good. The count is asked for once more instead.
+		const none = got.size ? [] : pages.filter((p) => e.total === null || p * this.pageSize < e.total)
+		for (const p of none) e.pages.set(p, [])
 		this.#end(token)
 		this.#shown = null
 		this.stale = false
 		this.#evict()
 		this.#version++
 		this.#load(false)
+		if (none.length && !count) void this.#ask([], true)
 	}
 
 	#evict() {
@@ -684,12 +725,31 @@ export class QuerySource implements DataSource {
 		const keep = new Set<string>(this.#opened)
 		for (const e of this.#entries.values()) for (const rows of e.pages.values()) for (const r of rows) keep.add(r.id)
 		for (const rows of Object.values(this.arranged?.rows ?? {})) for (const id of rows) keep.add(id)
-		for (const id of this.#values.keys()) if (!keep.has(id)) (this.#values.delete(id), this.#cut.delete(id))
+		for (const id of this.#values.keys()) if (!keep.has(id)) this.#forget(id)
 	}
 
 	/** The most of a list a window sends: all of it when there's no way to ask for the rest. */
 	get #cap() {
 		return this.#t.records ? this.#o.cap : undefined
+	}
+	/** Keeps a row's values. The same ones again (a window asked for again, this source's own change coming back) wake nothing that's drawn from them. An app's own cache hears of each, and where it may say nothing itself (it has no `track`), the places are drawn again. */
+	#put(row: string, values: Record<string, Value>): void {
+		if (this.#o.rows) {
+			this.#values.set(row, values)
+			if (!this.#o.rows.track) this.#version++
+			return
+		}
+		const [held, objects] = [this.#values.get(row), objectsOf(values)]
+		if (!held || objects !== (this.#objects.get(row) ?? '') || !sameRow(held, values)) this.#values.set(row, values)
+		// (The newest objects are the ones in use, as an app may change those yet.)
+		else if (objects) for (const [k, v] of Object.entries(values)) if (isObject(v)) setOwn(held, k, v)
+		if (objects && objects.length <= LONGEST_KEPT) this.#objects.set(row, objects)
+		else this.#objects.delete(row)
+	}
+	#forget(row: string) {
+		this.#values.delete(row)
+		this.#objects.delete(row)
+		this.#cut.delete(row)
 	}
 	/** Takes a window's row, noting the lists that may be cut short. All of one held from before goes on showing, but is asked for again before it's written. */
 	#windowed(token: number, r: PageRow) {
@@ -706,12 +766,12 @@ export class QuerySource implements DataSource {
 			}
 		if (cut.size) this.#cut.set(r.id, cut)
 		else this.#cut.delete(r.id)
-		this.#values.set(r.id, this.#under(r.id, values))
+		this.#put(r.id, this.#under(r.id, values))
 	}
 	/** Takes a row whole, as `records` sends it. */
 	#whole(token: number, r: PageRow) {
 		this.#cut.delete(r.id)
-		this.#values.set(r.id, this.#under(r.id, { ...this.#fresh(token, r.id, r.values ?? {}) }))
+		this.#put(r.id, this.#under(r.id, { ...this.#fresh(token, r.id, r.values ?? {}) }))
 	}
 	/** Values from elsewhere, with what's typed here and not saved yet over them. */
 	#under(row: string, values: Record<string, Value>): Record<string, Value> {
@@ -742,7 +802,6 @@ export class QuerySource implements DataSource {
 					if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
 					for (const r of a.rows) if (!this.#gone.has(r.id)) this.#whole(token, r)
 					for (const id of ask) this.#cut.delete(id)
-					this.#version++
 				})
 				.finally(() => {
 					this.#end(token)
@@ -834,7 +893,6 @@ export class QuerySource implements DataSource {
 			}
 			this.#end(token)
 			this.#bodyLoading.delete(id)
-			this.#version++
 			if (body) {
 				this.#bodyAsks.delete(id)
 				this.#bodyVersion++
@@ -1432,13 +1490,18 @@ export class QuerySource implements DataSource {
 		)
 	}
 	/** Steps that hold `was` for a value have `now` instead (what the server made of it, or what's there since it said no). A step that then changes nothing goes. */
-	#restep(row: string, field: string, was: Value, now: Value) {
-		if (sameJSON(was, now)) return
-		const swap = (edits: Edit[]) => edits.map((e) => (e.row === row && e.field === field && sameJSON(shownValue(e), was) ? { row, field, value: now } : e))
+	#restep(changed: { row: string; field: string; was: Value; now: Value }[]) {
+		const cells = new Map(changed.filter((c) => !sameJSON(c.was, c.now)).map((c) => [cellKey(c.row, c.field), c]))
+		if (!cells.size) return
+		const swap = (edits: Edit[]) =>
+			edits.map((e) => {
+				const c = cells.get(cellKey(e.row, e.field))
+				return c && sameJSON(shownValue(e), c.was) ? { row: e.row, field: e.field, value: c.now } : e
+			})
 		const steps = (all: Step[]) =>
 			all.flatMap((s) => {
 				const [before, after] = [swap(s.before), swap(s.after)]
-				const still = after.map((e, i) => !(e.row === row && e.field === field) || !sameJSON(shownValue(e), shownValue(before[i])))
+				const still = after.map((e, i) => !cells.has(cellKey(e.row, e.field)) || !sameJSON(shownValue(e), shownValue(before[i])))
 				return still.some(Boolean) ? [{ label: s.label, before: before.filter((_, i) => still[i]), after: after.filter((_, i) => still[i]) }] : []
 			})
 		this.#undo = steps(this.#undo)
@@ -1491,7 +1554,9 @@ export class QuerySource implements DataSource {
 					// Written again since: sent now, the older one would land on the newer.
 					const go = first ? part : part.filter((e) => out.edits.findLast((l) => l.row === e.row && l.field === e.field) === e || (waits.delete(e), lose(e), false))
 					first = false
-					if (go.length) sayNo(await this.#t.write!({ db: this.db, edits: go }))
+					if (!go.length) return
+					sayNo(await this.#t.write!({ db: this.db, edits: go }))
+					for (const e of go) this.#changes.fields.set(e.field, (this.#changes.unsaid = ++this.#changes.n))
 				},
 				(part, _, refused) => {
 					for (const e of part) if (waits.delete(e) && refused) lose(e)
@@ -1573,6 +1638,8 @@ export class QuerySource implements DataSource {
 	#answered(batch: HeldEdit[], a: WriteAnswer | undefined, refused: unknown) {
 		const answered = new Map((a?.rows ?? []).map((r) => [r.id, r.values ?? {}]))
 		const lost = new Map<string, { values: Record<string, Value>; mine: Change[] }>()
+		/** What undo and redo have to know, for all of it at once. */
+		const steps: { row: string; field: string; was: Value; now: Value }[] = []
 		for (const h of batch) {
 			const { row, field } = h.edit
 			const { value: sent, at } = h.sending!
@@ -1581,14 +1648,16 @@ export class QuerySource implements DataSource {
 			// (Its row was deleted meanwhile.)
 			if (here?.get(field) !== h) continue
 			if (refused) {
-				this.#restep(row, field, sent, h.saved)
+				steps.push({ row, field, was: sent, now: h.saved })
 				const was = lost.get(row)
 				lost.set(row, { values: { ...was?.values, [field]: sent }, mine: [...(was?.mine ?? []), cellLeft(row, field, { edit: { row, field, value: sent }, at, had: [h.saved] })] })
 				h.had = h.had.filter((v) => !sameJSON(v, sent))
 			} else {
 				const kept = answered.get(row)
 				h.saved = kept && Object.hasOwn(kept, field) ? (kept[field] ?? null) : sent
-				this.#restep(row, field, sent, h.saved)
+				this.#changes.fields.set(field, ++this.#changes.n)
+				if (!kept || !Object.hasOwn(kept, field)) this.#changes.unsaid = this.#changes.n
+				steps.push({ row, field, was: sent, now: h.saved })
 				h.had = [h.saved]
 				// A request asked before this was saved answers with the value from before.
 				if (this.#out.size) this.#patches.set(row, { n: ++this.#patchN, fields: { ...this.#patches.get(row)?.fields, [field]: h.saved } })
@@ -1597,17 +1666,22 @@ export class QuerySource implements DataSource {
 			here.delete(field)
 			if (!here.size) this.#edits.delete(row)
 			const v = this.#values.get(row)
-			if (v) this.#values.set(row, { ...v, [field]: h.saved })
+			if (v) this.#put(row, { ...v, [field]: h.saved })
 		}
+		this.#restep(steps)
 		for (const [row, { values, mine }] of lost) this.#keepCopy(row, 'refused', { values }, [], mine)
-		this.#version++
 		this.#settled('values', refused)
 		if (!a) return
 		if (a.labels && Object.keys(a.labels).length) this.#o.onLabels?.(a.labels)
+		// What the server changed besides (a trigger's value) moves what rests on it too.
+		for (const r of a.rows) {
+			const held = this.#values.get(r.id)
+			for (const [k, v] of Object.entries(r.values ?? {})) if (!held || !sameJSON(held[k] ?? null, v ?? null)) this.#changes.fields.set(k, ++this.#changes.n)
+		}
 		for (const r of a.rows)
 			if (this.#values.has(r.id)) {
 				for (const k of Object.keys(r.values ?? {})) this.#cut.get(r.id)?.delete(k)
-				this.#values.set(r.id, { ...this.#values.get(r.id), ...this.#under(r.id, { ...r.values }) })
+				this.#put(r.id, { ...this.#values.get(r.id), ...this.#under(r.id, { ...r.values }) })
 			}
 		// Other view states' order and counts may have changed: forget them (this one keeps its rows where they are).
 		for (const k of [...this.#entries.keys()]) if (k !== this.#cur.key) this.#entries.delete(k)
@@ -1617,10 +1691,9 @@ export class QuerySource implements DataSource {
 		for (const e of edits) {
 			const v = this.#values.get(e.row)
 			if (!v) continue
-			this.#values.set(e.row, { ...v, [e.field]: e.revert ? null : (e.value ?? null) })
+			this.#put(e.row, { ...v, [e.field]: e.revert ? null : (e.value ?? null) })
 			this.#cut.get(e.row)?.delete(e.field)
 		}
-		this.#version++
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -1653,8 +1726,7 @@ export class QuerySource implements DataSource {
 					this.#pageRefused.delete(c.row)
 					this.#settled(`body:${c.row}`)
 				}
-				this.#values.delete(c.row)
-				this.#cut.delete(c.row)
+				this.#forget(c.row)
 				this.#gone.add(c.row)
 				this.#bodies.delete(c.row)
 				this.#swaps.delete(c.row)
@@ -1670,7 +1742,7 @@ export class QuerySource implements DataSource {
 			}
 			const f = c.fields ?? {}
 			for (const k of Object.keys(f)) (fields.add(k), this.#cut.get(c.row)?.delete(k))
-			this.#values.set(c.row, { ...held, ...this.#under(c.row, { ...f }) })
+			this.#put(c.row, { ...held, ...this.#under(c.row, { ...f }) })
 			if (this.#out.size) this.#patches.set(c.row, { n: ++this.#patchN, fields: { ...this.#patches.get(c.row)?.fields, ...f } })
 		}
 		const filtersOn = (items: FilterItem[]): boolean => items.some((r) => ('rules' in r ? filtersOn(r.rules) : fields.has(r.field)))
@@ -1678,11 +1750,38 @@ export class QuerySource implements DataSource {
 		for (const e of this.#entries.values()) if (e !== this.#cur && moves(e.query)) e.at = 0
 		const now = moves(this.#cur.query)
 		if (now) this.#again()
-		// An arrangement's groups, counts and calculations may all move: asked again, shown as it was until the answer.
-		if (this.#arrange) this.#arrangeNow(this.#arrange.req, this.#arrange.key)
-		this.#staleSums()
-		this.#version++
-		return now || !!this.#arrange
+		const all = this.#changes
+		all.n++
+		for (const f of fields) all.fields.set(f, all.n)
+		if (membership) all.rows = all.n
+		if (changes.some((c) => c.op === 'put' && !c.fields)) all.unsaid = all.n
+		// An arrangement's groups, counts and calculations: asked again where they may have moved, and where its rows may have more to
+		// say than the change did (a value the server works out, the name of a record one now points at). Shown as it was until the answer.
+		const a = this.#arrange?.req
+		const told = this.fields.every((f) => (fields.has(f.id) ? f.type !== 'ref' : !this.#workedOut(f.id)))
+		const order = a?.group?.order
+		const again = !!a && (!told || this.#movedSince(this.#arrangeAt, a.query, [...(a.group ? [a.group.field] : []), ...(order?.by === 'summary' && order.field ? [order.field] : []), ...(a.summaries ?? []).map((x) => x.field)]))
+		if (again) this.#arrangeNow(a, this.#arrange!.key)
+		const sums = this.#sumsOf
+		if (!sums || this.#movedSince(this.#sumsAt, sums.query, sums.list.map((x) => x.field))) this.#staleSums()
+		if (membership || now) this.#version++
+		return now || again
+	}
+
+	/** A field the server works out: a change to another may move it without a word. */
+	#workedOut(id: string): boolean {
+		const f = this.fields.find((x) => x.id === id)
+		return !f || !!(f.formula || f.computed || f.auto || f.readOnly)
+	}
+	/**
+	 * Whether anything `q` and the fields `more` rest on changed after change number `at`, or may have: a change that didn't say
+	 * all it did, or a relation, which rests on the names of other records (this table's or another's) as well as on its own values.
+	 */
+	#movedSince(at: number, q: PageQuery, more: string[]): boolean {
+		const { n, fields, rows, unsaid } = this.#changes
+		if (at < 0 || rows > at || unsaid > at || (q.search && n > at)) return true
+		const inFilters = (items: FilterItem[]): string[] => items.flatMap((r) => ('rules' in r ? inFilters(r.rules) : [r.field]))
+		return [...q.sorts.map((x) => x.field), ...inFilters(q.filters), ...more].some((id) => (fields.get(id) ?? 0) > at || this.#workedOut(id) || this.fields.some((f) => f.id === id && f.type === 'ref'))
 	}
 
 	/** Asks the view state shown again, keeping its rows on screen until the answer: the windows on screen and the count. */
@@ -1746,7 +1845,7 @@ export class QuerySource implements DataSource {
 		this.inFlight = 0
 		e.at = Date.now()
 		const need = new Set(this.#needed())
-		for (const p of [...e.pages.keys()]) if (!need.has(p)) e.pages.delete(p)
+		for (const p of [...e.pages.keys()]) if (!need.has(p) && e.pages.delete(p)) this.#version++
 		return this.#ask([...need].filter((p) => e.pages.has(p) || p * this.pageSize < (e.total ?? 0)), true)
 	}
 
@@ -1794,6 +1893,7 @@ export class QuerySource implements DataSource {
 		const t0 = performance.now()
 		const token = this.#start()
 		this.inFlight++
+		this.#arrangeAt = this.#changes.n
 		this.#t.query(req, ctl.signal).then(
 			(a) => {
 				this.inFlight = Math.max(0, this.inFlight - 1)
@@ -1816,7 +1916,9 @@ export class QuerySource implements DataSource {
 			(err) => {
 				this.inFlight = Math.max(0, this.inFlight - 1)
 				this.#end(token)
-				if (gen !== this.#arrangeGen || ctl.signal.aborted) return
+				if (gen !== this.#arrangeGen) return
+				this.#arrangeAt = -1
+				if (ctl.signal.aborted) return
 				this.error = err instanceof Error ? err.message : String(err)
 			},
 		)
@@ -1825,7 +1927,8 @@ export class QuerySource implements DataSource {
 	/** Calculations shown go on showing, and are asked again when next read. */
 	#staleSums() {
 		this.#sumsAsked = ''
-		if (this.#sums?.key) this.#sums = { ...this.#sums, key: '' }
+		// (Said again for each change: what asks again then may have asked before this one, with the answer still to come.)
+		if (this.#sumsOf) this.#sums = { key: '', value: this.#sums?.value }
 	}
 
 	/**
@@ -1840,11 +1943,19 @@ export class QuerySource implements DataSource {
 		if (this.#sumsAsked !== key)
 			untrack(() => {
 				this.#sumsAsked = key
+				this.#sumsOf = { query, list }
+				const at = (this.#sumsAt = this.#changes.n)
+				const turn = ++this.#sumsTurn.asked
 				this.#t.query({ db: this.db, query, count: true, windows: [], labels: false, summaries: list }, new AbortController().signal).then(
 					(a) => {
-						if (this.#sumsAsked === key) this.#sums = { key, value: a.summaries ?? {} }
+						// (Answers can come out of order.)
+						if (this.#sumsAsked !== key || turn < this.#sumsTurn.taken) return
+						this.#sumsTurn.taken = turn
+						this.#sums = { key, value: a.summaries ?? {} }
 					},
-					() => {},
+					() => {
+						if (this.#sumsAsked === key && this.#sumsAt === at) this.#sumsAt = -1
+					},
 				)
 			})
 		return have?.key === key ? have.value : have?.value

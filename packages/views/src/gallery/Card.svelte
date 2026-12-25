@@ -29,7 +29,7 @@
 	import { CheckMark } from '@parasolui/ui/value'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import SyncMark from '../parts/SyncMark.svelte'
-	import { isOverride, type Field } from '../core/model'
+	import { isOverride, type CellData, type Field } from '../core/model'
 	import { isEmpty } from '../core/types'
 	import type { ViewModel } from '../view-model.svelte'
 	import CellValue from '../parts/CellValue.svelte'
@@ -84,7 +84,21 @@
 	const image = $derived(preview.kind === 'none' || preview.kind === 'content' ? undefined : (own || flow) && !cover ? undefined : cover)
 	/** The app's own cover, in place of a picture preview (never a page's content, never with the preview off). */
 	const appCover = $derived(preview.kind === 'field' || preview.kind === 'image' ? vm.cardCover : null)
-	const lines = $derived(fields.filter((f) => !f.primary && f.id !== shownCover(vm.view)).map((f) => ({ f, d: vm.cell(id, f.id) })).filter(({ f, d }) => f.type === 'checkbox' || !isEmpty(d.value)))
+	// Each value's line as it was last drawn, while the source gives the same answer for it: one written value redraws only itself.
+	let drawn = new Map<string, { f: Field; d: CellData }>()
+	const lines = $derived.by(() => {
+		const cover = shownCover(vm.view)
+		const was = drawn
+		drawn = new Map()
+		for (const f of fields) {
+			if (f.primary || f.id === cover) continue
+			const d = vm.cell(id, f.id)
+			if (f.type !== 'checkbox' && isEmpty(d.value)) continue
+			const it = was.get(f.id)
+			drawn.set(f.id, it && it.f === f && it.d === d ? it : { f, d })
+		}
+		return [...drawn.values()]
+	})
 	/** The title shows unless it's hidden (cards can be their preview alone); a card with nothing else keeps it. */
 	const showTitle = $derived(fields.some((f) => f.primary) || (!lines.length && !image && !appCover && !showsContent))
 	// The values alone, never a type's glyph, after their names when the view shows names.

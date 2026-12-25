@@ -82,6 +82,28 @@ describe('persistSource', () => {
 		expect(again.source.canUndo).toBe(false)
 	})
 
+	it.each(['load', 'refresh', 'put', 'put one'] as const)('with `only`, rows read again keep their saved values, sent or not (%s)', async (how) => {
+		vi.useFakeTimers()
+		const storage = new MapStorage()
+		persistSource(make(), { key: 'dex', storage, only: ['caught'] }).source.write([{ row: 'b', field: 'caught', value: true }])
+		const { source } = persistSource(make(), { key: 'dex', storage, only: ['caught'] })
+		const again = (name: string) => {
+			// What the server says: it knows nothing of `caught`.
+			const rows = seed().map((r) => ({ id: r.id, values: { name: `${name} ${r.id}` } }))
+			if (how === 'put one') for (const r of rows) source.put(r)
+			else source[how](rows)
+		}
+		again('Fresh')
+		expect(source.cell('b', 'caught').value).toBe(true)
+		source.write([{ row: 'a', field: 'caught', value: true }, { row: 'b', field: 'caught', value: false }])
+		again('Fresher')
+		expect(source.data.map((r) => [r.values.name, r.values.caught ?? false]).slice(0, 2)).toEqual([['Fresher a', true], ['Fresher b', false]])
+		await vi.advanceTimersByTimeAsync(5000)
+		const last = persistSource(make(), { key: 'dex', storage, only: ['caught'] }).source
+		expect(['a', 'b'].map((id) => last.cell(id, 'caught').value)).toEqual([true, false])
+		vi.useRealTimers()
+	})
+
 	it('migrates data saved by an older version, and drops it without migrate', () => {
 		const storage = new MapStorage()
 		// Version 1 kept caught as 'yes' / 'no' text.
