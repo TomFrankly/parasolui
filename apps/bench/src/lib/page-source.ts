@@ -28,7 +28,6 @@ export class PageSource extends MemorySource {
 		this.collection = c
 		this.#links = links
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
-		this.removeRows = undefined as never
 	}
 	#byId: Map<string, MemoryRow> | null = null
 	#byIdOf: MemoryRow[] | null = null
