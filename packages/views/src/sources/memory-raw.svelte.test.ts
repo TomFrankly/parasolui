@@ -128,29 +128,32 @@ describe('MemorySource raw rows', () => {
 	})
 })
 
-// Coordinator's runtime finding: a value's read looked its row up in a $derived map read
+// A value's read once looked its row up in a $derived map read
 // under untrack, which was worked out again on every read, so a sort or filter cost rows × rows.
 describe('MemorySource reads at scale', () => {
-	const timeAll = (n: number, raw: boolean) => {
-		const s = new MemorySource([{ id: 'n', name: 'N', type: 'number' }], Array.from({ length: n }, (_, i) => ({ id: 'r' + i, values: { n: (i * 7919) % 1000 } })), { raw })
-		const t = performance.now()
+	/** How many times a row's id is read while `size` rows are sorted by a value: finding a row by its id is what can go over every row again. */
+	const idReads = (size: number, raw: boolean) => {
+		let reads = 0
+		const rows = Array.from({ length: size }, (_, i) => ({ get id() { return reads++, 'r' + i }, values: { n: (i * 7919) % 1000 } }))
+		const s = new MemorySource([{ id: 'n', name: 'N', type: 'number' }], rows, { raw })
+		let sorted: string[] = []
 		const stop = $effect.root(() => {
-			const sorted = $derived([...s.rows].sort((a, b) => (s.cell(a, 'n').value as number) - (s.cell(b, 'n').value as number)))
-			$effect(() => void sorted.length)
+			const order = $derived([...s.rows].sort((a, b) => (s.cell(a, 'n').value as number) - (s.cell(b, 'n').value as number)))
+			$effect(() => void (sorted = order))
 		})
 		flushSync()
 		stop()
-		return performance.now() - t
+		expect(sorted.length).toBe(size)
+		return reads
 	}
 	for (const raw of [false, true])
 		it(`grows with the rows, not their square (${raw ? 'raw' : 'deep'})`, () => {
-			timeAll(500, raw)
-			// The best of three: one run on a busy machine (a full test run in CI) can be several times slow.
-			const best = (n: number) => Math.min(timeAll(n, raw), timeAll(n, raw), timeAll(n, raw))
-			const small = best(1000)
-			const big = best(4000)
-			// Linear is about 4× (a sort a little more); rows × rows was 16×.
-			expect(big / small).toBeLessThan(9)
+			const small = idReads(200, raw)
+			const big = idReads(800, raw)
+			// Reads were seen at all, or the count would say nothing.
+			expect(small).toBeGreaterThanOrEqual(200)
+			// Four times the rows is 4 to 5 times the reads (a sort compares a little more per row); rows × rows is 16 times or more.
+			expect(big / small, `${small} reads for 200 rows, ${big} for 800`).toBeLessThan(6)
 		})
 })
 
