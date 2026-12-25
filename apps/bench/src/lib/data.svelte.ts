@@ -20,6 +20,8 @@ const MENTION_RESULTS = 30
 /** A hover card's line and its text, cut to these lengths. */
 const PEEK_LINE = 80
 const PEEK_TEXT = 240
+/** How long a load waits for a frame before it goes on without one. */
+const HIDDEN_TAB_MS = 500
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
@@ -35,6 +37,13 @@ export class BenchSource extends PageSource {
 function fieldsFor(c: Collection, rows: MemoryRow[]): Field[] {
 	return c.fields.map((f) => (f.type === 'choice' || f.type === 'multi' ? { ...f, options: choicesOf(rows, f) } : f))
 }
+
+/** After the next frame is drawn, or soon in a tab nobody sees, which draws none. */
+const drawn = () =>
+	new Promise<void>((done) => {
+		requestAnimationFrame(() => setTimeout(done))
+		setTimeout(done, HIDDEN_TAB_MS)
+	})
 
 const kindOf = (id: string) => id.slice(0, id.indexOf(':'))
 const rowOf = (id: string) => id.slice(id.indexOf(':') + 1)
@@ -84,7 +93,11 @@ export class Store {
 		return this.pages[p.slug]?.rows.length ?? (p.only ? undefined : this.index?.counts[p.collection])
 	}
 
-	async load() {
+	/**
+	 * Loads every small collection. With `first`, the page on screen, its collection and those it
+	 * shares links with come before the rest, so its rows show without waiting for data they don't use.
+	 */
+	async load(first?: () => Page) {
 		if (this.#started) return
 		this.#started = true
 		try {
@@ -105,21 +118,60 @@ export class Store {
 		}
 		const small = COLLECTIONS.filter((c) => !c.big && c.key in this.index!.files)
 		const all = new Map<string, MemoryRow[]>()
-		await Promise.all(
-			small.map(async (c) => {
-				const rows = await this.#fetch(c)
-				if (rows) all.set(c.key, rows)
-			}),
-		)
-		this.#arrived(all)
+		const fetchAll = (list: Collection[]) =>
+			Promise.all(
+				list.map(async (c) => {
+					const rows = await this.#fetch(c)
+					if (rows) all.set(c.key, rows)
+				}),
+			)
+		const key = first?.().collection
+		const near = key ? this.#linkedTo(key) : null
+		const later = near ? small.filter((c) => !near.has(c.key)) : []
+		if (key && near && later.length) {
+			await fetchAll(small.filter((c) => near.has(c.key)))
+			// Only the page's own collection shows: the others still miss links from the rest, so they go on loading.
+			for (const [k, rows] of all) this.#known(byKey.get(k)!, rows)
+			const own = all.get(key)
+			if (own) {
+				all.delete(key)
+				this.#arrived(new Map([[key, own]]), all)
+			} else this.loaded++
+			await drawn()
+			await fetchAll(later)
+			this.#arrived(all, undefined, own ? key : undefined)
+		} else {
+			await fetchAll(small)
+			this.#arrived(all)
+		}
 		this.ready = true
+		const asked = this.#asked
+		this.#asked = null
+		if (asked && asked.from === location.hash) this.open(asked.id)
 	}
 
-	/** Collections just fetched: their links worked out both ways, then shown. */
-	#arrived(all: Map<string, MemoryRow[]>) {
+	/** A collection and those it shares a relation with; null when index.json lists no relations (each side is in the rows). */
+	#linkedTo(key: string): Set<string> | null {
+		const relations = this.index?.relations
+		if (!relations?.length) return null
+		const near = new Set([key])
+		for (const r of relations) {
+			if (r.a === key) near.add(r.b)
+			if (r.b === key) near.add(r.a)
+		}
+		const kinds = new Set(byKey.get(key)?.fields.flatMap((f) => f.refKinds ?? []))
+		for (const c of COLLECTIONS) if (kinds.has(c.kind)) near.add(c.key)
+		return near
+	}
+
+	/**
+	 * Collections just fetched: their links worked out both ways, then shown. `near` are in too but
+	 * not shown yet: they only give `all` its links. `linked` has all of its links already.
+	 */
+	#arrived(all: Map<string, MemoryRow[]>, near?: Map<string, MemoryRow[]>, linked?: string) {
 		if (!all.size) return
-		for (const [key, rows] of all) this.#rows.set(key, rows)
-		this.#relink(new Set(all.keys()))
+		for (const [key, rows] of [...(near ?? []), ...all]) this.#rows.set(key, rows)
+		this.#relink(new Set(all.keys()), (b) => (near ? all.has(b) : b !== linked))
 		const [videos, playlists] = [this.#rows.get('videos'), this.#rows.get('playlists')]
 		if (videos && playlists && (all.has('videos') || all.has('playlists'))) playlistCovers(playlists, videos)
 		this.#add([...all].map(([key, rows]) => [byKey.get(key)!, rows]))
@@ -188,8 +240,8 @@ export class Store {
 	 * Works out the other side of each relation `fresh` takes part in (bench v2 stores one side).
 	 * Rows just fetched get the links in place; rows already showing are replaced, so their views redraw.
 	 */
-	#relink(fresh: Set<string>) {
-		const relations = this.index?.relations
+	#relink(fresh: Set<string>, wants: (b: string) => boolean) {
+		const relations = this.index?.relations?.filter((r) => wants(r.b))
 		if (!relations?.length) return
 		for (const [key, byRow] of backLinks(this.#rows, relations, this.index!.kinds ?? {}, fresh)) {
 			const rows = this.#rows.get(key)!
@@ -268,11 +320,16 @@ export class Store {
 		}
 	}
 
-	#make(c: Collection, fields: Field[], rows: MemoryRow[]): BenchSource {
+	/** What other pages show of a collection's rows: their names, and videos' stills. */
+	#known(c: Collection, rows: MemoryRow[]) {
 		const names = new Map<string, string>()
 		for (const r of rows) names.set(r.id, String(r.values.name ?? r.id))
 		this.names.set(c.kind, names)
 		if (c.key === 'videos') videoStills(rows, this.thumbs)
+	}
+
+	#make(c: Collection, fields: Field[], rows: MemoryRow[]): BenchSource {
+		if (!this.names.has(c.kind)) this.#known(c, rows)
 		return new BenchSource(this, c, fields, rows)
 	}
 
@@ -316,7 +373,16 @@ export class Store {
 		const p = this.pageOf(id)
 		return p ? this.addresses[p.slug].hrefOf(this.views[p.slug].current, rowOf(id)) : null
 	}
-	open = (id: string) => {
+	/** A link opened while collections are still coming in, and where it was opened. */
+	#asked: { id: string; from: string } | null = null
+	open = (id: string): void => {
+		// Which page has the row isn't known until its links are.
+		if (this.#started && !this.ready) {
+			this.#asked = { id, from: location.hash }
+			// Gone to another page meanwhile: not wanted any more, back on this one either.
+			addEventListener('hashchange', () => (this.#asked = null), { once: true })
+			return
+		}
 		const href = this.hrefOf(id)
 		if (href) location.hash = href
 	}

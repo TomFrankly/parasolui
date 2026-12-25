@@ -6,6 +6,7 @@
  * full text, so a screen of book cards fetches no .txt. The bench's BenchSource and the landing page's Data views section
  * both show their rows through this.
  */
+import { untrack } from 'svelte'
 import { MemorySource, type MemoryRow } from '@parasolui/views'
 import type { Field } from '@parasolui/views/core'
 import type { Collection } from './schema'
@@ -15,6 +16,20 @@ import { bodyOf, heading, LOADING_TEXT, para, type Node, type PageState } from '
 
 /** What a row's page can't show yet because what links to it hasn't loaded (the bench's Store); none by default. */
 export type LinkState = (c: Collection, values: Record<string, unknown>) => Pick<PageState, 'quakes' | 'unloaded'>
+
+/**
+ * A row's place, looked for outward from `near`: the next row's page and the cards drawn together are
+ * beside the last one found, and looking through all 500,000 takes a few ms, where an index of them
+ * for the one page opened took 55. -1: no such row.
+ */
+export function placeOf(rows: readonly { id: string }[], id: string, near: number): number {
+	const from = Math.min(Math.max(near, 0), rows.length - 1)
+	for (let up = from, down = from + 1; up >= 0 || down < rows.length; up--, down++) {
+		if (up >= 0 && rows[up].id === id) return up
+		if (down < rows.length && rows[down].id === id) return down
+	}
+	return -1
+}
 
 export class PageSource extends MemorySource {
 	readonly collection: Collection
@@ -30,19 +45,17 @@ export class PageSource extends MemorySource {
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
 		this.removeRows = undefined as never
 	}
-	#byId: Map<string, MemoryRow> | null = null
-	#byIdOf: MemoryRow[] | null = null
 	#books = new Set<string>()
 	#pages = new Set<string>()
 	/** Rows whose page said what it links to hadn't loaded: their page is made again once it has. */
 	waiting = new Set<string>()
+	/** The row last asked for, its place, and the data it was found in: a page asks for its row several times as it opens. */
+	#last: { data: MemoryRow[]; id: string; at: number } | null = null
 	/** The row's data, not its cells: a film's `video` isn't a field it shows. */
 	values(row: string): Record<string, unknown> {
-		if (this.#byIdOf !== this.data) {
-			this.#byId = new Map(this.data.map((r) => [r.id, r]))
-			this.#byIdOf = this.data
-		}
-		return this.#byId!.get(row)?.values ?? {}
+		const data = this.data
+		if (this.#last?.data !== data || this.#last.id !== row) this.#last = { data, id: row, at: untrack(() => placeOf(data, row, this.#last?.at ?? 0)) }
+		return data[this.#last.at]?.values ?? {}
 	}
 	/** The row's page as it stands now: its values, its page text when in, and what is still loading (`preview`: for previewBody). */
 	page(row: string, preview = false): Node | null {

@@ -30,6 +30,15 @@ export function loadIndex(base: string): Promise<SearchPage[]> {
 
 const words = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean)
 
+type Lower = { title: string; summary: string; whole: string; headings: string[] }
+const lowered = new WeakMap<SearchPage, Lower>()
+/** A page's words in lower case, made the first time it's searched: every key typed looks through all of them. */
+function lower(p: SearchPage): Lower {
+	let l = lowered.get(p)
+	if (!l) lowered.set(p, (l = { title: p.title.toLowerCase(), summary: p.summary.toLowerCase(), whole: `${p.title} ${p.summary} ${p.text}`.toLowerCase(), headings: p.headings.map((h) => h.text.toLowerCase()) }))
+	return l
+}
+
 /** The lines of a page's text around the first of `terms`, for the preview. */
 function snippet(text: string, terms: string[]): string {
 	const lines = text.split('\n')
@@ -40,6 +49,7 @@ function snippet(text: string, terms: string[]): string {
 /** A result row: a page, or a heading in it (its address with the heading's anchor). */
 function itemOf(page: SearchPage, go: (href: string) => void, terms: string[], heading?: { text: string; id: string }): Item {
 	const href = heading ? `${page.href}#${heading.id}` : page.href
+	let body: string | undefined
 	return {
 		id: heading ? `doc:${page.id}#${heading.id}` : `doc:${page.id}`,
 		label: heading ? heading.text : page.title,
@@ -54,7 +64,10 @@ function itemOf(page: SearchPage, go: (href: string) => void, terms: string[], h
 			where: page.section,
 			icon: 'lucide:file-text',
 			text: page.summary,
-			body: snippet(page.text, heading ? words(heading.text) : terms),
+			// Made when it's shown: a search finds many rows, and one is previewed at a time.
+			get body() {
+				return (body ??= snippet(page.text, heading ? words(heading.text) : terms))
+			},
 		},
 	}
 }
@@ -69,13 +82,14 @@ export const pageItems = (pages: SearchPage[], go: (href: string) => void): Item
 export function searchDocs(pages: SearchPage[], query: string, go: (href: string) => void): Item[] {
 	const terms = words(query)
 	if (!terms.length) return pageItems(pages, go)
-	const all = (s: string) => terms.every((t) => s.toLowerCase().includes(t))
+	const all = (s: string) => terms.every((t) => s.includes(t))
 	const scored: { score: number; item: Item }[] = []
 	pages.forEach((page, order) => {
-		const inTitle = all(page.title)
-		const inPage = inTitle || all(`${page.title} ${page.summary} ${page.text}`)
-		if (inPage) scored.push({ score: (inTitle ? 0 : all(page.summary) ? 2 : 3) * 1000 + order, item: itemOf(page, go, terms) })
-		for (const h of page.headings) if (all(h.text)) scored.push({ score: 1000 + order, item: itemOf(page, go, terms, h) })
+		const l = lower(page)
+		const inTitle = all(l.title)
+		const inPage = inTitle || all(l.whole)
+		if (inPage) scored.push({ score: (inTitle ? 0 : all(l.summary) ? 2 : 3) * 1000 + order, item: itemOf(page, go, terms) })
+		for (const [i, h] of page.headings.entries()) if (all(l.headings[i])) scored.push({ score: 1000 + order, item: itemOf(page, go, terms, h) })
 	})
 	return scored.sort((a, b) => a.score - b.score).map((s) => s.item)
 }
