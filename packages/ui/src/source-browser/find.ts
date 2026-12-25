@@ -27,6 +27,9 @@ export function stem(word: string): string {
 	return word
 }
 
+/** Whether `word` is `q` or a form of it (`qStem` is `q`'s stem). A stem starts its word, so most words aren't stemmed to know. */
+const isForm = (word: string, q: string, qStem: string) => word === q || (word.startsWith(qStem) && stem(word) === qStem)
+
 /**
  * How far `word` is from holding `q` loosely, or -1 when it doesn't: 0-ish when `q`'s letters are
  * in it in order and close together, more as they spread out; 2 for a one-letter slip in a word
@@ -79,11 +82,11 @@ export function searchNames<T extends Named>(items: readonly T[], query: string,
 	const tiers: T[][] = [[], [], [], []]
 	const loose: { item: T; cost: number }[] = []
 	for (const item of items) {
-		const own = wordsOf(item.name)
 		if (item.name.toLowerCase().startsWith(joined)) {
 			tiers[0].push(item)
 			continue
 		}
+		const own = wordsOf(item.name)
 		if (q.every((w) => own.some((o) => o.startsWith(w)))) {
 			tiers[1].push(item)
 			continue
@@ -94,14 +97,14 @@ export function searchNames<T extends Named>(items: readonly T[], query: string,
 		const every = q.every((w, i) => {
 			let starts = false
 			for (const o of all) {
-				if (o === w || stem(o) === stems[i]) {
+				if (isForm(o, w, stems[i])) {
 					whole++
 					return true
 				}
 				if (o.startsWith(w)) starts = true
 			}
 			for (const o of tags) {
-				if (o === w || stem(o) === stems[i]) {
+				if (isForm(o, w, stems[i])) {
 					whole++
 					return true
 				}

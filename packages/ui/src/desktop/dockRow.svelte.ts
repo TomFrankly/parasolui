@@ -85,22 +85,46 @@ export function dockRow(el: HTMLElement): DockRow {
 	return row
 }
 
-/** How many panes are docked in each row now (DockPane's `data-docked`). */
-const docked = new WeakMap<Element, number>()
+/** How many panes are docked in each row now (DockPane's `data-docked`), and what watches for elements added beside them. */
+const docked = new WeakMap<Element, { panes: number; watch?: MutationObserver }>()
+
+/** Marks `el` while it's beside a docked pane: in a docked row, and no DockPane itself. */
+function markBeside(el: Element): void {
+	const beside = !!el.parentElement?.hasAttribute('data-parasol-dock-row') && !el.classList.contains('parasol-dock')
+	if (el.hasAttribute('data-parasol-dock-beside') !== beside) el.toggleAttribute('data-parasol-dock-beside', beside)
+}
 
 /**
  * Marks `row` (a DockPane's parent) `data-parasol-dock-row` while a pane in it is docked: open,
- * neither floating nor filling the row. look.css's Islands draws the row's children as cards from
- * it. A `:has(> .parasol-dock…)` in the middle of a selector did that before, and Chromium then
- * restyled everything under the shell each time any attribute in it changed (a list's arrow key).
+ * neither floating nor filling the row, and each element beside its panes `data-parasol-dock-beside`.
+ * look.css's Islands draws them as cards from those marks. Asked for by where they are
+ * (`[data-parasol-dock-row] > :not(.parasol-dock)`, or `:has(> .parasol-dock…)`), Chromium has no
+ * name to look for, and restyles everything under the row when a pane opens or closes.
  * Returns the undo, for an effect's cleanup.
  */
 export function markDockRow(row: Element): () => void {
-	docked.set(row, (docked.get(row) ?? 0) + 1)
-	row.setAttribute('data-parasol-dock-row', '')
+	let at = docked.get(row)
+	if (!at) docked.set(row, (at = { panes: 0 }))
+	const kept = at
+	const read = (records: MutationRecord[]) => {
+		// By `nodeType`: a pane may be drawn in another window, whose elements aren't this one's `Element`.
+		for (const r of records) for (const el of [...r.addedNodes, ...r.removedNodes]) if (el.nodeType === 1) markBeside(el as Element)
+	}
+	if (!kept.panes++) {
+		row.setAttribute('data-parasol-dock-row', '')
+		for (const el of row.children) markBeside(el)
+		// What an app adds to the row later: told before the next paint.
+		if (typeof MutationObserver === 'function') {
+			kept.watch = new MutationObserver(read)
+			kept.watch.observe(row, { childList: true })
+		}
+	}
 	return () => {
-		const left = (docked.get(row) ?? 1) - 1
-		docked.set(row, left)
-		if (!left) row.removeAttribute('data-parasol-dock-row')
+		if (--kept.panes) return
+		const late = kept.watch?.takeRecords() ?? []
+		kept.watch?.disconnect()
+		row.removeAttribute('data-parasol-dock-row')
+		read(late)
+		for (const el of row.children) markBeside(el)
 	}
 }

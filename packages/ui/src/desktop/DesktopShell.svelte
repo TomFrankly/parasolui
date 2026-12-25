@@ -87,6 +87,7 @@
 	import { setPopupBoundary, setShadcnPortalTarget } from '../portal'
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
 	import { getContext, setContext, tick, untrack } from 'svelte'
+	import { watchOwnMain } from './own-main'
 	import { provideSidebarLink } from './sidebar-link.svelte'
 	import { backLayer } from '../back-layer.svelte'
 	import { ownsHistory } from '../back-layers'
@@ -287,21 +288,7 @@
 	// The main landmark: the area, unless the app put its own <main> (or role="main") in it, since a
 	// page has one main and it isn't nested in another (axe landmark-no-duplicate-main).
 	let ownMain = $state(false)
-	$effect(() => (area && !nested && !embedded ? watchOwnMain(area) : undefined))
-	function watchOwnMain(el: HTMLElement) {
-		let frame = 0
-		const check = () => {
-			frame = 0
-			ownMain = !!el.querySelector('main, [role="main"]')
-		}
-		check()
-		const changed = new MutationObserver(() => (frame ||= requestAnimationFrame(check)))
-		changed.observe(el, { childList: true, subtree: true })
-		return () => {
-			changed.disconnect()
-			cancelAnimationFrame(frame)
-		}
-	}
+	$effect(() => (area && !nested && !embedded ? watchOwnMain(area, (own) => (ownMain = own)) : undefined))
 
 	// The popup layer is a landmark only while something is open in it (axe `region`).
 	let layerUsed = $state(false)

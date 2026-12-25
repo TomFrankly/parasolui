@@ -5,6 +5,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import { ActionRegistry } from '../../actions'
 import { ActionBar, type BarAction } from './index'
 
@@ -108,5 +109,48 @@ describe('menuAll', () => {
 	it('without it, a bar with nothing for a menu has no ⋯', () => {
 		render(ActionBar, { props: { label: 'Image', actions: [{ id: 'a', label: 'Expand', run: () => {} }], 'data-testid': 'bar' } })
 		expect(screen.queryByTestId('bar-more')).toBeNull()
+	})
+
+	it('folds as soon as `fullFrom` says it takes more room than there is', async () => {
+		let measured = () => {}
+		vi.stubGlobal('ResizeObserver', class { constructor(seen: () => void) { measured = seen } observe() {} disconnect() {} })
+		const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+		const actions: BarAction[] = [1, 2, 3].map((i) => ({ id: `a${i}`, label: `Action ${i}`, run: () => {} }))
+		const { rerender } = render(ActionBar, { label: 'Picture', actions, fullFrom: 100 })
+		measured()
+		await tick()
+		const folded = () => screen.getByRole('toolbar').hasAttribute('data-folded')
+		expect(folded()).toBe(false)
+		await rerender({ fullFrom: 400 })
+		expect(folded()).toBe(true)
+		wide.mockRestore()
+		vi.unstubAllGlobals()
+	})
+
+	it('folds into one menu while its parent is narrower than it needs, whatever changes', async () => {
+		let measured = () => {}
+		vi.stubGlobal('ResizeObserver', class { constructor(seen: () => void) { measured = seen } observe() {} disconnect() {} })
+		let width = 0
+		const wide = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+		let s = 3
+		const rnd = (n: number) => ((s = (s * 1664525 + 1013904223) >>> 0), Math.floor((s / 2 ** 32) * n))
+		const all: BarAction[] = Array.from({ length: 6 }, (_, i) => ({ id: `a${i}`, label: `Action ${i}`, run: () => {} }))
+		let actions = all.slice(0, 3)
+		let fullFrom: number | undefined
+		const { rerender } = render(ActionBar, { label: 'Picture', actions, fullFrom })
+		for (let i = 0; i < 300; i++) {
+			const what = rnd(10)
+			if (what < 7) {
+				width = rnd(8) ? rnd(400) : 0
+				measured()
+				await tick()
+			} else if (what < 9) await rerender({ actions: (actions = all.slice(0, 1 + rnd(6))) })
+			else await rerender({ fullFrom: (fullFrom = [undefined, 0, 100, 250][rnd(4)]) })
+			// A button is 24px with 1px between, in 6px of padding and border; it shows them all from twice that.
+			const under = fullFrom ?? 2 * (actions.length * 25 - 1 + 6)
+			expect(screen.getByRole('toolbar').hasAttribute('data-folded')).toBe(actions.length > 1 && width > 0 && width < under)
+		}
+		wide.mockRestore()
+		vi.unstubAllGlobals()
 	})
 })

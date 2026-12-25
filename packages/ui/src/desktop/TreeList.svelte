@@ -45,6 +45,11 @@
 
   `expandable` marks nodes that open with nothing inside; open, `empty` says so under them
   ("No pages inside").
+
+  Any change to the list (a letter in one title) draws every row in the page again, since a row may
+  show something changed in place. `immutable` says nothing is: a node is a new object whenever what
+  a row shows of it changes, as `ReactiveTree`'s are, and whatever else the snippet reads is state.
+  Only the rows that changed are then drawn again.
 -->
 <script lang="ts" module>
 	import type { FlatRow } from '@parasolui/tree'
@@ -90,6 +95,7 @@
 		measured = false,
 		threshold = 150,
 		overscan = 600,
+		immutable = false,
 	}: {
 		/** The top-level nodes, in order. */
 		roots: readonly T[]
@@ -121,6 +127,8 @@
 		threshold?: number
 		/** How far past the screen to draw, px. */
 		overscan?: number
+		/** Promises that a node is a new object whenever a row would show it differently (`ReactiveTree`'s are), and that the rest of what `row` reads is state: a change then draws only the rows it touches again, not every row in the page. Off by default. */
+		immutable?: boolean
 	} = $props()
 
 	const mode = getSidebarMode()
@@ -151,8 +159,22 @@
 				},
 			),
 	)
+	const same = (a: FlatRow<T>, b: FlatRow<T>) => a.node === b.node && a.depth === b.depth && a.parent === b.parent && a.pos === b.pos && a.size === b.size && a.expandable === b.expandable && a.expanded === b.expanded
+	/** The rows as last drawn, by key: with `immutable`, one that says the same stays the same object, so nothing in it is drawn again. */
+	let last = new Map<string, Part<FlatRow<T>>>()
 	/** What to draw: rows and the gaps that stand for the rest. */
-	const drawn = $derived.by((): Part<FlatRow<T>>[] => (scrolls ? win.parts : flat.map((item) => ({ key: item.key, item }))))
+	const drawn = $derived.by((): Part<FlatRow<T>>[] => {
+		const parts: Part<FlatRow<T>>[] = scrolls ? win.parts : flat.map((item) => ({ key: item.key, item }))
+		if (!immutable) return parts
+		const was = last
+		last = new Map()
+		return parts.map((p) => {
+			const old = was.get(p.key)
+			const kept = old && 'item' in old && 'item' in p && same(old.item, p.item) ? old : p
+			last.set(p.key, kept)
+			return kept
+		})
+	})
 
 	/** The flat rows as they show, in order (sidebarTree's `flat`). Empty in a rail. */
 	export function rows(): readonly FlatRow<T>[] {

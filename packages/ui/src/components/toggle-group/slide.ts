@@ -190,13 +190,16 @@ export function slidePill(root: HTMLElement, kind: PillKind = TOGGLE_PILL, optio
 		return look
 	}
 
-	function dress(p: HTMLElement, item: HTMLElement) {
-		const look = lookOf(item)
+	const wear = (p: HTMLElement, look: ReturnType<typeof lookOf>) => {
 		p.style.background = look.background
 		p.style.backgroundImage = look.image
 		p.style.boxShadow = look.shadow
 		p.style.borderRadius = look.radius
 		p.style.border = look.border
+	}
+	function dress(p: HTMLElement, item: HTMLElement) {
+		const look = lookOf(item)
+		wear(p, look)
 		return look
 	}
 
@@ -238,23 +241,30 @@ export function slidePill(root: HTMLElement, kind: PillKind = TOGGLE_PILL, optio
 		}
 	}
 
-	/** Places the pill on the chosen item without motion (a fade under reduced motion). */
-	function place(fade = false) {
+	/**
+	 * Places the pill on the chosen item without motion (a fade under reduced motion). Everything is
+	 * measured before the pill is drawn: a read after a write is one more layout for each group on a page.
+	 */
+	function place(fade = false, first = false) {
 		stop()
 		const active = activeItem()
+		const look = pill && active ? lookOf(active) : null
+		const box = look && active ? boxOf(active) : null
+		// The pill is out of the flow, so the items' layout is final here.
+		layout = layoutKey()
+		if (first) key = themeKey()
+		const duration = fade ? timing().fade : 0
 		if (pill) {
-			if (!active) pill.style.opacity = '0'
+			if (!look || !box) pill.style.opacity = '0'
 			else {
-				dress(pill, active)
+				wear(pill, look)
 				pill.style.clipPath = ''
-				setPill(pill, boxOf(active))
+				setPill(pill, box)
 				pill.style.opacity = '1'
-				const { fade: duration } = timing()
-				if (fade && duration > 0) running.push(pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'linear' }))
+				if (duration > 0) running.push(pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'linear' }))
 			}
 		}
 		shown = active
-		layout = layoutKey()
 	}
 
 	/** A change of choice, as one motion (see the top of the file). */
@@ -357,7 +367,20 @@ export function slidePill(root: HTMLElement, kind: PillKind = TOGGLE_PILL, optio
 		layout = layoutKey()
 	}
 
-	place()
+	// The pill holds the chosen item's fill as an inline colour, so a theme switch or preview while
+	// it shows (a root class on <html>, a mode class on a container) dresses it again; else it keeps
+	// the old theme's colour (Yang's white pill over a dark theme's menu, 2026-11-04).
+	// Only when the theme really changed: a class like `parasol-dragging` on <html> (every row drop) would
+	// otherwise lift the pill's override and force two style passes over the whole page, which on a
+	// 1,000-row table was most of a drop's delay. Checked at the next frame, when the style pass is
+	// due anyway, by the colours the pill copies from.
+	const themeKey = () => {
+		const style = view.getComputedStyle(root)
+		const tokens = ['--background', '--foreground', '--muted', '--primary', '--accent', '--parasol-tact-spring', 'color-scheme'].map((p) => style.getPropertyValue(p))
+		return [...tokens, root.ownerDocument.documentElement.dataset.parasolTact ?? ''].join('|')
+	}
+	let key = ''
+	place(false, true)
 	const resized = new ResizeObserver(() => {
 		// A real size change places the pill without motion; the motion's own holds keep the layout.
 		if (layoutKey() !== layout) place()
@@ -388,19 +411,6 @@ export function slidePill(root: HTMLElement, kind: PillKind = TOGGLE_PILL, optio
 		changes.takeRecords()
 	})
 	changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'], attributeOldValue: true })
-	// The pill holds the chosen item's fill as an inline colour, so a theme switch or preview while
-	// it shows (a root class on <html>, a mode class on a container) dresses it again; else it keeps
-	// the old theme's colour (Yang's white pill over a dark theme's menu, 2026-11-04).
-	// Only when the theme really changed: a class like `parasol-dragging` on <html> (every row drop) would
-	// otherwise lift the pill's override and force two style passes over the whole page, which on a
-	// 1,000-row table was most of a drop's delay. Checked at the next frame, when the style pass is
-	// due anyway, by the colours the pill copies from.
-	const themeKey = () => {
-		const style = view.getComputedStyle(root)
-		const tokens = ['--background', '--foreground', '--muted', '--primary', '--accent', '--parasol-tact-spring', 'color-scheme'].map((p) => style.getPropertyValue(p))
-		return [...tokens, root.ownerDocument.documentElement.dataset.parasolTact ?? ''].join('|')
-	}
-	let key = themeKey()
 	let pending = 0
 	const themed = new MutationObserver(() => {
 		if (pending) return

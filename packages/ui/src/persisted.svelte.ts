@@ -18,6 +18,9 @@
  *   something changes here. It's then kept as a copy first (`<key>:copy:…`, KeptCopies in `@parasolui/ui/unsaved`).
  * - It saves for as long as the value is held; `dispose()` stops it (and its `sync`) sooner.
  *
+ * For something that grows with what's been opened (a scroll place per note), `persistedMap` keeps each
+ * value under its own key: this saves all it holds whenever any of it changes.
+ *
  * Options (the third argument, in place of `valid`):
  * - `store: 'changes'` saves only what differs from the default (for an object, the keys that
  *   differ), so a default changed in a later version reaches everyone who never picked that
@@ -28,10 +31,12 @@
  *   one tab shows in every open one without a reload.
  * - `onerror(error)` runs when a save throws (a full quota). Left out, a failed save is silent.
  */
+export { persistedMap, type PersistedMap, type PersistedMapOptions } from './persisted-map.svelte'
 import { untrack } from 'svelte'
 import { KeptCopies } from './copies.svelte'
 import { mergeValue } from './merge-values'
 import { askBeforeLeaving, onPageLeave } from './page-leave'
+import { StateText } from './state-text.svelte'
 
 export type Persisted<T> = {
 	current: T
@@ -94,14 +99,21 @@ export function readPersisted<T>(key: string, initial: T, valid?: (value: unknow
 	return parse(read(key), initial, valid).value
 }
 
-/** What `store: 'changes'` saves: null when nothing differs from the default (the key is removed). */
-function changes<T>(value: T, initial: T): string | null {
-	const json = JSON.stringify(value)
-	if (!plain(initial) || !plain(value)) return json === JSON.stringify(initial) ? null : json
+/** What `store: 'changes'` saves: null when nothing differs from the default (the key is removed). `whole`: the value's text, where it's known. */
+function changes<T>(value: T, initial: T, whole?: string): string | null {
+	if (!plain(initial) || !plain(value)) {
+		const json = JSON.stringify(value)
+		return json === JSON.stringify(initial) ? null : json
+	}
 	const out: Record<string, unknown> = {}
 	for (const [k, v] of Object.entries(value)) if (!Object.hasOwn(initial, k) || JSON.stringify(v) !== JSON.stringify(initial[k])) out[k] = v
-	return Object.keys(out).length ? JSON.stringify(out) : null
+	const kept = Object.keys(out).length
+	if (!kept) return null
+	return kept === Object.keys(value).length && whole !== undefined ? whole : JSON.stringify(out)
 }
+
+/** A key that an object made from the text would put first (`"12"`) or drop (`__proto__`): what's stored is made from the object then. */
+const MOVED = /"(?:\d+|__proto__)":/
 
 /**
  * Listens for the key in other tabs, holding the persisted value only weakly: the window would
@@ -146,12 +158,13 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 	const settle = () => {
 		for (const off of failed.splice(0)) off()
 	}
-	/** Puts `next` in storage. */
-	const put = (next: T): boolean => {
+	/** Puts `next` in storage. `mine`: its text, when nothing else has to go in with it. */
+	const put = (next: () => T, mine: string | undefined): boolean => {
 		try {
 			// What couldn't be used is somebody's: kept before it goes.
 			if (odd && saved !== null && !new KeptCopies(key).keepIfRoom({ of: key, value: saved, why: 'unreadable' })) throw new Error('There’s no room to keep what was saved before.')
-			const text = store === 'changes' ? changes(next, base) : (JSON.stringify(next) ?? null)
+			const whole = mine !== undefined && !MOVED.test(mine) ? mine : undefined
+			const text = store === 'changes' ? changes(next(), base, whole) : (whole ?? JSON.stringify(next()) ?? null)
 			if (text === null) localStorage.removeItem(key)
 			else localStorage.setItem(key, text)
 			saved = text
@@ -171,33 +184,39 @@ export function persisted<T>(key: string, initial: T, options?: PersistedOptions
 	}
 	const save = (mine: string | undefined) => {
 		const now = read(key)
-		let next = value(mine) as T
-		if (now !== saved || apart) {
+		let next = () => value(mine) as T
+		const alone = now === saved && !apart
+		if (!alone) {
 			// Another tab saved since: this one's changes go into that.
 			const theirs = parse(now, base, valid)
 			saved = now
 			odd = theirs.odd
 			if (!theirs.odd) {
-				next = merge(value(known), next, theirs.value)
-				apart = JSON.stringify(next) !== mine
+				const merged = merge(value(known), value(mine), theirs.value)
+				apart = JSON.stringify(merged) !== mine
+				next = () => merged
 			}
 		}
-		if (!put(next)) return
+		if (!put(next, alone ? mine : undefined)) return
 		known = mine
 		if (!sync || !apart) return
 		apart = false
-		current = next
-		known = JSON.stringify(next)
+		const shown = next()
+		current = shown
+		known = JSON.stringify(shown)
 	}
 
 	// Today's rule, kept: a root per call. Svelte detaches a root from the component it was made in
 	// rather than destroying it, so it lives until nothing holds the value (then it's collected with
 	// it) or until `dispose`.
 	let stop = $effect.root(() => {
+		const text = new StateText(known?.length)
 		$effect(() => {
-			const mine = JSON.stringify(current)
+			const mine = text.read(current)
 			if (mine !== known || blank) untrack(() => save(mine))
 			blank = false
+			// A save that failed is tried again at any change, also one that leaves the text as it was.
+			if (failed.length) JSON.stringify(current)
 		})
 	})
 	const taker = {

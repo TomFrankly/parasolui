@@ -156,6 +156,21 @@ describe('the loop', () => {
 		expect(draws.n).toBe(3) // 0, 34, 68
 	})
 
+	it('draws one frame, not a loop, with settings that move nothing', () => {
+		for (const nothing of [{ speed: 0 }, { intensity: 0 }, { displacementPx: 0 }]) {
+			const { motion, draws, step, frames } = start({ fpsCap: 30, ...nothing })
+			for (const t of [0, 40, 80, 120]) step(t)
+			expect(draws.n).toBe(1)
+			expect(frames).toHaveLength(0)
+			motion.setSettings({ ...PAPER_MOTION_DEFAULTS, ...nothing, vignette: 0.5 })
+			for (const t of [160, 200]) step(t)
+			expect(draws.n).toBe(2)
+			motion.setSettings(PAPER_MOTION_DEFAULTS)
+			for (const t of [240, 280, 320]) step(t)
+			expect(draws.n).toBe(5)
+		}
+	})
+
 	it('uploads the picture at the size it shows, and again only when the canvas grows past it', () => {
 		const { step, uploads, size } = start({ dprScale: 1 })
 		size.w = 100

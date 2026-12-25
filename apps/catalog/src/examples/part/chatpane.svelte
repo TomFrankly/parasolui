@@ -29,7 +29,8 @@
 
 	type Turn = { id: number; question: string; answer: string; streaming: boolean; stopped?: boolean; failed?: string; tool?: boolean }
 
-	let turns = $state<Turn[]>([])
+	// Raw, with each turn its own state: a turn added to a long deep `$state` list has Svelte check every one against all the others.
+	let turns = $state.raw<Turn[]>([])
 	let asked = $state(0)
 	let run: { stop: () => void } | null = null
 	let running = $state(false)
@@ -64,10 +65,10 @@
 	}
 
 	function ask(question: string) {
-		const turn: Turn = { id: Date.now(), question, answer: '', streaming: true, tool: /docs|search/i.test(question) }
-		turns.push(turn)
+		const turn = $state<Turn>({ id: Date.now(), question, answer: '', streaming: true, tool: /docs|search/i.test(question) })
+		turns = [...turns, turn]
 		asked++
-		answer(turns[turns.length - 1])
+		answer(turn)
 	}
 
 	function stop() {
