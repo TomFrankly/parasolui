@@ -154,12 +154,14 @@ test.describe('the landing page’s first load', () => {
 						all.map((box) => ({
 							id: (box as HTMLElement).dataset.section!,
 							below: Math.round(box.getBoundingClientRect().top - innerHeight),
+							height: Math.round(box.getBoundingClientRect().height),
 							asked: box.hasAttribute('data-loading') || box.hasAttribute('data-mounted'),
 							done: box.hasAttribute('data-mounted') || box.hasAttribute('data-missing'),
 						})),
 					)
+				const first = await boxes()
 				// Unscrolled, only a box within the 600px margin may have asked for its code.
-				for (const b of await boxes()) expect.soft(b.asked && b.below > 600, `${b.id} loaded ${b.below}px below the window before any scrolling`).toBe(false)
+				for (const b of first) expect.soft(b.asked && b.below > 600, `${b.id} loaded ${b.below}px below the window before any scrolling`).toBe(false)
 				// Read to the end a little at a time; whatever asks for its code must be near.
 				const height = await page.evaluate(() => document.documentElement.scrollHeight)
 				for (let y = 0; y <= height; y += 300) {
@@ -174,6 +176,8 @@ test.describe('the landing page’s first load', () => {
 				await expect.poll(async () => (await boxes()).every((b) => b.done), { message: 'every section mounted or reported missing', timeout: 60_000 }).toBe(true)
 				await page.waitForTimeout(1500)
 				const all = await boxes()
+				// Checked by size too: a box that changes only moves the page when what's under it is in the window as it mounts.
+				for (const b of all) expect.soft(b.height, `${b.id}'s box is as tall as before its section mounted`).toBe(first.find((f) => f.id === b.id)!.height)
 				const load = await page.evaluate(() => ({ ...(window as any).__load, marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('section:')).map((m) => ({ id: m.name.slice(8), at: m.startTime })) }))
 				const entries = await resources(page)
 				const htmlBytes = await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).encodedBodySize)
