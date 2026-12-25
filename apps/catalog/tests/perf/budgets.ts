@@ -113,9 +113,9 @@ export const BUDGETS: Record<string, Budget> = {
 	},
 	'palette-typing': {
 		entry: 'part:commandpalette',
-		what: 'Five characters typed into an open CommandPalette that lists every row: each keystroke filters the list and puts the highlight at the top. Set for a windowed list (rule 86); the palette draws every match today.',
+		what: 'Five characters typed into an open CommandPalette that lists every row: each keystroke filters the list, windowed (rule 86), and puts the highlight at the top. A list still at its top is not measured to put it there.',
 		fixture: 'part=palette',
-		max: { rects: 4, styles: 4, sizes: 24, attrReads: 200, attrWrites: 80, nodes: 200, text: 8, frames: 4, restyled: 200 },
+		max: { rects: 4, styles: 4, sizes: 8, attrReads: 20, attrWrites: 32, nodes: 110, text: 8, frames: 4, restyled: 40 },
 	},
 	'editor-enter': {
 		entry: 'part:pageeditor',
