@@ -208,11 +208,6 @@ fails('#56', 'aria.spec.ts', [
 	"part:connection keeps its accessibility tree",
 	"part:shelltooltiphost keeps its accessibility tree",
 ])
-flaky('#57', 'patterns.spec.ts', [
-	"part:splitpane follows its patterns",
-	"part:sidebar follows its patterns",
-	"rule:84 follows its patterns",
-])
 fails('#89', 'patterns.spec.ts', [
 	"part:rovingtoolbar follows its patterns",
 	"flourish:big-lists follows its patterns",
