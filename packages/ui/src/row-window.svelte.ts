@@ -39,7 +39,8 @@
  * so the thumb's place is the list's (a thumb dragged to the middle shows the middle rows) and a
  * wheel moves that many times as far (`scale`, 1 below the cap).
  *
- * **Anchoring** (`anchor`), for a layout that draws `range` or `parts`: when heights it hadn't
+ * **Anchoring** (`anchor`), for a layout that draws `range` or `parts`, or `span` with everything
+ * after `body` moved down by `shift` px (a margin on an empty element there): when heights it hadn't
  * measured come in, the window keeps a row that was already on the screen where it was, by moving
  * the gap above the drawn items, never the scroll position, and turns the browser's scroll
  * anchoring off on the scroller. The browser's own anchoring can hold a gap still, and holding a
@@ -148,7 +149,7 @@ export class RowWindow<T extends { key: string }> {
 	#pins: () => (string | null | undefined)[] = () => []
 	#wholeNow: () => Positional<T> | null = () => null
 	#positional: (() => Positional<T> | null) | null = null
-	#anchor = false
+	#anchor: () => boolean = () => false
 	#fixed: () => boolean = () => false
 	#windowed: () => boolean = () => false
 	#overscanNow: () => number | null = () => null
@@ -183,7 +184,7 @@ export class RowWindow<T extends { key: string }> {
 	constructor(
 		items: () => T[],
 		estimate: (item: T) => number,
-		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** The whole list by place, while it gives one: `items` and `estimate` are then not read, and the window is the one they'd make, without a pass over every item each time the list changes. */ whole?: () => Positional<T> | null; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above). */ anchor?: boolean; /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
+		opts: { threshold?: number; overscan?: number; pins?: () => (string | null | undefined)[]; /** The whole list by place, while it gives one: `items` and `estimate` are then not read, and the window is the one they'd make, without a pass over every item each time the list changes. */ whole?: () => Positional<T> | null; /** Positional mode while it gives a list (see above); `items` is then not read. */ positional?: () => Positional<T> | null; /** Keeps the drawn items in place itself (see above), or while it gives true. */ anchor?: boolean | (() => boolean); /** Fixed heights while it gives true (see above). */ fixed?: () => boolean; /** Only the items near the screen, whatever their count, while it gives true (see above). */ windowed?: () => boolean; /** How far past the screen to draw for now (px), in place of `overscan` while it gives a number: less while each change redraws every row drawn, more a frame at a time after. */ overscanNow?: () => number | null } = {},
 	) {
 		this.#items = items
 		this.#estimate = estimate
@@ -192,7 +193,8 @@ export class RowWindow<T extends { key: string }> {
 		this.#pins = opts.pins ?? (() => [])
 		this.#wholeNow = opts.whole ?? (() => null)
 		this.#positional = opts.positional ?? null
-		this.#anchor = opts.anchor ?? false
+		const anchor = opts.anchor ?? false
+		this.#anchor = typeof anchor === 'function' ? anchor : () => anchor
 		this.#fixed = opts.fixed ?? (() => false)
 		this.#windowed = opts.windowed ?? (() => false)
 		this.#overscanNow = opts.overscanNow ?? (() => null)
@@ -590,7 +592,7 @@ export class RowWindow<T extends { key: string }> {
 	})
 	#parts: Part<T>[] | null = null
 
-	/** The drawn part of items a…b (one group's rows): which ones, and their own gaps. */
+	/** The drawn part of items a…b (one group's rows): which ones, and their own gaps. Anchored, `shift` px go above the first span. */
 	span(a: number, b: number): Span {
 		const r = this.range
 		const start = Math.min(b, Math.max(a, r.start))
@@ -600,6 +602,9 @@ export class RowWindow<T extends { key: string }> {
 		if (this.scale !== 1 && a === 0 && b >= g.n) return r
 		return { start, end, top: g.off(start) - g.off(a), bottom: g.off(b) - g.off(end) }
 	}
+
+	/** Anchored: how far below their offsets the items sit, px (above them when negative), for a layout that draws by `span`. */
+	shift = $derived.by(() => (this.on && this.scale === 1 ? this.#adjust(this.scrollTop - this.origin) : 0))
 
 	/** An item's height: its estimate with fixed heights, else as last measured if it has been drawn (not reactive). */
 	heightOf(key: string): number | undefined {
@@ -692,13 +697,13 @@ export class RowWindow<T extends { key: string }> {
 					el,
 				)
 			}
-			if (this.#anchor) this.#scrolledPast()
+			if (this.#anchor()) this.#scrolledPast()
 		}
 		// Untracked: what it reads changes with every scroll and part, and this runs again only when `fixed` changes.
 		untrack(read)
-		// Read here, so this runs again when `fixed` changes.
+		// Read here, so this runs again when `fixed` or `anchor` changes.
 		const fixed = this.fixed
-		el.style.overflowAnchor = this.#anchor || fixed ? 'none' : ''
+		el.style.overflowAnchor = this.#anchor() || fixed ? 'none' : ''
 		if (this.#fixedAt !== undefined && this.#fixedAt !== fixed) untrack(() => this.#keepTop())
 		this.#fixedAt = fixed
 		el.addEventListener('scroll', read, { passive: true })
@@ -747,7 +752,7 @@ export class RowWindow<T extends { key: string }> {
 
 	#letGo() {
 		this.#kept = null
-		if (this.#scroller) this.#scroller.style.overflowAnchor = this.#anchor || this.fixed ? 'none' : ''
+		if (this.#scroller) this.#scroller.style.overflowAnchor = this.#anchor() || this.fixed ? 'none' : ''
 	}
 
 	/** Scrolls to the kept item, where the heights now put it. */
@@ -815,7 +820,7 @@ export class RowWindow<T extends { key: string }> {
 				}
 			}
 			// Anchored, at once: the observer runs after layout and before paint, so rows drawn above at their estimate are never painted there.
-			if (changed && this.#anchor) this.#remeasured()
+			if (changed && this.#anchor()) this.#remeasured()
 			else if (changed && !this.#frame)
 				this.#frame = requestAnimationFrame(() => {
 					this.#frame = 0
@@ -835,7 +840,7 @@ export class RowWindow<T extends { key: string }> {
 		// The averages the drawn rows were placed by, before these heights settle them again.
 		const avgs = new Map([...this.#settled].map(([e, { avg }]) => [e, avg]))
 		// While the item at the top is kept (`fixed` just changed), it's kept by the scroll position, not held.
-		const r = this.#anchor && this.on && !this.#kept ? this.#drew : null
+		const r = this.#anchor() && this.on && !this.#kept ? this.#drew : null
 		const s = this.scrollTop - this.origin
 		const i = r && s > this.overscan ? this.#onScreen(r, fresh, s) : -1
 		// Where the held row sits in the scroller's content, by the heights before these.

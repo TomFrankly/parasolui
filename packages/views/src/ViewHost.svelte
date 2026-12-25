@@ -1112,11 +1112,15 @@
 			if (q && route.here && q !== viewQuery(vm.view)) applyViewQuery(vm.view, q, vm.source.fields)
 		})
 	})
+	/** The view the address was last written for, and its search then: only a search being typed waits for a pause. */
+	let wrote: { view: ViewConfig; search: string } | null = null
 	$effect(() => {
 		if (!route) return
 		const q = viewQuery(vm.view)
+		const searched = vm.view.search
 		untrack(() => {
-			if (route.here) route.query = q
+			if (route.here) wrote?.view === vm.view && wrote.search !== searched ? route.typed(q) : (route.query = q)
+			wrote = { view: vm.view, search: searched }
 		})
 	})
 	// Copy link to view (the view's menu): the view's address with what it shows, without the open row.

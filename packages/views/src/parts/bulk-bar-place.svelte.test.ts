@@ -16,6 +16,7 @@ beforeAll(loadAll)
 afterEach(() => {
 	cleanup()
 	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
 })
 
 const FIELDS: Field[] = [
@@ -27,6 +28,18 @@ const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)))
 describe('the selection bar over the toolbar', () => {
 	it('starts after the view tabs, follows the toolbar, and keeps its room', async () => {
 		document.elementFromPoint ??= () => null
+		// As the browser's: told of what it watches once that's laid out.
+		vi.stubGlobal('ResizeObserver', class {
+			watching = true
+			constructor(private told: (seen: []) => void) {}
+			observe() {
+				queueMicrotask(() => this.watching && this.told([]))
+			}
+			unobserve() {}
+			disconnect() {
+				this.watching = false
+			}
+		})
 		let shift = 0
 		let button = 40
 		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {

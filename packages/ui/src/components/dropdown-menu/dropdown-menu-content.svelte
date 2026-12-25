@@ -59,8 +59,11 @@
 
 	const root = getMenuRoot();
 	const isOpen = rootOpen("Menu.Root | Menu.Sub");
-	/** The trigger, found while open (it points at the content with aria-controls only then). */
+	/** The trigger, found while open: it points at the content with aria-controls only then, so by the time focus goes back to it, it can't be found. */
 	let trigger: HTMLElement | null = null;
+	$effect(() => {
+		if (ref?.id && isOpen()) trigger = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(ref.id)}"]`);
+	});
 
 	/** What's typed into the search line (type to filter); empty, there is none. */
 	let query = $state("");
@@ -207,21 +210,18 @@
 			// Tab doesn't stay in a menu: it closes it and moves on (rule 15's keys).
 			if (event.defaultPrevented || event.key !== "Tab" || !root) return;
 			event.preventDefault();
-			const id = event.currentTarget.id;
-			trigger = id ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`) : null;
 			root.tab(event.shiftKey);
 		}}
 		onCloseAutoFocus={(event: Event) => {
 			onCloseAutoFocus?.(event);
 			const tabbed = root?.tabbed;
 			if (root) root.tabbed = null;
-			if (!tabbed && !event.defaultPrevented && ref?.id) holdScrollAround(document.querySelector(`[aria-controls="${CSS.escape(ref.id)}"]`));
-			if (!tabbed || event.defaultPrevented) return;
 			const from = trigger;
-			trigger = null;
+			if (!tabbed && !event.defaultPrevented) holdScrollAround(from);
+			if (!tabbed || event.defaultPrevented) return;
 			if (!from) return;
 			event.preventDefault();
-			if (!focusBeside(from, tabbed.back, ref)) restoreFocusTo(from);
+			if (!focusBeside(from, tabbed.back, ref)) restoreFocusTo(from, { preventScroll: true });
 		}}
 		class={cn(
 			menuMotionClass,

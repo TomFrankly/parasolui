@@ -136,6 +136,9 @@ export function setPage(source: { bodies: Record<string, unknown> }, row: string
 	source.bodies = next
 }
 
+/** Whether a row was given a value for a field: a key it holds as undefined is one it wasn't. */
+const isGiven = (values: MemoryRow['values'], field: string) => Object.hasOwn(values, field) && values[field] !== undefined
+
 export class MemorySource implements DataSource {
 	fields = $state<Field[]>([])
 	/** Rows kept as raw objects rather than deep state (MemorySourceOptions.raw; raw unless asked for deep). */
@@ -981,7 +984,7 @@ export class MemorySource implements DataSource {
 		if (!r || !f) return { value: null, origin: 'none' }
 		const ran = f.formula ? this.#runFull(r, f, 0) : undefined
 		const formula = ran?.value
-		if (Object.hasOwn(r.values, field)) return this.#answer(row, f, { value: r.values[field], origin: 'typed', ...(formula !== undefined ? { formula } : {}) })
+		if (isGiven(r.values, field)) return this.#answer(row, f, { value: r.values[field], origin: 'typed', ...(formula !== undefined ? { formula } : {}) })
 		if (ran) return this.#answer(row, f, { value: ran.value, origin: 'formula', ...(ran.error ? { error: ran.error } : {}) })
 		return this.#answer(row, f, { value: emptyOf(f), origin: 'none' })
 	}
@@ -1141,7 +1144,7 @@ export class MemorySource implements DataSource {
 	#valuesOf(f: Field): (r: MemoryRow) => Value {
 		const { id, formula } = f
 		const none = emptyOf(f)
-		return (r) => (Object.hasOwn(r.values, id) ? r.values[id] : formula ? this.#run(r, f, 0) : none === null || none === false ? none : emptyOf(f))
+		return (r) => (isGiven(r.values, id) ? r.values[id] : formula ? this.#run(r, f, 0) : none === null || none === false ? none : emptyOf(f))
 	}
 
 	/** A column up to date with what was written since it was read. */
@@ -1221,7 +1224,7 @@ export class MemorySource implements DataSource {
 		const typed = new Set<string>()
 		const data = this.#data
 		for (let i = 0; i < data.length; i++) {
-			const own = Object.hasOwn(data[i].values, f.id)
+			const own = isGiven(data[i].values, f.id)
 			if (own) typed.add(data[i].id)
 			else if (!was?.size) continue
 			if (was && !again.has(data[i].id) && (own !== was.has(data[i].id) || (own && !Object.is(values[i], data[i].values[f.id])))) return null
@@ -1349,7 +1352,7 @@ export class MemorySource implements DataSource {
 		const read = (id: string): Value => {
 			const g = this.#fieldById.get(id)
 			if (!g) return null
-			if (Object.hasOwn(r.values, g.id)) return r.values[g.id]
+			if (isGiven(r.values, g.id)) return r.values[g.id]
 			if (!g.formula) return emptyOf(g)
 			// Formulas in formulas, a few deep: a loop reads as empty rather than running forever.
 			if (g.id === f.id || depth > 8) return null
@@ -1372,7 +1375,7 @@ export class MemorySource implements DataSource {
 			const g = this.#fieldByName.get(m[1].trim().toLowerCase())
 			if (!g || g.id === f.id || depth > 3) continue
 			if ((g.formula || g.type === 'ref' || g.kind !== undefined) && $effect.tracking()) void this.#again[g.id]
-			const v = Object.hasOwn(r.values, g.id) ? r.values[g.id] : g.formula ? this.#run(r, g, depth + 1) : emptyOf(g)
+			const v = isGiven(r.values, g.id) ? r.values[g.id] : g.formula ? this.#run(r, g, depth + 1) : emptyOf(g)
 			if (f.type === 'text' && !f.plain && g.type === 'text' && isRich(v)) {
 				rich = true
 				parts.push(v)

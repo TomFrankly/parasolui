@@ -284,12 +284,6 @@ flaky('TomFrankly/parasolui#343', 'load-rows.spec.ts', [
 	"against at once: board, sub-grouped by a multi-choice: in parts no slower than at once, with no long task once the first rows show",
 	"against at once: board, sub-grouped by a choice: in parts no slower than at once, with no long task once the first rows show",
 ])
-// A searched table: one change to it searches the whole collection again, 123 ms at 4x on a fast
-// laptop, over 400 ms on CI's slow runner, and a garbage collection can land in a part. Flaky: it
-// passes on some CI runs.
-flaky('TomFrankly/parasolui#374', 'load-rows.spec.ts', [
-	"100,000 rows in parts, searched: no long task once the first rows show",
-])
 
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */
 export const knownMode = process.env.E2E_KNOWN ?? ''

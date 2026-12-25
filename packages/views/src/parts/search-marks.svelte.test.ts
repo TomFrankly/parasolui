@@ -32,6 +32,16 @@ describe('matchRanges', () => {
 		expect(matchRanges(el, '')).toEqual([])
 	})
 
+	it('asks about no element where the search is not, and only the ones around it where it is', () => {
+		const el = root()
+		const asked = vi.spyOn(Element.prototype, 'closest')
+		matchRanges(el, 'nowhere')
+		expect(asked).not.toHaveBeenCalled()
+		matchRanges(el, 'work 2')
+		expect(asked).toHaveBeenCalledTimes(1)
+		vi.restoreAllMocks()
+	})
+
 	it('walks an item inside another once', () => {
 		const el = root()
 		el.querySelector('[data-row-id="b"]')!.insertAdjacentHTML('beforeend', '<div data-row-id="c">glass</div>')

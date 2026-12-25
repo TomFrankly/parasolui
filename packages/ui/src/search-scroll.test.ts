@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { scrollListToTop, searchScrollsToTop } from './search-scroll'
 
-/** A scroller whose scrollTop can be read and written (jsdom doesn't lay out). */
+/** A scroller whose scrollTop can be read and written, and tells of it as a browser does (jsdom doesn't lay out). */
 function scroller(top = 0) {
 	const el = document.createElement('div')
 	let value = top
 	Object.defineProperty(el, 'scrollTop', {
 		get: () => value,
-		set: (next: number) => (value = next),
+		set: (next: number) => ((value = next), el.dispatchEvent(new Event('scroll'))),
 	})
 	return el
 }
@@ -47,7 +47,7 @@ describe('searchScrollsToTop', () => {
 		expect(el.scrollTop).toBe(90)
 	})
 
-	it('reads the scroll offset once per query change, and never as it mounts or re-runs unchanged', () => {
+	it('reads the scroll offset only of a list that scrolled since the last query, so a key typed never lays the page out for it', () => {
 		const el = document.createElement('div')
 		let reads = 0
 		let value = 0
@@ -58,9 +58,14 @@ describe('searchScrollsToTop', () => {
 		attach(el, '')
 		attach(el, '')
 		expect(reads).toBe(0)
+		// How it was before anything watched it isn't known: asked once.
 		attach(el, 'a')
+		expect(reads).toBe(1)
+		for (const q of ['au', 'aut', 'auth']) attach(el, q)
+		expect(reads).toBe(1)
 		value = 40
-		attach(el, 'au')
+		el.dispatchEvent(new Event('scroll'))
+		attach(el, 'autho')
 		expect(reads).toBe(2)
 		expect(value).toBe(0)
 	})

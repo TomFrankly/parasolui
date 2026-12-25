@@ -87,8 +87,14 @@
 			set()
 			frame = requestAnimationFrame(follow)
 		}
-		follow()
+		// First once the bar is laid out, still before it's painted: measured as it's put in, it had the whole page styled and laid out there and then.
+		const laid = new ResizeObserver(() => {
+			laid.disconnect()
+			follow()
+		})
+		laid.observe(room)
 		return () => {
+			laid.disconnect()
 			cancelAnimationFrame(frame)
 			sizes.disconnect()
 			bar.style.removeProperty('--dv-bulk-least')

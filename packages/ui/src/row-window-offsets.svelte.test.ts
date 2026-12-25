@@ -171,6 +171,35 @@ describe('RowWindow offsets', () => {
 		expect(t.sc.writes).toEqual([])
 	})
 
+	it('anchored, drawn by spans: `shift` over the groups puts each drawn row where `range` would', () => {
+		const list = items(3000)
+		const t = anchored(() => list, mixed)
+		const same = (why: string) => {
+			const { start, top } = t.win.range
+			// Groups of 100: every one above the drawn rows is a gap as tall as it, then the group they start in has its own.
+			let y = t.win.shift
+			for (let a = 0; a < 3000; a += 100) {
+				const sp = t.win.span(a, a + 100)
+				y += sp.top
+				if (start >= a && start < a + 100) break
+			}
+			expect(Math.abs(y - top), why).toBeLessThan(0.5)
+		}
+		t.sc.scrollTo(45_000)
+		t.measure()
+		same('after a jump')
+		let shifted = 0
+		for (let step = 0; step < 40; step++) {
+			t.scrollBy(-40)
+			same(`step ${step}`)
+			shifted = Math.max(shifted, Math.abs(t.win.shift))
+		}
+		expect(shifted, 'rows are held').toBeGreaterThan(10)
+		t.sc.scrollTo(0)
+		t.measure()
+		expect(t.win.shift).toBe(0)
+	})
+
 	it('anchored: two rows kept drawn far above the screen (one being typed into, shown in two groups) leave no blank on it, however small the gap between them', () => {
 		// The rows scrolled up to are taller than counted, so those drawn are held above their offsets, by more than the gaps at the two rows.
 		const tall = (key: string) => (Number(key.slice(1)) < 990 ? 90 : 30)
