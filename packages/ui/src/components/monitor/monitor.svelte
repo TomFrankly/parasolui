@@ -75,6 +75,8 @@
 			const span = hi - lo || 1
 			const mid = hi === lo ? 0.5 : 0
 			line = samples
+				// Along a value that stays, only the ends: the line through them is the same.
+				.filter((s, i) => s.v !== samples[i - 1]?.v || s.v !== samples[i + 1]?.v)
 				.map((s) => {
 					const x = ((s.at - from) / (seconds * 1000)) * W
 					const y = H - (mid || (Math.min(hi, Math.max(lo, s.v)) - lo) / span) * H

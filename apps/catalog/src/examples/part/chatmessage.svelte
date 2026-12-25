@@ -14,7 +14,8 @@
 
 	type Msg = { id: number; author: string; time: string; text: string }
 	const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-	let messages = $state<Msg[]>([
+	// Raw: a message added to a long deep `$state` list has Svelte check every one against all the others.
+	let messages = $state.raw<Msg[]>([
 		{ id: 1, author: 'Ana Reyes', time: '10:41', text: 'Pushed the new **chat composer**. Enter sends, Shift+Enter breaks the line.' },
 		{ id: 2, author: 'Ana Reyes', time: '10:41', text: 'Can you try it in dark?' },
 		{ id: 3, author: 'You', time: '10:44', text: 'On it. Looks right so far.' },
@@ -40,12 +41,12 @@
 	const REPLIES = ['Nice, thanks!', 'Agreed. Ship it.', 'I’ll take a look after lunch.']
 
 	function send(text: string) {
-		messages.push({ id: Date.now(), author: 'You', time: clock(), text })
+		messages = [...messages, { id: Date.now(), author: 'You', time: clock(), text }]
 		asked++
 		setTimeout(() => (typing = true), 500)
 		setTimeout(() => {
 			typing = false
-			messages.push({ id: Date.now(), author: 'Ana Reyes', time: clock(), text: REPLIES[messages.length % REPLIES.length] })
+			messages = [...messages, { id: Date.now(), author: 'Ana Reyes', time: clock(), text: REPLIES[messages.length % REPLIES.length] }]
 		}, 2200)
 	}
 </script>

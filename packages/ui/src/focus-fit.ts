@@ -16,6 +16,8 @@
 // element, its ancestors or its descendants is still running (capped at 1.5 s), and on resize.
 //
 // One listener per document. DesktopShell installs it, so an app on the kit has it from the start.
+import { glidesIn } from './focus-glide'
+import { installStrayCaret } from './stray-caret'
 
 export const FOCUS_FIT_ATTR = 'data-focus-fit'
 
@@ -167,7 +169,8 @@ const isTextField = (t: EventTarget | null) =>
 // field's wrapper showed whenever it had the caret. The ring on a field wrapper (`.parasol-focus-within`,
 // app.css) shows only while this says the keyboard moved focus, and goes again at the next
 // pointer press. Typing does not count: only Tab does, so typing after a click stays ringless.
-function installFocusSource(doc: Document): () => void {
+// `refit` measures again a control whose focus came while its key was still being dispatched.
+function installFocusSource(doc: Document, refit: (focused: Element) => void): () => void {
 	const root = doc.documentElement
 	const set = (source: 'keyboard' | 'pointer') => {
 		if (root.getAttribute(FOCUS_SOURCE_ATTR) !== source) root.setAttribute(FOCUS_SOURCE_ATTR, source)
@@ -181,19 +184,44 @@ function installFocusSource(doc: Document): () => void {
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
 		if (event.key === 'Tab') return set('keyboard')
 		if (!MOVE_KEYS.has(event.key) || isTextField(event.target)) return
-		const before = root.getAttribute(FOCUS_SOURCE_ATTR)
-		set('keyboard')
-		if (before !== 'pointer' || !win) return
-		const after = (e?: Event) => {
-			if (e && e !== event) return
-			win.removeEventListener('keydown', after)
-			if (event.defaultPrevented && root.getAttribute(FOCUS_SOURCE_ATTR) === 'keyboard') set('pointer')
+		if (root.getAttribute(FOCUS_SOURCE_ATTR) !== 'pointer' || !win) return set('keyboard')
+		// After a press, wait for the end of the key's dispatch: a menu, a list and a toolbar take every
+		// arrow, and changing the source and back restyled every control on the page twice per key.
+		held?.done()
+		const timer = win.setTimeout(() => done(), 0)
+		const frame = win.requestAnimationFrame(() => done())
+		const drop = () => {
+			held = null
+			win.removeEventListener('keydown', heard)
+			win.clearTimeout(timer)
+			win.cancelAnimationFrame(frame)
 		}
-		// The window's bubble phase comes last; the timeout covers a key whose propagation stopped.
-		win.addEventListener('keydown', after)
-		win.setTimeout(after, 0)
+		const done = () => {
+			const focused = held?.focused
+			drop()
+			set(event.defaultPrevented ? 'pointer' : 'keyboard')
+			if (focused && !event.defaultPrevented) refit(focused)
+		}
+		const heard = (e: Event) => {
+			if (e === event) done()
+		}
+		held = { done, drop }
+		// The window's bubble phase comes last; the timeout, and the next frame before it paints,
+		// cover a key whose propagation stopped.
+		win.addEventListener('keydown', heard)
 	}
-	const onPointerDown = () => set('pointer')
+	/** The key being dispatched, whose source isn't settled, and what it moved the focus to. */
+	let held: { done: () => void; drop: () => void; focused?: Element } | null = null
+	// A gliding ring starts from the ring drawn now, so the source changes first; a menu row never glides.
+	const onFocusIn = (event: FocusEvent) => {
+		if (!held || !(event.target instanceof Element)) return
+		if (glidesIn(doc) && !event.target.matches(POINTER_ROWS)) set('keyboard')
+		else held.focused = event.target
+	}
+	const onPointerDown = () => {
+		held?.drop()
+		set('pointer')
+	}
 	// A menu row or option the pointer rests on takes the focus (the menu moves it there), which
 	// Chrome counts as :focus-visible after a key: the pointer is driving now (design rule 87).
 	const onPointerMove = (event: PointerEvent) => {
@@ -201,11 +229,14 @@ function installFocusSource(doc: Document): () => void {
 		if ((event.target as Element | null)?.closest?.(POINTER_ROWS)) set('pointer')
 	}
 	doc.addEventListener('keydown', onKeyDown, true)
+	doc.addEventListener('focusin', onFocusIn, true)
 	doc.addEventListener('pointerdown', onPointerDown, true)
 	doc.addEventListener('mousedown', onPointerDown, true)
 	doc.addEventListener('pointermove', onPointerMove, true)
 	return () => {
+		held?.drop()
 		doc.removeEventListener('keydown', onKeyDown, true)
+		doc.removeEventListener('focusin', onFocusIn, true)
 		doc.removeEventListener('pointerdown', onPointerDown, true)
 		doc.removeEventListener('mousedown', onPointerDown, true)
 		doc.removeEventListener('pointermove', onPointerMove, true)
@@ -219,7 +250,10 @@ const installed = new WeakSet<Document>()
 export function installFocusFit(doc: Document = document): () => void {
 	if (installed.has(doc)) return () => {}
 	installed.add(doc)
-	const removeFocusSource = installFocusSource(doc)
+	const removeFocusSource = installFocusSource(doc, (focused) => {
+		if (doc.activeElement === focused) measure(focused)
+	})
+	const removeStrayCaret = installStrayCaret(doc)
 	let marked: HTMLElement | null = null
 	const clear = () => {
 		marked?.removeAttribute(FOCUS_FIT_ATTR)
@@ -278,6 +312,7 @@ export function installFocusFit(doc: Document = document): () => void {
 		doc.removeEventListener('focusin', onFocusIn, true)
 		doc.removeEventListener('focusout', onFocusOut, true)
 		removeFocusSource()
+		removeStrayCaret()
 		installed.delete(doc)
 	}
 }

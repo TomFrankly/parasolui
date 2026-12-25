@@ -35,18 +35,6 @@ function isWordUnit(text: string, at: number): boolean {
 	return (code >= DIGIT_0 && code <= DIGIT_9) || (lower >= LOWER_A && lower <= LOWER_Z)
 }
 
-/** Where the words of `text` start. */
-function startsOf(text: string): number[] {
-	const starts: number[] = []
-	let before = false
-	for (let i = 0; i < text.length; i++) {
-		const inWord = isWordUnit(text, i)
-		if (inWord && !before) starts.push(i)
-		before = inWord
-	}
-	return starts
-}
-
 /** Each unit's word in `text`, counted from 0, or -1 between words. */
 function wordsOf(text: string): number[] {
 	const wordOf: number[] = []
@@ -90,10 +78,14 @@ const FUZZY_MAX = 200
 export function fuzzyMatch(name: string, word: string): number[] | null {
 	const text = name
 	if (word.length < 2 || text.length > FUZZY_MAX) return null
+	// The first letter starts a word, and most names have none it starts.
+	let at = text.indexOf(word[0]!)
+	while (at !== -1 && !(isWordUnit(text, at) && (at === 0 || !isWordUnit(text, at - 1)))) at = text.indexOf(word[0]!, at + 1)
+	if (at === -1) return null
 	const wordOf = wordsOf(text)
 	const isStart = (p: number) => wordOf[p]! >= 0 && (p === 0 || wordOf[p - 1] === -1)
 	// A failed (letter, from, word) is never tried twice; `current` runs from -2, hence the offset.
-	const words = startsOf(text).length + 2
+	const words = Math.max(-1, ...wordOf) + 3
 	const failed = new Set<number>()
 	const go = (i: number, from: number, current: number): number[] | null => {
 		if (i === word.length) return []
@@ -108,7 +100,7 @@ export function fuzzyMatch(name: string, word: string): number[] | null {
 		failed.add(key)
 		return null
 	}
-	return go(0, 0, -2)
+	return go(0, at, -2)
 }
 
 /** Positions and ranges as sorted, merged [start, end) ranges. */
@@ -141,11 +133,18 @@ const INSIDE_FROM = 3
  */
 export function initialsMatch(name: string, word: string): number[] | null {
 	if (word.length < 2) return null
-	const text = name
-	const startsAt = startsOf(text)
-	if (startsAt.length < 2 || word.length > startsAt.length || text[startsAt[0]!] !== word[0]) return null
 	const got: number[] = []
-	for (const p of startsAt) if (text[p] === word[got.length]) if (got.push(p) === word.length) return got
+	let before = false
+	for (let i = 0; i < name.length; i++) {
+		const inWord = isWordUnit(name, i)
+		if (inWord && !before) {
+			// Most names end here, at their first word: its letter isn't the search's first.
+			if (name[i] !== word[got.length]) {
+				if (!got.length) return null
+			} else if (got.push(i) === word.length) return got
+		}
+		before = inWord
+	}
 	return null
 }
 
@@ -313,25 +312,103 @@ function couldMatchAll(row: Prepared, words: readonly string[]): boolean {
 	return true
 }
 
-type Scored<T> = Found<T> & { tier: number; loose: number; late: number; used: number; at: number }
-const byRank = <T>(a: Scored<T>, b: Scored<T>) => a.tier - b.tier || a.late - b.late || a.loose - b.loose || b.used - a.used || a.at - b.at
+/** How a row matched, written over by each `scoreRow`: `loose` counts letters away from a word's start. */
+type Match = { tier: number; loose: number; via: string | undefined }
+
+/**
+ * Whether every word is found in `row`, and how well, in `into`. The letters of its name that
+ * matched go in `spans`, when there is one.
+ */
+function scoreRow(row: Prepared, plan: Word[], inGroup: boolean, into: Match, spans?: Span[]): boolean {
+	const name = row.text
+	into.tier = TIER.word
+	into.loose = 0
+	into.via = undefined
+	for (const w of plan) {
+		const inName = indexOfWord(name, w.text)
+		const atStart = inName !== -1 && (inName === 0 || !isWordUnit(name, inName - 1))
+		if (atStart || (inName !== -1 && !w.short)) {
+			spans?.push([inName, inName + w.text.length])
+			if (!atStart) into.tier = Math.max(into.tier, TIER.inside)
+			continue
+		}
+		if (inOther(row.alsoText, w) || (inGroup && inOther(row.groupText, w))) {
+			into.tier = Math.max(into.tier, TIER.other)
+			continue
+		}
+		const alias = row.aliasTexts.findIndex((a) => startsIn(a, w))
+		if (alias !== -1) {
+			into.via ??= row.aliases[alias]
+			into.tier = Math.max(into.tier, TIER.other)
+			continue
+		}
+		// The name's initials are as good as a word start.
+		const firsts = initialsMatch(name, w.text)
+		const letters = firsts ?? (w.short ? null : fuzzyMatch(name, w.text))
+		if (!letters) return false
+		if (!firsts) {
+			into.tier = TIER.fuzzy
+			// Fewer letters away from a word's start is the closer match.
+			into.loose += 1 + letters.filter((p) => p > 0 && isWordUnit(name, p - 1)).length / 100
+		}
+		if (spans) for (const p of letters) spans.push([p, p + 1])
+	}
+	return true
+}
+
+type Span = [number, number]
+/** `spans`: the letters that matched, unless they're worked out only for the rows shown. */
+type Scored = { row: Prepared; item: Searchable; inGroup: boolean; via: string | undefined; tier: number; loose: number; late: number; used: number; at: number; spans?: Span[] }
+const byRank = (a: Scored, b: Scored) => a.tier - b.tier || a.late - b.late || a.loose - b.loose || b.used - a.used || a.at - b.at
 /** One bucket for each tier, early and late. */
 const BUCKETS = (TIER.fuzzy + 1) * 2
 
-/** The rows best first: by bucket, sorting only a bucket whose rows differ by more than their order. */
-function rank<T>(scored: Scored<T>[], limit: number | undefined): Scored<T>[] {
-	// A use count that isn't a number can't be ranked by bucket the same way: sort the lot.
-	if (scored.some((s) => typeof s.used !== 'number' || Number.isNaN(s.used))) return scored.sort(byRank)
-	const buckets: Scored<T>[][] = Array.from({ length: BUCKETS }, (): Scored<T>[] => [])
-	for (const s of scored) buckets[s.tier * 2 + s.late]!.push(s)
-	const out: Scored<T>[] = []
-	for (const bucket of buckets) {
-		if (limit !== undefined && limit >= 0 && out.length >= limit) break
-		const first = bucket[0]
-		if (first && bucket.some((s) => s.loose !== first.loose || s.used !== first.used)) bucket.sort(byRank)
-		for (const s of bucket) out.push(s)
+/** The rows found, best first: by bucket, sorting only a bucket whose rows differ by more than their order. */
+class Ranking {
+	#buckets: Scored[][] = Array.from({ length: BUCKETS }, (): Scored[] => [])
+	/** How many of each bucket's rows rank the same as its first. */
+	#level = Array.from({ length: BUCKETS }, () => 0)
+	#limit: number
+
+	constructor(limit: number) {
+		this.#limit = limit
 	}
-	return out
+
+	/** Whether the rows so far already put `limit` before one like this. */
+	full(tier: number, loose: number, late: number, used: number): boolean {
+		if (this.#limit === Infinity) return false
+		const bucket = tier * 2 + late
+		let before = 0
+		for (let b = 0; b < bucket; b++) before += this.#buckets[b]!.length
+		const first = this.#buckets[bucket]![0]
+		if (first && loose >= first.loose && used <= first.used) before += this.#level[bucket]!
+		return before >= this.#limit
+	}
+
+	add(s: Scored) {
+		const b = s.tier * 2 + s.late
+		const bucket = this.#buckets[b]!
+		bucket.push(s)
+		if (s.loose === bucket[0]!.loose && s.used === bucket[0]!.used) this.#level[b]!++
+	}
+
+	best(): Scored[] {
+		const out: Scored[] = []
+		for (const [b, bucket] of this.#buckets.entries()) {
+			if (out.length >= this.#limit) break
+			if (this.#level[b]! < bucket.length) bucket.sort(byRank)
+			for (const s of bucket) out.push(s)
+		}
+		return out
+	}
+
+	/** Every row, each compared with the others. */
+	sorted(): Scored[] {
+		return this.#buckets
+			.flat()
+			.sort((a, b) => a.at - b.at)
+			.sort(byRank)
+	}
 }
 
 /**
@@ -357,67 +434,47 @@ export function search<T extends Searchable>(items: readonly T[], query: string,
 	state.words = state.passed = undefined
 	const count = narrowed ? narrowed.length : items.length
 	const passed: number[] = []
-	const scored: Scored<T>[] = []
-	searchWork.screened += count
-	for (let n = 0; n < count; n++) {
-		const at = narrowed ? narrowed[n]! : n
-		const row = state.rows[at]
-		if (!row || !couldMatchAll(row, words)) continue
-		passed.push(at)
-		searchWork.scored++
-		const item = items[at]!
-		const name = row.text
-		const inGroup = !byName(item)
-		let via: string | undefined
-		let tier: number = TIER.word
-		let loose = 0
-		const spans: [number, number][] = []
-		let found = true
-		for (const w of plan) {
-			const inName = indexOfWord(name, w.text)
-			const atStart = inName !== -1 && (inName === 0 || !isWordUnit(name, inName - 1))
-			if (atStart || (inName !== -1 && !w.short)) {
-				spans.push([inName, inName + w.text.length])
-				if (!atStart) tier = Math.max(tier, TIER.inside)
-				continue
-			}
-			if (inOther(row.alsoText, w) || (inGroup && inOther(row.groupText, w))) {
-				tier = Math.max(tier, TIER.other)
-				continue
-			}
-			const alias = row.aliasTexts.findIndex((a) => startsIn(a, w))
-			if (alias !== -1) {
-				via ??= row.aliases[alias]
-				tier = Math.max(tier, TIER.other)
-				continue
-			}
-			// The name's initials are as good as a word start.
-			const firsts = initialsMatch(name, w.text)
-			const letters = firsts ?? (w.short ? null : fuzzyMatch(name, w.text))
-			if (!letters) {
-				found = false
-				break
-			}
-			if (!firsts) {
-				tier = TIER.fuzzy
-				// Fewer letters away from a word's start is the closer match.
-				loose += 1 + letters.filter((p) => p > 0 && isWordUnit(name, p - 1)).length / 100
-			}
-			for (const p of letters) spans.push([p, p + 1])
+	const match: Match = { tier: 0, loose: 0, via: undefined }
+	let odd = false
+	/** Goes over the rows, keeping those that could be among the best `most`. */
+	const run = (most: number): Ranking => {
+		const ranking = new Ranking(most)
+		passed.length = 0
+		searchWork.screened += count
+		for (let n = 0; n < count; n++) {
+			const at = narrowed ? narrowed[n]! : n
+			const row = state.rows[at]
+			if (!row || !couldMatchAll(row, words)) continue
+			passed.push(at)
+			searchWork.scored++
+			const item = items[at]!
+			const name = row.text
+			const inGroup = !byName(item)
+			// With a limit the letters are worked out for the rows shown, below.
+			const spans: Span[] | undefined = most === Infinity ? [] : undefined
+			if (!scoreRow(row, plan, inGroup, match, spans)) continue
+			const late = after?.(item) ? 1 : 0
+			let { tier } = match
+			// A late row's aliases are its search words (a Settings page's), never as good as its name.
+			if (name === whole) tier = TIER.exact
+			else if (!late && row.aliasTexts.includes(whole)) tier = TIER.alias
+			else if (name.startsWith(whole)) tier = TIER.start
+			const used = uses?.(item) ?? 0
+			if (typeof used !== 'number' || Number.isNaN(used)) odd = true
+			if (!ranking.full(tier, match.loose, late, used)) ranking.add({ row, item, inGroup, via: name === whole ? undefined : match.via, tier, loose: match.loose, late, used, at, spans })
 		}
-		if (!found) continue
-		const late = after?.(item) ? 1 : 0
-		// A late row's aliases are its search words (a Settings page's), never as good as its name.
-		if (name === whole) tier = TIER.exact
-		else if (!late && row.aliasTexts.includes(whole)) tier = TIER.alias
-		else if (name.startsWith(whole)) tier = TIER.start
-		const marks = spans.length ? merge(spans) : undefined
-		scored.push({ item, via: name === whole ? undefined : via, marks, tier, loose, late, used: uses?.(item) ?? 0, at })
+		return ranking
 	}
+	let found = run(limit !== undefined && limit >= 0 ? limit : Infinity)
+	// A use count that isn't a number can't be ranked by bucket: every row found is sorted.
+	if (odd) found = run(Infinity)
+	const ranked = odd ? found.sorted() : found.best()
 	state.words = words
 	state.passed = passed
-	const ranked = rank(scored, limit)
-	return (limit === undefined ? ranked : ranked.slice(0, limit)).map(({ item, via, marks }) => ({ item, ...(via ? { via } : {}), ...(marks ? { marks } : {}) }))
+	return (limit === undefined ? ranked : ranked.slice(0, limit)).map(({ row, item, inGroup, via, spans }) => {
+		if (!spans) scoreRow(row, plan, inGroup, match, (spans = []))
+		return { item: item as T, ...(via ? { via } : {}), ...(spans.length ? { marks: merge(spans) } : {}) }
+	})
 }
 
 /** `label` cut into runs, each marked or not, for drawing the matched letters bold. */

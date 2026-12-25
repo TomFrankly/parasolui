@@ -97,10 +97,10 @@
 		{
 			"name": "finds",
 			"kind": "prop",
-			"type": "Item[]",
+			"type": "Item[] | ((query: string, limit: number) => Item[] | Promise<Item[]>)",
 			"required": false,
 			"default": "[]",
-			"description": "Searched only while something is typed, after the rest (too many to list on open)."
+			"description": "Searched only while something is typed, after the rest (too many to list on open). A function is\nasked at each change of what's typed and answers with the rows to show, best first, `limit` at\nmost: they aren't searched again, and only the latest answer shows."
 		},
 		{
 			"name": "placeholder",

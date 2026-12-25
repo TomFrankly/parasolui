@@ -218,6 +218,14 @@
 			"description": "One row's content (default: its label)."
 		},
 		{
+			"name": "evenRows",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "With `item`: every row is one line, and only its label makes it wider (an icon before the label,\nsay). A list of more than 150 options then draws the ones near its scroll position, as it does\nwith its own rows. Without this, a list with `item` draws them all. Default: false."
+		},
+		{
 			"name": "top",
 			"kind": "snippet",
 			"type": "Snippet",

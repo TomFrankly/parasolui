@@ -63,6 +63,31 @@ describe('RowWindow offsets', () => {
 		}
 	})
 
+	it('keeps the parts of `drawn` when the list is made again, but for the items that changed', () => {
+		const made = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `k${i}`, n: i % 7 }) as { key: string; n: number; group?: string })
+		let list = $state.raw(made(1000))
+		const win = new RowWindow(() => list, () => 20, { overscan: 100 })
+		win.viewH = 400
+		win.scrollTop = 4000
+		const was = win.drawn
+		// A row added past the screen: every item is another object, and what is drawn stays the same.
+		list = [...made(1000), { key: 'new', n: 0 }]
+		expect(win.drawn).toBe(was)
+		// One drawn item says something else, or something more: only its part is new.
+		for (const change of [{ n: 9 }, { group: 'a' }, { group: undefined }, {}]) {
+			const before = win.drawn
+			list = made(1000).map((it, i) => (i === 205 ? { ...it, ...change } : it))
+			const other = win.drawn.filter((p, k) => p !== before[k])
+			expect(other.map((p) => p.key)).toEqual(['k205'])
+			expect(other[0]).toEqual({ key: 'k205', item: list[205] })
+		}
+		// A row added above: the same rows, one place on.
+		const before = win.drawn
+		list = [{ key: 'first', n: 0 }, ...made(1000)]
+		const kept = win.drawn.filter((p) => before.includes(p))
+		expect(kept.length).toBe(before.length - 1)
+	})
+
 	/** A scroller as far as the window reads it; `writes` lists every scroll position the window sets. */
 	const scroller = (clientHeight: number) => {
 		let top = 0
@@ -93,9 +118,9 @@ describe('RowWindow offsets', () => {
 
 	const positional = (n: number) => ({ count: n, at: (i: number) => ({ key: `k${i}` }), indexOf: (k: string) => Number(k.slice(1)), estimate: 30 })
 	/** An anchored window over a scroller, the rows the browser would lay out, and their measuring. */
-	const anchored = (list: () => { key: string }[], heightOf: (key: string) => number, pos?: () => ReturnType<typeof positional> | null, fixed?: () => boolean) => {
+	const anchored = (list: () => { key: string }[], heightOf: (key: string) => number, pos?: () => ReturnType<typeof positional> | null, fixed?: () => boolean, pins?: () => string[]) => {
 		setup()
-		const win = new RowWindow(list, () => 30, { overscan: 200, anchor: true, positional: pos, fixed })
+		const win = new RowWindow(list, () => 30, { overscan: 200, anchor: true, positional: pos, fixed, pins })
 		const sc = scroller(600)
 		win.scroller(sc.el)
 		const els = new Map<string, HTMLElement>()
@@ -144,6 +169,34 @@ describe('RowWindow offsets', () => {
 		t.measure()
 		for (let step = 0; step < 40; step++) for (const [k, off] of t.scrollBy(-40)) expect(Math.abs(off), `step ${step}, ${k}`).toBeLessThan(0.5)
 		expect(t.sc.writes).toEqual([])
+	})
+
+	it('anchored: two rows kept drawn far above the screen (one being typed into, shown in two groups) leave no blank on it, however small the gap between them', () => {
+		// The rows scrolled up to are taller than counted, so those drawn are held above their offsets, by more than the gaps at the two rows.
+		const tall = (key: string) => (Number(key.slice(1)) < 990 ? 90 : 30)
+		const list = items(3000)
+		const t = anchored(() => list, tall, undefined, undefined, () => ['k2', 'k4'])
+		const seen = new Set<string>()
+		let ranOut = 0
+		for (const by of [30_000, ...Array.from({ length: 60 }, () => -80)]) {
+			t.sc.scrollTo(t.top() + by)
+			for (let fresh: string[]; (fresh = t.win.drawn.flatMap((p) => ('item' in p && !seen.has(p.key) ? [p.key] : []))).length; ) {
+				const els = fresh.map((k) => ({ el: el(), h: tall(k) }))
+				fresh.forEach((k, i) => (seen.add(k), t.win.measure(k)(els[i].el)))
+				fire(els)
+			}
+			// Down the page as the browser lays it out: the rows near the screen start above it.
+			let y = t.win.range.top - t.top()
+			let first = Infinity
+			for (const p of t.win.drawn) {
+				if ('item' in p && p.key === `k${t.win.near.start}`) first = y
+				y += 'gap' in p ? p.gap : tall(p.key)
+				if ('gap' in p && !p.gap) ranOut++
+			}
+			expect(first, `at ${t.top()}`).toBeLessThanOrEqual(0)
+			expect(y).toBeGreaterThan(600)
+		}
+		expect(ranOut).toBeGreaterThan(0)
 	})
 
 	it.each([

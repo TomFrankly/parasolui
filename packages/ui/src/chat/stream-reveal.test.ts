@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { StreamReveal, markdownSafeEnd, revealEnd } from './stream-reveal'
+import { answers, random } from './streamed.test-helper'
 
 /** A clock the test moves by hand: frames run when it's advanced. */
 function fakeClock(): { clock: { now: () => number; frame: (step: (time: number) => void) => number; cancel: (id: number) => void }; advance: (ms: number) => void; set: (ms: number) => number } {
@@ -54,7 +55,39 @@ describe('revealEnd', () => {
 	})
 })
 
+describe('revealEnd over a growing answer', () => {
+	it('starts where the last call left off and ends where a call on the whole text does', () => {
+		const next = random(11)
+		for (const text of answers(next, 100)) {
+			const scan = { at: 0, open: '', closed: 0, length: 0 }
+			for (let reach = 0; reach <= text.length; reach += 1 + next(7)) {
+				const end = revealEnd(text, reach, scan)
+				if (end !== revealEnd(text, reach)) expect({ text, reach, end }).toEqual({ text, reach, end: revealEnd(text, reach) })
+			}
+		}
+	})
+
+	it('reads only the line it is on, however long the answer', () => {
+		const text = 'A line of the answer.\n'.repeat(1000)
+		const scan = { at: 0, open: '', closed: 0, length: 0 }
+		revealEnd(text, text.length - 30, scan)
+		expect(text.length - scan.at).toBeLessThan(60)
+	})
+})
+
 describe('StreamReveal', () => {
+	it('shows a rewritten answer as a new reveal of it would', () => {
+		const t = fakeClock()
+		let shown = ''
+		const reveal = new StreamReveal((text) => (shown = text), t.clock)
+		reveal.update('One\n\nTwo [three', false)
+		t.advance(400)
+		expect(shown).toBe('One\n\nTwo ')
+		reveal.update('One\n\nTwo **four** five ', false)
+		t.advance(1000)
+		expect(shown).toBe('One\n\nTwo **four** five ')
+	})
+
 	it('reveals a burst as many small steps, not one jump', () => {
 		const t = fakeClock()
 		const painted: string[] = []

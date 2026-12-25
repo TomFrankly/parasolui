@@ -1325,6 +1325,12 @@ body {
 .lp-media[data-section='editor'][data-frozen] {
 	--lp-editor-controls: 0px;
 }
+/* Nor is room kept for that row before the section is in, or the page below would move up as it mounts. The window is PHONE's (demos.ts). */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) and (max-width: 900px) {
+	.lp-media[data-section='editor']:not([data-mounted]) {
+		--lp-editor-controls: 0px;
+	}
+}
 .lp-media[data-section='editor'][data-frozen] > .lp-open {
 	inset: auto 1px 1px;
 	border-radius: 0 0 calc(12px + var(--lp-round)) calc(12px + var(--lp-round));

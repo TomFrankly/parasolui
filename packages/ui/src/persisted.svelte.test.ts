@@ -60,6 +60,55 @@ describe('persisted', () => {
 	})
 })
 
+describe('persisted, a long value', () => {
+	const views = () => ({ all: Array.from({ length: 200 }, (_, i) => ({ id: `v${i}`, name: 'A view with a name', width: 100 })), current: 'v0' })
+
+	it('writes once for a change, the whole value, and reads it back only when another tab wrote', () => {
+		const p = persisted('t:long', views())
+		flushSync()
+		const parse = vi.spyOn(JSON, 'parse')
+		const setItem = vi.spyOn(Storage.prototype, 'setItem')
+		try {
+			p.current.all[3]!.width = 120
+			flushSync()
+			expect(setItem).toHaveBeenCalledTimes(1)
+			expect(parse.mock.calls.filter(([text]) => String(text).length > 4000)).toEqual([])
+		} finally {
+			parse.mockRestore()
+			setItem.mockRestore()
+		}
+		const want = views()
+		want.all[3]!.width = 120
+		expect(localStorage.getItem('t:long')).toBe(JSON.stringify(want))
+		p.dispose()
+	})
+
+	it('stores keys that are numbers first, as an object made from the text has them', () => {
+		const p = persisted<Record<string, number>>('t:numbers', { b: 1 })
+		p.current['12'] = 2
+		flushSync()
+		expect(localStorage.getItem('t:numbers')).toBe('{"12":2,"b":1}')
+		p.dispose()
+	})
+
+	it('tries a save that failed again at a change its text doesn’t show', () => {
+		const p = persisted<{ all: { id: string; name: string; width: number }[] }>('t:again', views())
+		flushSync()
+		const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+			throw new Error('Full')
+		})
+		p.current.all[3]!.width = 120
+		flushSync()
+		expect(p.error).toBeTruthy()
+		p.current.all[5] = { ...p.current.all[5]! }
+		flushSync()
+		expect(p.error).toBeNull()
+		expect(stored('t:again').all[3].width).toBe(120)
+		setItem.mockRestore()
+		p.dispose()
+	})
+})
+
 // Only what was changed is saved, so a later default reaches everyone who never picked one.
 describe("persisted store: 'changes'", () => {
 	it('saves only the keys that differ from the default, and nothing when none do', () => {

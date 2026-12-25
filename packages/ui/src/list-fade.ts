@@ -179,6 +179,16 @@ export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attach
 	}
 }
 
+/** The last element in `root` that matches `rows`, looked for from the end, so a long list isn't gone over. */
+function lastOf(root: Element, rows: string): Element | null {
+	if (rows.includes(':scope')) return [...root.querySelectorAll(rows)].at(-1) ?? null
+	for (let el = root.lastElementChild; el; el = el.previousElementSibling) {
+		const found = lastOf(el, rows) ?? (el.matches(rows) ? el : null)
+		if (found) return found
+	}
+	return null
+}
+
 /** Which way `revealRow` scrolls: 'y' for a list, 'x' for a strip of chips (the run's rail). */
 export type RevealAxis = 'x' | 'y'
 
@@ -202,13 +212,13 @@ export function revealRow(
 	if (row.matches(':hover')) return
 	const x = axis === 'x'
 	const key = x ? 'scrollLeft' : 'scrollTop'
-	const all = [...list.querySelectorAll<HTMLElement>(rows)]
-	const index = all.indexOf(row)
-	if (index === 0) {
+	const first = list.querySelector(rows)
+	if (first === row) {
 		list[key] = 0
 		return
 	}
-	if (index === all.length - 1) {
+	// Nothing matches `rows`: the end, as for the last row.
+	if (!first || lastOf(list, rows) === row) {
 		list[key] = x ? list.scrollWidth : list.scrollHeight
 		return
 	}

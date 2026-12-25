@@ -15,6 +15,66 @@ export function sameValue(a: unknown, b: unknown): boolean {
 	const keys = Object.keys(a)
 	return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameValue(a[k], b[k]))
 }
+/** Whether two things read from a store say the same. A Date goes by its time; another class's object is the same only if it's the one. */
+function sameThing(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true
+	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+	const kind = Object.getPrototypeOf(a)
+	if (kind !== Object.getPrototypeOf(b)) return false
+	if (Array.isArray(a)) {
+		const other = b as unknown[]
+		if (a.length !== other.length) return false
+		for (let i = 0; i < a.length; i++) if (!sameThing(a[i], other[i])) return false
+		return true
+	}
+	if (a instanceof Date) return Object.is(a.getTime(), (b as Date).getTime())
+	if (kind !== Object.prototype && kind !== null) return false
+	const keys = Object.keys(a)
+	return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && sameThing((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+}
+/**
+ * `now`, with each item that says what it said before being the object it was in `was`, and `was` itself
+ * when nothing differs. For rows read again from a file or a database: given new objects for the same
+ * rows, a list draws each again and whatever follows the list runs again; given the same ones, neither.
+ *
+ *   rows = keepSame(rows, await readNotes(), (note) => note.id)
+ *
+ * Items are matched by `key`. `same` compares two of them; left out, all they hold is compared, which
+ * suits plain data (a function in a row is the same only if it's the same function). It reads every
+ * row, so it's for a sidebar's or a tab bar's items and lists of a few thousand: a long ListPane or
+ * DataTable draws only the rows on screen, which costs less than comparing them all.
+ */
+export function keepSame<T>(was: readonly T[], now: readonly T[], key: (item: T) => unknown, same: (was: T, now: T) => boolean = sameThing): T[] {
+	const count = now.length
+	const out = new Array<T>(count)
+	/** Where each key is in `was`, made at the first item that isn't in its old place. */
+	let places: Map<unknown, number> | undefined
+	/** The item before's place in `was`: the next one is usually after it, whatever was added or taken away above. */
+	let at = -1
+	/** Old items already given: two new ones never share one. */
+	const given = new Uint8Array(was.length)
+	let kept = was.length === count
+	for (let i = 0; i < count; i++) {
+		const item = now[i]!
+		const id = key(item)
+		let place = at + 1
+		if (place >= was.length || !Object.is(key(was[place]!), id)) {
+			places ??= new Map(was.map((old, p) => [key(old), p]))
+			place = places.get(id) ?? -1
+		}
+		out[i] = item
+		if (place >= 0) {
+			at = place
+			if (!given[place] && same(was[place]!, item)) {
+				out[i] = was[place]!
+				given[place] = 1
+			}
+		}
+		if (out[i] !== was[i]) kept = false
+	}
+	return kept ? (was as T[]) : out
+}
+
 /** A value as text that's the same whatever order its keys were made in (a database may hand them back in another). */
 export const sameText = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (plain(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? ''
 /** Sets a key as the object's own, whatever its name (`__proto__`). */
@@ -39,12 +99,19 @@ export function mergeList<T>(base: readonly T[], mine: readonly T[], theirs: rea
 	}
 	// The one that moved things sets the order; the other's additions go in where they stood.
 	const [lead, other] = moved(t) && !moved(m) ? [t, m] : [m, t]
-	const order = [...lead.keys()].filter(kept)
-	let after = -1
+	// By the item they follow there (null: before them all). One that both lists have is always kept.
+	const added = new Map<string | null, string[]>()
+	let after: string | null = null
 	for (const name of other.keys()) {
-		const at = order.indexOf(name)
-		if (at >= 0) after = at
-		else if (kept(name)) order.splice(++after, 0, name)
+		if (lead.has(name)) after = name
+		else if (!kept(name)) continue
+		else if (added.has(after)) added.get(after)!.push(name)
+		else added.set(after, [name])
+	}
+	const order = [...(added.get(null) ?? [])]
+	for (const name of lead.keys()) {
+		if (kept(name)) order.push(name)
+		if (added.has(name)) for (const n of added.get(name)!) order.push(n)
 	}
 	return order.map((n) => (m.has(n) && t.has(n) ? merge(b.get(n), m.get(n)!, t.get(n)!) : ((m.has(n) ? m.get(n) : t.get(n)) as T)))
 }
