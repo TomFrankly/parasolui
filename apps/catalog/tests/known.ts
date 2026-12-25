@@ -186,9 +186,6 @@ fails('#43', 'counts.spec.ts', [
 	"dockpane-drag at 10",
 	"dockpane-drag at 500",
 ])
-fails('#43', 'editor-bench.spec.ts', [
-	"1000 blocks",
-])
 fails('#43', 'leaks.spec.ts', [
 	"part:panelbutton leaves nothing behind",
 	"part:popover leaves nothing behind",
