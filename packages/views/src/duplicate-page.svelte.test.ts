@@ -67,4 +67,22 @@ describe('Duplicate and a row’s page', () => {
 		vm.duplicate(['a'])
 		expect(source.body(source.rows[1])).toEqual(doc('Here'))
 	})
+
+	it('puts each copy just below its row and numbers them in the order asked, whatever that is', () => {
+		const fields: Field[] = [...structuredClone(FIELDS), { id: 'no', name: 'No', type: 'text', auto: 'id' } as Field]
+		for (const ids of [['a', 'b', 'c'], ['c', 'a', 'd'], ['b', 'b', 'a'], ['d', 'c', 'b', 'a'], ['a', 'gone', 'c']]) {
+			const { source, vm } = setup(new MemorySource(structuredClone(fields), ['a', 'b', 'c', 'd'].map((id) => ({ id, values: { name: id.toUpperCase() } }))))
+			// One at a time, each looked up where it is by then.
+			const plain = [...source.rows]
+			ids.forEach((id, k) => plain.splice(plain.indexOf(id) + 1, 0, `copy ${k}`))
+			vm.duplicate(ids)
+			const made = vm.sel.rows
+			expect(source.rows.map((id) => (made.includes(id) ? `copy ${made.indexOf(id)}` : id))).toEqual(plain)
+			expect(made.map((id) => source.cell(id, 'name').value)).toEqual(ids.map((id) => (id === 'gone' ? null : id.toUpperCase())))
+			const numbers = made.map((id) => source.cell(id, 'no').value as number)
+			expect(numbers).toEqual(numbers.map((_, k) => (numbers[0] as number) + k))
+			source.undo()
+			expect(source.rows).toEqual(['a', 'b', 'c', 'd'])
+		}
+	})
 })

@@ -102,7 +102,7 @@ describe('sources that only show', () => {
 		expect(s.can.edit).toBe(false)
 		expect(s.fields.every((f) => f.readOnly)).toBe(true)
 		const other = s as unknown as Record<string, unknown>
-		for (const change of ['addRow', 'removeRows', 'setBody', 'addField', 'updateField', 'removeField', 'restoreRows', 'purgeRows', 'followUp', 'putImage']) expect(other[change], change).toBeUndefined()
+		for (const change of ['addRow', 'addRows', 'removeRows', 'setBody', 'addField', 'updateField', 'removeField', 'restoreRows', 'purgeRows', 'followUp', 'putImage']) expect(other[change], change).toBeUndefined()
 		s.load([{ id: 'a', values: { name: 'b' } }])
 		expect(s.cell('a', 'name').value).toBe('b')
 	})

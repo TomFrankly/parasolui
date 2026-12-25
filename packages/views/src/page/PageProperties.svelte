@@ -11,14 +11,15 @@
 -->
 <script lang="ts">
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { DetailFields, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
+	import { DetailFields, shellTooltip } from '@parasolui/ui/desktop'
 	import { stripFadeMask, scrollEdges, wheelSideways } from '@parasolui/ui/tab-strip'
 	import { srcOf } from '@parasolui/ui/picture'
-	import { isOverride, type Field } from '../core/model'
+	import type { Field } from '../core/model'
 	import type { ViewModel } from '../view-model.svelte'
-	import { copyValueText, writable } from '../core/commands'
+	import { writable } from '../core/commands'
 	import CellEditor from '../parts/CellEditor.svelte'
 	import { FieldEdit } from '../parts/field-edit.svelte'
+	import { pictureSlot, propLines } from './prop-lines'
 	import CellValue from '../parts/CellValue.svelte'
 	import ImageSlot from '../parts/ImageSlot.svelte'
 
@@ -44,21 +45,9 @@
 		testid?: string
 	} = $props()
 
-	/** Types whose value has controls of its own (ItemPage's). */
-	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref', 'image'])
-	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
-	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
-	const items = $derived(
-		fields.map((f) => {
-			const data = vm.cell(id, f.id)
-			// A tick box always has a value: no value is not ticked, drawn as an empty box.
-			const none = f.type !== 'checkbox' && empty(data.value)
-			if (slot(f)) return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live: true, editable: false, marked: isOverride(data), empty: false, field: f, data }
-			const own = !!vm.kind(f)?.live
-			const live = own || (LIVE.has(f.type) && !none)
-			return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live, editable: vm.writes(f) && !f.computed && !(live && f.type === 'checkbox' && !own), marked: isOverride(data), empty: none && !own && !data.error, copy: own ? '' : copyValueText(data.value, f, vm.kinds), field: f, data } satisfies DetailField & { field: Field; data: unknown }
-		}),
-	)
+	const slot = (f: Field) => pictureSlot(vm, f)
+	const read = propLines(() => vm, () => id)
+	const items = $derived(read(fields))
 
 	// Editing, as ItemPage's: what's typed is written as it's typed, one undo step; Esc puts back what was there.
 	const fieldEdit = new FieldEdit(() => vm, () => id)

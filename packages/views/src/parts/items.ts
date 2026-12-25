@@ -10,6 +10,7 @@
  */
 import { pictureOf, type Picture } from '@parasolui/ui/picture'
 import type { Arrow, ViewModel } from '../view-model.svelte'
+import { placeOf } from '../core/query'
 import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
@@ -113,7 +114,7 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	// The row the keys act on: the one selected item, the anchor of several, else the open one.
 	const cursor = vm.cursor
 	if (mod && k.toLowerCase() === 'z') vm[e.shiftKey ? 'redo' : 'undo']()
-	else if (mod && e.shiftKey && k.toLowerCase() === 'd' && vm.sel.rows.length) vm.duplicate(vm.rows.filter((r) => vm.sel.isRow(r)))
+	else if (mod && e.shiftKey && k.toLowerCase() === 'd' && vm.sel.rows.length) vm.duplicate(pickedInOrder(vm))
 	// ⌘↵ opens; a plain ↵ never opens a page (Notion's model, design rule 32).
 	else if (k === 'Enter' && mod && cursor) vm.open(cursor)
 	else if (k === 'F2' && one && vm.canRename) vm.renaming = one
@@ -128,7 +129,7 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	else if (k === 'Escape' && vm.opened) vm.close()
 	else if (k === 'Escape') vm.sel.clear()
 	// Delete deletes the selected items, with an Undo toast (design rule 97).
-	else if ((k === 'Delete' || k === 'Backspace') && vm.sel.rows.length && vm.canRemove) vm.removeRows(vm.rows.filter((r) => vm.sel.isRow(r)))
+	else if ((k === 'Delete' || k === 'Backspace') && vm.sel.rows.length && vm.canRemove) vm.removeRows(pickedInOrder(vm))
 	// ⌘⇧ and an arrow moves the selected items: up and down in their column or list, left and right to the next group.
 	else if (mod && e.shiftKey && !e.altKey && MOVES[k]) return vm.moveSelected(MOVES[k])
 	else if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowLeft') return stepItem(vm, k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, e.shiftKey, k)
@@ -138,21 +139,20 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 
 const MOVES: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 
-/** Up to this many selected rows, `pickedInOrder` finds each one's place in the order. */
-const FEW_PICKED = 8
-
 /**
- * The selected rows, in the view's order. A step reads them on every key, so it never asks
- * `isRow` (a reactive read) of every row in the view: a few are found by their place, more are
- * read against a plain set of them. Only select all (`sel.all`), which has no list of ids, walks
- * every row.
+ * The selected rows, in the view's order. A step reads them on every key and the selection bar on
+ * every tick, so it never asks `isRow` (a reactive read) of every row in the view: a small part of
+ * them are found by their place, more are read against a plain set of them. Only select all
+ * (`sel.all`), which has no list of ids, walks every row.
  */
-function pickedInOrder(vm: ViewModel, rows: string[]): string[] {
+export function pickedInOrder(vm: ViewModel): string[] {
+	const rows = vm.rows
 	if (vm.sel.all) return rows.filter((r) => vm.sel.isRow(r))
 	const ids = vm.sel.rows
-	if (ids.length <= FEW_PICKED) {
-		const at = ids.map((id) => [rows.indexOf(id), id] as const).filter(([i]) => i >= 0)
-		return at.sort((a, b) => a[0] - b[0]).map(([, id]) => id)
+	if (ids.length <= 8 || ids.length * 16 < rows.length) {
+		const place = placeOf(rows)
+		const at = Float64Array.from(new Set(ids), place).filter((i) => i >= 0)
+		return Array.from(at.sort(), (i) => rows[i])
 	}
 	const set = new Set(ids)
 	return rows.filter((r) => set.has(r))
@@ -169,11 +169,11 @@ export function stepItem(vm: ViewModel, step: 1 | -1, extend = false, key?: Arro
 	// From the anchor; a plain arrow with several selected (a box) steps out past the selection's
 	// end, and with nothing selected from the open item. Shift goes on from the end that moves (the
 	// one away from the anchor), so each Shift+arrow grows the selection one more.
-	const picked = pickedInOrder(vm, rows)
+	const picked = pickedInOrder(vm)
 	const anchor = vm.sel.rowAnchor
 	const lead = picked.length > 1 && anchor && vm.sel.isRow(anchor) ? (picked[0] === anchor ? picked.at(-1) : picked[0]) : null
 	const from = extend ? (lead ?? anchor ?? (picked.length ? null : vm.opened)) : picked.length > 1 ? (step > 0 ? picked.at(-1) : picked[0]) : (anchor ?? (picked.length ? null : vm.opened))
-	const at = from ? rows.indexOf(from) : -1
+	const at = from ? placeOf(rows)(from) : -1
 	const laid = from && at >= 0 && key ? vm.arrow?.(from, key) : undefined
 	const next = laid ?? rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + step))]
 	vm.sel.pickRow(next, extend ? 'extend' : 'only')

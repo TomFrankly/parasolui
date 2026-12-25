@@ -9,6 +9,8 @@ import { addFilter, groupBy, makeView, newRule, removeFilter, runQuery, type Fil
 import type { SavedViews } from '../saved-views'
 import { FIELDS, sampleRows } from '../sample/features'
 import { loadAll } from '../load-all'
+import { layoutOf } from '../layouts'
+import { pagePreview } from '../gallery/page-preview'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
 beforeAll(loadAll)
@@ -463,6 +465,23 @@ describe('the view menu', () => {
 		await fireEvent.click(screen.getByRole('tab', { name: 'Other' }))
 		expect(select).toHaveBeenCalledWith(screen.getByRole('tab', { name: 'Other' }).getAttribute('data-value'))
 		expect(screen.queryByTestId('view-rename')).toBeNull()
+	})
+
+	it('fetches a view’s layout as its tab is pointed at or reached by keyboard, before it’s picked', async () => {
+		const view = viewOf()
+		view.name = 'Everything'
+		const made = [makeView(FIELDS, { name: 'Lines', kind: 'list' }), makeView(FIELDS, { name: 'Cards', kind: 'gallery', gallery: { ...makeView(FIELDS).gallery, preview: 'content' } })]
+		const calls = { list: vi.spyOn(layoutOf('list'), 'preload'), gallery: vi.spyOn(layoutOf('gallery'), 'preload'), preview: vi.spyOn(pagePreview, 'preload') }
+		render(ViewHost, { source: source(), view, preload: 'use', views: { all: [view, ...made], select: () => {} } })
+		await tick()
+		const counts = () => [calls.list, calls.gallery, calls.preview].map((c) => c.mock.calls.length)
+		const at = counts()
+		await fireEvent.pointerEnter(screen.getByRole('tab', { name: 'Lines' }))
+		expect(counts()).toEqual([at[0] + 1, at[1], at[2]])
+		// Cards that show a page need the preview's code to draw.
+		await fireEvent.focus(screen.getByRole('tab', { name: 'Cards' }))
+		expect(counts()).toEqual([at[0] + 1, at[1] + 1, at[2] + 1])
+		vi.restoreAllMocks()
 	})
 })
 

@@ -42,13 +42,13 @@
 	import type { CoverHeight } from '@parasolui/ui/cover'
 	import { COVER_NEIGHBORS, decodedPictures, pictureOf, savingData, srcOf } from '@parasolui/ui/picture'
 	import { ErrorCard } from '@parasolui/ui/error-card'
-	import { DetailFields, PrevNext, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
+	import { DetailFields, PrevNext, shellTooltip } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
 	import type PageEditor from '@parasolui/editor/page-editor'
 	import { blankText, pageEditor } from './page-editor'
-	import { isOverride, isUnlisted, orderAt, type Field, type Value } from '../core/model'
+	import { isUnlisted, orderAt, type Field, type Value } from '../core/model'
 	import { openIn } from '../core/view'
-	import { copyValueText, iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'
+	import { iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'
 	import { isIconCell } from '../core/model'
 	import CellEditor from '../parts/CellEditor.svelte'
 	import { FieldEdit } from '../parts/field-edit.svelte'
@@ -59,6 +59,7 @@
 	import HeadingPathBar from './HeadingPathBar.svelte'
 	import type { SectionStep } from '@parasolui/editor'
 	import { Staged } from './staged.svelte'
+	import { pictureSlot, propLines } from './prop-lines'
 	import { paneEasing } from '@parasolui/ui/motion'
 	import type { PageWriting } from './writing'
 
@@ -234,27 +235,12 @@
 				}
 			: undefined,
 	)
-	/** Types whose value has controls of its own. */
-	// A picture is live too: in a button its double-click would edit, not open it large (rule 96).
-	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref', 'image'])
-	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	/** A picture the source can store (`putImage`) is changed in place: dropped, pasted or picked. */
-	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
-	/** The properties as the kit's list: a value is a button that edits it, or, with controls of its own, has Edit beside it (a tick box is its own editor). */
-	const propsOf = (list: Field[]) =>
-		list.map((f) => {
-			const data = vm.cell(id, f.id)
-			// A tick box always has a value: no value is not ticked, drawn as an empty box.
-			const none = f.type !== 'checkbox' && empty(data.value)
-			if (slot(f)) return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live: true, editable: false, marked: isOverride(data), empty: false, field: f, data }
-			// A kind whose cell has a control of its own (a button) is live, value or not.
-			const own = !!vm.kind(f)?.live
-			const live = own || (LIVE.has(f.type) && !none)
-			return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live, editable: vm.writes(f) && !f.computed && !(live && f.type === 'checkbox' && !own), marked: isOverride(data), empty: none && !own && !data.error, copy: own ? '' : copyValueText(data.value, f, vm.kinds), field: f, data } satisfies DetailField & { field: Field; data: unknown }
-		})
-	const rowProps = $derived(propsOf(fields))
-	// A calculated value is always drawn by the snippet (Empty too), so every one sits at the same inset.
-	const calcProps = $derived(propsOf(calculated).map((p) => ({ ...p, empty: false, none: p.empty })))
+	const slot = (f: Field) => pictureSlot(vm, f)
+	const readProps = propLines(() => vm, () => id)
+	const readCalc = propLines(() => vm, () => id, true)
+	const rowProps = $derived(readProps(fields))
+	const calcProps = $derived(readCalc(calculated))
 	const calcOpen = $derived(!vm.view.calculatedClosed)
 	const calcId = $props.id()
 	const propsOpen = $derived(!vm.view.propertiesClosed)
@@ -264,13 +250,15 @@
 	// once, the rest a frame at a time, then the page's text, so a side peek's opening ease keeps its
 	// frames. A short page is drawn whole in its first frame.
 	const refsIn = (v: unknown) => 1 + (Array.isArray(v) ? v.length : 0)
+	const weights = $derived(propsOpen ? [...rowProps.map((p) => refsIn(p.data.value)), ...(calcOpen ? calcProps.map((p) => refsIn(p.data.value)) : [])] : [])
 	const staged = new Staged(
 		() => id,
-		() => (propsOpen ? [...rowProps.map((p) => refsIn(p.data.value)), ...(calcOpen ? calcProps.map((p) => refsIn(p.data.value)) : [])] : []),
+		() => weights,
 		{ wait: () => paneEasing.on },
 	)
-	const shownProps = $derived(staged.count >= rowProps.length ? rowProps : rowProps.slice(0, staged.count))
-	const shownCalc = $derived(staged.count <= rowProps.length ? [] : staged.count >= rowProps.length + calcProps.length ? calcProps : calcProps.slice(0, staged.count - rowProps.length))
+	const drawn = $derived(staged.count)
+	const shownProps = $derived(drawn >= rowProps.length ? rowProps : rowProps.slice(0, drawn))
+	const shownCalc = $derived(drawn <= rowProps.length ? [] : drawn >= rowProps.length + calcProps.length ? calcProps : calcProps.slice(0, drawn - rowProps.length))
 	const fieldEdit = new FieldEdit(() => vm, () => id)
 	const editing = $derived(fieldEdit.field)
 	let page = $state<PageEditor>()
