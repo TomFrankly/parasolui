@@ -22,6 +22,13 @@ export function loadWords(env = process.env) {
 		.filter((w) => w && !w.startsWith('#'))
 }
 
+/**
+ * Whether a run with no list must fail: CI on a push to `main`, in the step that's given the secret.
+ * GitHub sets a missing secret's variable to an empty string, while a step that's never given the
+ * secret (check:design, whose packages mustn't read the list) has no such variable and still skips.
+ */
+export const needsWords = (env = process.env) => env.CI === 'true' && env.GITHUB_REF === 'refs/heads/main' && env.PRIVATE_WORDS !== undefined
+
 /** Every line of `text` holding one of `words` (case ignored), as `{ line, word }` with `word` the list number (1-based). */
 export function findWords(text, words) {
 	const out = []
