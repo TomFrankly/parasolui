@@ -10,4 +10,4 @@
  * carries heavy editing libraries so the kit doesn't.
  */
 export { default as MarkdownSource } from './MarkdownSource.svelte'
-export type { MarkdownSourceHandle, MarkdownSourceOptions } from './types'
+export type { MarkdownSourceEdit, MarkdownSourceHandle, MarkdownSourceOptions } from './types'

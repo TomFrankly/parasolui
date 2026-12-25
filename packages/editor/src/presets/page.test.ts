@@ -110,8 +110,12 @@ describe('the page preset', () => {
 			'30 link',
 			'30 placeholder',
 			'30 atom-selection',
+			// The caret and the text's highlight, hidden while blocks are selected.
+			'30 box-select',
 			// Code blocks' colours, line numbers and look.
 			'30 code-views',
+			// The same, while a block, cells or a gap between blocks is what's selected.
+			'30 core:hidden-selection',
 			// Links the app marks broken.
 			'29 link',
 			// Nested blocks drawn in, and a depth kept through a change of type.
@@ -124,6 +128,8 @@ describe('the page preset', () => {
 			'22 marks',
 			'20 cursors',
 			'10 cursors',
+			// Whether a picture is at the side of the page.
+			'0 media',
 			// The steps plugin (undo step grouping), then prosemirror-history itself.
 			'0 history',
 			'0 history',

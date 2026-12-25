@@ -84,10 +84,11 @@ export function verbatimLines(lines: readonly string[], at: number): number {
 		return end - at + 1;
 	}
 	if (c === '[') {
+		// It can't come right under a line of text: there it's more of that text.
+		if (at > 0 && lines[at - 1].trim() && lines[at - 1].trimStart()[0] !== '#') return 0;
 		let n = 0;
 		while (definitionAt(lines[at + n] ?? '')) n++;
-		// It can't come right under a line of text: there it's more of that text.
-		return n && (at === 0 || !lines[at - 1].trim() || lines[at - 1].trimStart()[0] === '#') ? n : 0;
+		return n;
 	}
 	if (s.startsWith('<!--')) {
 		const end = lineWith(lines, at, (l) => l.includes('-->'));

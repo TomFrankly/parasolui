@@ -14,8 +14,10 @@ import { EditorView, type NodeViewConstructor } from 'prosemirror-view';
 import { readyDoc } from '../model/ids';
 import type { CommandSpec, EditorContext, Extension, RuleEntry } from './extension';
 import { blockGapsPlugin } from './gaps';
+import { hideSelection } from './hidden-selection';
 import { mergeKeys } from './keys';
 import type { EditorOptions } from './options';
+import { drawByBlock } from './page-update';
 import { orderPlugins, type PlacedPlugin } from './plugins';
 import { RELOAD, runtimePlugin } from './runtime';
 import { buildSchema } from './schema';
@@ -63,6 +65,8 @@ export function buildEditor(given: readonly Extension[], options: Partial<Editor
 		// 2000: a view that draws classes only (no props), first of the views to update, so the gaps
 		// a change moves blocks by are in place before any later view measures (the grip, the column handles).
 		{ plugin: blockGapsPlugin(), priority: 2000, from: 'core:gaps' },
+		// Decorations only, so its place changes nothing.
+		{ plugin: hideSelection((state) => !state.selection.visible), priority: 30, from: 'core:hidden-selection' },
 	];
 	const nodeViews: Record<string, NodeViewConstructor> = {};
 	for (const e of extensions) Object.assign(nodeViews, e.nodeViews?.(ctx));
@@ -84,10 +88,12 @@ export function mountEditor(mount: HTMLElement, extensions: readonly Extension[]
 			const before = view.state;
 			const next = before.apply(tr);
 			view.updateState(next);
+			drawByBlock(view);
 			o.ontransaction?.(tr, before, next);
 			if (tr.docChanged && !tr.getMeta(RELOAD)) o.onchange(next.doc);
 		},
 	});
+	drawByBlock(view);
 	return view;
 }
 
@@ -103,6 +109,7 @@ function openingDoc(built: BuiltEditor): Node | null {
 /** Shows another document (another piece, or an edit made elsewhere) without calling `onchange`, with a fresh undo history. */
 export function loadDoc(view: EditorView, doc: Node): void {
 	view.updateState(EditorState.create({ doc: readyDoc(doc), plugins: view.state.plugins }));
+	drawByBlock(view);
 }
 
 /** The plugins alone, in order. */

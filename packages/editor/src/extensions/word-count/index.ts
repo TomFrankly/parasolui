@@ -15,6 +15,7 @@ import type { Node } from 'prosemirror-model';
 import { Plugin, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { Extension } from '../../core/extension';
+import { nodesIn } from '../../model/blocks';
 
 export type WordCount = {
 	/** Words in the page. */
@@ -36,6 +37,41 @@ export function wordsIn(text: string): number {
 }
 
 const kept = new WeakMap<Node, number>();
+/** The page counted last: the next one, a change away, has nearly all of its blocks. */
+let counted: { doc: WeakRef<Node>; words: number } | null = null;
+
+/** The words in a page: `countWords`, looking only at the blocks that aren't in the page counted last. */
+function pageWords(doc: Node): number {
+	const was = counted?.doc.deref();
+	if (counted && was === doc) return counted.words;
+	let words = kept.get(doc);
+	if (words === undefined && counted && was) {
+		const most = Math.min(was.childCount, doc.childCount);
+		let first = 0;
+		while (first < most && was.child(first) === doc.child(first)) first++;
+		let after = 0;
+		while (after < most - first && was.child(was.childCount - 1 - after) === doc.child(doc.childCount - 1 - after)) after++;
+		words = counted.words;
+		for (let i = first; i < was.childCount - after; i++) words -= countWords(was.child(i));
+		for (let i = first; i < doc.childCount - after; i++) words += countWords(doc.child(i));
+	}
+	words ??= countWords(doc);
+	counted = { doc: new WeakRef(doc), words };
+	return words;
+}
+
+/** The words between two places: whole blocks as they were counted, the ones at the ends read. */
+function wordsBetween(doc: Node, from: number, to: number): number {
+	let words = 0;
+	nodesIn(doc, from, to, (node, pos) => {
+		if (!node.isTextblock) return true;
+		const start = Math.max(0, from - pos - 1);
+		const end = Math.min(node.content.size, to - pos - 1);
+		words += start === 0 && end === node.content.size ? countWords(node) : wordsIn(node.textBetween(start, end, ' ', ' '));
+		return false;
+	});
+	return words;
+}
 
 /** The words in a node and everything in it. A block not changed since it was last counted isn't read again. */
 export function countWords(node: Node): number {
@@ -53,10 +89,10 @@ export function countWords(node: Node): number {
 /** The page's words and the selection's, now. */
 export function wordCountOf(state: EditorState): WordCount {
 	const { doc, selection } = state;
-	const words = countWords(doc);
+	const words = pageWords(doc);
 	if (selection.empty) return { words, selected: 0 };
 	const whole = selection.from <= 1 && selection.to >= doc.content.size - 1;
-	return { words, selected: whole ? words : wordsIn(doc.textBetween(selection.from, selection.to, ' ', ' ')) };
+	return { words, selected: whole ? words : wordsBetween(doc, selection.from, selection.to) };
 }
 
 /** At most one report per this many ms while the page changes. */

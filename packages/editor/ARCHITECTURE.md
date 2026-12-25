@@ -471,6 +471,16 @@ type MarkdownRules = {
   `title` and `ref`. Each is null, and not saved, on a block or link made here.
 - **A file's own format**: `markdownFormat(file)` gives its line endings, byte order mark and last
   new lines; `writeMarkdown(doc, { format })` writes them back. A page doesn't hold them.
+- **A file open in the editor** (`markdown/open.ts`): `openMarkdown(file, schema)` gives the page and a
+  `write(page)` that keeps the file's own text for every block that didn't change, so a save costs
+  the change and not the page. Each block keeps its lines and what stood before them. A changed
+  block is written by the page's writer, then the file is read again from the nearest unchanged
+  block above that isn't indented to the nearest one below, and what's read must be the page's
+  blocks or what the whole page's writer would give for them. Where it isn't, blocks there are
+  written the editor's way, a few more at each try, and in the end the whole file is. An app's own
+  block rule may look past its block only for the line that ends it. With a `settle` or `prepare`
+  of the app's own, every save writes the whole file (`writeMarkdownCached`): a kit `settle` that
+  starts over at every block that isn't nested says so with `settlesInPart`.
 - **What a save would change**: `markdownChanges(file, schema, { lineBreaks })` reads a file, writes
   it, and gives the lines that come out another way (`changes`) and any words that would be missing
   (`lost`). It's async, and its code loads when first called: an app that keeps `.md` files runs it
@@ -824,16 +834,37 @@ typing as it does in an app, and `pictures=50` (`EDITOR_BENCH_PICTURES`) spreads
 What keeps a change's cost to the blocks it touched:
 
 - **The block index** (model/blocks.ts): where each child starts, kept per node.
-- **Decorations built only where a change happened** (`core/decorations.ts`: `redecorate`): nest,
-  color, numbered rows (from where the count last started over to where it next does) and to-do
-  boxes map their set and build again only over `changedSpan`. The hidden blocks of a shown
-  section are moved through each change, not made again. `forView` gives the view a set whose
-  `forChild` is a binary search (ProseMirror's scans every page-level decoration for each block on
-  every update, which was most of a keystroke on a long page).
+- **Decorations kept by block** (`core/decorations.ts`): nest, color, numbered rows (from where the
+  count last started over to where it next does), to-do boxes, placeholders, broken links, footnote
+  numbers, code colors and find's highlights keep one entry for each of the page's blocks
+  (`BlockDecorations`), its places counted from the block's own start. `redecorate` builds again only
+  the entries in `changedSpan`; nothing else is mapped, copied or compared, and a letter that
+  changes no decoration keeps the very same list. A set of another kind (a selection's, an app's) goes
+  through `forView`, whose `forChild` is a binary search.
+- **The page drawn by the blocks a change touched** (`core/page-update.ts`): ProseMirror's view goes
+  through all of the page's blocks on every change to match them and put them in order. `drawByBlock`
+  finds the blocks that differ (another node, another entry, typed into by the browser, beside a
+  widget between blocks) and runs ProseMirror's own update on those. A page under 100 blocks, or a
+  change it can't tell apart, is drawn whole as before. It relies on prosemirror-view's inside:
+  `core/page-update.test.ts` compares both ways of drawing after random edits.
+- **Tables are checked for damage only where a change can have left some** (`extensions/table/editing.ts`).
+- **Find searches the touched blocks again** and moves the other matches along; the word count adds
+  and takes away the changed blocks' words.
+- **Saving** still writes the whole page (`docJSON`), in one pass.
 - **Normalizing and ids** check only the touched blocks of a page known to be right
   (`normalizeTr(tr, touched)`, block-ids' `fixTouched`); the first change, or a duplicate id,
   works out the whole page as before. On load `withIds` gives ids in one pass. The screen reader's
   "Turned into …" and "Checked" compare only the touched blocks.
+- **One layout a change**: ProseMirror lays the page out when it puts the selection back, so what
+  moves a block is written before that. The gap classes (`core/gaps.ts`) are drawn as soon as the
+  changed blocks are (`onDrawn`), not in the plugin's `update`.
+- **No `:has()` on the page itself**: Chrome looks through every block for one each time a block is
+  put in or taken out. The page says what the stylesheet asks about: `data-sided`, a picture at its
+  side (`extensions/media/sided.ts`).
+- **No rule for everything on the page that comes and goes with a class on the page**: the browser
+  works out the style of every element again each time (60 to 100 ms at 5,000 blocks). The caret and the
+  text's highlight are hidden on the block the selection is in (`core/hidden-selection.ts`), and the
+  cursor of a block drag is on one element over the page (`extensions/block-handles/drag.ts`).
 - **Block boxes measured once per layout** (`core/rects.ts`): the grip, the drop line, the box and
   the + line read a container's boxes from a cache (elements found in one walk, not `nodeDOM` per
   block), kept until the document changes or the editor changes size, moved by a scroll, and
@@ -843,7 +874,8 @@ What keeps a change's cost to the blocks it touched:
   change to the selection, the document or the editor's size. A scroll moves the layer with the page.
 - **The room for a numbered row's number** comes from two hidden samples a page
   (`extensions/list/number-width.ts`), reported by a ResizeObserver before the browser paints, so no
-  row is measured and no layout is forced.
+  row is measured and no layout is forced. The next page opens with the last widths, since writing
+  them restyles every block.
 - NodeViews: every one (picture, media, mention, sub-page) is an atom with no content, so its
   `ignoreMutation: true` and `stopEvent` only ever cover its own UI; nothing to change.
 - `content-visibility: auto` for far-off blocks was measured (`?cv=1`, `EDITOR_BENCH_CV=1`) and

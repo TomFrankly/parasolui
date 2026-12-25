@@ -4,8 +4,9 @@
  * code (stored-code.ts).
  */
 import { toggleMark } from 'prosemirror-commands';
-import type { Command } from 'prosemirror-state';
+import type { Command, EditorState } from 'prosemirror-state';
 import type { BarItem, Extension, KeyBinding } from '../../core/extension';
+import { addMark, removeMark } from '../../model/together';
 import { marksMarkdown } from './markdown';
 import { both } from '../../core/keys';
 import { markRules } from './rules';
@@ -22,7 +23,20 @@ export type MarkName = 'strong' | 'em' | 'underline' | 'strikethrough' | 'code';
 export const toggle =
 	(name: MarkName): Command =>
 	(state, dispatch) =>
-		toggleMark(state.schema.marks[name], null, { removeWhenPresent: false })(state, dispatch);
+		toggleMark(state.schema.marks[name], null, { removeWhenPresent: false })(forLongSelections(state), dispatch);
+
+/** The state for a ProseMirror command that adds or takes off marks: its change does so in one step, however long the selection. */
+const forLongSelections = (state: EditorState): EditorState =>
+	Object.create(state, {
+		tr: {
+			get() {
+				const { tr } = state;
+				tr.addMark = (from, to, mark) => addMark(tr, from, to, mark);
+				tr.removeMark = (from, to, mark) => removeMark(tr, from, to, mark);
+				return tr;
+			},
+		},
+	});
 
 const BAR: Array<{ name: MarkName; label: string; icon: string; key: string }> = [
 	{ name: 'strong', label: 'Bold', icon: 'lucide:bold', key: 'Mod-b' },
@@ -46,7 +60,8 @@ export const marks: Extension = {
 			parseDOM: [
 				{ tag: 'strong' },
 				{ tag: 'b', getAttrs: (dom) => (dom as HTMLElement).style.fontWeight !== 'normal' && null },
-				{ style: 'font-weight', getAttrs: (value: string | HTMLElement): false | null => /^(bold(er)?|[5-9]\d{2,})$/.test(value as string) && null },
+				// 500 is Medium, which many pages set all their text in.
+				{ style: 'font-weight', getAttrs: (value: string | HTMLElement): false | null => /^(bold(er)?|[6-9]\d{2,})$/.test(value as string) && null },
 			],
 			toDOM: () => ['strong', 0],
 		},

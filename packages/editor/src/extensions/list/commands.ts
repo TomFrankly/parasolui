@@ -10,7 +10,8 @@ import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { TextSelection } from 'prosemirror-state';
 import { keepDepth, nests, typeNests } from '../../model/depth';
 import { changeFlatListDepth } from './depth';
-import { applyChildOutdenting, childStarts, collectChildrenToOutdent, flatDepth, isFlatListItem, rowContext } from './rows';
+import { blockPos } from '../../model/blocks';
+import { applyChildOutdenting, collectChildrenToOutdent, flatDepth, isFlatListItem, rowContext } from './rows';
 
 type Dispatch = ((tr: Transaction) => void) | undefined;
 
@@ -103,12 +104,11 @@ export function joinNestedFlatListOnBackspace(state: EditorState, dispatch?: Dis
 
 	const current = flatDepth(node);
 	const drop = nests(prev) ? 1 : current + 1;
-	const starts = childStarts(container, row.start);
 	const children: Array<{ originalPos: number; newDepth: number }> = [];
 	for (let i = index + 1; i < container.childCount; i++) {
 		const child = container.child(i);
 		if (!isFlatListItem(child) || flatDepth(child) <= current) break;
-		children.push({ originalPos: starts[i], newDepth: Math.max(0, flatDepth(child) - drop) });
+		children.push({ originalPos: row.start + blockPos(container, i), newDepth: Math.max(0, flatDepth(child) - drop) });
 	}
 
 	const tr = state.tr;

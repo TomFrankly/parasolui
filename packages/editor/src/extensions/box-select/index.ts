@@ -5,6 +5,8 @@
  */
 import type { Extension } from '../../core/extension'
 import { boxSelectPlugin } from './box-select'
+import { hideSelection } from '../../core/hidden-selection'
+import { hasBlockSelection } from './state'
 import { blockSelectionUndo } from './undo'
 
 export { boxSelectPlugin, secondaryPress } from './box-select'
@@ -20,5 +22,7 @@ export const boxSelect: Extension = {
 	plugins: () => [
 		{ plugin: boxSelectPlugin(), priority: 400 },
 		{ plugin: blockSelectionUndo(), priority: -1 },
+		// While blocks are selected, only they read as selected. Decorations only, so its place changes nothing.
+		{ plugin: hideSelection(hasBlockSelection), priority: 30 },
 	],
 }

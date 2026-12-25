@@ -84,6 +84,12 @@
 	/** What makes one page of two (the page changed somewhere else while someone types here), loaded once the page has shown. */
 	const merging = lazy(() => import('./changed-elsewhere'), 'The code that joins two versions of a page')
 
+	/**
+	 * Times a page was handed back by an editor already gone, whose first try threw. That page is older than
+	 * what another editor of it has saved since, so that one's next save is the whole page, not what changed.
+	 */
+	const lateSaves = new Map<string, number>()
+
 	/** The keyboard toolbar and the held block's card are a touch screen's, so they load apart from the page. */
 	const touchTools = whenTouched(() => import('./touch-tools'))
 </script>
@@ -120,6 +126,7 @@
 	import { isEmptyDoc, pageExtensionsWith, readPage, schema } from '../presets/page'
 	import { docJSON, isNode, readDoc, readNode, type ReadResult } from '../model/read'
 	import { handedDoc, handedRaw, markHanded } from '../model/handed'
+	import { pageChange, type PageChange } from '../model/page-change'
 	import { buildSchema } from '../core/schema'
 	import { createEditor, reloadDoc, pageEditorExtensions } from '../presets/page-editor'
 	import { KnownPages } from './known-pages'
@@ -200,8 +207,13 @@
 		placeholder?: string
 		/** The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'. */
 		label?: string
-		/** Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes. */
-		onchange: (doc: unknown | null, id: string) => void
+		/**
+		 * Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes.
+		 * `change` is which of its top-level blocks changed, for an app that sends or stores only those: put
+		 * `change.blocks` in place of blocks `from` to `to` (`to` not included) of the page the last call gave
+		 * (the first: the one it opened with). With no `change`, or when your stored page isn't that one, save `doc`.
+		 */
+		onchange: (doc: unknown | null, id: string, change?: PageChange) => void
 		/**
 		 * The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app
 		 * whose save is a request should send one the browser finishes after the page is gone
@@ -209,8 +221,9 @@
 		 * `reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab
 		 * hidden, often only another tab in front: the page is still there, so the app's ordinary
 		 * save works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing).
+		 * `change` as in `onchange`: a browser takes only 64 KB from a page that's closing, less than a long page.
 		 */
-		onexit?: (doc: unknown | null, id: string, reason: PageLeaveReason) => void
+		onexit?: (doc: unknown | null, id: string, reason: PageLeaveReason, change?: PageChange) => void
 		/**
 		 * The page changed somewhere else while someone was typing here, in the same blocks: `mine` is what the page
 		 * keeps, `theirs` the other version, each block's JSON. Changes to different blocks are both kept and don't come
@@ -284,8 +297,8 @@
 		/**
 		 * What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or
 		 * `'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app
-		 * that keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,
-		 * which writes again only the blocks that changed). The node holds blocks this editor can't
+		 * that keeps the page as Markdown writes it straight from the node (`openMarkdown`, which
+		 * writes again only the blocks that changed). The node holds blocks this editor can't
 		 * show as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.
 		 * Read when the editor is made.
 		 */
@@ -394,8 +407,16 @@
 	/** What a hand-over gives the app: null for an empty page, else the JSON or the node (`output`). */
 	const asNode = untrack(() => output) === 'node'
 	const handed = (d: Node): unknown | null => (isEmptyDoc(d) ? null : asNode ? d : saw((lastHanded = markHanded(docJSON(d), d))))
+	/**
+	 * The page the next hand-over's change is to: the last one handed over, or the one it opened
+	 * with. Null for an empty page (null); undefined when the app may have another one, or its blocks
+	 * can't be told by their places: that hand-over says no change, so the app saves the whole page.
+	 */
+	let had: Node | null | undefined
 	/** The JSON last handed back: when it comes back as `doc`, it is this page's own save. */
 	let lastHanded: unknown = null
+	/** `lateSaves` as this editor last knew it. */
+	let lateSeen = untrack(() => lateSaves.get(owner) ?? 0)
 	/** The versions of the page known here: what a new `doc` is checked against (known-pages.ts). */
 	const known = new KnownPages()
 	/** The JSON objects seen so far, handed back or given: one seen before is put back on purpose, not a fresh copy from a store. */
@@ -508,12 +529,12 @@
 	const hits = $derived(slash?.kind === 'mention' ? (void phrases, hitsFor(slash)) : [])
 
 	function save(leaving = false) {
-		handOver((d) => onchange(d, owner), leaving)
+		handOver((d, change) => onchange(d, owner, change), leaving)
 	}
 	/** The page as it's saved: with both versions of what nobody has chosen between yet, so the other one is never only here. */
 	const kept = (d: Node): Node => (conflicts.length ? merging.current!.withBoth(d, conflicts) : d)
 	/** Hands back what isn't yet. When the app's own code throws, the typing is still here, and is handed back again. */
-	function handOver(give: (doc: unknown | null) => void, leaving = false) {
+	function handOver(give: (doc: unknown | null, change?: PageChange) => void, leaving = false) {
 		// A page that can't be read is the app's to keep: nothing is saved over it until someone asks (saveMine).
 		// Nor over one that isn't in this one yet; going away, both are handed over, as well as can be done without the code.
 		if (unreadable || (waiting && !leaving)) return
@@ -528,9 +549,18 @@
 			since = 0
 		}
 		known.add(d)
+		const late = (lateSaves.get(owner) ?? 0) + (view?.isDestroyed ? 1 : 0)
+		if (late !== lateSeen) had = undefined
+		if (late) lateSaves.set(owner, (lateSeen = late))
 		try {
-			give(handed(d))
+			const out = handed(d)
+			const now = out === null ? null : d
+			const change = had === undefined ? undefined : pageChange(had, now, asNode ? d.children : ((out as { content?: unknown[] } | null)?.content ?? []))
+			had = now
+			give(out, change)
 		} catch (err) {
+			// It may have the page and it may not.
+			had = undefined
 			known.drop(d)
 			unsaved ??= mine
 			saveTimer = setTimeout(pause, TRY_AGAIN)
@@ -542,7 +572,7 @@
 		// What's typed after coming back is an undo step of its own.
 		if (view && !view.isDestroyed) view.dispatch(endStep(view.state.tr))
 		takeIn(true)
-		handOver((d) => (onexit ? onexit(d, owner, reason) : onchange(d, owner)), true)
+		handOver((d, change) => (onexit ? onexit(d, owner, reason, change) : onchange(d, owner, change)), true)
 	}
 	// A new `doc` from outside (an edit made elsewhere: another tab, another window) shows up. Only
 	// what differs changes (reloadDoc), so the caret, the selection, the scroll and undo stay. This
@@ -561,12 +591,14 @@
 		untrack(() => {
 			const raw = handedRaw(input) ?? input
 			if (raw === lastHanded && lastHanded !== null) {
+				had = handedDoc(raw as object)
 				known.answer(null)
 				return
 			}
 			const fresh = typeof raw === 'object' && raw !== null && !seen.has(raw)
 			saw(raw)
 			const page = read(input)
+			if (input ? !(page.inPlace && had && page.doc.eq(had)) : had !== null) had = undefined
 			if (!page.readOnly && !unreadable && known.answer(page.doc, fresh)) return
 			// What both sides may have started from, as it was when the first page to wait came in: later, those pages are forgotten.
 			waiting = { ...page, bases: waiting?.bases ?? known.bases(fresh) }
@@ -921,6 +953,7 @@
 	onMount(() => {
 		const input = untrack(() => (once ? initialDoc : doc))
 		const page = read(input)
+		had = !input ? null : page.inPlace ? page.doc : undefined
 		saw(handedRaw(input) ?? input)
 		unreadable = page.readOnly
 		const own = untrack(() => services)
@@ -1008,12 +1041,16 @@
 		if (view) keepCaret(owner, view, focused || view.hasFocus() || Date.now() - blurredAt < JUST_LEFT)
 		undoSurface.unregister()
 		titled?.leave()
-		takeIn(true)
-		save(true)
-		clearTimeout(errorTimer)
-		unregisterReveal?.()
-		unregisterView?.()
-		view?.destroy()
+		try {
+			takeIn(true)
+			save(true)
+		} finally {
+			// An `onchange` that throws gets the page again later (handOver); the editor is gone all the same.
+			clearTimeout(errorTimer)
+			unregisterReveal?.()
+			unregisterView?.()
+			view?.destroy()
+		}
 	})
 </script>
 

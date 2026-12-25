@@ -4,17 +4,18 @@
  *
  */
 import { Plugin, PluginKey } from 'prosemirror-state';
-import { Decoration, DecorationSet } from 'prosemirror-view';
+import { Decoration } from 'prosemirror-view';
 import type { Node } from 'prosemirror-model';
-import { decorateAll, forView, redecorate } from '../../core/decorations';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
+import { nodesIn } from '../../model/blocks';
 import { blockColorParts, isBlockColor, textColorVar, tintVar } from './palette';
 
-export const blockColorKey = new PluginKey<DecorationSet>('block-color');
+export const blockColorKey = new PluginKey<BlockDecorations>('block-color');
 
 /** The coloured blocks' decorations in a span of the page (only the blocks a change touched). */
 function build(doc: Node, span: { from: number; to: number }): Decoration[] {
 	const found: Decoration[] = [];
-	doc.nodesBetween(span.from, span.to, (node, pos) => {
+	nodesIn(doc, span.from, span.to, (node, pos) => {
 		if (!node.isBlock) return false;
 		const value = node.attrs.color;
 		if (isBlockColor(value)) {
@@ -32,7 +33,7 @@ function build(doc: Node, span: { from: number; to: number }): Decoration[] {
 }
 
 export const blockColorPlugin = () =>
-	new Plugin<DecorationSet>({
+	new Plugin<BlockDecorations>({
 		key: blockColorKey,
 		state: {
 			init: (_, state) => decorateAll(state.doc, build),

@@ -27,6 +27,31 @@ describe('handed JSON', () => {
 		expect(Object.keys(json)).toEqual(Object.keys(plain))
 	})
 
+	it('is another page once the app changed it in place, plain or in its state', () => {
+		const p = (id: string, text: string) => ({ type: 'paragraph', attrs: { id }, content: [{ type: 'text', text }] })
+		type Page = { content: ReturnType<typeof p>[] }
+		const changes: Record<string, (page: Page) => void> = {
+			'a block for another': (page) => page.content.splice(0, 1, p('a', 'Hello there')),
+			'one more': (page) => page.content.push(p('b', 'More')),
+			'one less': (page) => page.content.pop(),
+			'another list': (page) => (page.content = [p('a', 'Hello there')]),
+		}
+		for (const [name, change] of Object.entries(changes)) {
+			const json = markHanded(docJSON(doc), doc) as unknown as Page
+			change(json)
+			expect(handedRaw(json), name).toBeUndefined()
+			const kept = $state({ page: markHanded(docJSON(doc), doc) as unknown as Page })
+			change(kept.page)
+			expect(handedRaw(kept.page), name).toBeUndefined()
+			const read = $state({ page: markHanded(docJSON(doc), doc) as unknown as Page })
+			// Read whole, it's still the page handed over; a word changed deep inside, it isn't.
+			JSON.stringify(read.page)
+			expect(handedDoc(handedRaw(read.page)), name).toBe(doc)
+			read.page.content[0].content[0].text = 'Bye'
+			expect(handedRaw(read.page), name).toBeUndefined()
+		}
+	})
+
 	it('knows nothing of JSON it never handed', () => {
 		const bodies = $state<Record<string, unknown>>({ row: docJSON(doc) })
 		expect(handedRaw(bodies.row)).toBeUndefined()

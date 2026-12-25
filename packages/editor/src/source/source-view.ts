@@ -7,13 +7,14 @@
  * Every color is a token, so a theme change restyles it with no rebuild.
  */
 import { Compartment, EditorState, Transaction, type Extension, type Text } from '@codemirror/state'
-import { EditorView, drawSelection, highlightActiveLine, keymap, placeholder as placeholderText } from '@codemirror/view'
+import { EditorView, drawSelection, highlightActiveLine, keymap, placeholder as placeholderText, type ViewUpdate } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands'
 import { closeSearchPanel, highlightSelectionMatches, openSearchPanel, search, searchKeymap, searchPanelOpen } from '@codemirror/search'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { tags as t } from '@lezer/highlight'
-import type { MarkdownSourceHandle, MarkdownSourceOptions } from './types'
+import { lineEndOf, plainLines, textChange } from './text-change'
+import type { MarkdownSourceEdit, MarkdownSourceHandle, MarkdownSourceOptions } from './types'
 
 /** The Markdown's own colours: marks muted, headings and links in the syntax colours, HTML as HTML. */
 export const sourceHighlight = HighlightStyle.define([
@@ -109,11 +110,15 @@ type ExtensionOptions = Pick<MarkdownSourceOptions, 'label' | 'wrap' | 'spellche
 
 /** The extensions of the source editor (without the document): exported for an app's own CodeMirror. */
 export function sourceExtensions(o: ExtensionOptions): Extension[] {
-	return withSlots(o, languageOf(o.language), o.extensions ?? [])
+	return withSlots(o, languageOf(o.language), o.extensions ?? [], (u) => o.onchange?.(u.state.doc.toString()))
 }
 
-/** The editor's extensions with the language and the app's own in the given slots (compartments, in createSourceView). */
-function withSlots(o: ExtensionOptions, language: Extension, own: Extension): Extension[] {
+/**
+ * The editor's extensions with the language and the app's own in the given slots (compartments, in
+ * createSourceView). `changed` gets CodeMirror's update and not the text: making the text of a long
+ * file is most of what a letter costs.
+ */
+function withSlots(o: ExtensionOptions, language: Extension, own: Extension, changed: (u: ViewUpdate) => void): Extension[] {
 	return [
 		history(),
 		drawSelection(),
@@ -132,7 +137,7 @@ function withSlots(o: ExtensionOptions, language: Extension, own: Extension): Ex
 		keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
 		EditorView.updateListener.of((u) => {
 			// A change that came in from outside (`setText`, shared) isn't handed back: it's theirs.
-			if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(Transaction.remote))) o.onchange?.(u.state.doc.toString())
+			if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(Transaction.remote))) changed(u)
 		}),
 		own,
 	]
@@ -152,16 +157,6 @@ export function lineBox(view: EditorView, line: number): { top: number; height: 
 	const n = Math.min(Math.max(1, Math.round(line)), doc.lines)
 	const block = view.lineBlockAt(doc.line(n).from)
 	return { top: view.documentTop + block.top, height: block.height }
-}
-
-/** The one change that turns `a` into `b`: what lies between their common start and common end. */
-export function textChange(a: string, b: string): { from: number; to: number; insert: string } {
-	const max = Math.min(a.length, b.length)
-	let start = 0
-	while (start < max && a.charCodeAt(start) === b.charCodeAt(start)) start++
-	let end = 0
-	while (end < max - start && a.charCodeAt(a.length - 1 - end) === b.charCodeAt(b.length - 1 - end)) end++
-	return { from: start, to: a.length - end, insert: b.slice(start, b.length - end) }
 }
 
 /** How much of the two is the same at their starts and ends, as a share of the longer (0..1). */
@@ -190,26 +185,51 @@ export function createSourceView(
 	// CodeMirror's own lines end in \n: a file whose lines end the Windows way is handed back that way.
 	let eol = '\n'
 	const read = (text: string): string => {
-		const windows = text.split('\r\n').length - 1
-		eol = windows > text.split('\n').length - 1 - windows ? '\r\n' : '\n'
-		return text.replace(/\r\n?/g, '\n')
+		eol = lineEndOf(text)
+		return plainLines(text)
 	}
 	const write = (doc: Text): string => (eol === '\n' ? doc.toString() : doc.toString().replaceAll('\n', eol))
-	/** The text the app last gave or took back, and what it was handed since (or, saving, a moment ago). */
-	let agreed = read(o.value)
+	/** The text the app last gave or took back (or the document of it), and what it was handed since (or, saving, a moment ago). */
+	let agreed: string | Text = read(o.value)
 	let given: { doc: Text; at: number; taken?: boolean }[] = []
-	const hand = () => {
+	/** The text last made for the app, and the document and line endings it's of: most apps give it straight back as `value`. */
+	let handed: { doc: Text; text: string; eol: string } | null = null
+	const now = (): string => {
+		const doc = view.state.doc
+		if (handed?.doc !== doc || handed.eol !== eol) handed = { doc, text: write(doc), eol }
+		return handed.text
+	}
+	/** Hands a change over; `edits` works out what it changed, when the app asks for that. */
+	const hand = (edits: () => MarkdownSourceEdit[]) => {
 		given.push({ doc: view.state.doc, at: Date.now() })
 		if (given.length > GIVEN) given.shift()
-		o.onchange?.(write(view.state.doc))
+		const { onchange, onedit } = o
+		const changes = onedit && edits()
+		onchange?.(now())
+		if (changes) onedit(changes, now)
 	}
-	// Read through `o`, so each option stays the current one.
-	const mine: ExtensionOptions = Object.create(o, { onchange: { value: hand } })
-	const all = () => withSlots(mine, languageSlot.of(languageOf(language)), ownSlot.of(own ?? []))
+	/** An edit of `doc` as one of its text, where each line ends in `eol`. */
+	const inText = (doc: Text, from: number, to: number, insert: string): MarkdownSourceEdit => {
+		if (eol === '\n') return { from, to, insert }
+		const at = (pos: number) => pos + doc.lineAt(pos).number - 1
+		return { from: at(from), to: at(to), insert: insert.replaceAll('\n', eol) }
+	}
+	const changed = (u: ViewUpdate) =>
+		hand(() => {
+			const edits: MarkdownSourceEdit[] = []
+			u.changes.iterChanges((from, to, _a, _b, insert) => void edits.push(inText(u.startState.doc, from, to, insert.toString())))
+			return edits
+		})
+	/** The app has this one of `given` (its index, -1 for none), so it has all those before it. */
+	const take = (k: number) => {
+		const before = Date.now() - SAVE_ECHO
+		given = given.map((g, i) => (i <= k ? { ...g, taken: true } : g)).filter((g) => !g.taken || g.at > before)
+	}
+	const all = () => withSlots(o, languageSlot.of(languageOf(language)), ownSlot.of(own ?? []), changed)
 	const view = new EditorView({ parent, state: EditorState.create({ doc: agreed, extensions: all() }) })
 	const handle: MarkdownSourceHandle = {
 		get text() {
-			return write(view.state.doc)
+			return now()
 		},
 		get lines() {
 			return view.state.doc.lines
@@ -240,21 +260,26 @@ export function createSourceView(
 		 * another one (another file) replaces the document and its undo.
 		 */
 		setText(raw) {
-			const text = read(raw)
-			const now = view.state.doc.toString()
-			const lines = view.state.toText(text)
-			const before = Date.now() - SAVE_ECHO
-			const k = given.findLastIndex((g) => g.doc.eq(lines))
-			const late = k >= 0 && now !== text && (!given[k].taken || (!o.shared && given[k].at > before))
-			if (now === text || late) {
-				given = given.map((g, i) => (i <= k ? { ...g, taken: true } : g)).filter((g) => !g.taken || g.at > before)
-				agreed = text
-				return
+			// The text just handed over, given straight back: known without reading it through again.
+			if (handed?.doc === view.state.doc && handed.eol === eol && handed.text === raw && (eol === '\r\n' || !raw.includes('\r'))) {
+				// A file of one line has no line ending of its own (as `read` finds it).
+				if (handed.doc.lines === 1) eol = '\n'
+				agreed = handed.doc
+				return take(given.findLastIndex((g) => g.doc.eq(view.state.doc)))
 			}
-			const base = agreed
-			const typed = textChange(base, now)
-			const theirs = textChange(now, text)
-			const pending = base !== now
+			const text = read(raw)
+			const mine = view.state.doc.toString()
+			const lines = view.state.toText(text)
+			const k = given.findLastIndex((g) => g.doc.eq(lines))
+			const late = k >= 0 && mine !== text && (!given[k].taken || (!o.shared && given[k].at > Date.now() - SAVE_ECHO))
+			if (mine === text || late) {
+				agreed = text
+				return take(k)
+			}
+			const base = agreed.toString()
+			const typed = textChange(base, mine)
+			const theirs = textChange(mine, text)
+			const pending = base !== mine
 			const apart = (a: { from: number; to: number }, b: { from: number; to: number }) => a.to < b.from || b.to < a.from
 			const holdsTyped = pending && apart(theirs, { from: typed.from, to: typed.from + typed.insert.length })
 			agreed = text
@@ -269,7 +294,11 @@ export function createSourceView(
 				annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(pending && !holdsTyped && !merge), isolateHistory.of('full')],
 			})
 			// The app has their version alone: it gets the two together.
-			if (merge) hand()
+			if (merge)
+				hand(() => {
+					const { from, to, insert } = textChange(text, view.state.doc.toString())
+					return [inText(lines, from, to, insert)]
+				})
 		},
 		/** A new language (undefined: Markdown). The same one again changes nothing. */
 		setLanguage(next) {

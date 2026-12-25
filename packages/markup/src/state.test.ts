@@ -1,6 +1,6 @@
 /** Markup mode's settings and what it keeps between visits (MarkupMode sets these up from its props). */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { configureMarkup, markup, markupConfig, saveMarkup, setMarkup, withoutMark, type Mark } from './state.svelte'
+import { configureMarkup, followMarkup, markup, markupConfig, saveMarkup, setMarkup, withoutMark, type Mark } from './state.svelte'
 
 afterEach(() => {
 	localStorage.clear()
@@ -101,5 +101,79 @@ describe('two windows on one queue', () => {
 		set.mockRestore()
 		saveMarkup()
 		expect([markup.unsaved, notes(stored().marks)]).toEqual([false, ['a: One']])
+	})
+
+	it('keeps a mark the browser wouldn’t when another window stores one of its own', () => {
+		configureMarkup({ storageKey: KEY })
+		markup.marks = [mark('a', 'One', 1)]
+		saveMarkup()
+		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('Full', 'QuotaExceededError')
+		})
+		markup.marks.push(mark('b', 'Two', 2))
+		saveMarkup()
+		set.mockRestore()
+		elsewhere((marks) => [...marks, mark('c', 'Three', 3)])
+		saveMarkup()
+		expect(notes(stored().marks)).toEqual(['a: One', 'b: Two', 'c: Three'])
+		expect(notes(markup.marks)).toEqual(['a: One', 'b: Two', 'c: Three'])
+	})
+})
+
+describe('what another window stored', () => {
+	const note = (id: string, text: string, at = 0): Mark => ({ id, kind: 'note', note: text, element: 'p', at: null, usedFrom: [], created: `2026-01-01T00:00:0${at}Z` })
+	const KEY = 'two-windows'
+	const inStorage = () => JSON.parse(localStorage.getItem(KEY)!)
+	/** Another window's change to what's stored, and the browser's word of it to this one. */
+	const elsewhere = (change: (saved: { marks: Mark[]; settings: Record<string, unknown> }) => void, tell = false) => {
+		const saved = inStorage()
+		change(saved)
+		localStorage.setItem(KEY, JSON.stringify(saved))
+		if (tell) window.dispatchEvent(new StorageEvent('storage', { key: KEY }))
+	}
+	const start = () => {
+		configureMarkup({ storageKey: KEY })
+		markup.marks = [note('a', 'One')]
+		saveMarkup()
+	}
+
+	it('is kept beside what this one changes, told of it or not', () => {
+		start()
+		const stop = followMarkup()
+		elsewhere((s) => s.marks.push(note('b', 'Theirs', 2)), true)
+		expect(markup.marks.map((m) => m.id)).toEqual(['a', 'b'])
+		markup.marks[0].note = 'Mine'
+		// A change it isn't told of before it saves.
+		elsewhere((s) => ((s.marks[1].note = 'Theirs again'), (s.settings.agent = 'one')))
+		saveMarkup()
+		expect(inStorage().marks.map((m: Mark) => m.note)).toEqual(['Mine', 'Theirs again'])
+		expect(inStorage().settings).toEqual({ agent: 'one' })
+		elsewhere((s) => s.marks.shift(), true)
+		expect(markup.marks.map((m) => m.id)).toEqual(['b'])
+		stop()
+	})
+
+	it('isn’t read back when it’s what this one wrote', () => {
+		start()
+		const parse = vi.spyOn(JSON, 'parse')
+		for (const text of ['O', 'On', 'One']) {
+			markup.marks[0].note = text
+			saveMarkup()
+		}
+		const read = parse.mock.calls.filter(([words]) => String(words).includes('"marks"'))
+		parse.mockRestore()
+		expect(read).toEqual([])
+		expect(inStorage().marks[0].note).toBe('One')
+	})
+
+	it('that can’t be read is written over, and a mark is still kept when it’s cleared', () => {
+		start()
+		for (const lost of ['{', null]) {
+			if (lost === null) localStorage.removeItem(KEY)
+			else localStorage.setItem(KEY, lost)
+			markup.marks[0].note += '!'
+			saveMarkup()
+		}
+		expect(inStorage().marks.map((m: Mark) => m.note)).toEqual(['One!!'])
 	})
 })

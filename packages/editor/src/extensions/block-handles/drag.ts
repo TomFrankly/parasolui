@@ -34,6 +34,8 @@ export class BlockDrag {
 	private copy = false;
 	private scrolling = 0;
 	private ended = false;
+	/** Over the page while the drag runs, for its cursor (editor-doc.css). */
+	private cover = document.createElement('div');
 
 	constructor(
 		private view: EditorView,
@@ -49,6 +51,9 @@ export class BlockDrag {
 		this.x = startX;
 		this.y = 0;
 		host.classList.add('pm-dragging');
+		host.classList.toggle('has-text-selected', !document.getSelection()?.isCollapsed);
+		this.cover.className = 'pm-drag-cover';
+		host.append(this.cover);
 		clearTimeout(tipTimer);
 		document.body.classList.add(ACTIVE);
 		this.sources(true);
@@ -148,7 +153,8 @@ export class BlockDrag {
 		this.sources(false);
 		this.ghost.destroy();
 		this.line.hidden = true;
-		this.host.classList.remove('pm-dragging', 'is-copying');
+		this.cover.remove();
+		this.host.classList.remove('pm-dragging', 'is-copying', 'has-text-selected');
 		window.removeEventListener('keydown', this.key, true);
 		window.removeEventListener('keyup', this.key, true);
 		window.removeEventListener('blur', this.away);
