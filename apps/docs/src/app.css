@@ -282,7 +282,8 @@ body {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	line-height: var(--parasol-leading-heading, 1.3);
+	/* A ratio of the text's own size, not a heading's fixed line, so its two lines fit the bar. */
+	line-height: var(--parasol-leading-page-heading);
 	& > span {
 		overflow: hidden;
 		white-space: nowrap;

@@ -25,6 +25,9 @@ kit's theme cards scope a theme with (`ui-lab-<id>`, or `light-mode`). The look 
 shell's frame with `applyLook`, which makes the frame a look root: this shell takes it, and the
 page and its other shells keep theirs (`kit.css` imports `parasol-nested-looks.css` for that). A pick in the Theme menu changes only this example.
 
+In a strip narrower than 19rem the switcher is a kit `Select` of the same four (a container query),
+so it never reaches the page's Full screen button at the strip's end.
+
 The switcher sets the look's layout with the sidebar and shadow the kit gives it: Floating and
 Inset put the sidebar on the window, Islands is the kit's Islands preset; the rest of the look
 stays. Switching looks is a clean cut: only margins, corners and fills inside the shell change,

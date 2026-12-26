@@ -1,7 +1,7 @@
 <!--
   One conversation, the view's page for a row: its bar (Back or Close, Close conversation or Reopen,
-  Assign to me, Snooze, Details, ‹ ›), the thread with the reply box floating at its foot, and the
-  side pane beside it, with a tab per panel at its top: Customer (the customer, the row's
+  Assign to me, Snooze, Details, ‹ ›; on a phone Back, Close conversation and ⋯ with the rest), the
+  thread with the reply box floating at its foot, and the side pane beside it, with a tab per panel at its top: Customer (the customer, the row's
   properties, edited in place as on any page of the views, and their purchase history) and
   Assistant (an AI chat about the ticket). The pane is the kit's SidePane: it eases open and shut, a
   narrow page shuts it, and opened there it floats over the thread's edge. While it shows,
@@ -159,6 +159,16 @@
 	<BarButton icon="lucide:panel-right" label={details ? 'Hide details' : 'Show details'} labels="hide" aria-pressed={details} data-parasol-pane-toggle onclick={run('conversation.details')} />
 {/snippet}
 
+{#snippet snoozeRows()}
+	{#each snoozeTimes() as s (s.id)}
+		<DropdownMenu.Item onSelect={() => snooze(s.when, s.hint)}>{s.label}<DropdownMenu.Shortcut>{s.hint}</DropdownMenu.Shortcut></DropdownMenu.Item>
+	{/each}
+	{#if snoozed}
+		<DropdownMenu.Separator />
+		<DropdownMenu.Item onSelect={run('conversation.unsnooze')}>Unsnooze</DropdownMenu.Item>
+	{/if}
+{/snippet}
+
 <div class="hd-page" data-testid="conversation">
 	<section class="hd-main" aria-label={subject}>
 		<PageHeader title={subject} compact>
@@ -169,29 +179,39 @@
 			{/snippet}
 			{#snippet actions()}
 				{#if status === 'closed'}
-					<BarButton icon="lucide:rotate-ccw" label="Reopen" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
+					<BarButton icon="lucide:rotate-ccw" label="Reopen" labels={p.stacked ? 'hide' : undefined} onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
 				{:else}
-					<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
+					<BarButton icon="lucide:circle-check" label="Close conversation" short="Close" labels={p.stacked ? 'hide' : undefined} onclick={run('conversation.close')} keys={keyOf('conversation.close')} />
 				{/if}
-				{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} keys={keyOf('conversation.assign')} />{/if}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger>
-						{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" keys={keyOf('conversation.snooze')} />{/snippet}
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="end" class="min-w-48">
-						{#each snoozeTimes() as s (s.id)}
-							<DropdownMenu.Item onSelect={() => snooze(s.when, s.hint)}>{s.label}<DropdownMenu.Shortcut>{s.hint}</DropdownMenu.Shortcut></DropdownMenu.Item>
-						{/each}
-						{#if snoozed}
-							<DropdownMenu.Separator />
-							<DropdownMenu.Item onSelect={run('conversation.unsnooze')}>Unsnooze</DropdownMenu.Item>
-						{/if}
-					</DropdownMenu.Content>
-				</DropdownMenu.Root>
-				<!-- A phone's bar has no room for ‹ ›: Back returns to the list. -->
-				{#if !p.stacked}<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />{/if}
-				<!-- Show details sits at the bar's end while the pane is closed; open, the pane's own bar has it (Hide details), where its close button would be. -->
-				{#if !details}{@render detailsToggle()}{/if}
+				{#if p.stacked}
+					<!-- A phone's bar has room for one action beside the subject: the rest are in ⋯, and Back is the way to the next conversation. -->
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}<BarButton {...props} icon="lucide:ellipsis" label="Conversation menu" labels="hide" data-testid="conversation-menu" />{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="min-w-48">
+							{#if value('assignee') !== ME}<DropdownMenu.Item onSelect={run('conversation.assign')}><ParasolIcon name="lucide:circle-user" />Assign to me</DropdownMenu.Item>{/if}
+							<DropdownMenu.Sub>
+								<DropdownMenu.SubTrigger><ParasolIcon name="lucide:calendar-clock" />Snooze</DropdownMenu.SubTrigger>
+								<DropdownMenu.SubContent class="min-w-48">{@render snoozeRows()}</DropdownMenu.SubContent>
+							</DropdownMenu.Sub>
+							<DropdownMenu.Item onSelect={run('conversation.details')}><ParasolIcon name="lucide:panel-right" />{details ? 'Hide details' : 'Show details'}</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{:else}
+					{#if value('assignee') !== ME}<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={run('conversation.assign')} keys={keyOf('conversation.assign')} />{/if}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}<BarButton {...props} icon="lucide:calendar-clock" label="Snooze" keys={keyOf('conversation.snooze')} />{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="min-w-48">
+							{@render snoozeRows()}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+					<PrevNext position={p.index < 0 ? undefined : formatOf(p.index + 1, p.count)} onprev={p.prev && run('conversation.previous')} onnext={p.next && run('conversation.next')} keys={[keyOf('conversation.previous') ?? '', keyOf('conversation.next') ?? '']} />
+					<!-- Show details sits at the bar's end while the pane is closed; open, the pane's own bar has it (Hide details), where its close button would be. -->
+					{#if !details}{@render detailsToggle()}{/if}
+				{/if}
 			{/snippet}
 		</PageHeader>
 		<div class="hd-thread">
