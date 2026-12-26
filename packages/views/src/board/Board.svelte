@@ -23,7 +23,8 @@
 	import { dragFrom, dropIndex, holdsTouch } from '@parasolui/ui/drag'
 	import { liftGhost } from '../parts/ghost'
 	import Subgroups from './Subgroups.svelte'
-	import { subgroupRows } from './subgroups'
+	import { subgroupColumn, subgroupRows } from './subgroups'
+	import { keepPlace } from '../parts/view-place.svelte'
 	import { allRows, rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import BulkEditor from '../parts/BulkEditor.svelte'
@@ -150,6 +151,16 @@
 		}
 		return at
 	})
+	// Without sub-groups the board only scrolls across, and each column keeps its own place (Cards).
+	const place = keepPlace(() => vm, 'board', () => ({
+		by: root?.querySelector('.dv-subgroups') ? undefined : null,
+		heads: '.dv-sub-title',
+		group: (el) => {
+			const at = el.closest<HTMLElement>('[data-drop-subgroup]')?.dataset
+			return at ? subgroupColumn(at.dropSubgroup!, at.dropGroup!) : (el.closest<HTMLElement>('.dv-subgroup')?.dataset.key ?? '')
+		},
+		under: () => root?.querySelector<HTMLElement>('.dv-sub-heads')?.offsetHeight ?? 0,
+	}))
 	let farWas = new Set<string>()
 	/** The open columns more than a screen's width off it either side; none before the board has a width. */
 	const far = $derived.by(() => {
@@ -210,7 +221,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach searchScrollsToTop(vm.view.search)} {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch}>
+<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach searchScrollsToTop(vm.view.search)} {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach place}>
 	{#if subgroups}<Subgroups {vm} {root} {reveals} {groups} {subgroups} {width} />{/if}
 	{#each columns as g (g.key)}
 		{#if g.collapsed}

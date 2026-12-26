@@ -139,6 +139,9 @@ function even(n: number, h: number, odd: readonly (readonly [index: number, heig
 type Draws = { start: number; end: number; pins: readonly number[]; lead: number; range: Span }
 const NO_PINS: readonly number[] = []
 
+/** How tall drawn items have come out, on average and over how many, by their estimate. */
+type Averages = ReadonlyMap<number, { avg: number; count: number }>
+
 export class RowWindow<T extends { key: string }> {
 	/** Above this many items, only those near the screen draw. */
 	threshold = 150
@@ -258,6 +261,52 @@ export class RowWindow<T extends { key: string }> {
 	 * new rows' own heights move it, and the average a handful of times over the whole list.
 	 */
 	#settled = new Map<number, { avg: number; count: number }>()
+
+	/** What items of each estimate have come out at, on average: for `startLike`. */
+	get averages(): Averages {
+		return new Map(this.#settled)
+	}
+
+	/**
+	 * Counts the items as tall as another window's came out (its `averages`) until enough of its own
+	 * are measured, so a list shown again draws no more at first than it needs. Call before it's drawn.
+	 */
+	startLike(averages: Averages) {
+		if (this.#heights.size) return
+		for (const [estimate, was] of averages) this.#settled.set(estimate, was)
+		this.#laid = null
+		this.#version++
+	}
+
+	/**
+	 * Puts the item `key` where `top` says, px from the list's start (it's given where the item is
+	 * now), by counting the items not drawn yet as that much taller or shorter: for lists that scroll
+	 * together, so they're as level as they were. `drawn`: how many are drawn there, for when none
+	 * are yet. False when it's there already, or can't be put there: every item above it has been
+	 * drawn, it's so near the start that they'd have no height, or so far that they'd each be many
+	 * times the tallest there is.
+	 */
+	putAt(key: string, top: (now: number) => number, drawn = this.#heights.size): boolean {
+		const list = this.#pos ?? this.#whole
+		const at = this.keyIndex(key)
+		if (!list || list.odd?.length || at < 1 || this.fixed || !this.on) return false
+		const now = this.#geo.off(at)
+		const by = top(now) - now
+		if (Math.abs(by) <= 0.5) return false
+		let unseen = at
+		let tallest = list.estimate
+		for (const [k, h] of this.#heights) {
+			const i = this.keyIndex(k)
+			if (i >= 0 && i < at) unseen--
+			if (h > tallest) tallest = h
+		}
+		const avg = (this.#settled.get(list.estimate)?.avg ?? list.estimate) + by / unseen
+		if (!unseen || avg < 1 || avg > 8 * tallest) return false
+		this.#settled.set(list.estimate, { avg, count: Math.max(1, drawn) })
+		this.#laid = null
+		this.#version++
+		return true
+	}
 
 	/** Where each item starts as measured so far, kept from one measure to the next while the items are the same. */
 	#laid: { est: Estimates; at: RowOffsets } | null = null
@@ -661,22 +710,44 @@ export class RowWindow<T extends { key: string }> {
 		return least * 4 > now.length ? undefined : rows[crossed.findIndex((n) => n <= least + 1)]
 	}
 
-	/** Scrolls so the item `key` is where `topKey` found it, if it's moved; the list's own scroll otherwise stays. */
-	toKey(key: string, into: number) {
+	/**
+	 * Scrolls so the item `key` is where `topKey` found it, if it's moved; the list's own scroll
+	 * otherwise stays. Called before the list is drawn, it starts there: the items at its top are
+	 * then never drawn first. `ahead`: heights just taken in (`measureNow`) may put it further down
+	 * than the gaps drawn let it scroll, so the items there are drawn for it now, and the caller
+	 * scrolls once they are.
+	 */
+	toKey(key: string, into: number, ahead = false) {
 		const sc = this.#scroller
 		const i = this.keyIndex(key)
-		if (!sc || i < 0) return
+		if (i < 0) return
 		const top = this.origin + this.#unvirtual(this.#geo.off(i) + into)
+		if (!sc) {
+			this.scrollTop = Math.max(0, top)
+			this.#start = true
+			return
+		}
 		// The scroll position as last read (each scroll's), not the scroller's own: reading that
 		// after a change to the items would lay the page out there and then, once a part.
-		if (Math.abs(top - this.scrollTop) <= 0.5) return
+		if (Math.abs(top - this.scrollTop) <= 0.5 && !this.#ahead) return
+		this.#ahead = ahead
 		sc.scrollTop = top
-		this.scrollTop = sc.scrollTop
+		this.scrollTop = ahead ? Math.max(0, top) : sc.scrollTop
 	}
+
+	/** Drawn for a scroll position its scroller hasn't got to (`toKey`). */
+	#ahead = false
+	/** Told where to start before it had a scroller (`toKey`). */
+	#start = false
 
 	/** On the element that scrolls. */
 	scroller = (el: HTMLElement) => {
 		this.#scroller = el
+		if (this.#start) {
+			this.#start = false
+			// Unless it's been scrolled since, by what shares the scroller.
+			if (!el.scrollTop) el.scrollTop = untrack(() => this.scrollTop)
+		}
 		let warned = false
 		const read = () => {
 			// Read here, as the scroll comes in and before anything is drawn for it, so reading
@@ -684,6 +755,7 @@ export class RowWindow<T extends { key: string }> {
 			this.scrollHeight = el.scrollHeight
 			this.clientHeight = el.clientHeight
 			this.scrollTop = el.scrollTop
+			this.#ahead = false
 			// Scrolled anywhere but where it was kept: let it go.
 			const k = this.#kept
 			if (k && Math.abs(el.scrollTop - k.top) > 1 && Math.abs(el.scrollTop - k.set) > 1) this.#letGo()
@@ -703,7 +775,9 @@ export class RowWindow<T extends { key: string }> {
 		untrack(read)
 		// Read here, so this runs again when `fixed` or `anchor` changes.
 		const fixed = this.fixed
-		el.style.overflowAnchor = this.#anchor() || fixed ? 'none' : ''
+		// Off already when the window first sees it: something else that scrolls this has it so for now, and puts it back.
+		const others = this.#fixedAt === undefined && el.style.overflowAnchor === 'none'
+		if (!others) el.style.overflowAnchor = this.#anchor() || fixed ? 'none' : ''
 		if (this.#fixedAt !== undefined && this.#fixedAt !== fixed) untrack(() => this.#keepTop())
 		this.#fixedAt = fixed
 		el.addEventListener('scroll', read, { passive: true })
@@ -795,7 +869,32 @@ export class RowWindow<T extends { key: string }> {
 
 	#ro: ResizeObserver | null = null
 	#frame = 0
-	#keyOf = new WeakMap<Element, { key: string; extra: number }>()
+	/** The drawn items' elements. */
+	#keyOf = new Map<Element, { key: string; extra: number }>()
+
+	/** Takes in a drawn item's height; whether it's another than it had. */
+	#take(el: Element, box: number): boolean {
+		const m = this.#keyOf.get(el)
+		if (!m || !box) return false
+		const h = box + m.extra
+		if (Math.abs((this.#heights.get(m.key) ?? -1) - h) <= 0.5) return false
+		if (!this.#heights.has(m.key)) this.#fresh.add(m.key)
+		this.#changed.add(m.key)
+		this.#heights.set(m.key, h)
+		return true
+	}
+
+	/**
+	 * Takes in the drawn items' heights now, not once the browser reports them; whether any changed.
+	 * It lays the page out: for what's about to anyway, and would scroll by them.
+	 */
+	measureNow(): boolean {
+		if (this.fixed) return false
+		let changed = false
+		for (const el of this.#keyOf.keys()) if (this.#take(el, el.getBoundingClientRect().height)) changed = true
+		if (changed) this.#remeasured()
+		return changed
+	}
 
 	/**
 	 * On each drawn item: keeps its height for the gaps. `extra` is space the layout puts after the
@@ -805,20 +904,7 @@ export class RowWindow<T extends { key: string }> {
 		if (this.fixed) return
 		this.#ro ??= new ResizeObserver((entries) => {
 			let changed = false
-			for (const e of entries) {
-				const m = this.#keyOf.get(e.target)
-				if (m === undefined) continue
-				const k = m.key
-				const box = e.borderBoxSize?.[0]?.blockSize ?? (e.target as HTMLElement).offsetHeight
-				if (!box) continue
-				const h = box + m.extra
-				if (Math.abs((this.#heights.get(k) ?? -1) - h) > 0.5) {
-					if (!this.#heights.has(k)) this.#fresh.add(k)
-					this.#changed.add(k)
-					this.#heights.set(k, h)
-					changed = true
-				}
-			}
+			for (const e of entries) if (this.#take(e.target, e.borderBoxSize?.[0]?.blockSize ?? (e.target as HTMLElement).offsetHeight)) changed = true
 			// Anchored, at once: the observer runs after layout and before paint, so rows drawn above at their estimate are never painted there.
 			if (changed && this.#anchor()) this.#remeasured()
 			else if (changed && !this.#frame)
@@ -829,7 +915,10 @@ export class RowWindow<T extends { key: string }> {
 		})
 		this.#keyOf.set(el, { key, extra })
 		this.#ro.observe(el)
-		return () => this.#ro?.unobserve(el)
+		return () => {
+			this.#ro?.unobserve(el)
+			this.#keyOf.delete(el)
+		}
 	}
 
 	/** Takes in the heights measured since the last frame; anchored, a row on the screen stays where it's drawn. */

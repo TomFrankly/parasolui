@@ -30,6 +30,7 @@
 	import { marquee } from '../parts/marquee'
 	import { edgeFadeOptions, listFade, RowWindow, searchScrollsToTop, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
+	import { keepPlace } from '../parts/view-place.svelte'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
@@ -273,6 +274,7 @@
 		},
 	)
 	holdTopWhileFilling(() => vm, win)
+	const place = keepPlace(() => vm, 'list', () => ({ win, keys: (id, group) => (id ? [`${group}\u0000${id}`, shownKey(id)] : [`h\u0000${group}`]), heads: '.dv-ghead' }))
 	/**
 	 * The groups near the screen, first to last: only their headings' counts roll as rows come. A
 	 * count off the screen changes unseen, and rolling every heading's count on each part cost the
@@ -455,7 +457,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}

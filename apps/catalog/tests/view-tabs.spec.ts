@@ -78,6 +78,70 @@ test('switching views keeps the open page (rule 104)', async ({ page }) => {
 	await expect(title).not.toHaveValue('Fill handle stretches the selection')
 })
 
+test('each view is where it was left when it’s come back to, from the first frame painted', async ({ page }) => {
+	test.setTimeout(90_000)
+	// Items rise a few px into place as a list opens, unless motion is reduced: it's where they're laid out that counts.
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await page.setViewportSize({ width: 1280, height: 480 })
+	await fresh(page)
+	const open = (name: string) => page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('[data-testid="view-tabs"] [role="tab"]')].find((t) => t.textContent!.trim() === name)!.click(), name)
+	/** For each thing that scrolls in the view: the first item under its header, and how far below its top that is. In each of the next `frames` painted. */
+	const places = (frames: number, name?: string) =>
+		page.evaluate(
+			async ([frames, name]) => {
+				const look = () =>
+					[...document.querySelectorAll<HTMLElement>('.dv-layouts *')]
+						.filter((e) => e.scrollTop || e.scrollLeft)
+						.map((sc) => {
+							const top = sc.getBoundingClientRect().top
+							const under = sc.querySelector('.dv-headrow')?.getBoundingClientRect().bottom ?? top
+							const first = [...sc.querySelectorAll<HTMLElement>('[data-row-id], [data-day]')].find((e) => e.getBoundingClientRect().bottom > under + 1)
+							return { what: `${sc.classList[0]} at ${first?.dataset.rowId ?? first?.dataset.day}`, x: sc.scrollLeft, y: first ? first.getBoundingClientRect().top - top : -sc.scrollTop }
+						})
+				if (name) [...document.querySelectorAll<HTMLElement>('[data-testid="view-tabs"] [role="tab"]')].find((t) => t.textContent!.trim() === name)!.click()
+				const seen = []
+				const channel = new MessageChannel()
+				// Read once a frame is laid out, not before it (what's drawn then can still move).
+				const painted = () => new Promise((r) => requestAnimationFrame(() => ((channel.port1.onmessage = r), channel.port2.postMessage(0))))
+				for (let i = 0; i < (frames as number); i++) {
+					await painted()
+					seen.push(look())
+				}
+				return seen
+			},
+			[frames, name] as const,
+		)
+	type Place = Awaited<ReturnType<typeof places>>[number]
+	/** The same items at the top, within a px: a scroll position rounds to the screen's own. */
+	const same = (a: Place, b: Place) => a.length === b.length && a.every((p, i) => p.what === b[i].what && Math.abs(p.x - b[i].x) <= 1 && Math.abs(p.y - b[i].y) <= 1)
+	const still = async () => {
+		let now: Place = []
+		await expect.poll(async () => { const seen = await places(6); now = seen[5]; return seen.every((p) => same(p, now)) }).toBe(true)
+		return now
+	}
+	await expect(page.locator('.dv-layouts [data-row-id]').first()).toBeVisible()
+	const views = (await names(page)).filter((n) => !/more$/.test(n))
+	expect(views.length).toBeGreaterThan(3)
+	let scrolled = 0
+	for (const [i, name] of views.entries()) {
+		// The one showing opens its menu.
+		if (i) await open(name)
+		await expect(page.locator('.dv-layouts [data-row-id]').first()).toBeVisible()
+		await still()
+		await page.evaluate(() => {
+			for (const e of document.querySelectorAll<HTMLElement>('.dv-layouts *')) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = Math.round((e.scrollHeight - e.clientHeight) * 0.6)
+		})
+		const left = await still()
+		if (left.length) scrolled++
+		await open(views[(i + 1) % views.length])
+		await still()
+		const moved = (await places(20, name)).flatMap((p, frame) => (same(p, left) ? [] : [{ frame, is: p, was: left }]))
+		expect(moved, name).toEqual([])
+	}
+	expect(scrolled).toBeGreaterThan(3)
+	expect(await page.evaluate(() => document.querySelector('.dv-layouts')!.contains(document.activeElement)), 'takes focus').toBe(false)
+})
+
 test('an empty list’s Add row is round like an item, with no rule under it', async ({ page }) => {
 	await page.goto('/#/perf?rows=0')
 	await pickLayout(page, 'List')

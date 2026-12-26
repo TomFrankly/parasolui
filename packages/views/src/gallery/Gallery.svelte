@@ -15,6 +15,7 @@
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { placeOf, rowCount } from '../core/query'
 	import { placeInGroup } from '../core/group-places'
+	import { keepNote, keepPlace } from '../parts/view-place.svelte'
 	import { GroupedOrder, rowsOf } from '../parts/grouped-order'
 	import MasonryColumn from './MasonryColumn.svelte'
 	import { Button } from '@parasolui/ui/button'
@@ -55,8 +56,10 @@
 	// The width the cards are laid out at. While a pane beside it eases open or shut, it's the width
 	// after the ease, from its start: the cards lay out once, as the pane starts to move. Opening, the
 	// pane slides into the room that frees; shutting, it slides off the cards beyond the gallery's edge.
-	let inner = $state(0)
-	let laid = $state(0)
+	// Come back to, it starts at the width it had: the cards near its place are the first drawn.
+	const widthWas = Number(keepNote(() => vm, 'width', () => String(inner)) ?? 0)
+	let inner: number = $state(widthWas)
+	let laid = $state(widthWas)
 	/** The width laid out at when the ease began, while a pane eases. */
 	let from = 0
 	let gap = $state(12)
@@ -158,6 +161,16 @@
 	const shownIds = (): [string, string[]][] => (vm.result.groups ? vm.result.groups.map((g) => [g.key, g.collapsed ? [] : g.rows]) : [['', vm.result.rows]])
 	/** Where a card is among its group's, -1 when it isn't there. */
 	const placeIn = (ids: readonly string[], id: string) => (vm.result.groups ? placeInGroup(ids, id) : placeOf(ids)(id))
+	/** The key of the line a card is on, undefined when it isn't in the group. */
+	const lineOf = (group: string, ids: readonly string[] | undefined, id: string) => {
+		const at = ids ? placeIn(ids, id) : -1
+		return at < 0 ? undefined : `${group}\u0000${Math.floor(at / cols)}`
+	}
+	// A masonry gallery's columns draw its cards (MasonryColumn joins them to this). By what's drawn: as it's left, `masonry` is the next view's.
+	const place = keepPlace(() => vm, 'gallery', () => ({
+		...((root ? root.querySelector('.dv-masonry') : masonry) ? {} : { win, keys: (id, group) => (id ? [lineOf(group, shownIds().find(([g]) => g === group)?.[1], id), ...shownIds().map(([g, ids]) => lineOf(g, ids, id))] : [`h\u0000${group}`]) }),
+		heads: '.dv-head',
+	}))
 	let wasPinned: string | null = null
 	// The cards just took a width the gallery's own doesn't show (or let it go): the opened card stays put through it.
 	$effect(() => {
@@ -242,7 +255,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : count + (vm.empty || !vm.result.rows.length ? 1 : 0) + newRows} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach fit} {@attach win.scroller} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-gallery parasol-scroll-inset" style:--dv-laid={pinned} data-pinned={pinned ? '' : undefined} role="grid" aria-label="Gallery" aria-multiselectable="true" aria-rowcount={masonry ? -1 : count + (vm.empty || !vm.result.rows.length ? 1 : 0) + newRows} tabindex="0" data-focus-park onkeydown={(e) => (quickLook(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="gallery" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach fit} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div {@attach win.body}></div>
 	{#if vm.result.groups}
 		{#each vm.result.groups as g (g.key)}
