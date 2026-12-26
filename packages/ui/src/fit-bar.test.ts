@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
+import { BAR_EDGES } from './bar-edges'
 import { fitBar, refitBar } from './fit-bar'
 
 /** What each form of a fake bar needs, fullest first. */
@@ -59,6 +60,38 @@ describe('fitBar', () => {
 		})
 		b.attach(b.bar)
 		expect(b.step()).toBe(4)
+	})
+
+	// The hang (barEdges) is padding: read before it caught up with the form, each form was measured with
+	// the other's, and the bar switched between the two on every frame.
+	it('measures a form with its own hang, not the last form’s', () => {
+		const HANG = [8, 14]
+		let step = 0
+		let hang = HANG[0]
+		let sets = 0
+		let report = () => {}
+		const was = globalThis.ResizeObserver
+		vi.stubGlobal('ResizeObserver', class {
+			constructor(fn: () => void) {
+				report = fn
+			}
+			observe() {}
+			disconnect() {}
+		})
+		const bar = document.createElement('div')
+		Object.defineProperty(bar, 'clientWidth', { get: () => 352 })
+		Object.defineProperty(bar, 'offsetWidth', { get: () => (bar.style.width === 'max-content' ? [364, 310][step] - hang : 352) })
+		bar.addEventListener(BAR_EDGES, () => (hang = HANG[step]))
+		fitBar({ steps: 1, step: () => step, set: (n) => ((step = n), sets++) })(bar)
+		report()
+		expect(step).toBe(1)
+		sets = 0
+		for (let i = 0; i < 4; i++) {
+			hang = HANG[step]
+			report()
+		}
+		expect([step, sets]).toEqual([1, 0])
+		vi.stubGlobal('ResizeObserver', was)
 	})
 
 	it('min keeps the bar at that form or smaller while a popup is open, and refitBar lets it grow after', () => {

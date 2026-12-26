@@ -1,7 +1,7 @@
 /**
  * Rule 58's test, for any repo's toolbars: sweep a bar from wide to narrow and back, and
  * at each width check that it is still one line, nothing in it is cut off and nothing overlaps
- * its neighbour. It drives Playwright but imports nothing, so a repo without Parasol UI can copy it.
+ * its neighbour, and that the bar settles on one form (one that keeps switching flickers). It drives Playwright but imports nothing, so a repo without Parasol UI can copy it.
  *
  *   import { sweepBar } from '@parasolui/checks/bar-sweep'
  *   const { bad, seen } = await sweepBar(page, { bar: page.getByTestId('toolbar'), host: page.getByTestId('pane') })
@@ -34,6 +34,16 @@ export async function sweepBar(page, { bar, host, from = 1220, to = 320, by = 20
 		}, w)
 		// Bars refit when the browser reports their new size, before the next paint.
 		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+		const forms = await bar.evaluate(async (el) => {
+			const form = () => [el, ...el.querySelectorAll('[data-step], [data-labels]')].map((p) => `${p.getAttribute('data-step') ?? ''}${p.getAttribute('data-labels') ?? ''}`).join(' ')
+			const got = new Set([form()])
+			for (let i = 0; i < 3; i++) {
+				await new Promise(requestAnimationFrame)
+				got.add(form())
+			}
+			return got.size
+		})
+		if (forms > 1) bad.push(`${w}px: keeps switching between ${forms} forms`)
 		const f = await bar.evaluate((el, sel) => {
 			const visible = (p) => getComputedStyle(p).visibility !== 'hidden' && p.getClientRects().length > 0
 			const groups = [...el.querySelectorAll(sel)].filter(visible)
