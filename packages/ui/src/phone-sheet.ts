@@ -34,6 +34,9 @@ export const onPhoneSheet = () => viewport.phone
 /** `target` is the room round a sheet (the dimmed page beside it), not the sheet or anything in it. */
 export const inSheetRoom = (target: EventTarget | null) => target instanceof Element && target.hasAttribute('data-phone-sheet-room')
 
+/** How much of the page a browser's keyboard covers. */
+const COVERED = '--phone-sheet-covered'
+
 const dragCode = whenTouched(() => import('./phone-sheet-drag'))
 
 /** Until the drag's code is in: a finger going down moves the sheet, not the page under it. Any other way scrolls a long list. */
@@ -111,11 +114,14 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 		const frame = requestAnimationFrame(say)
 
 		// A browser's keyboard covers the page too, and only the visual viewport says so. (An app's
-		// shell reports it: --parasol-keyboard-inset.)
+		// shell reports it: --parasol-keyboard-inset.) Said on the root: Bits UI writes the room's whole
+		// style again each time it places it, which a keyboard coming up makes it do.
 		const vv = window.visualViewport
+		const root = document.documentElement.style
 		const fit = () => {
 			const covered = vv && vv.scale === 1 ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0
-			room.style.setProperty('--phone-sheet-covered', `${Math.round(covered)}px`)
+			const px = `${Math.round(covered)}px`
+			if (root.getPropertyValue(COVERED) !== px) root.setProperty(COVERED, px)
 		}
 		fit()
 		vv?.addEventListener('resize', fit)
@@ -139,6 +145,7 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 			content.style.transition = ''
 			content.removeAttribute('data-phone-sheet')
 			room.removeAttribute('data-phone-sheet-room')
+			if (!document.querySelector('[data-phone-sheet-room]')) root.removeProperty(COVERED)
 		}
 	}
 }
