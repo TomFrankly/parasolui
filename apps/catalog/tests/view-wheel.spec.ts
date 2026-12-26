@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // A data view stops the wheel at its ends (overscroll-behavior: none) only while it scrolls. Grown
 // to fit its rows inside a page that scrolls, it has nothing to scroll, and the wheel over a row
 // scrolls the page. Run on ViewHost's example, whose views sit in the solo page's scroll.
+// The kit's lists stop it too, except in an embedded DesktopShell, where it goes on to the page.
 const open = async (page: Page) => {
 	await page.goto('/#/solo/part:viewhost')
 	await expect(page.getByTestId('example-app-row').getByText('Groceries')).toBeVisible()
@@ -45,3 +46,25 @@ test('a view that scrolls itself still stops the wheel at its end', async ({ pag
 	expect(await list.evaluate((e) => Math.ceil(e.scrollTop + e.clientHeight) >= e.scrollHeight)).toBe(true)
 	expect(await top(solo)).toBe(before)
 })
+
+for (const embedded of [true, false]) {
+	test(`a list at its end ${embedded ? 'scrolls the page on in an embedded shell' : 'stops the wheel in any other shell'}`, async ({ page }) => {
+		await page.goto(`/#/perf?rows=100&part=embedded${embedded ? '' : '&embedded=0'}`)
+		const around = page.getByTestId('page')
+		for (const list of [page.locator('.embed .parasol-list'), page.locator('.embed .parasol-source-list')]) {
+			await expect(list).toHaveCSS('overscroll-behavior', embedded ? 'auto' : 'none')
+			// To its end, which moves off as the icon list measures the rows it draws.
+			let end = 0
+			await expect
+				.poll(async () => {
+					const was = end
+					end = await list.evaluate((e) => ((e.scrollTop = e.scrollHeight), e.scrollTop))
+					return end > 0 && end === was
+				}, { intervals: [200] })
+				.toBe(true)
+			await around.evaluate((e) => (e.scrollTop = 0))
+			await wheelOver(page, list)
+			expect((await top(around)) > 0).toBe(embedded)
+		}
+	})
+}

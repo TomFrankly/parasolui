@@ -399,7 +399,8 @@
 		min-height: 0;
 		overflow-y: auto;
 		overflow-x: hidden;
-		overscroll-behavior: none;
+		/* An embedded DesktopShell sets it to auto: a swipe past the end scrolls the page around it. */
+		overscroll-behavior: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		/* One box edge for the pane (rule 37): the rows' highlight sits --parasol-list-edge in from both
 		   sides, the scrollbar's gutter counted in the end side, so the thumb keeps clear of it

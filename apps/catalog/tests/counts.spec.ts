@@ -182,6 +182,10 @@ const RUN: Record<string, (page: Page) => Promise<() => Promise<unknown>>> = {
 		await page.getByRole('button', { name: 'Back' }).click()
 		return press(page, 'Tab', 3)
 	},
+	'menu-open': async (page) => async () => {
+		await page.getByRole('button', { name: 'Options' }).click()
+		await expect(page.getByRole('menu')).toBeVisible()
+	},
 	'segmented-switch': async (page) => async () => {
 		await page.getByRole('radio', { name: 'Table' }).click()
 		await settle(page)

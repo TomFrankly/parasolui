@@ -74,7 +74,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`."
+			"description": "Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`, and a list scrolled past its end scrolls the page."
 		},
 		{
 			"name": "remember",

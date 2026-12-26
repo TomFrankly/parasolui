@@ -393,3 +393,16 @@ test('Hemingway mode moves a page’s title down with the text: the title-to-tex
 		})
 		.toBeLessThan(16)
 })
+
+test('closing a picture’s menu gives focus back to its own button, not the first picture’s', async ({ page }) => {
+	await page.goto('/#/solo/part:pictureview')
+	const buttons = page.getByTestId('picture-bar-more')
+	await expect(buttons).toHaveCount(2)
+	for (const i of [0, 1]) {
+		await buttons.nth(i).click()
+		await expect(page.getByRole('menu')).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.getByRole('menu')).toHaveCount(0)
+		await expect(buttons.nth(i)).toBeFocused()
+	}
+})

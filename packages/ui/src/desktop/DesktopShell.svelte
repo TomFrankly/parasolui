@@ -39,7 +39,8 @@
 
   `embedded`, for an app shown inside a larger page (a demo on a landing page) that has its own
   `<main>`: the main area is no landmark, there is no skip link, and the parts inside keep nothing
-  in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`.
+  in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`. A swipe or
+  wheel that reaches the end of a ListPane or a SourceGrid scrolls the page on.
 
   `stack`, for phones (the narrow-shell gallery's E): once the shell itself is narrower than 560px
   (or the width `stack` gives), measured on the shell, not the window, so a docs example and a phone
@@ -139,7 +140,7 @@
 		titleBarOver?: 'main' | 'all'
 		/** The "Skip to content" link, the first Tab stop. Off for an app that draws its own. */
 		skipLink?: boolean
-		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`. */
+		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`, and a list scrolled past its end scrolls the page. */
 		embedded?: boolean
 		/** Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`). */
 		remember?: boolean
@@ -367,6 +368,7 @@
 	data-stack={stacking ? (pushed && front.current ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
 	data-parasol-density={density === 'large' ? 'large' : undefined}
+	data-embedded={embedded || undefined}
 	bind:this={shell}
 	{...rest}
 >
@@ -411,6 +413,11 @@
 		color: var(--foreground);
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
+	}
+	/* Inside a larger page, a swipe that reaches the end of a list carries on scrolling that page
+	   (ListPane and SourceGrid read this). */
+	.parasol-desktop-shell[data-embedded] {
+		--parasol-overscroll: auto;
 	}
 	.parasol-desktop-shell[data-fill='window'] {
 		position: fixed;
