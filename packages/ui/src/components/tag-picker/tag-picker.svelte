@@ -266,7 +266,7 @@
 				<Tag hue={o?.hue ?? 'gray'} label={o?.label ?? id} size="sm" />
 			{/each}
 		{/if}
-		<input class="min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={hi < count ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
+		<input class="parasol-field-text min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={hi < count ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
 		<!-- Always in the row (hidden while the field is empty), so it doesn't push the field onto a new line as you type. -->
 		<button type="button" class={['parasol-tag-picker-clear', hitArea]} class:off={!query} aria-label="Clear search" aria-hidden={!query} tabindex={query ? undefined : -1} onpointerdown={(e) => e.preventDefault()} onclick={() => ((query = ''), field?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 	</div>
@@ -378,12 +378,6 @@
 		font: inherit;
 		color: inherit;
 		height: var(--tag-picker-field-h);
-	}
-	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-	@media (pointer: coarse) {
-		.parasol-tag-picker-top input {
-			font-size: max(1rem, 1em);
-		}
 	}
 	ul {
 		list-style: none;

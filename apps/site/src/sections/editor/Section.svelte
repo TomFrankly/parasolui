@@ -144,7 +144,7 @@
 							<textarea
 								bind:this={titleEl}
 								bind:value={title}
-								class="ed-title font-semibold"
+								class="ed-title parasol-field-text font-semibold"
 								rows="1"
 								placeholder="Untitled"
 								aria-label="Title"
@@ -315,7 +315,8 @@
 		background: transparent;
 		color: var(--foreground-strong);
 		font-family: var(--parasol-editor-font);
-		font-size: var(--parasol-type-page-h1);
+		--parasol-field-size: var(--parasol-type-page-h1);
+		font-size: var(--parasol-field-size);
 		line-height: var(--parasol-leading-page-heading);
 	}
 	.ed-title::placeholder {

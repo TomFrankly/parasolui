@@ -175,7 +175,7 @@
 		border-bottom: 1px solid var(--border);
 	}
 	.dv-sk-headrow {
-		height: var(--parasol-space-9);
+		height: max(var(--parasol-space-9), var(--parasol-finger, 0px));
 		color: var(--muted-foreground);
 	}
 	.dv-sk-hcell {

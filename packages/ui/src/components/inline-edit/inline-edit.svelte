@@ -125,8 +125,8 @@
 		bind:this={input}
 		class={cn(
 			quiet
-				? 'parasol-inline-edit parasol-inline-edit-quiet block w-full min-w-0 border-0 bg-transparent p-0 placeholder:text-subtle-foreground'
-				: 'parasol-inline-edit parasol-field-focus -mx-1 -my-0.5 block w-[calc(100%+2*var(--parasol-space-1))] min-w-0 rounded-(--parasol-radius-4) bg-background px-1 py-0.5 placeholder:text-subtle-foreground',
+				? 'parasol-field-text [--parasol-field-size:1em] parasol-inline-edit parasol-inline-edit-quiet block w-full min-w-0 border-0 bg-transparent p-0 placeholder:text-subtle-foreground'
+				: 'parasol-field-text [--parasol-field-size:1em] parasol-inline-edit parasol-field-focus -mx-1 -my-0.5 block w-[calc(100%+2*var(--parasol-space-1))] min-w-0 rounded-(--parasol-radius-4) bg-background px-1 py-0.5 placeholder:text-subtle-foreground',
 			cls,
 			fieldClass,
 		)}

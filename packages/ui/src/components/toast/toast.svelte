@@ -427,6 +427,24 @@
 		margin: -2px -2px -2px -4px;
 	}
 
+	/* Under a finger the buttons are 44px: they stand on one line with the text, in a toast no taller than they need. */
+	@media (pointer: coarse) {
+		.parasol-toast-body {
+			align-items: center;
+			padding-block: var(--parasol-space-1);
+			padding-inline-end: var(--parasol-space-1);
+		}
+		.parasol-toast-text {
+			padding-block: var(--parasol-space-2);
+		}
+		.parasol-toast-icon {
+			margin-top: 0;
+		}
+		.parasol-toast :global(:is(.parasol-toast-action, .parasol-toast-close)) {
+			margin: 0;
+		}
+	}
+
 	/* A narrow toast (side panel, small columns), or a stacked one (several buttons, a long
 	   description): the buttons drop under the text instead of squeezing it. The ::after is a
 	   full-width flex item that forces the line break. */

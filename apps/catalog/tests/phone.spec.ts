@@ -1175,6 +1175,101 @@ test('every button in a toolbar, the sidebar and a page’s bar takes a 44px tou
 	expect(await short(page, '.parasol-sidebar-drawer, [role="dialog"]')).toEqual([])
 })
 
+/** The text fields on the page whose text is under 16px, which iOS zooms the page into on focus: name and size. */
+const smallFields = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), textarea, [contenteditable="true"]')]
+			.filter((el) => el.checkVisibility({ visibilityProperty: true }) && parseFloat(getComputedStyle(el).fontSize) < 16)
+			.map((el) => `${el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.tagName}: ${getComputedStyle(el).fontSize}`),
+	)
+
+test('a kit text field’s text is at least 16px', async ({ page }) => {
+	for (const part of ['input', 'textarea', 'numberfield', 'timefield', 'numberrange', 'xypad', 'searchfield', 'inlineedit', 'markdownsource', 'chatcomposer', 'fieldkinds', 'app-css']) {
+		await page.goto(`/#/solo/part:${part}`)
+		await expect(page.locator(`[data-entry="part:${part}"]`)).toBeVisible()
+		// Its fields that are text until they're pressed.
+		if (part === 'inlineedit') await page.getByRole('button', { name: 'Rename' }).tap()
+		expect(await smallFields(page), part).toEqual([])
+	}
+})
+
+test('text typed in a view’s rows and its settings is at least 16px', async ({ page }) => {
+	await views(page)
+	// A table's cell, open for typing.
+	const cell = firstCell(page)
+	const box = (await cell.boundingBox())!
+	await page.touchscreen.tap(box.x + 12, box.y + box.height / 2)
+	await page.touchscreen.tap(box.x + 12, box.y + box.height / 2)
+	await expect(cell.locator(':is(input, textarea, [contenteditable="true"])')).toHaveCount(1)
+	expect(await smallFields(page)).toEqual([])
+	await page.keyboard.press('Escape')
+	// The view's name and the search for a property.
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-name')).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+	await page.getByTestId('settings-fields').tap()
+	await expect(page.getByTestId('fields-panel')).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+	await page.getByTestId('settings-close').tap()
+	// A new row's title, typed in the list.
+	await page.getByTestId('view-options').tap()
+	await page.getByRole('menuitemradio', { name: 'Feature list' }).tap()
+	await page.getByTestId('list-new').first().tap()
+	await expect(page.locator('[data-testid="list"] :is(input, textarea, [contenteditable="true"])').first()).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+})
+
+/** The kit's controls that sit side by side, and the box they are in. */
+const CONTROLS: [part: string, within: string][] = [
+	['button', 'body'],
+	['splitbutton', 'body'],
+	['select', 'body'],
+	['segmentedcontrol', '.parasol-seg'],
+	['settingrow', 'body'],
+	['chatactions', 'body'],
+	['chatcomposer', 'body'],
+	['groupheader', 'body'],
+]
+
+test('the kit’s controls take a 44px touch, clear of their neighbors, on a phone upright and on its side', async ({ page }) => {
+	for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+		await page.setViewportSize(size)
+		for (const [part, within] of CONTROLS) {
+			await page.goto(`/#/solo/part:${part}`)
+			await expect(page.locator(`[data-entry="part:${part}"]`)).toBeVisible()
+			expect(await short(page, within), `${part} at ${size.width}px`).toEqual([])
+		}
+	}
+})
+
+test('a view’s settings, its properties and a toast’s buttons take a 44px touch', async ({ page }) => {
+	await views(page)
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-name')).toBeVisible()
+	expect(await short(page, '.dv-settings-rows')).toEqual([])
+	await page.getByTestId('settings-fields').tap()
+	await expect(page.getByTestId('fields-panel')).toBeVisible()
+	expect(await short(page, '[data-testid="fields-panel"]')).toEqual([])
+	await page.goto('/#/solo/part:toaster')
+	await page.getByRole('button', { name: 'With Undo' }).tap()
+	const undo = page.locator('.parasol-toast').getByRole('button', { name: 'Undo' })
+	await expect(undo).toBeVisible()
+	await expect(async () => expect(await short(page, '.parasol-toast')).toEqual([])).toPass()
+})
+
+test('on a phone on its side a sidebar’s footer scrolls with its list', async ({ page }) => {
+	await page.setViewportSize({ width: 844, height: 390 })
+	await page.goto('/#/solo/part:sidebar')
+	const sidebar = page.locator('.parasol-sidebar').first()
+	await expect(sidebar).toBeVisible()
+	const at = await sidebar.evaluate((el) => {
+		el.style.height = '240px'
+		const body = el.querySelector<HTMLElement>('.parasol-sidebar-body')!
+		return { scrolls: el.scrollHeight > el.clientHeight, whole: body.scrollHeight <= body.clientHeight + 1 }
+	})
+	expect(at).toEqual({ scrolls: true, whole: true })
+})
+
 // The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
 test('a list header’s Back starts on the text’s edge, its 44px target out past it', async ({ page }) => {
 	await page.goto('/#/solo/part:sidebar')

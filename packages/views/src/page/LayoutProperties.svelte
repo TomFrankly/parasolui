@@ -194,7 +194,7 @@
 				<section class="dv-lgroup" data-layout-group={g.id} data-layout-drop="group:{g.id}" data-over={drag.over === `group:${g.id}` || undefined} data-testid="layout-group-{g.id}" aria-label={groupName(g)}>
 					<div class="dv-lgroup-head">
 						<button type="button" class="dv-lgrip" aria-label="Move {groupName(g)}" onpointerdown={(e) => drag.pressGroup(e, g.id)} data-testid="layout-group-grip-{g.id}" {@attach shellTooltip({ text: 'Drag to move' })}><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></button>
-						<input class="dv-lgroup-name" value={g.name ?? ''} placeholder="Group name" aria-label="Group name" data-testid="layout-group-name-{g.id}" onchange={(e) => change(renameGroup(layout, g.id, e.currentTarget.value))} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+						<input class="dv-lgroup-name parasol-field-text" value={g.name ?? ''} placeholder="Group name" aria-label="Group name" data-testid="layout-group-name-{g.id}" onchange={(e) => change(renameGroup(layout, g.id, e.currentTarget.value))} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -393,8 +393,8 @@
 	.dv-lgrip {
 		display: inline-grid;
 		place-items: center;
-		width: var(--parasol-space-5);
-		height: var(--parasol-space-6);
+		width: max(var(--parasol-space-5), var(--parasol-finger, 0px));
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		border-radius: var(--parasol-radius-4, 0.25rem);
 		color: var(--muted-foreground);
 		cursor: grab;
@@ -411,7 +411,7 @@
 	.dv-lgroup-name {
 		flex: 1;
 		min-width: 0;
-		height: var(--parasol-space-6);
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1);
 		border-radius: var(--parasol-radius-4, 0.25rem);
 		background: transparent;
@@ -489,7 +489,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
-		height: var(--parasol-space-6);
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1);
 		margin-inline-start: calc(-1 * var(--parasol-space-1));
 		border-radius: var(--parasol-radius-4, 0.25rem);

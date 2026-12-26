@@ -577,7 +577,7 @@
 		{#each rows as w (w)}
 			<div class="parasol-date-row" class:active={endDate && active === w}>
 				<input
-					class="parasol-date-input parasol-field-focus"
+					class="parasol-date-input parasol-field-text parasol-field-focus"
 					type="text"
 					bind:value={texts[w]}
 					placeholder={w === 'end' ? 'End date' : wide && endDate ? 'Start date' : 'Empty'}
@@ -595,7 +595,7 @@
 				/>
 				{#if timeOn && part(w)}
 					<input
-						class="parasol-date-input parasol-date-time parasol-field-focus"
+						class="parasol-date-input parasol-date-time parasol-field-text parasol-field-focus"
 						type="text"
 						bind:value={timeTexts[w]}
 						placeholder="Time"
@@ -812,12 +812,6 @@
 		font: inherit;
 		outline: none;
 		transition: border-color 120ms;
-	}
-	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-	@media (pointer: coarse) {
-		.parasol-date-input {
-			font-size: max(1rem, 1em);
-		}
 	}
 	@media (hover: hover) {
 		.parasol-date-input:hover {

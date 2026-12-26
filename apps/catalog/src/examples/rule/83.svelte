@@ -71,6 +71,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--parasol-space-2);
+		min-height: var(--parasol-finger, 0px);
 	}
 	.name {
 		font-size: var(--parasol-type-body);

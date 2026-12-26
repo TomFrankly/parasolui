@@ -1808,8 +1808,8 @@ any of them.
 - **Attributes:** `type="search"`, `autocomplete="off"`, `spellcheck="false"`, and an `aria-label`
   naming what it searches (rule 43). Hide the browser's own ×
   (`::-webkit-search-cancel-button { appearance: none }`), so only the app's × shows.
-- **Text size:** at least 16px on touch screens (`@media (pointer: coarse)`, or below the `md`
-  breakpoint), or iOS zooms the page when the field takes focus.
+- **Text size:** at least 16px on touch screens (`parasol-field-text`, rule 113), or iOS zooms the
+  page when the field takes focus.
 - **Placeholder:** muted, and still 4.5:1 against the field (it is text). It names what is searched
   and ends without "…" (rule 43).
 - **A slow search:** a spinner may sit where the × goes while the first results load; once there is
@@ -2705,11 +2705,19 @@ Button in that row. A field that edits in place inside a dense row (a table cell
 a caption list) matches its row instead, and says so with a `field-ok: <reason>` comment. A bar's
 search field follows the bar (rule 101).
 
+**On a touch screen** (`@media (pointer: coarse)`) the field is 44px tall and its text at least
+16px: iOS zooms the page in when a smaller field takes focus and never zooms back out. The kit's
+fields do both. A bare `<input>` or `<textarea>` takes the class `parasol-field-text`, which does
+nothing with a mouse; one whose text is already bigger (a page's title) sets `--parasol-field-size`
+to that size, and one typed in over its own text sets it to `1em`.
+
 **Enforced by:** parasol-check's `field-height`, which warns (never failing a run) on a text field
 (an `<input>`, `Input`, `SearchField`, `TimeField`, `NumberField`, `Select.Trigger`, `Combobox`, or
 a class that one of them carries, or a selector named like a field) whose height is
 `--parasol-control-h-sm` / `-xs`, a raw value under 32px, or a Tailwind `h-5` / `h-6` / `h-7`. A
-real exception takes a `field-ok: <reason>` comment.
+real exception takes a `field-ok: <reason>` comment. Its `field-text-size` fails a run on a bare
+`<input>` or `<textarea>` without `parasol-field-text`; a real exception takes a
+`field-text-ok: <reason>` comment.
 
 ## 114. No line between a page's title and its text
 

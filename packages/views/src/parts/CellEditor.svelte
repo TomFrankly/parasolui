@@ -313,16 +313,16 @@
 	<!-- A text field holds rich text: its own small field, handing back text like the rest. The title stays plain, as the page's title field and InlineEdit type it. -->
 	{#if RichField}<RichField {value} {seed} label={field.name} {wrap} {oncommit} {oncancel} {onlive} />{:else}{@render waiting()}{/if}
 {:else if wrap || field.type === 'text'}
-	<textarea class="dv-edit parasol-field-focus leading-snug" rows="1" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name}></textarea>
+	<textarea class="dv-edit parasol-field-text parasol-field-focus leading-snug" rows="1" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name}></textarea>
 {:else if unit}
 	<!-- The card is the box; the unit sits in it beside the field, muted as the value shows it. -->
 	<div class="dv-edit dv-edit-unit" class:end={align === 'end'} data-testid="unit-editor">
 		{#if unit.before}<span class="dv-edit-u" class:gap={unit.gap} data-testid="editor-unit">{unit.text}</span>{/if}
-		<input class="num" class:end={align === 'end'} type="text" inputmode="decimal" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
+		<input class="num parasol-field-text" class:end={align === 'end'} type="text" inputmode="decimal" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
 		{#if !unit.before}<span class="dv-edit-u" class:gap={unit.gap} data-testid="editor-unit">{unit.text}</span>{/if}
 	</div>
 {:else}
-	<input class="dv-edit parasol-field-focus" class:num={field.type === 'number'} class:end={align === 'end'} type="text" inputmode={field.type === 'number' ? 'decimal' : undefined} bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
+	<input class="dv-edit parasol-field-text parasol-field-focus" class:num={field.type === 'number'} class:end={align === 'end'} type="text" inputmode={field.type === 'number' ? 'decimal' : undefined} bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
 {/if}
 
 <style>
@@ -340,6 +340,8 @@
 		background: var(--background);
 		color: var(--foreground);
 		font: inherit;
+		/* The value's own size, 16px at least under a finger (.parasol-field-text). */
+		--parasol-field-size: 1em;
 		z-index: 3;
 	}
 	/*
@@ -371,13 +373,6 @@
 	}
 	.dv-edit.num {
 		font-variant-numeric: tabular-nums;
-	}
-	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-	@media (pointer: coarse) {
-		.dv-edit,
-		.dv-edit-unit input {
-			font-size: max(1rem, 1em);
-		}
 	}
 	/* A number with a unit: the field fills the card and the unit sits at its side. The card shows
 	   the focus (its line and shadow) while the field in it has it. */

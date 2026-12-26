@@ -104,7 +104,7 @@
 	let room = 0
 	/** Told only of a width that folds the bar or unfolds it: a pane being dragged wakes no bar at each step. */
 	let crossed = $state(0)
-	/** On a phone under a finger (DesktopShell's --parasol-finger). */
+	/** Under a finger (--parasol-finger is set). */
 	let finger = false
 	const folds = (width: number) => buttons > 1 && width > 0 && (width < threshold || (finger && place === 'corner'))
 	const folded = $derived.by(() => (void crossed, void threshold, folds(room)))
@@ -244,7 +244,7 @@
 	.parasol-action-bar-button {
 		display: grid;
 		place-items: center;
-		/* Under a finger, its target (DesktopShell). */
+		/* Under a finger, its target. */
 		width: var(--parasol-finger, 1.5rem);
 		height: var(--parasol-finger, 1.5rem);
 		border-radius: var(--parasol-radius-6);

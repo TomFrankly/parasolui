@@ -240,7 +240,9 @@
 
 	// The writing modes, the kit's: Focus for the window (the sidebar and the side panes step away,
 	// and come back as they were), Paper and Hemingway for each note.
-	let notesOpen = $state(true)
+	// On a phone on its side the list and the sidebar would leave a note 370px wide: it opens on the note
+	// alone, and the first button in its bar shows both.
+	let notesOpen = $state(!(typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (max-height: 30rem)').matches))
 	let paneWas: { notes: boolean; headings: boolean } | null = null
 	focusWindow({
 		sidebar: { get: () => sidebarMode, set: (m) => (sidebarMode = m) },
