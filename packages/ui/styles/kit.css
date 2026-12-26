@@ -367,6 +367,30 @@
  * don't end in "…" sooner. After the density rules, so it wins in either.
  */
 @media (pointer: coarse) {
+	/* What a finger presses is 44px (Apple's 44pt) at any window width and any density, in a DesktopShell
+	   or outside one, popups included. Kit controls read --parasol-finger, the least a target measures, unset
+	   with a mouse; the density's own sizes (tokens.css) grow to it. */
+	:root,
+	.parasol-desktop,
+	[data-parasol-density],
+	[data-parasol-density='large'] .parasol-desktop {
+		--parasol-finger: var(--parasol-touch-target);
+		--parasol-row-h: var(--parasol-finger);
+		--parasol-icon-button-md: var(--parasol-finger);
+		--parasol-icon-button-sm: var(--parasol-finger);
+		--parasol-control-h-sm: var(--parasol-finger);
+		--parasol-control-h-md: var(--parasol-finger);
+		--parasol-control-h-lg: var(--parasol-finger);
+		--parasol-button-h-sm: var(--parasol-finger);
+		--parasol-button-h-md: var(--parasol-finger);
+		--parasol-footer-h: var(--parasol-finger);
+	}
+	/* The text of every field a person types into: 16px or more, or iOS zooms the page in when the field takes
+	   focus and never zooms back (rule 113). A field whose text is bigger sets --parasol-field-size to its size
+	   (an edit in place, its own text's: 1em). It is a floor, so it wins over any size the field was given. */
+	.parasol-field-text {
+		font-size: max(1rem, var(--parasol-field-size, 1rem)) !important;
+	}
 	/* A finger's tap on a control: no gray flash over it (its own :active state shows the press) and
 	   no wait for a double-tap zoom (a quick second tap is a second tap). :where() keeps it at no
 	   specificity, under any control's own rule. */

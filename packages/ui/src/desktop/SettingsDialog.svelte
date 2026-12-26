@@ -350,8 +350,8 @@
 
 {#snippet phoneHead(name: string, label: string, onback: () => void)}
 	<!-- A phone's screen: Back at the start, the screen's name across the middle. -->
-	<div class="parasol-settings-phone-head">
-		<Button variant="ghost" size="icon-sm" aria-label={label} onclick={onback} data-phone-back><ParasolIcon name="lucide:chevron-left" class="size-5" /></Button>
+	<div class="parasol-settings-phone-head" data-stack-bar>
+		<Button variant="ghost" size="icon-sm" aria-label={label} onclick={onback} data-phone-back data-stack-back><ParasolIcon name="lucide:chevron-left" class="size-5" /></Button>
 		<span class="parasol-settings-here" role="heading" aria-level="1">{name}</span>
 	</div>
 {/snippet}
@@ -413,7 +413,9 @@
 		align-items: center;
 		justify-items: center;
 		min-height: var(--parasol-space-12);
-		padding-inline: var(--parasol-space-1);
+	}
+	.parasol-settings-phone-head > :global([data-stack-back]) {
+		justify-self: start;
 	}
 	/* A phone: the page is a screen over the list's, which gives way a little as it comes, as the
 	   app's own screens do. */

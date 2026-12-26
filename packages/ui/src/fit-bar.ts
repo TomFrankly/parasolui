@@ -27,6 +27,7 @@
  * step does the rest of the box give way. Ask the box to fit again when its other content changes.
  */
 import { flushSync, untrack } from 'svelte'
+import { BAR_EDGES } from './bar-edges'
 
 export type FitBar = {
 	/** The last step: the smallest form the bar has. */
@@ -39,8 +40,11 @@ export type FitBar = {
 	within?: () => HTMLElement | null | undefined
 }
 
+/** What barEdges sets on a bar. */
+const HANGS = ['--parasol-bar-hang-start', '--parasol-bar-hang-end']
+
 /** The width the bar's content needs in its current form (a bar that is a flex item neither grows nor shrinks while measured). */
-function natural(bar: HTMLElement, contained = false): number {
+function natural(bar: HTMLElement, contained = false, hung: HTMLElement[] = [bar]): number {
 	const was = bar.style.width
 	const flex = bar.style.flex
 	const type = bar.style.containerType
@@ -48,7 +52,12 @@ function natural(bar: HTMLElement, contained = false): number {
 	bar.style.flex = 'none'
 	// A size container has no content width of its own: it is measured as a plain box for the moment.
 	if (contained) bar.style.containerType = 'normal'
+	// The bar's hang (barEdges) is part of its padding, and each form has its own: set for this form first.
+	// Put back after: at its real width a bar's own observers set it.
+	const hangs = hung.map((el) => HANGS.map((name) => el.style.getPropertyValue(name)))
+	for (const el of hung) el.dispatchEvent(new Event(BAR_EDGES))
 	const w = bar.offsetWidth
+	hung.forEach((el, i) => HANGS.forEach((name, j) => el.style.setProperty(name, hangs[i][j])))
 	bar.style.width = was
 	bar.style.flex = flex
 	if (contained) bar.style.containerType = type
@@ -75,7 +84,7 @@ export function fitBar(opts: FitBar) {
 		/** What the current form needs: the bar's own width, or the whole box's with the bar in it. */
 		const measure = () => {
 			const box = opts.within?.()
-			return box ? natural(box, true) : natural(bar)
+			return box ? natural(box, true, [box, bar]) : natural(bar)
 		}
 		const go = (to: number) => {
 			opts.set(to)

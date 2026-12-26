@@ -249,6 +249,12 @@
 	.parasol-db-block[data-selected] .parasol-db-block-grip {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.parasol-db-block-grip {
+			opacity: 1;
+		}
+	}
 	.parasol-db-block-body {
 		display: flex;
 		flex-direction: column;

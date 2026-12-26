@@ -41,7 +41,7 @@
 	} = $props()
 </script>
 
-<header class="parasol-list-header">
+<header class="parasol-list-header" data-stack-bar>
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if onmenu}<div class="parasol-list-header-lead"><MenuButton onclick={onmenu} /></div>{/if}
 	{#if leading}<div class="parasol-list-header-lead">{@render leading()}</div>{/if}
@@ -66,10 +66,7 @@
 		display: flex;
 		flex: none;
 	}
-	/* First on a phone, Back's chevron and the menu's lines start on the text's edge, their 44px targets out past it. */
-	.parasol-list-header > :global(.parasol-sidebar-show:first-child:has([data-stack-back])) {
-		margin-inline-start: calc((1.25rem - var(--parasol-control-h-md)) / 2 - 0.46875rem);
-	}
+	/* First on a phone, the menu's lines start on the text's edge, as Back's chevron does (app.css). */
 	.parasol-list-header-lead:first-child:has(:global(> .parasol-menu-button)) {
 		margin-inline-start: calc((1rem - var(--parasol-control-h-md)) / 2 - 0.125rem);
 	}

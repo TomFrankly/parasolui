@@ -5,8 +5,8 @@
 </script>
 
 <div class="fields">
-	<input class="field" bind:value={name} placeholder="Search options…" aria-label="Search options (tinted)" />
-	<textarea class="field area" bind:value={note} placeholder="Add a note" aria-label="Note (tinted)"></textarea>
+	<input class="field parasol-field-text" bind:value={name} placeholder="Search options…" aria-label="Search options (tinted)" />
+	<textarea class="field area parasol-field-text" bind:value={note} placeholder="Add a note" aria-label="Note (tinted)"></textarea>
 </div>
 
 <style>

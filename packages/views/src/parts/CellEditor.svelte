@@ -10,6 +10,10 @@
   A field whose kind brings an editor (`kinds`, the source's registry; parts/field-kinds) gets that
   one, and a ref field the app's ref editor (./ref-editor): both float over the value as the
   pickers here do, and close themselves.
+
+  On a phone the choice list and the date panel come up as the kit's sheet (a Popover's), wherever the
+  value is: a cell, a list row, a card, a row's page. What each close keeps is the same. An app's own
+  editor draws its own surface; a kit Popover or Combobox in it is a sheet there already.
 -->
 <script lang="ts" module>
 	import { lazy } from '@parasolui/ui/lazy'
@@ -21,13 +25,15 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte'
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte'
 	import { TagPicker, type TagOption, type TagPickerClose } from '@parasolui/ui/tag-picker'
 	import type { Hue } from '@parasolui/tokens/hues'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { quiet } from './button-looks'
-	import { clickAway } from '@parasolui/ui/pointer'
+	import * as Popover from '@parasolui/ui/popover'
+	import { clickAway, onlyOwnClicks } from '@parasolui/ui/pointer'
+	import { viewport } from '@parasolui/ui/viewport'
 	import type { Field, Value } from '../core/model'
 	import { dateInputText, editText, formatValue, optionNamed, optionOf, pickedText, picksById } from '../core/types'
 	import { refEditor } from './ref-editor'
@@ -116,8 +122,7 @@
 		if (done || RefEditor || rich) return
 		if (field.type === 'date') {
 			// Typed but not read yet: the panel reads its field on Enter or a click away.
-			const got = typedDate === null ? null : datePanel.current?.read(typedDate, new Date())
-			if (got) dateNow = got.time ? `${got.day}T${got.time}` : got.day
+			readTyped()
 			if ((dateNow ?? '') !== dateOpened) keepDate(null)
 		} else if (isChoice) {
 			if (multi && ids(picked) !== openedIds) keep(ids(picked), null)
@@ -187,10 +192,20 @@
 		if (c.value !== dateNow) typedDate = null
 		dateNow = c.value
 	}
+	/** What's typed in the day field and not read yet. */
+	function readTyped() {
+		const got = typedDate === null ? null : datePanel.current?.read(typedDate, new Date())
+		if (got) dateNow = got.time ? `${got.day}T${got.time}` : got.day
+	}
 	function keepDate(move: Move) {
 		if (done) return
 		done = true
 		oncommit((dateNow ?? '') === dateOpened && typeof value === 'string' ? value : (dateNow ?? ''), move)
+	}
+	/** A press outside takes the editor away before its field is left, so what's typed in it is read here. */
+	function leaveDate() {
+		readTyped()
+		keepDate(null)
 	}
 	function dateClosed(reason: DatePanelClose) {
 		if (reason === 'escape') cancel()
@@ -232,7 +247,51 @@
 		else if (!multi) cancel()
 		else keep(kept, reason === 'enter' ? 'down' : null)
 	}
+
+	// --- on a phone: the kit's sheet. Settled as the editor opens; a phone turned on its side while
+	// one is open gets the same Popover as a card by the value.
+	const phone = untrack(() => viewport.phone)
+	/** Marks the value the editor is for. */
+	let spot = $state<HTMLElement>()
+	let byEscape = false
+	/** What takes the focus back as the sheet goes: a row page's property (its button, drawn again by then), else what holds the value (the table, the list). */
+	let from: HTMLElement | null = null
+	const noteSpot = (el: HTMLElement) => {
+		spot = el
+		from = el.closest<HTMLElement>('[data-field-list] dd') ?? el.parentElement?.closest<HTMLElement>('[tabindex]') ?? null
+	}
+	const property = () => from?.querySelector<HTMLElement>('[data-parasol-field]')
+	// Safari gives a tapped button no focus, so there the sheet hands it back to the page the property is on.
+	onDestroy(() => {
+		if (from) void tick().then(() => document.activeElement?.contains(from) && property()?.focus({ preventScroll: true }))
+	})
 </script>
+
+{#snippet sheet(editor: Snippet, away: (escaped: boolean) => void, look: string)}
+	<span hidden {@attach noteSpot}></span>
+	{#if spot}
+		<Popover.Root open onOpenChange={(open) => !open && away(byEscape)}>
+			<Popover.Content customAnchor={spot.parentElement} align="start" class="w-auto gap-0 {look}" aria-label={field.name} focusFallback={() => property() ?? from} onEscapeKeydown={() => (byEscape = true)} onOpenAutoFocus={(e: Event) => field.type === 'date' && e.preventDefault()} data-testid="editor-sheet">
+				{@render editor()}
+			</Popover.Content>
+		</Popover.Root>
+	{/if}
+{/snippet}
+{#snippet dateEditor()}
+	{#if DatePanel}<DatePanel value={dateOpened || null} label={field.name} seed={seed ?? ''} surface={!phone} autofocus={seed ? 'field' : 'grid'} onchange={dateChanged} onclose={dateClosed} />{:else}{@render waiting()}{/if}
+	{#if count > 1}<p class="dv-count dv-date-count">Sets {count} values</p>{/if}
+{/snippet}
+{#snippet dateSheet()}<div oninput={dateTyped} data-testid="date-editor">{@render dateEditor()}</div>{/snippet}
+{#snippet choiceEditor()}
+	<!-- In the sheet its find field waits for a tap under a finger (the Popover sees to that), and leaving the field (the keyboard put away) doesn't close it. -->
+	<TagPicker options={choices} bind:value={picked} bind:query multiple={multi} label="{field.name} options" autofocus={!phone || !!seed} onchange={onpicked} oncreate={create ? oncreate : undefined} onclose={(why) => !(phone && why === 'blur') && onclose(why)} footer={count > 1 || onoptions ? footer : undefined} data-testid="choice-editor" />
+{/snippet}
+{#snippet footer()}
+	{#if count > 1}<p class="dv-count">Sets {count} values</p>{/if}
+	{#if onoptions}
+		<Button variant="ghost" size="sm" class="{quiet} w-full justify-start" onclick={() => ((done = true), onoptions())} data-testid="edit-options"><ParasolIcon name="lucide:tags" class="size-4" />Edit options…</Button>
+	{/if}
+{/snippet}
 
 {#snippet waiting()}
 	<!-- The editor is still loading: this holds the focus until it's drawn and takes its place (waitKey). The value shows beneath, so it draws nothing. -->
@@ -243,36 +302,27 @@
 	<!-- The app's editor (a kind's, or the ref editor) brings its own list; a kit Popover or Combobox in it takes the click away (design rule 89).
 	     It floats over the value as Parasol UI's own pickers do, so opening it never changes the cell's size. -->
 	<div class="dv-choose" {@attach floatOver} data-testid="app-editor" data-kind-editor={kindEditor ? field.kind : undefined}><RefEditor {field} {value} {seed} {count} {rows} {oncommit} {oncancel} /></div>
+{:else if phone && (field.type === 'date' ? DatePanel : isChoice)}
+	{#if isChoice}{@render sheet(choiceEditor, (escaped) => onclose(escaped ? 'escape' : 'blur'), 'p-0')}{:else}{@render sheet(dateSheet, (escaped) => (escaped ? cancel() : leaveDate()), 'p-0 py-3 pb-1')}{/if}
 {:else if field.type === 'date'}
 	<!-- A press outside keeps what's picked (design rule 89); Esc drops it. -->
-	<div class="dv-choose" {@attach floatOver} {@attach clickAway(() => keepDate(null))} oninput={dateTyped} data-testid="date-editor">
-		{#if DatePanel}<DatePanel value={dateOpened || null} label={field.name} seed={seed ?? ''} autofocus={seed ? 'field' : 'grid'} onchange={dateChanged} onclose={dateClosed} />{:else}{@render waiting()}{/if}
-		{#if count > 1}<p class="dv-count dv-date-count">Sets {count} values</p>{/if}
-	</div>
+	<div class="dv-choose" {@attach floatOver} {@attach onlyOwnClicks} {@attach clickAway(leaveDate)} oninput={dateTyped} data-testid="date-editor">{@render dateEditor()}</div>
 {:else if isChoice}
-	<div class="dv-choose dv-choose-tags" {@attach floatOver} {@attach clickAway(() => onclose('blur'))}>
-		<TagPicker options={choices} bind:value={picked} bind:query multiple={multi} label="{field.name} options" autofocus onchange={onpicked} oncreate={create ? oncreate : undefined} {onclose} footer={count > 1 || onoptions ? footer : undefined} data-testid="choice-editor" />
-	</div>
-	{#snippet footer()}
-		{#if count > 1}<p class="dv-count">Sets {count} values</p>{/if}
-		{#if onoptions}
-			<Button variant="ghost" size="sm" class="{quiet} w-full justify-start" onclick={() => ((done = true), onoptions())} data-testid="edit-options"><ParasolIcon name="lucide:tags" class="size-4" />Edit options…</Button>
-		{/if}
-	{/snippet}
+	<div class="dv-choose dv-choose-tags" {@attach floatOver} {@attach onlyOwnClicks} {@attach clickAway(() => onclose('blur'))}>{@render choiceEditor()}</div>
 {:else if rich}
 	<!-- A text field holds rich text: its own small field, handing back text like the rest. The title stays plain, as the page's title field and InlineEdit type it. -->
 	{#if RichField}<RichField {value} {seed} label={field.name} {wrap} {oncommit} {oncancel} {onlive} />{:else}{@render waiting()}{/if}
 {:else if wrap || field.type === 'text'}
-	<textarea class="dv-edit parasol-field-focus leading-snug" rows="1" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name}></textarea>
+	<textarea class="dv-edit parasol-field-text parasol-field-focus leading-snug" rows="1" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name}></textarea>
 {:else if unit}
 	<!-- The card is the box; the unit sits in it beside the field, muted as the value shows it. -->
 	<div class="dv-edit dv-edit-unit" class:end={align === 'end'} data-testid="unit-editor">
 		{#if unit.before}<span class="dv-edit-u" class:gap={unit.gap} data-testid="editor-unit">{unit.text}</span>{/if}
-		<input class="num" class:end={align === 'end'} type="text" inputmode="decimal" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
+		<input class="num parasol-field-text" class:end={align === 'end'} type="text" inputmode="decimal" bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
 		{#if !unit.before}<span class="dv-edit-u" class:gap={unit.gap} data-testid="editor-unit">{unit.text}</span>{/if}
 	</div>
 {:else}
-	<input class="dv-edit parasol-field-focus" class:num={field.type === 'number'} class:end={align === 'end'} type="text" inputmode={field.type === 'number' ? 'decimal' : undefined} bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
+	<input class="dv-edit parasol-field-text parasol-field-focus" class:num={field.type === 'number'} class:end={align === 'end'} type="text" inputmode={field.type === 'number' ? 'decimal' : undefined} bind:value={text} {@attach focus} {onkeydown} oninput={() => onlive?.(text)} {onblur} {@attach clickAway(() => commit(null), { through: true })} aria-label={field.name} />
 {/if}
 
 <style>
@@ -290,6 +340,8 @@
 		background: var(--background);
 		color: var(--foreground);
 		font: inherit;
+		/* The value's own size, 16px at least under a finger (.parasol-field-text). */
+		--parasol-field-size: 1em;
 		z-index: 3;
 	}
 	/*
@@ -321,13 +373,6 @@
 	}
 	.dv-edit.num {
 		font-variant-numeric: tabular-nums;
-	}
-	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-	@media (pointer: coarse) {
-		.dv-edit,
-		.dv-edit-unit input {
-			font-size: max(1rem, 1em);
-		}
 	}
 	/* A number with a unit: the field fills the card and the unit sits at its side. The card shows
 	   the focus (its line and shadow) while the field in it has it. */
@@ -390,6 +435,11 @@
 		border-radius: var(--parasol-radius-6);
 		background: var(--popover);
 		box-shadow: var(--parasol-elevation-popover-ring);
+	}
+	/* The sheet is the surface. */
+	:global([data-phone-sheet]) .dv-date-count {
+		background: none;
+		box-shadow: none;
 	}
 	.dv-count {
 		margin: 0 var(--parasol-space-1-5) var(--parasol-space-0-5);

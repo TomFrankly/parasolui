@@ -186,9 +186,9 @@
 	})
 </script>
 
-<div class="parasol-source {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
+<div class="parasol-source parasol-field-text {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
 	{#if failed}
-		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} value={plain} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
+		<textarea class="parasol-source-fallback parasol-field-text" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} value={plain} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
 	{:else}
 		<div bind:this={host} class="parasol-source-host"></div>
 		{#if !ready}
@@ -204,7 +204,9 @@
 		--parasol-source-line: var(--parasol-editor-line, calc(var(--parasol-leading-page-body, 26px) * var(--parasol-editor-scale, 1)));
 		min-width: 0;
 		color: var(--foreground);
-		font-size: calc(var(--parasol-type-page-body, 16px) * var(--parasol-editor-scale, 1) * 0.9);
+		/* .parasol-field-text's floor under a finger, here too, so the text waiting for the editor is the same size. */
+		--parasol-field-size: calc(var(--parasol-type-page-body, 16px) * var(--parasol-editor-scale, 1) * 0.9);
+		font-size: var(--parasol-field-size);
 	}
 	.parasol-source-text {
 		--parasol-source-font: var(--parasol-editor-font, inherit);

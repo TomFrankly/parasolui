@@ -49,36 +49,36 @@
 
 <style>
 	/* The site's bar (the only palette not held inside a demo): roomier rows in a larger type, on
-	   frosted glass over the page. The palette measures its rows, so the taller row needs no number here. */
-	:global(.parasol-palette:not([data-contained])) {
+	   frosted glass over the page. On a phone it is the kit's own search screen. The palette measures its rows, so the taller row needs no number here. */
+	:global(.parasol-palette:not([data-contained], [data-screen])) {
 		background: color-mix(in srgb, var(--popover) 72%, transparent);
 		backdrop-filter: blur(var(--parasol-space-6)) saturate(1.6);
 		/* It appears the moment it's asked for, as Spotlight and Raycast do: no fade in. */
 		animation: none;
 	}
-	:global(.parasol-palette-scrim:not([data-contained])) {
+	:global(.parasol-palette-scrim:not([data-contained], [data-screen])) {
 		animation: none;
 	}
-	:global(.parasol-palette:not([data-contained]) :is(.parasol-palette-row, .parasol-palette-label)) {
+	:global(.parasol-palette:not([data-contained], [data-screen]) :is(.parasol-palette-row, .parasol-palette-label)) {
 		font-size: var(--parasol-font-size-14, 0.875rem);
 	}
 	/* The search field reads larger than the rows, as Spotlight's and Raycast's do. */
-	:global(.parasol-palette:not([data-contained]) .parasol-palette-field) {
+	:global(.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-field) {
 		height: calc(var(--parasol-space-7) * 2);
 		padding-inline: var(--parasol-space-4);
 	}
-	:global(.parasol-palette.parasol-palette:not([data-contained]) .parasol-palette-field input) {
+	:global(.parasol-palette.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-field :is(input, .parasol-palette-placeholder)) {
 		font-size: var(--parasol-font-size-18, 1.125rem);
 	}
-	:global(.parasol-palette:not([data-contained]) .parasol-palette-field .parasol-palette-glass) {
+	:global(.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-field .parasol-palette-glass) {
 		width: 1.25rem;
 		height: 1.25rem;
 	}
-	:global(.parasol-palette:not([data-contained]) .parasol-palette-group) {
+	:global(.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-group) {
 		font-size: var(--parasol-type-label);
 	}
 	/* Each command's icon on a tile of its own hue, as Raycast's app icons sit. */
-	:global(.parasol-palette:not([data-contained]) .parasol-palette-row .parasol-palette-hue) {
+	:global(.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-row .parasol-palette-hue) {
 		width: 1.625rem;
 		height: 1.625rem;
 		border-radius: var(--parasol-radius-6);

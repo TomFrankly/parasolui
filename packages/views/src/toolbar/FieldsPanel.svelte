@@ -235,7 +235,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-2);
-		height: var(--parasol-space-8);
+		height: max(var(--parasol-space-8), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1-5) 0 var(--parasol-space-0-5);
 		border-radius: var(--parasol-radius-6);
 		/* The row drags from anywhere: a drag across its name moves it, never selects the text. */
@@ -250,7 +250,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		height: var(--parasol-space-7);
+		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-0-5) 0 var(--parasol-space-1-5);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-caption);
@@ -336,8 +336,9 @@
 	   press and hold anywhere on the row drags it. */
 	@media (hover: none) {
 		.dv-lead {
-			width: calc(var(--parasol-space-5) * 2);
-			grid-template-columns: 1fr 1fr;
+			width: calc(max(var(--parasol-space-5), var(--parasol-finger, 0px)) + var(--parasol-space-5));
+			height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
+			grid-template-columns: 1fr var(--parasol-space-5);
 		}
 		.dv-lead :global(.dv-type) {
 			grid-row: 1;

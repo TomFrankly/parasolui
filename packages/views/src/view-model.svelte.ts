@@ -85,7 +85,7 @@ import type { ViewMore } from './toolbar/more-items'
 import { registerUndo, type UndoRegistration } from '@parasolui/ui/undo'
 import { tick, untrack, type Snippet } from 'svelte'
 import { HUES, type Hue } from '@parasolui/tokens/hues'
-import { SvelteSet } from 'svelte/reactivity'
+import { MediaQuery, SvelteSet } from 'svelte/reactivity'
 
 /**
  * Takes a collected view model's listener off its source (the listener holds the model weakly; see
@@ -241,6 +241,8 @@ function asViewed<S extends DataSource>(source: S, readOnly: boolean, own: DataS
 
 /** No rows (ViewModel.editingRows when nothing is being edited). */
 const NONE: ReadonlySet<string> = new Set()
+/** A touch screen: the main pointer is a finger, not a mouse. */
+const finger = new MediaQuery('(pointer: coarse)', false)
 /** The most rows not loaded yet that one paste, clear, fill or copy fetches (`held`). */
 const MANY_ROWS = 5000
 
@@ -840,7 +842,7 @@ export class ViewModel {
 	 * and ↵; false, it doesn't open from the view at all.
 	 */
 	opens = $state<'button' | 'row' | false>('button')
-	/** A click on a value in a list row or on a card edits it there (ViewHost's `clickToEdit`). */
+	/** A click on a value in a list row or on a card edits it there (ViewHost's `clickToEdit`), except where a tap opens the row (`tapOpens`). */
 	clickToEdit = $state(true)
 	/**
 	 * A row page's text (ViewHost's `pageText`): `edit`, the page editor; `read`, the row's text
@@ -1599,12 +1601,22 @@ export class ViewModel {
 	}
 
 	/**
+	 * Under a finger, a tap anywhere on a list row or a card opens it: a value in it is 20px tall, too
+	 * small to aim at or to steer around. Its values are set on the row's page, or in the menu a long
+	 * press opens (Edit property), and its links followed from the page. An item that opens nothing
+	 * keeps its values and links to tap.
+	 */
+	get tapOpens(): boolean {
+		return finger.current && this.canOpen
+	}
+
+	/**
 	 * Whether a click on a property's value in a list row or on a card edits it there (canSet), in
 	 * place of opening the row: a value people type or pick, in a view and source that edit. Not the
-	 * title, a picture, a formula's result or a calculated value.
+	 * title, a picture, a formula's result or a calculated value, nor where a tap opens the row (`tapOpens`).
 	 */
 	canSet(f: Field | undefined): boolean {
-		return !!f && this.clickToEdit && !this.readOnly && !!this.source.can.edit && !f.readOnly && !f.computed && !f.formula && !f.primary && f.type !== 'image'
+		return !!f && this.clickToEdit && !this.tapOpens && !this.readOnly && !!this.source.can.edit && !f.readOnly && !f.computed && !f.formula && !f.primary && f.type !== 'image'
 	}
 
 	/** Row `row`'s value of `field` clicked in a list row or on a card: a checkbox ticks or clears itself (as in a table), anything else opens its editor at `at`. */

@@ -12,7 +12,8 @@
     open tab always showing (rule 105). "scroll" scrolls the row sideways with a fade on each side
     that has more, the open tab kept in view with its neighbour peeking (rule 20).
   - A tab with `closable` gets a × (on the open tab and under the pointer), closes on a
-    middle-click and on Delete; `onclose` does the closing.
+    middle-click and on Delete; `onclose` does the closing. Under a finger only the open tab has its
+    ×, 44px.
 
   The WAI-ARIA tabs pattern with automatic activation: one Tab stop (the open tab), ← → Home End
   move to a tab in the row and open it (folded tabs open from "N more"). Pair it with TabPanel
@@ -121,6 +122,8 @@
 		void items.map((t) => t.label + (t.icon ?? '') + (t.closable ? 'x' : ''))
 		void look
 		void icons
+		// The open tab's × takes more room than another's under a finger.
+		if (items.some((t) => t.closable)) void value
 		if (overflow !== 'menu') return
 		measureAll()
 		void document.fonts?.ready.then(measureAll)
@@ -283,7 +286,7 @@
 		<!-- Every tab at its own width, off screen, so the row knows what fits. -->
 		<div bind:this={measure} class="parasol-ptabs-measure" aria-hidden="true" inert>
 			{#each items as t (t.id)}
-				<span class="parasol-ptab" class:closable={!!(onclose && t.closable)} data-icon-only={bare(t) || undefined} data-measure-tab><span class="parasol-ptab-btn">{@render inside(t)}</span>{#if onclose && t.closable}<span class="parasol-ptab-close"></span>{/if}</span>
+				<span class="parasol-ptab" class:closable={!!(onclose && t.closable)} data-state={t.id === value ? 'on' : 'off'} data-icon-only={bare(t) || undefined} data-measure-tab><span class="parasol-ptab-btn">{@render inside(t)}</span>{#if onclose && t.closable}<span class="parasol-ptab-close"></span>{/if}</span>
 			{/each}
 			<span class="parasol-ptabs-more" data-measure-more><span>99 more</span><ParasolIcon name="lucide:chevron-down" class="parasol-ptabs-more-chev" /></span>
 		</div>
@@ -442,6 +445,46 @@
 		color: var(--foreground);
 	}
 
+	/* Under a finger: a 44px × on the open tab, and none on the others, which a tap only opens. */
+	@media (pointer: coarse) {
+		.parasol-ptab.closable > [role='tab'],
+		.parasol-ptab.closable > .parasol-ptab-btn {
+			padding-right: 0.5rem;
+		}
+		.parasol-ptab.closable[data-state='on'] > [role='tab'],
+		.parasol-ptab.closable[data-state='on'] > .parasol-ptab-btn {
+			width: auto;
+			padding-left: 0.5rem;
+			padding-right: var(--parasol-finger);
+		}
+		.parasol-ptab .parasol-ptab-close {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.parasol-ptab[data-state='on'] .parasol-ptab-close {
+			right: 0;
+			width: var(--parasol-finger);
+			height: var(--parasol-finger);
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+
+	.parasol-ptabs-measure {
+		position: absolute;
+		left: 0;
+		top: 0;
+		display: flex;
+		visibility: hidden;
+		pointer-events: none;
+		height: 0;
+		overflow: hidden;
+		width: max-content;
+	}
+	.parasol-ptabs-measure > * {
+		height: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
+	}
+
 	/* "N more" */
 	.parasol-ptabs-more {
 		display: inline-flex;
@@ -476,20 +519,5 @@
 		width: 0.75rem;
 		height: 0.75rem;
 		opacity: 0.7;
-	}
-
-	.parasol-ptabs-measure {
-		position: absolute;
-		left: 0;
-		top: 0;
-		display: flex;
-		visibility: hidden;
-		pointer-events: none;
-		height: 0;
-		overflow: hidden;
-		width: max-content;
-	}
-	.parasol-ptabs-measure > * {
-		height: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
 	}
 </style>

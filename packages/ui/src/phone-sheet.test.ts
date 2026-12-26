@@ -56,6 +56,27 @@ describe('phoneSheet', () => {
 		expect(close).toHaveBeenCalledOnce()
 	})
 
+	it('says what a keyboard covers where Bits UI placing the sheet again does not wipe it, until the last sheet goes', () => {
+		const vv = Object.assign(new EventTarget(), { height: window.innerHeight - 300, offsetTop: 0, scale: 1 })
+		vi.stubGlobal('visualViewport', vv)
+		const covered = () => document.documentElement.style.getPropertyValue('--phone-sheet-covered')
+		const { room, off } = sheet({ close: () => {} })
+		expect(covered()).toBe('300px')
+		room.setAttribute('style', 'position: fixed')
+		expect(covered()).toBe('300px')
+		const over = room.cloneNode(true) as HTMLElement
+		document.body.append(over)
+		const second = phoneSheet({ close: () => {} })(over.firstElementChild as HTMLElement) as () => void
+		off!()
+		expect(covered()).toBe('300px')
+		vv.height += 300
+		vv.dispatchEvent(new Event('resize'))
+		expect(covered()).toBe('0px')
+		second()
+		expect(covered()).toBe('')
+		vi.unstubAllGlobals()
+	})
+
 	it('does nothing in a wide window, or where the content asks for none', () => {
 		expect(sheet(false).content.hasAttribute('data-phone-sheet')).toBe(false)
 		viewport.phone = false

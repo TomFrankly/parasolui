@@ -238,6 +238,7 @@
 			sideOffset={16}
 			collisionPadding={16}
 			trapFocus={false}
+			sheet={false}
 			data-formula-panel="docs"
 			role="dialog"
 			aria-label={row.name}

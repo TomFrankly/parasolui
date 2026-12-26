@@ -30,7 +30,8 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"description": "On a phone it comes up as a sheet from the bottom (phone-sheet.ts). Off for one that must stay by its anchor. Default: on, and off for one that doesn't hold the focus (`trapFocus={false}`)."
+			"default": "true",
+			"description": "On a phone it comes up as a sheet from the bottom (phone-sheet.ts). On by default, whether or not it holds the focus. `false` for one that must stay by its anchor: a card shown on hover, help beside a field being typed in."
 		}
 	],
 	"extends": [

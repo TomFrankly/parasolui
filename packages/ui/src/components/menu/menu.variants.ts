@@ -121,7 +121,7 @@ export const menuPartClass = 'shrink-0 px-(--parasol-menu-item-inset)'
  * Its corners are a field's (`--radius-md`, as SearchField's and GalleryPicker's searches), not a row's pill radius.
  */
 export const menuSearchClass =
-	'w-full rounded-md border border-border-subtle bg-transparent px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) text-(length:--parasol-menu-text) leading-(--parasol-menu-line) text-foreground placeholder:text-subtle-foreground outline-none transition-[border-color,box-shadow] hover:border-input-hover focus:border-input-focus focus:shadow-[inset_0_0_0_1px_var(--input-focus)]'
+	'parasol-field-text [--parasol-field-size:var(--parasol-menu-text)] w-full rounded-md border border-border-subtle bg-transparent px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) text-(length:--parasol-menu-text) leading-(--parasol-menu-line) text-foreground placeholder:text-subtle-foreground outline-none transition-[border-color,box-shadow] hover:border-input-hover focus:border-input-focus focus:shadow-[inset_0_0_0_1px_var(--input-focus)]'
 
 /**
  * A row's name when something follows it (a SubTrigger's value, a switch row's switch): it takes

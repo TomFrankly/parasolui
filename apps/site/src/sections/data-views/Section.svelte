@@ -116,8 +116,8 @@
 		padding: var(--parasol-space-2);
 		border-bottom: 1px solid var(--border-subtle);
 		/* The page's control height and label size, not the shell's desktop ones, so this switcher is
-		   the Shell section's size (that one sits outside its shell). */
-		--parasol-control-h-md: var(--parasol-space-9);
+		   the Shell section's size (that one sits outside its shell); a finger's 44px on a touch screen. */
+		--parasol-control-h-md: max(var(--parasol-space-9), var(--parasol-finger, 0px));
 		--parasol-type-label: var(--parasol-font-size-12);
 	}
 	/* Both forms are the strip's one height, so swapping them never moves the view. */

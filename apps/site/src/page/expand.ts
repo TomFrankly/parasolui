@@ -95,7 +95,8 @@ let heroFreeze: (() => void) | undefined
 /** History entries this added for an open example: Back closes it. */
 let entry = false
 addEventListener('popstate', () => {
-	if (!entry) return
+	// Back to its own entry, from the command bar opened over it (or closing): it stays.
+	if (!entry || history.state?.expanded) return
 	entry = false
 	void collapse()
 })
@@ -280,7 +281,7 @@ async function open(id: ExpandId, box: HTMLElement) {
 		const app = box.querySelector<HTMLElement>(':scope > .lp-app')
 		if (app) app.inert = false
 	}
-	history.pushState(history.state, '')
+	history.pushState({ ...history.state, expanded: true }, '')
 	entry = true
 	box.setAttribute('role', 'region')
 	box.setAttribute('aria-label', label(id))

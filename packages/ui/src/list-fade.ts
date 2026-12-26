@@ -14,6 +14,7 @@
 // Popup scale: scrollTop, offsetHeight and the mask are layout px; row rects are screen px
 // and are converted with the scroller's own paint scale before they're compared to scrollTop.
 import type { Attachment } from 'svelte/attachments'
+import { fadeMask, scrollEdges } from './components/tab-strip/strip-scroll'
 import { revealSpan } from './virtual'
 
 /** How tall the edge fade is, layout px. A keyboard-picked row is kept this far from an edge. */
@@ -175,6 +176,40 @@ export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attach
 			node.style.maskRepeat = ''
 			node.removeAttribute('data-fade-top')
 			node.removeAttribute('data-fade-bottom')
+		}
+	}
+}
+
+/**
+ * Fade the sides of a box that scrolls sideways (a wide table) while each has more to scroll to:
+ * a tab row's fade (`stripFadeMask`), kept current as the box is scrolled and as it or what's in
+ * it changes size. A box that fits is left alone.
+ */
+export function stripFade(): Attachment<HTMLElement> {
+	return (node) => {
+		let shown = 'none'
+		const draw = () => {
+			const mask = fadeMask(scrollEdges(node))
+			if (mask === shown) return
+			shown = mask
+			node.style.maskImage = mask === 'none' ? '' : mask
+		}
+		// Its first call comes after layout and before paint, so a page of tables is measured once.
+		const sized = new ResizeObserver(draw)
+		const watch = () => {
+			sized.disconnect()
+			sized.observe(node)
+			for (const child of node.children) sized.observe(child)
+		}
+		watch()
+		const changed = new MutationObserver(watch)
+		changed.observe(node, { childList: true })
+		node.addEventListener('scroll', draw, { passive: true })
+		return () => {
+			sized.disconnect()
+			changed.disconnect()
+			node.removeEventListener('scroll', draw)
+			node.style.maskImage = ''
 		}
 	}
 }

@@ -249,7 +249,7 @@
 			data-focus-park
 			bind:this={titleEl}
 			bind:value={meta.title}
-			class="docs-title docs-edit-field"
+			class="docs-title docs-edit-field parasol-field-text"
 			rows="1"
 			placeholder="Untitled"
 			aria-label="Title"
@@ -261,7 +261,7 @@
 			data-focus-park
 			bind:this={summaryEl}
 			bind:value={meta.summary}
-			class="docs-lead docs-edit-field"
+			class="docs-lead docs-edit-field parasol-field-text"
 			rows="1"
 			placeholder="Add a summary"
 			aria-label="Summary"

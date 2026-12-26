@@ -147,6 +147,17 @@
 		padding: var(--parasol-space-8) var(--parasol-space-1) 0;
 		background: var(--background);
 	}
+	/* A phone's month is its days with no lines (Calendar.svelte). */
+	@media (max-width: 719.98px) {
+		.dv-sk-calendar {
+			grid-auto-rows: var(--parasol-space-12);
+			gap: 0;
+			height: auto;
+			margin-inline: var(--parasol-space-2);
+			border: 0;
+			background: none;
+		}
+	}
 	/* Hidden until it is shown, then it fades in (opacity only, rule 12). */
 	.dv-sk {
 		height: 100%;
@@ -175,7 +186,7 @@
 		border-bottom: 1px solid var(--border);
 	}
 	.dv-sk-headrow {
-		height: var(--parasol-space-9);
+		height: max(var(--parasol-space-9), var(--parasol-finger, 0px));
 		color: var(--muted-foreground);
 	}
 	.dv-sk-hcell {

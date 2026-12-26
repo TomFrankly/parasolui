@@ -16,6 +16,7 @@
  * the side with Back in its head: for a place people go to, look round and leave (the themes).
  */
 import type { Attachment } from 'svelte/attachments'
+import { keyboardCovers, watchKeyboardCovers } from './keyboard-covers'
 import { touchLater, whenTouched } from './touch-later'
 import { viewport } from './viewport.svelte'
 
@@ -33,6 +34,9 @@ export const onPhoneSheet = () => viewport.phone
 
 /** `target` is the room round a sheet (the dimmed page beside it), not the sheet or anything in it. */
 export const inSheetRoom = (target: EventTarget | null) => target instanceof Element && target.hasAttribute('data-phone-sheet-room')
+
+/** How much of the page a browser's keyboard covers. */
+const COVERED = '--phone-sheet-covered'
 
 const dragCode = whenTouched(() => import('./phone-sheet-drag'))
 
@@ -111,15 +115,13 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 		const frame = requestAnimationFrame(say)
 
 		// A browser's keyboard covers the page too, and only the visual viewport says so. (An app's
-		// shell reports it: --parasol-keyboard-inset.)
-		const vv = window.visualViewport
-		const fit = () => {
-			const covered = vv && vv.scale === 1 ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0
-			room.style.setProperty('--phone-sheet-covered', `${Math.round(covered)}px`)
-		}
-		fit()
-		vv?.addEventListener('resize', fit)
-		vv?.addEventListener('scroll', fit)
+		// shell reports it: --parasol-keyboard-inset.) Said on the root: Bits UI writes the room's whole
+		// style again each time it places it, which a keyboard coming up makes it do.
+		const root = document.documentElement.style
+		const unwatch = watchKeyboardCovers(() => {
+			const px = `${keyboardCovers()}px`
+			if (root.getPropertyValue(COVERED) !== px) root.setProperty(COVERED, px)
+		})
 
 		// Rows pass under the head only once the sheet is scrolled; until then it is part of the sheet's glass.
 		const scrolled = (): void => void head.toggleAttribute('data-over', content.scrollTop > 0)
@@ -129,8 +131,7 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 
 		return () => {
 			cancelAnimationFrame(frame)
-			vv?.removeEventListener('resize', fit)
-			vv?.removeEventListener('scroll', fit)
+			unwatch()
 			content.removeEventListener('scroll', scrolled)
 			letGo()
 			head.remove()
@@ -139,6 +140,7 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 			content.style.transition = ''
 			content.removeAttribute('data-phone-sheet')
 			room.removeAttribute('data-phone-sheet-room')
+			if (!document.querySelector('[data-phone-sheet-room]')) root.removeProperty(COVERED)
 		}
 	}
 }

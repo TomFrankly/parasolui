@@ -10,6 +10,9 @@
     icon only, with no ×.
   - × on the open tab and under the pointer; an edited tab (`dirty`) shows a dot in its place.
     Middle-click closes. Right-click (or ⇧F10) has Close Tab, Close Other Tabs, Close Tabs to the Right, Pin.
+  - Under a finger (`pointer: coarse`) a tab keeps room for a name, so the row scrolls sooner. The
+    open tab has a 44px ×, an edited one its dot beside it; no other tab closes on a tap. A finger's
+    drag scrolls the row and doesn't move a tab.
   - `onadd` draws + right after the last tab.
   - Drag a tab to move it (`onmove`), within its group (pinned or not): the tabs stay put while a
     line shows where it lands, and it moves on release. With `ondragout`, a tab
@@ -238,7 +241,8 @@
 
 	let pressScroll = 0
 	function onpointerdown(event: PointerEvent, tid: Id) {
-		if (event.button !== 0 || (!onmove && !ondragout) || (event.target as HTMLElement).closest('.parasol-dtab-close')) return
+		// A finger scrolls the row.
+		if (event.button !== 0 || event.pointerType === 'touch' || (!onmove && !ondragout) || (event.target as HTMLElement).closest('.parasol-dtab-close')) return
 		const from = indexOf(tid)
 		const tabs = [...(list?.querySelectorAll<HTMLElement>(':scope > .parasol-dtab') ?? [])]
 		pressScroll = list?.scrollLeft ?? 0
@@ -654,6 +658,62 @@
 	.parasol-dtab-close:active {
 		background: var(--parasol-tint-active);
 		color: var(--foreground);
+	}
+
+	/* Under a finger: names that read before the row scrolls, a 44px × on the open tab alone. */
+	@media (pointer: coarse) {
+		.parasol-dtab {
+			--parasol-dtab-name: 11ch;
+			min-width: calc(var(--parasol-dtab-pad) + var(--parasol-icon-sm) + 0.375rem + var(--parasol-dtab-name) + var(--parasol-dtab-end));
+		}
+		.parasol-dtab:not(:has(:global(.parasol-dtab-icon))) {
+			min-width: calc(var(--parasol-dtab-pad) + var(--parasol-dtab-name) + var(--parasol-dtab-end));
+		}
+		.parasol-dtab.pinned,
+		.parasol-dtabs-add {
+			width: var(--parasol-finger);
+		}
+		.parasol-dtabs-add {
+			height: var(--parasol-finger);
+		}
+		.parasol-dtab.pinned {
+			min-width: 0;
+		}
+		.parasol-dtab:has(.parasol-dtab-close)[data-state='on'] {
+			--parasol-dtab-end: var(--parasol-finger);
+		}
+		/* A tap leaves its hover behind: the name keeps its room. */
+		.parasol-dtab:hover > [role='tab'] {
+			padding-right: var(--parasol-dtab-end);
+		}
+		.parasol-dtab.pinned:hover > [role='tab'] {
+			padding-right: 0;
+		}
+		.parasol-dtab:not([data-state='on']) .parasol-dtab-close {
+			pointer-events: none;
+		}
+		.parasol-dtab:not([data-state='on'], [data-dirty]) .parasol-dtab-close {
+			opacity: 0;
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close {
+			right: 0;
+			grid-auto-flow: column;
+			align-content: center;
+			justify-content: center;
+			gap: var(--parasol-space-1);
+			width: var(--parasol-finger);
+			height: var(--parasol-finger);
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close > :global(*) {
+			grid-area: auto;
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close :global(.parasol-dtab-x),
+		.parasol-dtab[data-state='on'] .parasol-dtab-close .parasol-dtab-dot {
+			visibility: visible;
+		}
+		.parasol-dtab-dot {
+			order: -1;
+		}
 	}
 
 	/* Quiet (a group that isn't the active one, VS Code's inactive editor group): its open tab is

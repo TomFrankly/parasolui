@@ -381,6 +381,7 @@
 	}
 	/* The view's name stays whole while there's room and ends in … when there isn't. */
 	.dv-view-tabs :global(.dv-view-title) {
+		flex-shrink: 1;
 		min-width: 0;
 	}
 	/* A count still loading in a menu row: two figures' room, at the figures' height (TabCount's in a tab). */

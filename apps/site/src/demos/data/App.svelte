@@ -452,5 +452,5 @@
 			{/key}
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} placeholder="Search commands, artworks and artists" hues={paletteHue} container="parent" screen={narrow} />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} placeholder="Search commands, artworks and artists" hues={paletteHue} container="parent" screen={narrow || undefined} />
 </div>

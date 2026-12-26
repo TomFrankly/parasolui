@@ -214,7 +214,7 @@
 					</ol>
 					<div class="parasol-picture-key-row">
 						<!-- focus-ok: the field's own border shows focus -->
-						<input class="parasol-picture-key-field" bind:value={keyText} type="password" placeholder="Paste your {src.name} key" aria-label="{src.name} key" autocomplete="off" spellcheck="false" data-testid="{testid}-key-field" />
+						<input class="parasol-picture-key-field parasol-field-text" bind:value={keyText} type="password" placeholder="Paste your {src.name} key" aria-label="{src.name} key" autocomplete="off" spellcheck="false" data-testid="{testid}-key-field" />
 						<Button type="submit" size="sm" disabled={!keyText.trim() || keyTesting}>{keyTesting ? 'Checking…' : 'Save'}</Button>
 					</div>
 					{#if keyError}<p class="text-destructive-text" role="alert">{keyError}</p>{/if}
@@ -297,7 +297,7 @@
 	.parasol-picture-key-field {
 		flex: 1;
 		min-width: 0;
-		height: 1.75rem;
+		height: max(1.75rem, var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-2);
 		border: 1px solid var(--border-subtle);
 		border-radius: var(--parasol-radius-6);

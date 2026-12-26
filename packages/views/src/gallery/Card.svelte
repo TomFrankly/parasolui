@@ -122,7 +122,7 @@
 		<ItemFields {vm} {id} {fields} />
 	{:else}
 		{#each lines as { f, d } (f.id)}
-			<div class="dv-line" data-field={f.id} {@attach shellTooltip(g.showNames ? null : f.name)}>
+			<div class="dv-line" class:through={vm.tapOpens} data-field={f.id} {@attach shellTooltip(g.showNames ? null : f.name)}>
 				{#if g.showNames}<span class="dv-name w-22 flex-none">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only" data-testid="card-label">{f.name}: </span>{/if}
 				<!-- A tick box, ticked or empty. One the view edits is named by the span around it, which items.ts
 				     pressItem ticks or clears on a click (data-set-field); one that only shows is its own read-only
@@ -241,6 +241,10 @@
 	.dv-line > :global(*:not(.dv-name):not(.dv-typed):not(.dv-check):not(.dv-checkset)) {
 		flex: 1;
 		min-width: 0;
+	}
+	/* Under a finger a tap here opens the row (ViewModel.tapOpens), so a link or a chip lets it through. */
+	.dv-line.through :global(:is(a, button)) {
+		pointer-events: none;
 	}
 	.dv-line :global(.dv-text.num) {
 		text-align: start;

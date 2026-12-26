@@ -1,6 +1,9 @@
 /**
- * Text field heights (rule 113), over one file's text (lints.mjs runs it):
+ * Text fields (rule 113), over one file's text (lints.mjs runs it):
  *
+ *   field-text-size  a bare `<input>` of a text kind or `<textarea>` without the kit's
+ *                  `parasol-field-text` class (or `menuSearchClass`, which has it), so its text can
+ *                  be under 16px on a touch screen and iOS zooms the page in when it takes focus.
  *   field-height   a field a person types into is given a thin height: `--parasol-control-h-sm` or
  *                  `-xs` (or the button / input tokens of those sizes), a raw length under 32px,
  *                  or a Tailwind `h-5` / `h-6` / `h-7` / `h-[24px]`.
@@ -13,10 +16,12 @@
  *
  * Escape, with a reason after the colon: `field-ok:` on the line, the selector's line, or the
  * three lines above either (a field that edits in place in a dense row, a deliberate example).
+ * `field-text-ok:` in the tag or the three lines above it, for field-text-size.
  */
 
 const EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
 const FIELD_OK = /(?:\/\*|<!--|\/\/)\s*field-ok:\s*\S/
+const FIELD_TEXT_OK = /(?:\/\*|<!--|\/\/)\s*field-text-ok:\s*\S/
 /** The smallest a text field may be, in px. */
 export const MIN_FIELD_PX = 32
 
@@ -78,6 +83,26 @@ function tagClasses(tag) {
 	return out
 }
 
+/** A component's markup alone, its script, styles and comments blanked (offsets and lines still hold). */
+const markupOf = (text) => text.replace(/<style[^>]*>[\s\S]*?<\/style>/g, blank).replace(/<script[^>]*>[\s\S]*?<\/script>/g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+
+/** Rule 113: bare text fields without the kit's field text size, `{ line, what }`. */
+export function smallTextFields(rel, text) {
+	if (!/\.svelte$/.test(rel) || EXEMPT.some((re) => re.test(rel))) return []
+	const markup = markupOf(text)
+	const lines = text.split('\n')
+	const found = []
+	for (const m of markup.matchAll(/<(input|textarea)(?=[\s/>])/g)) {
+		const tag = tagText(markup, m.index)
+		if (NOT_TEXT_TYPE.test(tag) || /[\s"'`]parasol-field-text[\s"'`]/.test(tag) || /\bmenuSearchClass\b/.test(tag)) continue
+		const line = lineAt(text, m.index)
+		const above = lines.slice(Math.max(0, line - 4), line + tag.split('\n').length - 1).join('\n')
+		if (FIELD_TEXT_OK.test(above)) continue
+		found.push({ line, what: brief(tag) })
+	}
+	return found
+}
+
 /** The css in a file: a stylesheet whole, or a component's / page's <style> blocks. */
 function styleOf(rel, text) {
 	if (/\.(?:css|scss)$/.test(rel)) return [{ css: text, at: 0 }]
@@ -108,7 +133,7 @@ export function thinFields(rel, text) {
 	const fieldClasses = new Set()
 
 	if (/\.(?:svelte|html)$/.test(rel)) {
-		const markup = text.replace(/<style[^>]*>[\s\S]*?<\/style>/g, blank).replace(/<script[^>]*>[\s\S]*?<\/script>/g, blank).replace(/<!--[\s\S]*?-->/g, blank)
+		const markup = markupOf(text)
 		for (const m of markup.matchAll(FIELD_TAG)) {
 			const tag = tagText(markup, m.index)
 			if (m[1] === 'input' && NOT_TEXT_TYPE.test(tag)) continue

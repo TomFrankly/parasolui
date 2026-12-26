@@ -122,7 +122,8 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await page.keyboard.press('Escape')
 	await page.keyboard.press('Escape')
 	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeGreaterThan(before + 10)
-	expect(await fits()).not.toContain(false)
+	// The count is worked out again a frame after the events have grown.
+	await expect.poll(fits).not.toContain(false)
 	// Auto: a long title wraps to the lines it needs, a short one keeps one line, and it all still fits.
 	const long = ex.getByTestId('calendar-item').filter({ hasText: 'onboarding flow' })
 	await ex.getByTestId('settings-toggle').click()
@@ -134,7 +135,7 @@ test('the calendar example: +N more lists a busy day; read-only has no dragging 
 	await page.keyboard.press('Escape')
 	await expect.poll(async () => (await offsite.boundingBox())!.height).toBeCloseTo(before, 0)
 	await expect.poll(async () => (await long.boundingBox())!.height).toBeGreaterThan(before + 20)
-	expect(await fits()).not.toContain(false)
+	await expect.poll(fits).not.toContain(false)
 	await page.screenshot({ path: 'test-results/calendar-auto.png' })
 	// New on a full day: its "+N more" list opens with the new row's title being typed there.
 	const busy = ex.locator('[data-day="2026-11-28"]')

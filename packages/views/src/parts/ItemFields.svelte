@@ -92,7 +92,7 @@
 {/snippet}
 
 {#if shown.length}
-	<div class="dv-fields" class:stack class:line={line || columns} class:columns data-testid="item-fields">
+	<div class="dv-fields" class:through={vm.tapOpens} class:stack class:line={line || columns} class:columns data-testid="item-fields">
 		{#each shown as { f, d, empty, ph } (f.id)}
 			{@const short = columns && f.type === 'date' && !d.error && !vm.kind(f)?.def?.format ? shortWhen(d.value) : undefined}
 			{#if ph}
@@ -184,6 +184,10 @@
 		gap: var(--parasol-space-1);
 		min-width: 0;
 		max-width: 100%;
+	}
+	/* Under a finger a tap here opens the row (ViewModel.tapOpens), so a link, a chip or a placeholder lets it through. */
+	.dv-fields.through :global(:is(a, button)) {
+		pointer-events: none;
 	}
 	.dv-field > :global(.dv-text),
 	.dv-field > :global(.dv-link) {

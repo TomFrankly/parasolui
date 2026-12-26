@@ -240,12 +240,12 @@
 	.parasol-seg-item {
 		/* In a bar, every control is the bar's one height (rule 101): the bar sets --parasol-bar-control-h. */
 		--parasol-seg-h: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
-		height: var(--parasol-seg-h);
+		height: max(var(--parasol-seg-h), var(--parasol-finger, 0px));
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: 0.3125rem;
-		min-width: 0;
+		min-width: var(--parasol-finger, 0px);
 		padding: 0 0.5rem;
 		border-radius: var(--parasol-radius-6);
 		font-size: var(--parasol-type-label);

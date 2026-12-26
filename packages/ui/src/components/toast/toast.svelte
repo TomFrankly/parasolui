@@ -185,7 +185,7 @@
 		{/key}
 		{#key said}
 			<div class="parasol-toast-text" data-changed={said !== firstSaid || undefined}>
-				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
+				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys always keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
 				{#if parts && item.link}
 					<div class="parasol-toast-description">
 						{parts.before}<a
@@ -425,6 +425,24 @@
 	.parasol-toast :global(.parasol-toast-close) {
 		flex: none;
 		margin: -2px -2px -2px -4px;
+	}
+
+	/* Under a finger the buttons are 44px: they stand on one line with the text, in a toast no taller than they need. */
+	@media (pointer: coarse) {
+		.parasol-toast-body {
+			align-items: center;
+			padding-block: var(--parasol-space-1);
+			padding-inline-end: var(--parasol-space-1);
+		}
+		.parasol-toast-text {
+			padding-block: var(--parasol-space-2);
+		}
+		.parasol-toast-icon {
+			margin-top: 0;
+		}
+		.parasol-toast :global(:is(.parasol-toast-action, .parasol-toast-close)) {
+			margin: 0;
+		}
 	}
 
 	/* A narrow toast (side panel, small columns), or a stacked one (several buttons, a long

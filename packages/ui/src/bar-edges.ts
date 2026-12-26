@@ -87,6 +87,9 @@ export function barInk(bar: HTMLElement): { left: number; right: number } | null
 	return left === Infinity ? null : { left, right }
 }
 
+/** Sent to a bar to have barEdges measure it at once: fitBar does, before it reads how wide a form is. */
+export const BAR_EDGES = 'parasol:bar-edges'
+
 /** Takes the bar's first glyph and its last control's glyph out to the bar gutter (`--parasol-bar-gutter`), wherever that's set. */
 export function barEdges(): Attachment<HTMLElement> {
 	return (bar) => {
@@ -125,7 +128,9 @@ export function barEdges(): Attachment<HTMLElement> {
 		resize.observe(bar, { box: 'border-box' })
 		const changes = new MutationObserver(measure)
 		changes.observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-step', 'data-labels', 'data-state', 'data-variant', 'data-size'] })
+		bar.addEventListener(BAR_EDGES, measure)
 		return () => {
+			bar.removeEventListener(BAR_EDGES, measure)
 			resize.disconnect()
 			changes.disconnect()
 		}

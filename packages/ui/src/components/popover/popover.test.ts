@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/svelte'
 import { tick } from 'svelte'
+import { viewport } from '../../viewport.svelte'
 import Fixture from './Fixture.test.svelte'
 import FallbackFixture from './FallbackFixture.test.svelte'
 
@@ -36,6 +37,19 @@ describe('Popover content', () => {
 		await new Promise((r) => requestAnimationFrame(r))
 		expect(dialog().getAttribute('aria-label')).toBe('Options')
 		expect(dialog().hasAttribute('aria-labelledby')).toBe(false)
+	})
+
+	it('is a sheet on a phone, whether or not it holds the focus, unless it says not', () => {
+		viewport.phone = true
+		try {
+			for (const [props, isSheet] of [[{}, true], [{ trapFocus: false }, true], [{ sheet: false }, false]] as const) {
+				render(Fixture, props)
+				expect(dialog().hasAttribute('data-phone-sheet'), JSON.stringify(props)).toBe(isSheet)
+				cleanup()
+			}
+		} finally {
+			viewport.phone = false
+		}
 	})
 })
 

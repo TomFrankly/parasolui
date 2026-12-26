@@ -10,12 +10,14 @@ import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements
  * ::before grows its target to at least 24 × 24 px around its centre: each inset is min(0px, 50% − 12px), so it
  * reaches out only on a side shorter than 24px and does nothing on a bigger button. `relative` is the box it
  * measures from; a caller's `absolute` or `sticky` still wins (tailwind-merge). Also for a hand-built small
- * button outside the kit Button.
+ * button outside the kit Button. Under a finger (--parasol-finger, kit.css) the target is 44 × 44: a kit Button
+ * draws its whole box that big, and one its caller drew smaller takes the rest from here. Two buttons drawn
+ * small need the room between them, or one's target covers the other.
  */
-export const hitArea = "relative before:absolute before:inset-[min(0px,calc(50%_-_12px))] before:content-['']";
+export const hitArea = "relative before:absolute before:inset-[min(0px,calc(50%_-_max(12px,var(--parasol-finger,0px)/2)))] before:content-['']";
 
 export const buttonVariants = tv({
-	base: "cursor-pointer parasol-focus aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-body font-medium aria-invalid:ring-3 active:not-aria-[haspopup]:not-[[aria-pressed]]:not-[[data-parasol-row-button]]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition duration-(--parasol-duration-fast) select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+	base: "cursor-pointer parasol-focus aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 pointer-coarse:min-w-(--parasol-finger) rounded-lg border border-transparent bg-clip-padding text-body font-medium aria-invalid:ring-3 active:not-aria-[haspopup]:not-[[aria-pressed]]:not-[[data-parasol-row-button]]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition duration-(--parasol-duration-fast) select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 	variants: {
 		variant: {
 			default: "parasol-raised bg-primary text-primary-foreground hover:bg-primary/80",
@@ -29,19 +31,21 @@ export const buttonVariants = tv({
 			destructive: "parasol-raised bg-destructive/10 hover:bg-destructive/20 dark:bg-destructive/20 text-destructive-text dark:hover:bg-destructive/30",
 			link: "text-primary-text underline-offset-4 hover:underline",
 		},
+		// Parasol UI: each size is its own height, or a finger's 44px where that is more. A caller's own height or
+		// size class still replaces it (tailwind-merge).
 		size: {
-			default: "h-8 gap-1.5 [--parasol-pill-half:--spacing(4)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
-			xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] [--parasol-pill-half:--spacing(3)] px-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] text-label in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3",
-			sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] [--parasol-pill-half:--spacing(3.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] text-label in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3.5",
-			lg: "h-9 gap-1.5 [--parasol-pill-half:--spacing(4.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
-			icon: "size-8",
-			"icon-xs": "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-			"icon-sm": "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
+			default: "h-[max(--spacing(8),var(--parasol-finger,0px))] gap-1.5 [--parasol-pill-half:--spacing(4)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
+			xs: "h-[max(--spacing(6),var(--parasol-finger,0px))] gap-1 rounded-[min(var(--radius-md),10px)] [--parasol-pill-half:--spacing(3)] px-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] text-label in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3",
+			sm: "h-[max(--spacing(7),var(--parasol-finger,0px))] gap-1 rounded-[min(var(--radius-md),12px)] [--parasol-pill-half:--spacing(3.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] text-label in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3.5",
+			lg: "h-[max(--spacing(9),var(--parasol-finger,0px))] gap-1.5 [--parasol-pill-half:--spacing(4.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
+			icon: "size-[max(--spacing(8),var(--parasol-finger,0px))]",
+			"icon-xs": "size-[max(--spacing(6),var(--parasol-finger,0px))] rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
+			"icon-sm": "size-[max(--spacing(7),var(--parasol-finger,0px))] rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
 			// Parasol UI: a tool bar's icon button (the 40px bars: destination, picker column, Scratchpad): 28
 			// (--parasol-icon-button-md) like the switchers beside it, and never smaller on screen below
 			// 100% popup scale, as --parasol-tab-height (design rule 64).
 			"icon-bar": "size-[calc(var(--parasol-icon-button-md)/min(var(--parasol-ui-scale,1),1))] rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
-			"icon-lg": "size-9",
+			"icon-lg": "size-[max(--spacing(9),var(--parasol-finger,0px))]",
 		},
 	},
 	// Parasol UI: every size that can draw under 24px (compact density shrinks --spacing, and a caller may pass size-5).

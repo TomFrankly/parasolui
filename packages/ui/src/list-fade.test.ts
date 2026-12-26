@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow } from './list-fade'
+import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow, stripFade } from './list-fade'
 
 describe('clippedEnds', () => {
 	it('is clipped only on the sides with more rows', () => {
@@ -433,4 +433,31 @@ describe('listFade options', () => {
 			el.remove()
 		})
 	}
+})
+
+describe('stripFade', () => {
+	it('fades only the sides with more to scroll to, and lets go when it all fits', () => {
+		const ro = fakeResizeObserver()
+		const el = document.createElement('div')
+		const size = { scrollWidth: 430, clientWidth: 290 }
+		for (const k of ['scrollWidth', 'clientWidth'] as const) Object.defineProperty(el, k, { get: () => size[k] })
+		const stop = stripFade()(el) as () => void
+		const sides = () => [/^linear-gradient\(to right, transparent/.test(el.style.maskImage), /transparent\)$/.test(el.style.maskImage)]
+		expect(el.style.maskImage).toBe('')
+		ro.fire()
+		expect(sides()).toEqual([false, true])
+		const to = (x: number) => ((el.scrollLeft = x), el.dispatchEvent(new Event('scroll')))
+		to(60)
+		expect(sides()).toEqual([true, true])
+		to(140)
+		expect(sides()).toEqual([true, false])
+		size.clientWidth = 430
+		ro.fire()
+		expect(el.style.maskImage).toBe('')
+		size.clientWidth = 290
+		ro.fire()
+		stop()
+		expect(el.style.maskImage).toBe('')
+		ro.restore()
+	})
 })

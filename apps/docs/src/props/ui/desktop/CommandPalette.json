@@ -12,8 +12,7 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"default": "false",
-			"description": "A phone's search screen: fills the container (or the window), field at the top with Cancel; no scrim, previews or key footer."
+			"description": "A phone's search screen: fills the container (or the window), field at the top with Cancel; no\nscrim, previews or key footer. Default: on below the phone breakpoint (720px), a card above it.\nTrue or false forces it either way."
 		},
 		{
 			"name": "container",

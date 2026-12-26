@@ -122,7 +122,7 @@
 									<span class="parasol-shortcuts-keys">
 										{#each r.keys as k, i (k)}
 											{#if i > 0}<span class="parasol-shortcuts-or">or</span>{/if}
-											<ShortcutKeys keys={bindingKeys(k, mac)} aria-label={keyWords(k, mac)} />
+											<ShortcutKeys always keys={bindingKeys(k, mac)} aria-label={keyWords(k, mac)} />
 										{/each}
 									</span>
 								</li>

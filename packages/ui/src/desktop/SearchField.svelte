@@ -95,7 +95,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<label class={['parasol-search', collapsible && 'bare']} in:grow={collapsible} {onfocusout}>
 		<ParasolIcon name="lucide:search" class={collapsible ? 'size-4' : 'size-3.5'} />
-		<input type="search" bind:this={input} bind:value {placeholder} {disabled} autocomplete="off" spellcheck="false" aria-label={label ?? placeholder} {onkeydown} />
+		<input class="parasol-field-text" type="search" bind:this={input} bind:value {placeholder} {disabled} autocomplete="off" spellcheck="false" aria-label={label ?? placeholder} {onkeydown} />
 		{#if value && !disabled}
 			<button
 				type="button"
@@ -208,10 +208,6 @@
 		}
 		&::-webkit-search-cancel-button {
 			display: none;
-		}
-		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-		@media (pointer: coarse) {
-			font-size: max(1rem, var(--parasol-type-body));
 		}
 	}
 </style>

@@ -216,7 +216,7 @@ body {
 	padding: var(--parasol-space-6) var(--parasol-space-5) var(--parasol-space-12);
 }
 .docs-layout[data-phone] .docs-title {
-	font-size: var(--parasol-type-page-h1);
+	--parasol-field-size: var(--parasol-type-page-h1);
 }
 .docs-head {
 	display: flex;
@@ -282,7 +282,8 @@ body {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	line-height: var(--parasol-leading-heading, 1.3);
+	/* A ratio of the text's own size, not a heading's fixed line, so its two lines fit the bar. */
+	line-height: var(--parasol-leading-page-heading);
 	& > span {
 		overflow: hidden;
 		white-space: nowrap;
@@ -331,7 +332,8 @@ body {
 .docs-title {
 	margin: var(--parasol-space-2) 0 var(--parasol-space-3);
 	color: var(--foreground-strong);
-	font-size: var(--parasol-type-page-title);
+	--parasol-field-size: var(--parasol-type-page-title);
+	font-size: var(--parasol-field-size);
 	font-weight: var(--parasol-font-weight-bold);
 	line-height: var(--parasol-leading-page-heading);
 }
@@ -342,7 +344,8 @@ body {
 .docs-lead {
 	margin: 0 0 var(--parasol-space-6);
 	color: var(--muted-foreground);
-	font-size: var(--parasol-type-title);
+	--parasol-field-size: var(--parasol-type-title);
+	font-size: var(--parasol-field-size);
 }
 /* Agent: the page's Markdown, in a box as tall as the window leaves it. */
 .docs-agent .docs-agent-md {

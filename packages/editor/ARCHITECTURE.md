@@ -647,7 +647,7 @@ caret's block, at its depth; not inside a table) or by a paste.
   text-tables.ts) pastes as a table; a Markdown table is the Markdown paste's, an HTML one the
   HTML paste's.
 - **Look**: a wide table scrolls sideways in its own box (`.pm-table`, scroll.ts keeps the caret in
-  sight); the header row is muted; selected cells take the selection tint.
+  sight), fading on each side with more to scroll to (ui/table-view.ts, the kit's `stripFade`); the header row is muted; selected cells take the selection tint.
 - **Saved JSON**: a cell holding text (an older `inline*` cell) is read with its
   text in a paragraph (model/migrate.ts).
 - **Table tools** (`extensions/table-tools`, off by default, PageEditor's `tableTools`): drag a row

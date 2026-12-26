@@ -25,6 +25,7 @@
 	} from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
+	import * as Select from '@parasolui/ui/select'
 	import { ThemeMenu } from '@parasolui/ui/theme-picker'
 	import type { Look } from '@parasolui/ui/look'
 	import { PROJECTS, TASKS, countOf, nameOf, projectOf, tasksIn, type Status, type Task, type ViewId } from './data'
@@ -104,7 +105,18 @@
 <div class="shell-section {appearance.scope?.class ?? ''}" style:color-scheme={appearance.scope?.scheme}>
 	<!-- The example's top bar (data-x-bar): full screen, the page's Back button sits at its start (page/expand.ts). -->
 	<div class="shell-switch" data-section-controls data-x-bar>
-		<SegmentedControl bind:value={() => layout, setLayout} options={LOOKS} label="Shell layout" fit={false} />
+		<!-- Wide: the four side by side. Narrow (the container query below): the same choice as a dropdown, as the Data views section's. -->
+		<div class="shell-switch-wide">
+			<SegmentedControl bind:value={() => layout, setLayout} options={LOOKS} label="Shell layout" fit={false} />
+		</div>
+		<div class="shell-switch-narrow">
+			<Select.Root type="single" value={layout} onValueChange={(v) => setLayout(v as Layout)}>
+				<Select.Trigger size="sm" aria-label="Shell layout" data-testid="shell-layout-select">{LOOKS.find((l) => l.value === layout)?.label}</Select.Trigger>
+				<Select.Content align="center">
+					{#each LOOKS as l (l.value)}<Select.Item value={l.value} label={l.label} />{/each}
+				</Select.Content>
+			</Select.Root>
+		</div>
 	</div>
 	<div
 		class="shell-frame"
@@ -186,6 +198,32 @@
 		min-width: 0;
 		padding: var(--parasol-space-2);
 		border-bottom: 1px solid var(--border-subtle);
+		container-type: inline-size;
+	}
+	/* Both forms are the strip's one height, so swapping them never moves the shell. */
+	.shell-switch-wide,
+	.shell-switch-narrow {
+		display: flex;
+		align-items: center;
+		height: max(var(--parasol-control-h-md), var(--parasol-finger, 0px));
+	}
+	.shell-switch-narrow {
+		display: none;
+	}
+	/* Where a centered switcher would reach the page's Full screen button (a finger's 44px, 10px from the edge), it keeps that room at its end. */
+	@container (width < 30rem) {
+		.shell-switch-wide {
+			margin-inline-end: calc(var(--parasol-space-12) + var(--parasol-space-1-5));
+		}
+	}
+	/* Too narrow for four names beside it: the dropdown. */
+	@container (width < 19rem) {
+		.shell-switch-wide {
+			display: none;
+		}
+		.shell-switch-narrow {
+			display: flex;
+		}
 	}
 	.shell-frame {
 		position: relative;

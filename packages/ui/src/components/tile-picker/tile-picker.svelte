@@ -167,7 +167,7 @@
 		align-items: center;
 		gap: var(--parasol-space-1-5);
 		max-width: 100%;
-		height: var(--parasol-space-8);
+		height: max(var(--parasol-space-8), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-2) 0 var(--parasol-space-1);
 		border: 1px solid var(--input);
 		border-radius: var(--radius-lg, var(--parasol-radius-8));

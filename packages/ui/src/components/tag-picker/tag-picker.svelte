@@ -266,7 +266,7 @@
 				<Tag hue={o?.hue ?? 'gray'} label={o?.label ?? id} size="sm" />
 			{/each}
 		{/if}
-		<input class="min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={hi < count ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
+		<input class="parasol-field-text min-w-24" bind:this={field} bind:value={query} {@attach focus} {onkeydown} role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={hi < count ? optionId(hi) : undefined} placeholder={placeholder ?? (multiple && value.length ? (oncreate ? 'Find or add' : 'Find') : !oncreate ? 'Find an option' : options.length ? 'Find or add an option' : 'Add an option')} aria-label={label} />
 		<!-- Always in the row (hidden while the field is empty), so it doesn't push the field onto a new line as you type. -->
 		<button type="button" class={['parasol-tag-picker-clear', hitArea]} class:off={!query} aria-label="Clear search" aria-hidden={!query} tabindex={query ? undefined : -1} onpointerdown={(e) => e.preventDefault()} onclick={() => ((query = ''), field?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 	</div>
@@ -299,6 +299,8 @@
 	   background, edge, corners and shadow, so a theme that draws menus its own way (Neo-Brutal's
 	   thick edge) draws this the same. */
 	.parasol-tag-picker {
+		--tag-picker-field-h: var(--parasol-space-6);
+		--tag-picker-clear-h: var(--parasol-control-h-xs);
 		background: var(--color-parasol-menu-bg);
 		color: var(--foreground);
 		border: var(--parasol-menu-border-width, 1px) solid var(--color-parasol-menu-border);
@@ -306,13 +308,46 @@
 		box-shadow: var(--parasol-menu-shadow);
 		padding: var(--parasol-space-1);
 	}
+	/* A finger's sizes: 44px rows and field. */
+	@media (pointer: coarse) {
+		.parasol-tag-picker {
+			--tag-picker-row-h: var(--parasol-touch-target);
+			--tag-picker-field-h: var(--parasol-touch-target);
+			--tag-picker-clear-h: var(--parasol-touch-target);
+		}
+	}
+	/* So does a phone's sheet, whatever points at it. */
+	:global([data-phone-sheet]) .parasol-tag-picker {
+		--tag-picker-row-h: var(--parasol-touch-target);
+		--tag-picker-field-h: var(--parasol-touch-target);
+		--tag-picker-clear-h: var(--parasol-touch-target);
+	}
+	/* Straight in the sheet, the sheet is its surface, and the list is as tall as the room left under the field. */
+	:global([data-phone-sheet]) > .parasol-tag-picker {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		padding: 0 var(--parasol-space-3);
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		> :not(ul) {
+			flex: none;
+		}
+		> ul {
+			flex: 0 1 auto;
+			min-height: 0;
+			max-height: none;
+		}
+	}
 	.parasol-tag-picker-clear {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: var(--parasol-control-h-xs);
-		height: var(--parasol-control-h-xs);
+		width: var(--tag-picker-clear-h);
+		height: var(--tag-picker-clear-h);
 		margin-inline-start: auto;
 		border: 0;
 		border-radius: var(--parasol-radius-4);
@@ -342,7 +377,7 @@
 		background: transparent;
 		font: inherit;
 		color: inherit;
-		height: var(--parasol-space-6);
+		height: var(--tag-picker-field-h);
 	}
 	ul {
 		list-style: none;
@@ -357,6 +392,7 @@
 		gap: var(--parasol-space-2);
 		padding: var(--parasol-space-1) var(--parasol-space-1-5);
 		min-width: 0;
+		min-height: var(--tag-picker-row-h, 0);
 		border-radius: var(--parasol-menu-item-radius, var(--parasol-radius-6));
 		cursor: default;
 	}
@@ -367,10 +403,12 @@
 	}
 	/* A long list: the height of the rows not drawn, and the widest rows, which only hold the width. */
 	li.parasol-tag-picker-gap {
+		min-height: 0;
 		padding: 0;
 	}
 	li.parasol-tag-picker-widest {
 		height: 0;
+		min-height: 0;
 		padding-block: 0;
 		overflow: hidden;
 		visibility: hidden;
@@ -394,5 +432,8 @@
 		margin-top: var(--parasol-space-1);
 		padding-top: var(--parasol-space-1);
 		border-top: 1px solid var(--border);
+		:global([data-slot='button']) {
+			min-height: var(--tag-picker-row-h, 0);
+		}
 	}
 </style>

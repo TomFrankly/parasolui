@@ -65,7 +65,7 @@ const languageOf = (language: Extension | undefined): Extension => (language ===
  * monospaced font (or the page's, `font: 'text'`). The column is the host's: the editor fills it.
  */
 export const sourceTheme = EditorView.theme({
-	'&': { color: 'var(--foreground)', backgroundColor: 'transparent', fontSize: 'calc(var(--parasol-type-page-body, 16px) * var(--parasol-editor-scale, 1) * 0.9)' },
+	'&': { color: 'var(--foreground)', backgroundColor: 'transparent', fontSize: 'inherit' },
 	'&.cm-focused': { outline: 'none' },
 	'.cm-scroller': { fontFamily: 'var(--parasol-source-font)', lineHeight: 'var(--parasol-source-line)' },
 	'.cm-content': { caretColor: 'var(--foreground)', padding: '0' },
@@ -88,6 +88,8 @@ export const sourceTheme = EditorView.theme({
 	'.cm-panel.cm-search br': { display: 'none' },
 	'.cm-panel.cm-search .cm-textfield': { height: '26px', margin: '0', padding: '0 8px', fontSize: 'inherit', color: 'var(--foreground)', backgroundColor: 'color-mix(in srgb, var(--foreground) 5%, transparent)', border: '1px solid transparent', borderRadius: 'var(--radius-md, 6px)', outline: 'none' },
 	'.cm-panel.cm-search .cm-textfield:focus-visible': { borderColor: 'var(--input-focus, var(--ring))', boxShadow: '0 0 0 3px var(--input-ring, transparent)' },
+	// iOS zooms into a field under 16px when it takes focus (rule 113).
+	'@media (pointer: coarse)': { '.cm-panel.cm-search .cm-textfield': { fontSize: 'max(1rem, 1em)', height: '44px' } },
 	'.cm-panel.cm-search .cm-button': { height: '26px', margin: '0', padding: '0 8px', fontSize: 'inherit', color: 'var(--foreground)', backgroundImage: 'none', backgroundColor: 'transparent', border: '1px solid var(--border)', borderRadius: 'var(--radius-md, 6px)', textTransform: 'capitalize' },
 	'.cm-panel.cm-search .cm-button:hover': { backgroundColor: 'var(--parasol-tint-hover, color-mix(in srgb, var(--foreground) 7%, transparent))' },
 	'.cm-panel.cm-search .cm-button:focus-visible': { outline: '2px solid var(--ring)', outlineOffset: '1px' },

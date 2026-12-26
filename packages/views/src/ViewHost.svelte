@@ -642,7 +642,8 @@
 		/**
 		 * A click on a property's value in a list row or on a board card edits it there (a checkbox
 		 * ticks or clears itself), as in a table; the title and the rest of the item still open it.
-		 * On by default; false makes the whole item open its row, values too.
+		 * On by default; false makes the whole item open its row, values too, as a tap on a touch
+		 * screen always does (a long press opens the menu, whose Edit property sets a value).
 		 */
 		clickToEdit?: boolean
 	} = $props()

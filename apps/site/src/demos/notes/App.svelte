@@ -241,7 +241,9 @@
 
 	// The writing modes, the kit's: Focus for the window (the sidebar and the side panes step away,
 	// and come back as they were), Paper and Hemingway for each note.
-	let notesOpen = $state(true)
+	// On a phone on its side the list and the sidebar would leave a note 370px wide: it opens on the note
+	// alone, and the first button in its bar shows both.
+	let notesOpen = $state(!(typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (max-height: 30rem)').matches))
 	let paneWas: { notes: boolean; headings: boolean } | null = null
 	focusWindow({
 		sidebar: { get: () => sidebarMode, set: (m) => (sidebarMode = m) },
@@ -315,16 +317,12 @@
 		else if (note) writingModes.set(note.id, mode, on)
 	}
 
-	// The open note's place: its folders from the top, then itself.
-	const crumbs = $derived<Crumb[]>(note ? [...store.pathTo(note.folder).map((f) => ({ id: f.id, label: nameOf(f), icon: tiledIcon(f) })), { id: note.id, label: note.title || 'Untitled', icon: 'lucide:file-text' }] : [])
+	// The open note's place: its folders from the top, then itself. On a phone itself alone: Back names the folder.
+	const crumbs = $derived<Crumb[]>(note ? [...(phone ? [] : store.pathTo(note.folder)).map((f) => ({ id: f.id, label: nameOf(f), icon: tiledIcon(f) })), { id: note.id, label: note.title || 'Untitled', icon: 'lucide:file-text' }] : [])
 	/** A breadcrumb's folder: picked in the sidebar, which shows (its parents open). Its own folder keeps the note. */
 	function crumbTo(id: string) {
 		if (id === note?.folder) fromTab()
 		else store.pickFolder(id)
-		if (phone) {
-			screen = 'notes'
-			return
-		}
 		for (const f of store.pathTo(id).slice(0, -1)) store.setOpen(f.id, true)
 		if (sidebarMode === 'hidden') showNotes()
 		void tick().then(() => folderRow(id)?.focus())
@@ -471,8 +469,11 @@
 	// A note's tags, from its row's placeholder: the chip picker beside it.
 	let tagsFor = $state<string | null>(null)
 	let tagsAt = $state<HTMLElement | null>(null)
-	function pickTagsFor(id: string, at: HTMLElement) {
-		tagsAt = at
+	function pickTagsFor(e: MouseEvent, id: string) {
+		// On a phone a tap on the row opens the note, which would take the list, and the picker with it, off the screen.
+		if (phone) e.stopPropagation()
+		const button = e.currentTarget as HTMLElement
+		tagsAt = button.parentElement ?? button
 		tagsFor = id
 	}
 	function closeTagsPicker() {
@@ -803,7 +804,7 @@
 			<TabBar items={TABS} bind:value={tab} />
 		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" screen={phone} />
+			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" screen={phone || undefined} />
 			<Settings {chrome} headings={headingsOpen} {phone} onheadings={setHeadings} onexport={exportData} onreset={resetData} />
 			<Toaster {toaster} hotkeysWithin={root} />
 		{/snippet}
@@ -842,7 +843,7 @@
 </div>
 
 {#snippet back(label: string, to: Screen)}
-	<Button variant="ghost" size="icon-sm" class="notes-back" aria-label="Back to {label}" onclick={() => (screen = to)} {@attach shellTooltip(`Back to ${label}`)}>
+	<Button variant="ghost" size="icon-sm" data-stack-back aria-label="Back to {label}" onclick={() => (screen = to)} {@attach shellTooltip(`Back to ${label}`)}>
 		<ParasolIcon name="lucide:chevron-left" class="size-5" />
 	</Button>
 {/snippet}
@@ -959,6 +960,9 @@
 	{#if !phone}
 		<DropdownMenu.Item onSelect={() => openInNewTab(n.id)} data-testid="notes-open-new-tab"><ParasolIcon name="lucide:arrow-up-right" />Open in New Tab</DropdownMenu.Item>
 		<DropdownMenu.Separator />
+	{:else}
+		<!-- Beside a wide page's title, Bookmark is a button in the note's bar. -->
+		<DropdownMenu.Item onSelect={() => store.mark(n.id, { bookmarked: !n.bookmarked })} data-testid="notes-menu-bookmark"><ParasolIcon name={n.bookmarked ? 'lucide:bookmark-check' : 'lucide:bookmark'} />{n.bookmarked ? 'Remove Bookmark' : 'Bookmark'}</DropdownMenu.Item>
 	{/if}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger disabled={store.folders.length < 2}><ParasolIcon name="lucide:folder-input" />Move to</DropdownMenu.SubTrigger>
@@ -1012,7 +1016,7 @@
 															<CellValue field={noteTags.field} value={n.tags} />
 														{:else}
 															<!-- Out of the tab order, as a list row's values are: the row is one stop (Tags in the Properties pane sets them from the keys). -->
-															<Button variant="ghost" size="xs" class="notes-tags-placeholder" tabindex={-1} aria-label="Set Tags" onclick={(e: MouseEvent) => pickTagsFor(n.id, (e.currentTarget as HTMLElement).parentElement ?? (e.currentTarget as HTMLElement))} data-testid="notes-tags-placeholder">
+															<Button variant="ghost" size="xs" class="notes-tags-placeholder" tabindex={-1} aria-label="Set Tags" onclick={(e: MouseEvent) => pickTagsFor(e, n.id)} data-testid="notes-tags-placeholder">
 																<ParasolIcon name={fieldIcon(noteTags.field)} class="size-3.5 shrink-0" />Tags
 															</Button>
 														{/if}
@@ -1134,7 +1138,7 @@
 
 {#snippet headingsPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Headings">
-		<div class="notes-pane-bar">
+		<div class="notes-pane-bar" data-stack-bar>
 			{#if phone}{@render back('Note', 'page')}{/if}
 			<!-- The pane's tabs, as a writing app's side pane: an icon each, its name in the tooltip. -->
 			<PaneTabs id="notes-side" items={SIDE_TABS} bind:value={sideTab} label="Side pane" icons="only" testid="notes-side-tabs" />
@@ -1180,17 +1184,6 @@
 		padding-inline: var(--parasol-inset);
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
-	/* Every Back's chevron where the list header's is: on its rows' text edge, 20px in. */
-	:global([data-notes-demo] :is(.dv-bar, .notes-pane-bar) > .notes-back) {
-		--notes-bar-pad: var(--parasol-space-2);
-		--notes-back: var(--parasol-finger, var(--parasol-space-7));
-		min-width: var(--notes-back);
-		min-height: var(--notes-back);
-		margin-inline-start: calc(var(--parasol-space-5) * 1.125 - var(--notes-bar-pad) - var(--notes-back) / 2);
-	}
-	:global([data-notes-demo] .notes-pane-bar > .notes-back) {
-		--notes-bar-pad: var(--parasol-inset);
-	}
 	.notes-tabs {
 		display: flex;
 		flex: none;
@@ -1224,6 +1217,10 @@
 		height: calc(var(--parasol-row-h) + var(--parasol-space-1));
 		gap: var(--parasol-space-3);
 		padding-inline-start: var(--parasol-space-3);
+	}
+	/* The row's ⋯ is as tall as the row, so it stays level with the name. */
+	:global(.parasol-sidebar-li:has(> .notes-folder-row) > .parasol-sidebar-menu) {
+		height: calc(var(--parasol-row-h) + var(--parasol-space-1));
 	}
 	:global([data-notes-demo] .parasol-sidebar[data-mode='rail'] .notes-folder-row.notes-folder-row) {
 		padding-inline-start: 0;

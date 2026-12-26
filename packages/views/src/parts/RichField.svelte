@@ -303,7 +303,7 @@
 		})
 		view = new EditorView(host, {
 			state,
-			attributes: { class: 'dv-rich-doc', role: 'textbox', 'aria-multiline': String(wrap), 'aria-label': label, 'data-testid': 'rich-field' },
+			attributes: { class: 'dv-rich-doc parasol-field-text', role: 'textbox', 'aria-multiline': String(wrap), 'aria-label': label, 'data-testid': 'rich-field' },
 			dispatchTransaction(tr: Transaction) {
 				if (!view) return
 				const next = view.state.apply(tr)
@@ -351,7 +351,7 @@
 				<!-- field-ok: the link field in the floating format bar, the bar's control height (rule 101). -->
 				<Input
 					type="url"
-					class="dv-rich-link h-7"
+					class="dv-rich-link h-[max(--spacing(7),var(--parasol-finger,0px))]"
 					placeholder="Paste or type a link"
 					aria-label="Link address"
 					aria-invalid={linkBad}
@@ -409,6 +409,7 @@
 	}
 	/* focus-ok: the field's frame shows its focus (.dv-rich:focus-within, the lifted card), as the plain field's does. */
 	.dv-rich-host :global(.dv-rich-doc) {
+		--parasol-field-size: 1em;
 		padding: var(--parasol-edit-pad-y, var(--parasol-space-1-5)) var(--parasol-space-2);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
