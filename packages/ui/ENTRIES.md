@@ -1714,6 +1714,7 @@ Anything else in the package is private and can move.
 - `hoverIntent`
 - `isReleased`
 - `modKey`
+- `onlyOwnClicks`
 - `pointerIntent`
 - `prefetchIntent`
 - `scrub`

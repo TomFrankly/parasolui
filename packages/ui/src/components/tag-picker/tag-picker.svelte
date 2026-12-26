@@ -299,6 +299,8 @@
 	   background, edge, corners and shadow, so a theme that draws menus its own way (Neo-Brutal's
 	   thick edge) draws this the same. */
 	.parasol-tag-picker {
+		--tag-picker-field-h: var(--parasol-space-6);
+		--tag-picker-clear-h: var(--parasol-control-h-xs);
 		background: var(--color-parasol-menu-bg);
 		color: var(--foreground);
 		border: var(--parasol-menu-border-width, 1px) solid var(--color-parasol-menu-border);
@@ -306,13 +308,46 @@
 		box-shadow: var(--parasol-menu-shadow);
 		padding: var(--parasol-space-1);
 	}
+	/* A finger's sizes: 44px rows and field. */
+	@media (pointer: coarse) {
+		.parasol-tag-picker {
+			--tag-picker-row-h: var(--parasol-touch-target);
+			--tag-picker-field-h: var(--parasol-touch-target);
+			--tag-picker-clear-h: var(--parasol-touch-target);
+		}
+	}
+	/* So does a phone's sheet, whatever points at it. */
+	:global([data-phone-sheet]) .parasol-tag-picker {
+		--tag-picker-row-h: var(--parasol-touch-target);
+		--tag-picker-field-h: var(--parasol-touch-target);
+		--tag-picker-clear-h: var(--parasol-touch-target);
+	}
+	/* Straight in the sheet, the sheet is its surface, and the list is as tall as the room left under the field. */
+	:global([data-phone-sheet]) > .parasol-tag-picker {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		padding: 0 var(--parasol-space-3);
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		> :not(ul) {
+			flex: none;
+		}
+		> ul {
+			flex: 0 1 auto;
+			min-height: 0;
+			max-height: none;
+		}
+	}
 	.parasol-tag-picker-clear {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: var(--parasol-control-h-xs);
-		height: var(--parasol-control-h-xs);
+		width: var(--tag-picker-clear-h);
+		height: var(--tag-picker-clear-h);
 		margin-inline-start: auto;
 		border: 0;
 		border-radius: var(--parasol-radius-4);
@@ -342,7 +377,13 @@
 		background: transparent;
 		font: inherit;
 		color: inherit;
-		height: var(--parasol-space-6);
+		height: var(--tag-picker-field-h);
+	}
+	/* iOS zooms into a field under 16px when it takes focus (rule 76). */
+	@media (pointer: coarse) {
+		.parasol-tag-picker-top input {
+			font-size: max(1rem, 1em);
+		}
 	}
 	ul {
 		list-style: none;
@@ -357,6 +398,7 @@
 		gap: var(--parasol-space-2);
 		padding: var(--parasol-space-1) var(--parasol-space-1-5);
 		min-width: 0;
+		min-height: var(--tag-picker-row-h, 0);
 		border-radius: var(--parasol-menu-item-radius, var(--parasol-radius-6));
 		cursor: default;
 	}
@@ -367,10 +409,12 @@
 	}
 	/* A long list: the height of the rows not drawn, and the widest rows, which only hold the width. */
 	li.parasol-tag-picker-gap {
+		min-height: 0;
 		padding: 0;
 	}
 	li.parasol-tag-picker-widest {
 		height: 0;
+		min-height: 0;
 		padding-block: 0;
 		overflow: hidden;
 		visibility: hidden;
@@ -394,5 +438,8 @@
 		margin-top: var(--parasol-space-1);
 		padding-top: var(--parasol-space-1);
 		border-top: 1px solid var(--border);
+		:global([data-slot='button']) {
+			min-height: var(--tag-picker-row-h, 0);
+		}
 	}
 </style>

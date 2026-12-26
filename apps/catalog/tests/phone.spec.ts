@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Locator, type Page } from '@playwright/test'
 import { sweepBar } from '@parasolui/checks/bar-sweep'
 import { finger, middleOf } from './views-helpers'
 
@@ -416,6 +416,162 @@ test('a picker opens with the keyboard down: its search waits for a tap', async 
 	await expect(picker).toBeFocused()
 	await picker.getByRole('combobox').tap()
 	await expect(picker.getByRole('combobox')).toBeFocused()
+})
+
+/** A value's editor in a phone's sheet, and how each place that shows values opens one. */
+const EDITORS = {
+	'a table cell': async (page: Page, field: string) => {
+		await views(page)
+		const cell = page.locator(`[data-row-id="f1"] [data-cell][data-field="${field}"]`)
+		await cell.scrollIntoViewIfNeeded()
+		await cell.tap()
+		return cell
+	},
+	'a list row': async (page: Page, field: string) => layoutValue(page, 'list', field),
+	'a board card': async (page: Page, field: string) => layoutValue(page, 'board', field),
+	'a row page': async (page: Page, field: string) => {
+		await views(page)
+		await openRow(page).tap()
+		await page.getByTestId(`page-prop-${field}`).tap()
+		return page.getByTestId('page-properties').locator(`dd[data-field="${field}"]`)
+	},
+}
+async function layoutValue(page: Page, kind: string, field: string) {
+	await views(page)
+	const [id] = await viewIds(page, [kind])
+	await page.goto(`/#/views/${id}`)
+	const value = page.locator(`[data-row-id] [data-set-field="${field}"]`).first()
+	await value.tap()
+	return value
+}
+/** Each of `targets` takes a finger: 44px tall at least, and as wide unless `narrow` says how wide. */
+async function takesFinger(targets: Locator, narrow = TOUCH) {
+	expect(await targets.count()).toBeGreaterThan(0)
+	for (const target of await targets.all()) {
+		const box = (await target.boundingBox())!
+		expect(Math.round(box.height)).toBeGreaterThanOrEqual(TOUCH)
+		expect(Math.round(box.width)).toBeGreaterThanOrEqual(narrow)
+	}
+}
+const fontSize = async (field: Locator) => parseFloat(await field.evaluate((el) => getComputedStyle(el).fontSize))
+
+for (const [place, open] of Object.entries(EDITORS)) {
+	test(`a choice in ${place} is picked in a sheet: a tap picks one, Escape and a tap outside drop it, and focus goes back`, async ({ page }) => {
+		const editor = page.getByTestId('editor-sheet')
+		const value = await open(page, 'priority')
+		await expect(editor).toHaveAttribute('data-phone-sheet', '')
+		await expect(editor).toHaveAccessibleName('Priority')
+		// The keyboard stays down until the find field is tapped, and the tap that opened it picked nothing.
+		await expect(editor).toBeFocused()
+		await page.waitForTimeout(500)
+		await takesFinger(editor.getByRole('option'))
+		await takesFinger(editor.getByRole('combobox'))
+		expect(await fontSize(editor.getByRole('combobox'))).toBeGreaterThanOrEqual(16)
+		const again = () => (place === 'a row page' ? page.getByTestId('page-prop-priority') : value).tap()
+		const back = async () => {
+			await expect(editor).toHaveCount(0)
+			// The property's button on a page, else the view: never the page's first link, or nothing.
+			await expect(page.locator(place === 'a row page' ? '[data-testid="page-prop-priority"]' : '.dv-table, .dv-list, .dv-board')).toBeFocused()
+		}
+		await page.keyboard.press('Escape')
+		await back()
+		await expect(value).toContainText('P1')
+		await again()
+		await expect(editor).toBeVisible()
+		await page.touchscreen.tap(195, 12)
+		await back()
+		await expect(value).toContainText('P1')
+		await again()
+		await editor.getByRole('option', { name: 'P3' }).tap()
+		await back()
+		await expect(value).toContainText('P3')
+	})
+}
+
+test('several choices in a sheet are kept by a tap outside, and leaving the find field keeps it open', async ({ page }) => {
+	const cell = await EDITORS['a table cell'](page, 'lands')
+	const editor = page.getByTestId('editor-sheet')
+	await editor.getByRole('combobox').tap()
+	await expect(editor.getByRole('combobox')).toBeFocused()
+	// As the keyboard's Done does.
+	await editor.getByRole('combobox').blur()
+	await editor.getByRole('option', { name: 'Sources' }).tap()
+	await expect(editor).toBeVisible()
+	await page.touchscreen.tap(195, 12)
+	await expect(editor).toHaveCount(0)
+	await expect(cell).toContainText('Sources')
+})
+
+for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+	test(`a date at ${size.width}px is picked in a sheet: 44px days a seventh of it wide, and a typed day kept by a tap outside`, async ({ page }) => {
+		await page.setViewportSize(size)
+		const cell = await EDITORS['a table cell'](page, 'added')
+		const editor = page.getByTestId('editor-sheet')
+		await expect(editor).toHaveAttribute('data-phone-sheet', '')
+		await expect(editor.locator('[data-bits-day]:focus')).toHaveCount(1)
+		await page.waitForTimeout(500)
+		const grid = (await editor.locator('table').boundingBox())!
+		expect(grid.width).toBeGreaterThan(size.width - 48)
+		await takesFinger(editor.getByTestId('date-day'), Math.floor(grid.width / 7))
+		for (const id of ['date-prev', 'date-next', 'date-today', 'date-month', 'date-input-start']) await takesFinger(editor.getByTestId(id))
+		const field = editor.getByTestId('date-input-start')
+		expect(await fontSize(field)).toBeGreaterThanOrEqual(16)
+		await page.keyboard.press('Escape')
+		await expect(editor).toHaveCount(0)
+		await cell.tap()
+		await field.tap()
+		await field.fill('Nov 12, 2026')
+		await page.touchscreen.tap(size.width / 2, 8)
+		await expect(editor).toHaveCount(0)
+		await expect(cell).toContainText('Nov 12, 2026')
+	})
+}
+
+test('a keyboard over the page leaves an editor’s options in reach', async ({ page }) => {
+	await fakeKeyboard(page)
+	await page.setViewportSize({ width: 320, height: 568 })
+	await EDITORS['a table cell'](page, 'status')
+	const editor = page.getByTestId('editor-sheet')
+	await editor.getByRole('combobox').tap()
+	const keys = 260
+	await page.evaluate((keys) => (window as unknown as { keyboardUp(px: number): void }).keyboardUp(keys), keys)
+	const free = 568 - keys
+	await expect.poll(async () => { const box = (await editor.boundingBox())!; return box.y + box.height }).toBeLessThanOrEqual(free)
+	const last = editor.getByRole('option').last()
+	await last.scrollIntoViewIfNeeded()
+	for (const target of [last, editor.getByRole('combobox')]) {
+		const box = (await target.boundingBox())!
+		expect(box.y).toBeGreaterThanOrEqual(0)
+		expect(box.y + box.height).toBeLessThanOrEqual(free)
+	}
+	await last.tap()
+	await expect(editor).toHaveCount(0)
+})
+
+test('every sheet stays over a keyboard that lies over the page', async ({ page }) => {
+	await fakeKeyboard(page)
+	for (const { part, opener: sel } of SHEETS) {
+		await page.goto(`/#/solo/part:${part}`)
+		await page.reload()
+		await opener(page, sel).tap()
+		await expect(sheet(page)).toBeVisible()
+		await page.evaluate(() => (window as unknown as { keyboardUp(px: number): void }).keyboardUp(300))
+		const { height } = page.viewportSize()!
+		await expect.poll(async () => { const box = (await sheet(page).boundingBox())!; return box.y + box.height }, part).toBeLessThanOrEqual(height - 300)
+	}
+})
+
+test('on a tablet the tap that opens a choice doesn’t also pick what lands under the finger', async ({ page }) => {
+	await page.setViewportSize({ width: 820, height: 1180 })
+	const cell = await EDITORS['a table cell'](page, 'status')
+	const editor = page.getByTestId('choice-editor')
+	await expect(editor).toBeVisible()
+	await page.waitForTimeout(400)
+	await expect(editor).toBeVisible()
+	await expect(page.locator('[data-phone-sheet]')).toHaveCount(0)
+	await takesFinger(editor.getByRole('option'))
+	await editor.getByRole('option', { name: 'Building' }).tap()
+	await expect(cell).toContainText('Building')
 })
 
 /** How far down the screen `selector` is in each frame it is drawn in, from now until it has rested. */
@@ -1145,19 +1301,24 @@ test('the browser’s Back closes the full-screen layer on top, and closing one 
 	expect(await page.evaluate(() => history.state?.parasolLayers ?? [])).toEqual([])
 })
 
+/** Lets a test raise a keyboard that lies over the page: `keyboardUp(px)` in it. */
+async function fakeKeyboard(page: Page) {
+	await page.addInitScript(() => {
+		const size = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!
+		let covered = 0
+		Object.defineProperty(window.visualViewport!, 'height', { get: () => size.call(window.visualViewport) - covered })
+		Object.assign(window, {
+			keyboardUp: (px: number) => {
+				covered = px
+				window.visualViewport!.dispatchEvent(new Event('resize'))
+			},
+		})
+	})
+}
+
 for (const how of ['shortens the page', 'lies over the page'] as const) {
 	test(`a keyboard that ${how} leaves the line being typed in sight, over the tools and the / menu`, async ({ page }) => {
-		await page.addInitScript(() => {
-			const size = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')!.get!
-			let covered = 0
-			Object.defineProperty(window.visualViewport!, 'height', { get: () => size.call(window.visualViewport) - covered })
-			Object.assign(window, {
-				keyboardUp: (px: number) => {
-					covered = px
-					window.visualViewport!.dispatchEvent(new Event('resize'))
-				},
-			})
-		})
+		await fakeKeyboard(page)
 		await views(page)
 		await openRow(page).tap()
 		const text = page.locator('.dv-page .ProseMirror')

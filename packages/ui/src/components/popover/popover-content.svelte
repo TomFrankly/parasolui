@@ -33,17 +33,16 @@
 		collisionPadding = 8,
 		portalProps,
 		focusFallback,
-		sheet: asked,
+		sheet = true,
 		...restProps
 	}: PopoverPrimitive.ContentProps & {
 		/** Props for the portal the popover renders into (`to`, `disabled`). */
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopoverPortal>>;
 		/** Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link. */
 		focusFallback?: () => HTMLElement | null | undefined;
-		/** On a phone it comes up as a sheet from the bottom (phone-sheet.ts). Off for one that must stay by its anchor. Default: on, and off for one that doesn't hold the focus (`trapFocus={false}`). */
+		/** On a phone it comes up as a sheet from the bottom (phone-sheet.ts). On by default, whether or not it holds the focus. `false` for one that must stay by its anchor: a card shown on hover, help beside a field being typed in. */
 		sheet?: boolean;
 	} = $props();
-	const sheet = $derived(asked ?? restProps.trapFocus !== false);
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();

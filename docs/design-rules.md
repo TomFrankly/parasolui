@@ -451,7 +451,9 @@ Don't hand-roll a flyout.
 
 On a phone (below 720px) a menu is a sheet from the bottom of the screen and a submenu is a page
 over it, opened by a tap or click, never by hover, with Back on its head. The kit does this for
-every DropdownMenu, ContextMenu, Select, Combobox and Popover.
+every DropdownMenu, ContextMenu, Select, Combobox and Popover, and for the data views' choice and
+date editors. Only what must stay beside its anchor opts out (`sheet={false}` on `Popover.Content`):
+a card shown on hover, help beside a field being typed in.
 
 ## 16. Shortcuts are one chip per key
 
