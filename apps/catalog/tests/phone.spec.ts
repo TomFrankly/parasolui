@@ -1613,6 +1613,84 @@ test('the browser’s Back closes the full-screen layer on top, and closing one 
 	expect(await page.evaluate(() => history.state?.parasolLayers ?? [])).toEqual([])
 })
 
+for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+	test(`at ${size.width}px the command bar is a screen of its own: its rows end above the keyboard, and Esc and Back close it a layer at a time`, async ({ page }) => {
+		await fakeKeyboard(page)
+		await page.setViewportSize(size)
+		await page.goto('/#/solo/part:commandpalette')
+		const bar = page.getByRole('dialog', { name: 'Demo palette' })
+		const field = bar.getByRole('combobox')
+		const back = bar.getByRole('button', { name: 'Back to commands' })
+		const open = () => page.getByRole('button', { name: 'Open the demo palette' }).tap()
+		await open()
+		await expect.poll(() => bar.boundingBox()).toEqual({ x: 0, y: 0, ...size })
+		await expect(field).toHaveAccessibleName('Search the demo commands')
+		await expect(field).toHaveAttribute('placeholder', 'Search')
+		await expect(bar.locator('.parasol-palette-foot, [data-shortcut-keys]').filter({ visible: true })).toHaveCount(0)
+		await takesFinger(bar.getByRole('button', { name: 'Cancel' }))
+		await takesFinger(bar.getByRole('option'))
+		// A keyboard over it: the last row can still be reached, and the page under it hasn't moved.
+		const keys = 260
+		await page.evaluate((keys) => (window as unknown as { keyboardUp(px: number): void }).keyboardUp(keys), keys)
+		const last = bar.getByRole('option').last()
+		await expect(async () => {
+			await last.scrollIntoViewIfNeeded()
+			const box = (await last.boundingBox())!
+			expect(box.y + box.height).toBeLessThanOrEqual(size.height - keys)
+		}).toPass()
+		expect(await page.evaluate(() => scrollY)).toBe(0)
+		await page.evaluate(() => (window as unknown as { keyboardUp(px: number): void }).keyboardUp(0))
+		// A page: Back is 44px, clear of the field, whose text starts at its own padding with no room for a magnifier.
+		const page2 = bar.getByRole('option', { name: 'Search documents' })
+		await page2.tap()
+		await takesFinger(back)
+		const [backBox, fieldBox] = [(await back.boundingBox())!, (await field.boundingBox())!]
+		expect(backBox.x).toBeGreaterThanOrEqual(0)
+		expect(backBox.x + backBox.width).toBeLessThanOrEqual(fieldBox.x)
+		const padding = await field.evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight])
+		expect(padding[0]).toBe(padding[1])
+		await page.keyboard.press('Escape')
+		await expect(back).toHaveCount(0)
+		await expect(bar).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(bar).toHaveCount(0)
+		await page.waitForTimeout(400)
+		await open()
+		await page2.tap()
+		await expect(back).toBeVisible()
+		await page.waitForTimeout(400)
+		await page.evaluate(() => history.back())
+		await expect(back).toHaveCount(0)
+		await expect(bar).toBeVisible()
+		await page.waitForTimeout(400)
+		await page.evaluate(() => history.back())
+		await expect(bar).toHaveCount(0)
+	})
+}
+
+test('key caps don’t show on a touch screen, but where the keys are what it is about', async ({ page }) => {
+	const caps = page.locator('[data-shortcut-keys]').filter({ visible: true })
+	// A menu's rows, with no room left where the keys were.
+	await page.goto('/#/solo/part:dropdownmenu')
+	await opener(page, '[aria-haspopup="menu"]').tap()
+	const keys = page.locator('[data-slot="dropdown-menu-shortcut"]:has([data-shortcut-keys])')
+	await expect(keys.first()).toBeAttached()
+	await expect(keys.filter({ visible: true })).toHaveCount(0)
+	// An Undo toast.
+	await page.goto('/#/solo/rule:19')
+	await page.getByRole('button', { name: 'Archive a note' }).tap()
+	await expect(page.locator('[data-toast-keys]')).toBeAttached()
+	await expect(page.locator('[data-toast-keys]')).toBeHidden()
+	// The keys themselves, and the sheet of shortcuts, but not its Close button's esc.
+	await page.goto('/#/solo/part:shortcutkeys')
+	await expect(caps).toHaveCount(5)
+	await page.goto('/#/solo/part:shortcutsheet')
+	await page.getByRole('button', { name: 'The demo\'s shortcuts' }).tap()
+	const sheet = page.getByRole('dialog', { name: 'Demo shortcuts' })
+	await expect(sheet.locator('li [data-shortcut-keys]').first()).toBeVisible()
+	await expect(sheet.getByRole('button', { name: /^Close/ }).locator('[data-shortcut-keys]')).toBeHidden()
+})
+
 /** Lets a test raise a keyboard that lies over the page: `keyboardUp(px)` in it. */
 async function fakeKeyboard(page: Page) {
 	await page.addInitScript(() => {

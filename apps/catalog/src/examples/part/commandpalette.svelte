@@ -49,7 +49,7 @@
 	<div><Button size="sm" variant="secondary" onclick={() => (ui.palette = true)}>Open the palette</Button></div>
 	<ul class="keys max-w-sm">
 		{#each withKeys as a (a.id)}
-			<li><span>{a.label}</span><ShortcutKeys keys={bindingKeys(a.keys![0], mac)} /></li>
+			<li><span>{a.label}</span><ShortcutKeys always keys={bindingKeys(a.keys![0], mac)} /></li>
 		{/each}
 	</ul>
 	<div class="demo">

@@ -682,7 +682,7 @@
 		white-space: nowrap;
 	}
 	/* A shortcut means nothing without a keyboard. */
-	@media (pointer: coarse) {
+	@media (hover: none) and (pointer: coarse) {
 		.parasol-sidebar-search-keys {
 			display: none;
 		}

@@ -480,6 +480,11 @@ Actions menus one gray chip for the whole combo.
 - Don't hand-roll a `<kbd>` or style one locally. A surface that needs another fill (the
   tooltip's inverted surface) sets `--parasol-kbd-bg` / `--parasol-kbd-fg` on the component.
 
+**On a touch screen** (`(hover: none) and (pointer: coarse)`) the chips hide by themselves, in menus,
+toasts, tooltips, buttons and the command palette: there are no such keys to press. `always` on
+ShortcutKeys keeps them where the keys are the subject (shortcut settings, the shortcut sheet, a page
+explaining them). A tablet with a trackpad hovers, so it shows them.
+
 **Enforced by:** `parasol-check` (`shortcut-keys`) flags a hand-made `<kbd>` outside
 ShortcutKeys.svelte; `packages/ui/src/ShortcutKeys.test.ts` covers the splitting.
 

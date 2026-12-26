@@ -11,6 +11,11 @@
   is a hook with a speck of an arrowhead and reads as a J, so ⌘↵ looked like ⌘J (Capture now next
   to Jump to property). The chip keeps ↵ as its text for screen readers and tests.
 
+  On a touch screen (a finger is the main pointer and nothing hovers) the chips don't show: there are
+  no such keys to press, and they take room from the words beside them. `always` keeps them where the
+  keys are what the screen is about: shortcut settings, a sheet of shortcuts, a page explaining them.
+  A tablet with a trackpad hovers, so it shows them.
+
   The chip's fill is `--parasol-kbd-bg` (the hover tint by default); a surface that is itself
   tinted, like the launcher's footer, sets it to the active tint.
 -->
@@ -23,6 +28,7 @@
 	let {
 		keys,
 		chord,
+		always = false,
 		class: className = '',
 		...rest
 	}: {
@@ -30,6 +36,8 @@
 		keys?: string | readonly string[] | null
 		/** A chord shortcut's key ('m'), shown as the full chord: ⌃ ⇧ M on a Mac, Alt Shift M elsewhere. Wins over `keys`. */
 		chord?: string | null
+		/** Shows the key caps on a touch screen too, for a place that is about the keys (shortcut settings, a page explaining them). Off by default: they hide there. */
+		always?: boolean
 	} & HTMLAttributes<HTMLSpanElement> = $props()
 
 	const caps = $derived(
@@ -41,6 +49,7 @@
 	<span
 		class="parasol-shortcut-keys {className}"
 		data-shortcut-keys=""
+		data-always={always ? '' : undefined}
 		aria-label={rest['aria-label'] ?? caps.join(' ')}
 		{...rest}>
 		{#each caps as cap, i (i)}{#if cap === '↵'}<kbd
@@ -58,6 +67,11 @@
 		align-items: center;
 		gap: 2px;
 		flex: none;
+	}
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-shortcut-keys:not([data-always]) {
+			display: none;
+		}
 	}
 	kbd {
 		box-sizing: border-box;

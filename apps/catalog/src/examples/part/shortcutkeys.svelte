@@ -3,9 +3,9 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-4">
-	<ShortcutKeys keys="⌘K" />
-	<ShortcutKeys keys="⌃⌥D" />
-	<ShortcutKeys keys="Ctrl+Alt+D" />
-	<ShortcutKeys keys="⌘↵" />
-	<ShortcutKeys keys="esc" />
+	<ShortcutKeys always keys="⌘K" />
+	<ShortcutKeys always keys="⌃⌥D" />
+	<ShortcutKeys always keys="Ctrl+Alt+D" />
+	<ShortcutKeys always keys="⌘↵" />
+	<ShortcutKeys always keys="esc" />
 </div>

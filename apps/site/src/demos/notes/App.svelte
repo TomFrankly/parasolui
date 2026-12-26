@@ -805,7 +805,7 @@
 			<TabBar items={TABS} bind:value={tab} />
 		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" screen={phone} />
+			<CommandPalette container={root} bind:open={paletteOpen} bind:at={paletteAt} actions={commands} hues={groupHue} placeholder="Search commands and notes" remember="parasolui-site:notes-palette" screen={phone || undefined} />
 			<Settings {chrome} headings={headingsOpen} {phone} onheadings={setHeadings} onexport={exportData} onreset={resetData} />
 			<Toaster {toaster} hotkeysWithin={root} />
 		{/snippet}

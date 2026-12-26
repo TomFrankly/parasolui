@@ -160,7 +160,7 @@
 		</ViewHost>
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" screen={narrow} />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" screen={narrow || undefined} />
 </div>
 
 <style>

@@ -102,7 +102,7 @@ const EDITOR: Script = {
 2. **Hemingway Mode**: the paragraphs you're not in fade, and the line you're typing stays at one height. You can turn off Backspace and Delete, to write now and edit later
 3. **Paper Mode**: the page becomes a sheet of paper on a desk
 
-Try them in the **Notes** demo: they're in a note's ⋯ menu and in ⌘K.`,
+Try them in the **Notes** demo: they're in a note's ⋯ menu and in the command palette.`,
 	],
 }
 
@@ -140,7 +140,7 @@ export const theme = createTheme({ key: 'my-app:theme' })
 theme.set('dark')
 \`\`\`
 
-There are over thirty themes, from Light and Dark to Solarized, Nord, Gruvbox and Synthwave. Press ⌘K and choose **Set theme…** to try one here.`,
+There are over thirty themes, from Light and Dark to Solarized, Nord, Gruvbox and Synthwave. Open the command palette and choose **Set theme…** to try one here.`,
 	],
 }
 
@@ -182,7 +182,7 @@ const DEMO: Script = {
 2. It waits a moment, as if thinking, and shows any tool steps.
 3. It streams the answer a few words at a time, with a little jitter, so it reads like a real stream.
 
-Nothing you type leaves this page. Your chats are kept in this browser's local storage, and **Reset to sample chats** in ⌘K puts the samples back.
+Nothing you type leaves this page. Your chats are kept in this browser's local storage, and **Reset to sample chats** in the command palette puts the samples back.
 
 ## Where a real model would go
 The app talks to one small interface:

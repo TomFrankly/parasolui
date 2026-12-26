@@ -16,6 +16,7 @@
  * the side with Back in its head: for a place people go to, look round and leave (the themes).
  */
 import type { Attachment } from 'svelte/attachments'
+import { keyboardCovers, watchKeyboardCovers } from './keyboard-covers'
 import { touchLater, whenTouched } from './touch-later'
 import { viewport } from './viewport.svelte'
 
@@ -116,16 +117,11 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 		// A browser's keyboard covers the page too, and only the visual viewport says so. (An app's
 		// shell reports it: --parasol-keyboard-inset.) Said on the root: Bits UI writes the room's whole
 		// style again each time it places it, which a keyboard coming up makes it do.
-		const vv = window.visualViewport
 		const root = document.documentElement.style
-		const fit = () => {
-			const covered = vv && vv.scale === 1 ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0
-			const px = `${Math.round(covered)}px`
+		const unwatch = watchKeyboardCovers(() => {
+			const px = `${keyboardCovers()}px`
 			if (root.getPropertyValue(COVERED) !== px) root.setProperty(COVERED, px)
-		}
-		fit()
-		vv?.addEventListener('resize', fit)
-		vv?.addEventListener('scroll', fit)
+		})
 
 		// Rows pass under the head only once the sheet is scrolled; until then it is part of the sheet's glass.
 		const scrolled = (): void => void head.toggleAttribute('data-over', content.scrollTop > 0)
@@ -135,8 +131,7 @@ export function phoneSheet(options: PhoneSheetOptions | false): Attachment<HTMLE
 
 		return () => {
 			cancelAnimationFrame(frame)
-			vv?.removeEventListener('resize', fit)
-			vv?.removeEventListener('scroll', fit)
+			unwatch()
 			content.removeEventListener('scroll', scrolled)
 			letGo()
 			head.remove()
