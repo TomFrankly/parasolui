@@ -641,6 +641,8 @@
    attributes the view sets on the block. Colours are the kit CodeBlock's tokens. */
 .pm-doc .pm-code-block {
 	position: relative;
+	/* A little taller under a finger. */
+	--pm-code-head-h: max(2rem, calc(var(--parasol-finger, 0px) - 0.5rem));
 	border-radius: var(--parasol-radius-6);
 	background: var(--parasol-code-bg);
 	color: var(--parasol-code-fg, var(--foreground));
@@ -674,7 +676,7 @@
 /* On paper it prints whole. */
 @media not print {
 	.pm-doc .pm-code-block[data-collapsed] > pre {
-		max-height: calc(380px - 2rem);
+		max-height: calc(380px - var(--pm-code-head-h));
 		overflow-y: auto;
 	}
 }
@@ -682,13 +684,33 @@
 .pm-doc .pm-code-head {
 	display: flex;
 	align-items: center;
-	height: 2rem;
+	height: var(--pm-code-head-h);
 	padding: 0 var(--parasol-space-1-5);
 	cursor: default;
 	user-select: none;
 }
 .pm-doc .pm-code-head button {
 	cursor: pointer;
+}
+/* In the head, on the language's line: no box of its own over the code. */
+.pm-doc .pm-code-head .parasol-action-bar {
+	top: 0;
+	right: var(--parasol-space-1);
+	height: var(--pm-code-head-h);
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+/* A finger's target, past the button's own height. */
+.pm-doc button.pm-code-language {
+	position: relative;
+}
+.pm-doc button.pm-code-language::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	inset-block: min(0px, calc((1.5rem - var(--parasol-finger, 1.5rem)) / 2));
 }
 .pm-doc .pm-code-language {
 	display: inline-flex;

@@ -17,7 +17,8 @@
 
   On a small picture the buttons would cover it: below `fullFrom` (the parent's width in pixels;
   by default twice the full bar's width, so the bar never takes more than half the picture) the
-  bar is one ⋯ button whose menu lists every action, with its icon, label and shortcut.
+  bar is one ⋯ button whose menu lists every action, with its icon, label and shortcut. Under a
+  finger a corner bar is always that one button, as it stays shown and its buttons would each be 44px.
 
   `menuAll` lists the buttons' actions in that menu too, above the `more` ones.
 
@@ -103,7 +104,9 @@
 	let room = 0
 	/** Told only of a width that folds the bar or unfolds it: a pane being dragged wakes no bar at each step. */
 	let crossed = $state(0)
-	const folds = (width: number) => buttons > 1 && width > 0 && width < threshold
+	/** On a phone under a finger (DesktopShell's --parasol-finger). */
+	let finger = false
+	const folds = (width: number) => buttons > 1 && width > 0 && (width < threshold || (finger && place === 'corner'))
 	const folded = $derived.by(() => (void crossed, void threshold, folds(room)))
 	let menuOpen = $state(false)
 	/** The ⋯ menu's actions: every action when folded, else the `more` ones. */
@@ -113,6 +116,7 @@
 		if (!parent || typeof ResizeObserver === 'undefined') return
 		const ro = new ResizeObserver(() => {
 			room = parent.clientWidth
+			finger = !!getComputedStyle(bar).getPropertyValue('--parasol-finger').trim()
 			if (folds(room) !== folded) crossed++
 		})
 		ro.observe(parent)
@@ -255,6 +259,17 @@
 		&:disabled {
 			cursor: default;
 			opacity: 0.4;
+		}
+	}
+	/* Alone in its corner a button is drawn small, its target reaching past it. */
+	.parasol-action-bar:not(.bottom, .float) > .parasol-action-bar-button:only-child {
+		position: relative;
+		width: min(var(--parasol-finger, 1.5rem), 1.75rem);
+		height: min(var(--parasol-finger, 1.5rem), 1.75rem);
+		&::after {
+			content: '';
+			position: absolute;
+			inset: min(0px, calc((1.75rem - var(--parasol-finger, 1.75rem)) / 2));
 		}
 	}
 	@media print {

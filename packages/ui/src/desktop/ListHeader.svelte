@@ -66,6 +66,13 @@
 		display: flex;
 		flex: none;
 	}
+	/* First on a phone, Back's chevron and the menu's lines start on the text's edge, their 44px targets out past it. */
+	.parasol-list-header > :global(.parasol-sidebar-show:first-child:has([data-stack-back])) {
+		margin-inline-start: calc((1.25rem - var(--parasol-control-h-md)) / 2 - 0.46875rem);
+	}
+	.parasol-list-header-lead:first-child:has(:global(> .parasol-menu-button)) {
+		margin-inline-start: calc((1rem - var(--parasol-control-h-md)) / 2 - 0.125rem);
+	}
 	/* The count sits right after the title (as Mail's and Notion's do), not out at the end where it
 	   reads as one of the header's buttons; the buttons take the end. */
 	.parasol-list-header-title {

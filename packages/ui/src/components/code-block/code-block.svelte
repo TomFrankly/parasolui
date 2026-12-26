@@ -136,7 +136,8 @@
 		} catch {
 			ok = false
 		}
-		const button = root?.querySelector<HTMLElement>(`[data-testid="${testid}-copy"]`)
+		// Copied from the ⋯ menu, which has closed: said at its button.
+		const button = root?.querySelector<HTMLElement>(`[data-testid="${testid}-copy"], [data-testid="${testid}-more"]`)
 		if (ok && button) kitHost().confirmTooltip?.(button, 'Copied')
 		copied = ok
 		clearTimeout(timer)
@@ -207,6 +208,8 @@
 <style>
 	.parasol-code-block {
 		position: relative;
+		/* A little taller under a finger. */
+		--code-head-h: max(2rem, calc(var(--parasol-finger, 0px) - 0.5rem));
 		border-radius: var(--radius-lg);
 		background: var(--parasol-code-bg);
 		color: var(--parasol-code-fg, var(--foreground));
@@ -224,11 +227,21 @@
 	.parasol-code-block-head {
 		display: flex;
 		align-items: center;
-		height: 2rem;
+		height: var(--code-head-h);
 		padding: 0 var(--parasol-inset);
 		font-size: var(--parasol-type-caption);
 		color: var(--muted-foreground);
 		user-select: none;
+	}
+	/* The bar sits in the head, on its line: no box of its own over the code. */
+	.parasol-code-block > :global(.parasol-action-bar) {
+		top: 0;
+		right: var(--parasol-space-1);
+		height: var(--code-head-h);
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
 	}
 	.parasol-code-block pre {
 		margin: 0;
@@ -331,7 +344,7 @@
 	/* The clip is the pre's content edge, not its padding edge, so no part of the next line shows
 	   in the padding under the fade. */
 	.parasol-code-block[data-collapsed] pre {
-		max-height: calc(240px - 2rem);
+		max-height: calc(240px - var(--code-head-h));
 		overflow-y: hidden;
 		clip-path: inset(0 0 var(--parasol-inset) 0);
 	}

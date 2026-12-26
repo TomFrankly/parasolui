@@ -4,7 +4,7 @@
   language button on the left, which opens the language list with a filter field, and the kit's
   ActionBar in the corner, shown on hover or focus: Copy, Collapse / Expand (a block taller than
   COLLAPSED_HEIGHT), Wrap / Unwrap lines, and Show / Hide line numbers in its ⋯ menu. Each button's
-  icon and tooltip say what it will do now. On a read-only page the language is a plain label.
+  icon and tooltip say what it will do now. On a phone they are all in the ⋯ menu. On a read-only page the language is a plain label.
 
   On the kit's Combobox and ActionBar, as the kit's CodeBlock draws its bar.
 -->
