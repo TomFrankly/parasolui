@@ -148,6 +148,155 @@ test('a tap on a list, gallery or board item opens its row', async ({ page }) =>
 	}
 })
 
+// A value in a row is 20px tall: under a finger it's part of the row, and the menu a long press opens sets it.
+test('a tap on a value or a link in a list, gallery or board item opens its row, and Edit property lists every value shown', async ({ page }) => {
+	await views(page)
+	for (const id of await viewIds(page, ['list', 'gallery', 'board'])) {
+		await page.goto(`/#/views/${id}`)
+		const item = page.locator('[data-row-id]').first()
+		await expect(item).toBeVisible()
+		const value = item.locator(':is(.dv-field, .dv-line)[data-field]')
+		const fields = await value.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.field!))
+		expect(fields.length, id).toBeGreaterThan(0)
+		for (const field of new Set(fields)) {
+			const at = await middleOf(item.locator(`:is(.dv-field, .dv-line)[data-field="${field}"]`).first())
+			await page.touchscreen.tap(at.x, at.y)
+			const back = page.getByTestId('page-close')
+			await expect(back, `${id}: ${field}`).toHaveAccessibleName('Back')
+			await expect(page.locator('[data-bits-floating-content-wrapper], [data-testid="bulk-editor"]'), `${id}: ${field}, nothing on the page pressed`).toHaveCount(0)
+			await back.tap()
+			await expect(back).toHaveCount(0)
+		}
+		const at = await middleOf(value.first())
+		const f = await finger(page)
+		await f.down(at.x, at.y)
+		await f.rest()
+		await f.up()
+		await page.getByTestId('menu-edit-property').tap()
+		for (const field of fields) await expect(page.getByTestId(`menu-edit-${field}`), id).toHaveCount(1)
+		await page.keyboard.press('Escape')
+		await page.keyboard.press('Escape')
+		await expect(page.getByRole('menu')).toHaveCount(0)
+	}
+})
+
+/** Opens a list view of the catalog's with these row options (ListRows), on fresh sample data. */
+async function listWith(page: Page, list: Record<string, unknown>) {
+	await views(page)
+	const [id] = await viewIds(page, ['list'])
+	await page.evaluate(
+		({ id, list }) => {
+			const key = 'parasol-catalog:views'
+			const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+			const walk = (o: unknown): void => {
+				if (Array.isArray(o)) o.forEach(walk)
+				else if (o && typeof o === 'object') {
+					if ('fields' in o && (o as { id?: string }).id === id) (o as { list?: unknown }).list = list
+					Object.values(o).forEach(walk)
+				}
+			}
+			walk(saved)
+			localStorage.setItem(key, JSON.stringify(saved))
+		},
+		{ id, list },
+	)
+	await page.reload()
+	await page.goto(`/#/views/${id}`)
+	await expect(page.getByTestId('list-item').first()).toBeVisible()
+}
+
+for (const list of [{ check: 'tested' }, { check: 'tested', lines: 1 }, { check: 'tested', lines: 2 }] as const) {
+	test(`a list row's checkbox (${'lines' in list ? `${list.lines} line${list.lines > 1 ? 's' : ''}` : 'as tall as it needs'}) takes a 44px touch, inside its own row`, async ({ page }) => {
+		await listWith(page, list)
+		const seen = await page.getByTestId('list-check-box').evaluateAll((boxes) =>
+			boxes.slice(0, 5).map((box) => {
+				const b = box.getBoundingClientRect()
+				const row = box.closest('[data-row-id]')!.getBoundingClientRect()
+				const [x, y] = [b.left + b.width / 2, b.top + b.height / 2]
+				const reach = (dx: number, dy: number) => {
+					let n = 0
+					while (n < 60 && box.contains(document.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 0.5
+					return n
+				}
+				const [left, right, up, down] = [reach(-1, 0), reach(1, 0), reach(0, -1), reach(0, 1)]
+				return { drawn: b.width, wide: left + right, tall: up + down, over: Math.max(row.top - (y - up), y + down - row.bottom) }
+			}),
+		)
+		expect(seen.length).toBe(5)
+		for (const s of seen) {
+			expect(s.drawn).toBe(16)
+			expect(s.wide).toBeGreaterThanOrEqual(TOUCH - 0.5)
+			expect(s.tall).toBeGreaterThanOrEqual(TOUCH - 0.5)
+			// Rows are 2px apart: short of that, no press reaches the next row's box.
+			expect(s.over).toBeLessThan(2)
+		}
+	})
+}
+
+test('a one-line list row is two lines on a phone: the title whole, its values under it', async ({ page }) => {
+	await page.goto('/#/solo/part:listrows')
+	const row = page.getByTestId('example-list-inline').locator('[data-row-id]').first()
+	await row.scrollIntoViewIfNeeded()
+	const lines = () =>
+		row.evaluate((el) => {
+			const title = el.querySelector('[data-testid="title-text"]')!
+			const values = [...el.querySelectorAll('.dv-field .dv-text')]
+			return { cut: [title, ...values].filter((t) => t.scrollWidth > t.clientWidth).map((t) => t.textContent), under: values.every((v) => v.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1) }
+		})
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect.poll(lines, `${width}`).toEqual({ cut: [], under: true })
+	}
+	// With room for both, it's one line again.
+	await page.setViewportSize({ width: 700, height: 844 })
+	await expect.poll(async () => (await lines()).under).toBe(false)
+})
+
+test('view settings on a phone close an empty search row, and keep one with a search in it', async ({ page }) => {
+	await views(page)
+	await page.getByTestId('search-button').tap()
+	await expect(page.getByTestId('search-row')).toBeVisible()
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-panel')).toBeVisible()
+	await expect(page.getByTestId('search-row')).toHaveCount(0)
+	await page.getByTestId('settings-close').tap()
+	await page.getByTestId('search-button').tap()
+	await page.keyboard.type('fill')
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-panel')).toBeVisible()
+	await expect(page.getByTestId('search-row')).toBeVisible()
+})
+
+test('⋯ with only Undo and Redo in it waits for an edit, and no other control moves as it comes', async ({ page }) => {
+	await page.goto('/#/solo/part:listrows')
+	const view = page.getByTestId('example-list-inline')
+	const bar = view.getByTestId('toolbar')
+	await bar.scrollIntoViewIfNeeded()
+	const at = () => bar.locator('button:not([data-testid="view-more"])').evaluateAll((els) => els.map((el) => `${el.getAttribute('data-testid')} ${Math.round(el.getBoundingClientRect().left)}`))
+	const before = await at()
+	await expect(bar.getByTestId('view-more')).toHaveCount(0)
+	const spot = await middleOf(view.locator('[data-row-id]').first())
+	const f = await finger(page)
+	await f.down(spot.x, spot.y)
+	await f.rest()
+	await f.up()
+	await page.getByTestId('menu-delete').tap()
+	await expect(bar.getByTestId('view-more')).toBeVisible()
+	expect(await at()).toEqual(before)
+	const { bad, seen } = await sweepBar(page, { bar, host: view, from: 356, to: 280, by: 4, parts: 'button', least: TOUCH })
+	expect(bad, seen.join(' ')).toEqual([])
+	await bar.getByTestId('view-more').tap()
+	await page.getByTestId('view-undo').tap()
+	await expect(view.locator('[data-row-id]')).toHaveCount(4)
+})
+
+test('a toolbar with its view’s name, not tabs, shortens the name before it runs into Filter', async ({ page }) => {
+	await page.goto('/#/solo/part:viewhost')
+	const view = page.getByTestId('example-narrow')
+	const { bad, seen } = await sweepBar(page, { bar: view.getByTestId('toolbar'), host: view, from: 340, to: 260, by: 5, parts: 'button' })
+	expect(bad, seen.join(' ')).toEqual([])
+})
+
 // A long press opens the menu a right-click opens, and nothing else: no page, no edit, no text selected.
 test('a long press on a table value, or a list, gallery or board item, opens its menu and nothing else', async ({ page }) => {
 	await views(page)

@@ -133,6 +133,13 @@
 	const showHiddenLabel = $derived(hiddenRows === 1 ? `Show the hidden ${vm.words.row}` : `Show the ${hiddenRows} hidden ${vm.words.rows}`)
 	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone, trash: !!vm.source.trashed }))
 
+	/**
+	 * On a phone with nothing of the app's in it, ⋯ holds only Undo and Redo: until one of them can be
+	 * used there's no button. Its room is kept, and it comes first of the end's buttons, where that
+	 * room is part of the bar's empty middle: nothing moves as it comes and goes with an edit.
+	 */
+	const undoOnly = $derived(more.length > 0 && more.every((g) => g.every((m) => m.kind === 'undo' || m.kind === 'redo')))
+
 	let file = $state<HTMLInputElement>()
 	let bar = $state<HTMLElement>()
 	/**
@@ -169,6 +176,10 @@
 		barWidth = el.clientWidth
 		return () => ro.disconnect()
 	}
+	// A phone's settings are the whole screen under the bar: a search row with nothing in it closes as they open.
+	$effect(() => {
+		if (vm.settings && viewport.phone) untrack(() => !vm.view.search && (searchOpen = false))
+	})
 	async function openRow() {
 		searchOpen = true
 		await tick()
@@ -342,13 +353,41 @@
 	</DropdownMenu.Root>
 {/snippet}
 
+<!-- The ⋯ menu (more-items.ts). -->
+{#snippet moreMenu()}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="min-w-48">
+			{#each more as group, i (i)}
+				{#if i}<DropdownMenu.Separator />{/if}
+				{#each group as m (m.kind === 'app' ? `app-${m.item.id}` : m.kind)}
+					{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
+					{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
+					{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
+						<DropdownMenu.CheckboxItem bind:checked={safeCSV} indicator="switch" data-testid="export-csv-safe" {@attach shellTooltip({ text: 'Text that starts with =, +, - or @ is exported with an apostrophe before it, so a spreadsheet doesn’t run it as a formula' })}><ParasolIcon name="lucide:file-check" />Safe for spreadsheets</DropdownMenu.CheckboxItem>
+					{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
+					{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
+					{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut keys={m.item.keys} />{/if}</DropdownMenu.Item>{/if}
+				{/each}
+			{/each}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <!-- One Tab stop for the buttons (rule 30, rovingToolbar): ← → move between them; the views' tabs and the search field keep their own stops and keys. -->
-<div class="dv-toolbar" data-stack-bar role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-bare={!rule || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
+<div class="dv-toolbar" data-stack-bar role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-folded={folded || undefined} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-bare={!rule || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
 	<!-- A hidden sidebar's button (only while it's hidden, in a DesktopShell). -->
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if lead}<div class="dv-lead">{@render lead()}</div>{/if}
 	{#if viewsPart}<ViewTabs {vm} {views} {labels} {fold} tabs={showTabs} collapsed={step >= 3} foldAdd={step >= 5} bind:menu={viewMenu} />{/if}
 	<div class="dv-end">
+	{#if undoOnly}
+		{#if vm.canUndo || vm.canRedo}{@render moreMenu()}{:else}<span class="dv-more-room" aria-hidden="true"></span>{/if}
+	{/if}
 	{#if compact}
 		{#if hiddenRows}{@render hiddenMenu()}{/if}
 	{:else}
@@ -399,30 +438,8 @@
 		{:else}
 		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties} and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
 		{/if}
-		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone. -->
-		{#if more.length}
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="min-w-48">
-				{#each more as group, i (i)}
-					{#if i}<DropdownMenu.Separator />{/if}
-					{#each group as m (m.kind === 'app' ? `app-${m.item.id}` : m.kind)}
-						{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
-						{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
-						{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
-							<DropdownMenu.CheckboxItem bind:checked={safeCSV} indicator="switch" data-testid="export-csv-safe" {@attach shellTooltip({ text: 'Text that starts with =, +, - or @ is exported with an apostrophe before it, so a spreadsheet doesn’t run it as a formula' })}><ParasolIcon name="lucide:file-check" />Safe for spreadsheets</DropdownMenu.CheckboxItem>
-						{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
-						{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
-						{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut keys={m.item.keys} />{/if}</DropdownMenu.Item>{/if}
-					{/each}
-				{/each}
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		{/if}
+		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone; alone in it, they put it first (undoOnly). -->
+		{#if more.length && !undoOnly}{@render moreMenu()}{/if}
 		{#if end}<div class="dv-lead">{@render end()}</div>{/if}
 		{#if onnew}
 			<!-- Its word while there's room, then its icon with the word in the tooltip (the bar never wraps). -->
@@ -481,6 +498,10 @@
 			gap: 0;
 		}
 	}
+	/* A phone's smallest form: the view's name keeps its letters, and its icon goes. */
+	:global([data-phone]) .dv-toolbar[data-folded] :global(.dv-view-title > :first-child) {
+		display: none;
+	}
 	.dv-toolbar :global(button) {
 		min-height: var(--parasol-bar-control-h);
 		min-width: var(--parasol-finger, 0px);
@@ -522,6 +543,11 @@
 		gap: var(--parasol-space-0-5);
 		margin-inline-start: auto;
 		flex-shrink: 0;
+	}
+	/* ⋯'s place while it has nothing to offer: as wide as the button. */
+	.dv-more-room {
+		flex: none;
+		width: var(--parasol-bar-control-h);
 	}
 	.dv-toolbar :global(.dv-settings) {
 		min-width: var(--parasol-bar-control-h);
