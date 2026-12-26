@@ -80,7 +80,7 @@
 	data-focus-park
 	bind:this={el}
 	bind:value
-	class={['parasol-page-title-field', className]}
+	class={['parasol-page-title-field parasol-field-text', className]}
 	data-variant={variant}
 	data-size={size}
 	rows="1"
@@ -109,7 +109,8 @@
 		background: transparent;
 		/* A page's title is its biggest text: a Heading 1 beside the view, a step over it as a whole
 		   page (30, then 32: a Heading 1 under it reads smaller without being dwarfed, as on Notion’s page). */
-		font-size: var(--parasol-type-page-h1);
+		--parasol-field-size: var(--parasol-type-page-h1);
+		font-size: var(--parasol-field-size);
 		/* The page's font (writingSetting.text.font); unset, the app's. */
 		font-family: var(--parasol-editor-font);
 		font-weight: 700;
@@ -117,11 +118,11 @@
 		color: var(--foreground);
 	}
 	.parasol-page-title-field[data-size='page'] {
-		font-size: var(--parasol-type-page-title);
+		--parasol-field-size: var(--parasol-type-page-title);
 	}
 	/* A muted line under the title: a Heading 3's size, the body's weight. */
 	.parasol-page-title-field[data-variant='subtitle'] {
-		font-size: var(--parasol-type-page-h3);
+		--parasol-field-size: var(--parasol-type-page-h3);
 		font-weight: 400;
 		color: var(--muted-foreground);
 		white-space: nowrap;
@@ -129,7 +130,7 @@
 	}
 	/* A subtitle at the text's size, wrapping like the text under it (a message's preview text). */
 	.parasol-page-title-field[data-variant='subtitle'][data-size='body'] {
-		font-size: var(--parasol-type-page-body);
+		--parasol-field-size: var(--parasol-type-page-body);
 		line-height: var(--parasol-leading-page-body);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;

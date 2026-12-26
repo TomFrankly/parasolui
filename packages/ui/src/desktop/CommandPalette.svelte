@@ -1050,6 +1050,7 @@
 				{/if}
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
+					class="parasol-field-text"
 					bind:this={field}
 					{@attach (el) => el.focus()}
 					bind:value={query}

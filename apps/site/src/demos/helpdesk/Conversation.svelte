@@ -163,7 +163,7 @@
 	<section class="hd-main" aria-label={subject}>
 		<PageHeader title={subject} compact>
 			{#snippet leading()}
-				<Button variant="ghost" size="icon-sm" aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
+				<Button variant="ghost" size="icon-sm" data-stack-back={p.stacked ? '' : undefined} aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
 					<ParasolIcon name={p.stacked ? 'lucide:chevron-left' : 'lucide:panel-right-close'} class={p.stacked ? 'size-5' : undefined} />
 				</Button>
 			{/snippet}

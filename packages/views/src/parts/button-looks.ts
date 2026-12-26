@@ -16,8 +16,8 @@ export const quietIcon = 'text-muted-foreground'
  */
 export const pick = 'dvp-pick min-w-0 shrink justify-start gap-1.5 px-2 font-normal bg-transparent dark:bg-transparent border-input dark:border-input hover:border-(--input-hover)'
 
-/** A kit Input in a panel: the pickers' height (the kit Select's, 32px) and their side padding. */
-export const panelField = 'h-8 px-2'
+/** A kit Input in a panel: as tall as the pickers (the kit's own height), with their side padding. */
+export const panelField = 'px-2'
 
 /** A chip in the filter bar (the sort chip, a group's, a rule's): a ghost `size="xs"` Button as a pill filled with the theme's primary tint (the colors are panel.css's --dv-chip-*). */
 export const chip = 'dv-chip-group h-7 gap-1.5 px-2.5 font-medium rounded-full bg-(--dv-chip-fill) text-(--dv-chip-text) hover:bg-(--dv-chip-fill-hover) hover:text-(--dv-chip-text-on) aria-expanded:bg-(--dv-chip-fill-open) aria-expanded:text-(--dv-chip-text-on)'

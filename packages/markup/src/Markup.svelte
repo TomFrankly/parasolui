@@ -386,7 +386,7 @@
 
 	function editorStyle(node: Text): string {
 		const cs = getComputedStyle(node.parentElement!);
-		return [`font: ${cs.font}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
+		return [`font: ${cs.font}`, `--parasol-field-size: ${cs.fontSize}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
 	}
 
 	/** Where the words being typed are; an empty copy's are where its block is. */
@@ -1292,7 +1292,7 @@
 	>
 		<textarea
 			data-markup-tip
-			class="parasol-markup-tip-field text-label min-w-40 resize-none rounded px-1.5 py-1"
+			class="parasol-markup-tip-field parasol-field-text text-label min-w-40 resize-none rounded px-1.5 py-1"
 			rows="1"
 			aria-label="Tooltip text"
 			placeholder="New tooltip"
@@ -1336,7 +1336,7 @@
 {#if editing}
 	<textarea
 		bind:this={editor}
-		class="parasol-markup-inline fixed z-[2147483003] resize-none overflow-x-hidden overflow-y-auto rounded-sm p-0"
+		class="parasol-markup-inline parasol-field-text fixed z-[2147483003] resize-none overflow-x-hidden overflow-y-auto rounded-sm p-0"
 		style="{editing.style}; left: {editing.box.left - 3}px; top: {editing.box.top - 2}px; min-width: {Math.max(24, editing.box.width + 6)}px; max-width: {vw - editing.box.left - EDGE}px; min-height: {editing.box.height + 4}px; max-height: {Math.max(editing.box.height + 4, vh - editing.box.top - EDGE)}px; padding: 2px 3px"
 		rows="1"
 		spellcheck="true"
@@ -1405,7 +1405,7 @@
 						{#if f.attr}<code class="bg-muted text-muted-foreground text-caption rounded px-1">{f.attr}</code>{/if}
 						{#if f.source && f.source.at !== inspecting.source?.at}<span class="text-muted-foreground text-caption ml-auto truncate font-mono font-normal">{f.source.at.replace(/:\d+$/, '')}</span>{/if}
 					</span>
-					<textarea class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
+					<textarea class="parasol-markup-field parasol-field-text parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
 					{#if was != null}<span class="text-muted-foreground text-caption block truncate">Was “{was}”</span>{/if}
 				</label>
 			{:else}
@@ -1469,7 +1469,7 @@
 		{/if}
 		<textarea
 			data-markup-note
-			class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5"
+			class="parasol-markup-field parasol-field-text parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5"
 			rows="3"
 			aria-label="Note"
 			placeholder={noting.tip != null ? 'What should this tooltip say or do?' : 'What should change here?'}

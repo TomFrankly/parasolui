@@ -172,7 +172,7 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		width: 100%;
-		height: var(--parasol-space-8);
+		height: max(var(--parasol-space-8), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1-5);
 		border-radius: var(--parasol-radius-6);
 		font-size: var(--parasol-type-body);

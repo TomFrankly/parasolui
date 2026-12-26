@@ -238,8 +238,8 @@
 		display: inline-grid;
 		flex: none;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
+		width: max(2rem, var(--parasol-finger, 0px));
+		height: max(2rem, var(--parasol-finger, 0px));
 		/* The name field's own box: its border, radius and fill (Input). */
 		border: 1px solid var(--input);
 		border-radius: var(--radius-lg, var(--parasol-radius-8));
@@ -299,7 +299,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-2);
-		height: var(--parasol-space-8);
+		height: max(var(--parasol-space-8), var(--parasol-finger, 0px));
 		padding: 0 var(--p);
 		border-radius: var(--parasol-radius-6);
 		font-size: var(--parasol-type-body);

@@ -634,10 +634,11 @@ The nav block above passes `onmenu={phone ? () => (drawerOpen = true) : undefine
 the drawer when a page is picked. On a phone a row's page is stacked in place of the view, with
 Back.
 
-A tap does what a click does, and in an editable view a click on a value edits it:
+A tap does what a click does, with one difference on a touch screen:
 
-- In a List or on a board's card, a tap on a value edits it, and a tap on the title opens the row.
-  Pass `clickToEdit={!phone}` so a tap anywhere on the item opens its row on a phone.
+- In a List or on a card, a tap anywhere on the item opens its row, on its values and links too.
+  Values are edited on the row's page, or from the menu a long press opens (Edit property). With
+  `open={false}` there is no row to open, so a tap on a value edits it.
 - In a Table, a tap on a value types into it, and a long press opens the row's menu. Pass
   `open={phone ? 'row' : 'button'}` so a tap opens the row instead.
 

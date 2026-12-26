@@ -523,7 +523,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "A click on a property's value in a list row or on a board card edits it there (a checkbox\nticks or clears itself), as in a table; the title and the rest of the item still open it.\nOn by default; false makes the whole item open its row, values too."
+			"description": "A click on a property's value in a list row or on a board card edits it there (a checkbox\nticks or clears itself), as in a table; the title and the rest of the item still open it.\nOn by default; false makes the whole item open its row, values too, as a tap on a touch\nscreen always does (a long press opens the menu, whose Edit property sets a value)."
 		}
 	],
 	"extends": []

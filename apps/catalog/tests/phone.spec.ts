@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Locator, type Page } from '@playwright/test'
 import { sweepBar } from '@parasolui/checks/bar-sweep'
 import { finger, middleOf } from './views-helpers'
 
@@ -146,6 +146,183 @@ test('a tap on a list, gallery or board item opens its row', async ({ page }) =>
 		await page.touchscreen.tap(box.x + box.width / 2, box.y + Math.min(box.height / 2, 20))
 		await expect(page.getByTestId('page-close'), id).toHaveAccessibleName('Back')
 	}
+})
+
+// A value in a row is 20px tall: under a finger it's part of the row, and the menu a long press opens sets it.
+test('a tap on a value or a link in a list, gallery or board item opens its row, and Edit property lists every value shown', async ({ page }) => {
+	await views(page)
+	for (const id of await viewIds(page, ['list', 'gallery', 'board'])) {
+		await page.goto(`/#/views/${id}`)
+		const item = page.locator('[data-row-id]').first()
+		await expect(item).toBeVisible()
+		const value = item.locator(':is(.dv-field, .dv-line)[data-field]')
+		const fields = await value.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.field!))
+		expect(fields.length, id).toBeGreaterThan(0)
+		for (const field of new Set(fields)) {
+			const at = await middleOf(item.locator(`:is(.dv-field, .dv-line)[data-field="${field}"]`).first())
+			await page.touchscreen.tap(at.x, at.y)
+			const back = page.getByTestId('page-close')
+			await expect(back, `${id}: ${field}`).toHaveAccessibleName('Back')
+			await expect(page.locator('[data-bits-floating-content-wrapper], [data-testid="bulk-editor"]'), `${id}: ${field}, nothing on the page pressed`).toHaveCount(0)
+			await back.tap()
+			await expect(back).toHaveCount(0)
+		}
+		const at = await middleOf(value.first())
+		const f = await finger(page)
+		await f.down(at.x, at.y)
+		await f.rest()
+		await f.up()
+		await page.getByTestId('menu-edit-property').tap()
+		for (const field of fields) await expect(page.getByTestId(`menu-edit-${field}`), id).toHaveCount(1)
+		await page.keyboard.press('Escape')
+		await page.keyboard.press('Escape')
+		await expect(page.getByRole('menu')).toHaveCount(0)
+	}
+})
+
+/** Opens a list view of the catalog's with these row options (ListRows), on fresh sample data. */
+async function listWith(page: Page, list: Record<string, unknown>) {
+	await views(page)
+	const [id] = await viewIds(page, ['list'])
+	await page.evaluate(
+		({ id, list }) => {
+			const key = 'parasol-catalog:views'
+			const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+			const walk = (o: unknown): void => {
+				if (Array.isArray(o)) o.forEach(walk)
+				else if (o && typeof o === 'object') {
+					if ('fields' in o && (o as { id?: string }).id === id) (o as { list?: unknown }).list = list
+					Object.values(o).forEach(walk)
+				}
+			}
+			walk(saved)
+			localStorage.setItem(key, JSON.stringify(saved))
+		},
+		{ id, list },
+	)
+	await page.reload()
+	await page.goto(`/#/views/${id}`)
+	await expect(page.getByTestId('list-item').first()).toBeVisible()
+}
+
+for (const list of [{ check: 'tested' }, { check: 'tested', lines: 1 }, { check: 'tested', lines: 2 }] as const) {
+	test(`a list row's checkbox (${'lines' in list ? `${list.lines} line${list.lines > 1 ? 's' : ''}` : 'as tall as it needs'}) takes a 44px touch, inside its own row`, async ({ page }) => {
+		await listWith(page, list)
+		const seen = await page.getByTestId('list-check-box').evaluateAll((boxes) =>
+			boxes.slice(0, 5).map((box) => {
+				const b = box.getBoundingClientRect()
+				const row = box.closest('[data-row-id]')!.getBoundingClientRect()
+				const [x, y] = [b.left + b.width / 2, b.top + b.height / 2]
+				const reach = (dx: number, dy: number) => {
+					let n = 0
+					while (n < 60 && box.contains(document.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 0.5
+					return n
+				}
+				const [left, right, up, down] = [reach(-1, 0), reach(1, 0), reach(0, -1), reach(0, 1)]
+				return { drawn: b.width, wide: left + right, tall: up + down, over: Math.max(row.top - (y - up), y + down - row.bottom) }
+			}),
+		)
+		expect(seen.length).toBe(5)
+		for (const s of seen) {
+			expect(s.drawn).toBe(16)
+			expect(s.wide).toBeGreaterThanOrEqual(TOUCH - 0.5)
+			expect(s.tall).toBeGreaterThanOrEqual(TOUCH - 0.5)
+			// Rows are 2px apart: short of that, no press reaches the next row's box.
+			expect(s.over).toBeLessThan(2)
+		}
+	})
+}
+
+test('a one-line list row is two lines on a phone: the title whole, its values under it', async ({ page }) => {
+	await page.goto('/#/solo/part:listrows')
+	const row = page.getByTestId('example-list-inline').locator('[data-row-id]').first()
+	await row.scrollIntoViewIfNeeded()
+	const lines = () =>
+		row.evaluate((el) => {
+			const title = el.querySelector('[data-testid="title-text"]')!
+			const values = [...el.querySelectorAll('.dv-field .dv-text')]
+			return { cut: [title, ...values].filter((t) => t.scrollWidth > t.clientWidth).map((t) => t.textContent), under: values.every((v) => v.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1) }
+		})
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect.poll(lines, `${width}`).toEqual({ cut: [], under: true })
+	}
+	// With room for both, it's one line again.
+	await page.setViewportSize({ width: 700, height: 844 })
+	await expect.poll(async () => (await lines()).under).toBe(false)
+})
+
+test('view settings on a phone close an empty search row, and keep one with a search in it', async ({ page }) => {
+	await views(page)
+	await page.getByTestId('search-button').tap()
+	await expect(page.getByTestId('search-row')).toBeVisible()
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-panel')).toBeVisible()
+	await expect(page.getByTestId('search-row')).toHaveCount(0)
+	await page.getByTestId('settings-close').tap()
+	await page.getByTestId('search-button').tap()
+	await page.keyboard.type('fill')
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-panel')).toBeVisible()
+	await expect(page.getByTestId('search-row')).toBeVisible()
+})
+
+test('⋯ with only Undo and Redo in it waits for an edit, and no other control moves as it comes', async ({ page }) => {
+	await page.goto('/#/solo/part:listrows')
+	const view = page.getByTestId('example-list-inline')
+	const bar = view.getByTestId('toolbar')
+	await bar.scrollIntoViewIfNeeded()
+	const at = () => bar.locator('button:not([data-testid="view-more"])').evaluateAll((els) => els.map((el) => `${el.getAttribute('data-testid')} ${Math.round(el.getBoundingClientRect().left)}`))
+	const before = await at()
+	await expect(bar.getByTestId('view-more')).toHaveCount(0)
+	const spot = await middleOf(view.locator('[data-row-id]').first())
+	const f = await finger(page)
+	await f.down(spot.x, spot.y)
+	await f.rest()
+	await f.up()
+	await page.getByTestId('menu-delete').tap()
+	await expect(bar.getByTestId('view-more')).toBeVisible()
+	expect(await at()).toEqual(before)
+	const { bad, seen } = await sweepBar(page, { bar, host: view, from: 356, to: 280, by: 4, parts: 'button', least: TOUCH })
+	expect(bad, seen.join(' ')).toEqual([])
+	await bar.getByTestId('view-more').tap()
+	await page.getByTestId('view-undo').tap()
+	await expect(view.locator('[data-row-id]')).toHaveCount(4)
+})
+
+test('a toolbar with its view’s name, not tabs, shortens the name before it runs into Filter', async ({ page }) => {
+	await page.goto('/#/solo/part:viewhost')
+	const view = page.getByTestId('example-narrow')
+	const { bad, seen } = await sweepBar(page, { bar: view.getByTestId('toolbar'), host: view, from: 340, to: 260, by: 5, parts: 'button' })
+	expect(bad, seen.join(' ')).toEqual([])
+})
+
+test('a table row’s checkbox and Select all each take a 44px touch, and the grip a hold replaces is gone', async ({ page }) => {
+	await views(page)
+	await page.goto(`/#/views/${(await viewIds(page, ['table']))[0]}`)
+	const picks = page.getByTestId('row-pick')
+	await expect(picks.first()).toBeVisible()
+	await expect(page.getByTestId('grip').first()).toBeHidden()
+	const reach = (el: Element) => {
+		const b = el.getBoundingClientRect()
+		const [x, y] = [b.left + b.width / 2, b.top + b.height / 2]
+		const run = (dx: number, dy: number) => {
+			let n = 0
+			while (n < 60 && el.contains(document.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 0.5
+			return n
+		}
+		return { wide: run(-1, 0) + run(1, 0), tall: run(0, -1) + run(0, 1) }
+	}
+	for (const target of [page.getByTestId('select-all'), picks.nth(0), picks.nth(1)]) {
+		const r = await target.evaluate(reach)
+		expect(r.wide).toBeGreaterThanOrEqual(TOUCH - 0.5)
+		expect(r.tall).toBeGreaterThanOrEqual(TOUCH - 0.5)
+	}
+	// At its far edge, where the grip was.
+	const at = (await picks.first().boundingBox())!
+	await page.touchscreen.tap(at.x + 4, at.y + at.height / 2)
+	await expect(page.getByTestId('select-all')).toHaveAttribute('aria-checked', 'mixed')
+	await expect(page.locator('[data-testid="row-pick"]').first().locator('.dv-box svg')).toHaveCount(1)
 })
 
 // A long press opens the menu a right-click opens, and nothing else: no page, no edit, no text selected.
@@ -1019,25 +1196,160 @@ test('every button in a toolbar, the sidebar and a page’s bar takes a 44px tou
 	expect(await short(page, '.parasol-sidebar-drawer, [role="dialog"]')).toEqual([])
 })
 
+/** The text fields on the page whose text is under 16px, which iOS zooms the page into on focus: name and size. */
+const smallFields = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), textarea, [contenteditable="true"]')]
+			.filter((el) => el.checkVisibility({ visibilityProperty: true }) && parseFloat(getComputedStyle(el).fontSize) < 16)
+			.map((el) => `${el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.tagName}: ${getComputedStyle(el).fontSize}`),
+	)
+
+test('a kit text field’s text is at least 16px', async ({ page }) => {
+	for (const part of ['input', 'textarea', 'numberfield', 'timefield', 'numberrange', 'xypad', 'searchfield', 'inlineedit', 'markdownsource', 'chatcomposer', 'fieldkinds', 'app-css']) {
+		await page.goto(`/#/solo/part:${part}`)
+		await expect(page.locator(`[data-entry="part:${part}"]`)).toBeVisible()
+		// Its fields that are text until they're pressed.
+		if (part === 'inlineedit') await page.getByRole('button', { name: 'Rename' }).tap()
+		expect(await smallFields(page), part).toEqual([])
+	}
+})
+
+test('text typed in a view’s rows and its settings is at least 16px', async ({ page }) => {
+	await views(page)
+	// A table's cell, open for typing.
+	const cell = firstCell(page)
+	const box = (await cell.boundingBox())!
+	await page.touchscreen.tap(box.x + 12, box.y + box.height / 2)
+	await page.touchscreen.tap(box.x + 12, box.y + box.height / 2)
+	await expect(cell.locator(':is(input, textarea, [contenteditable="true"])')).toHaveCount(1)
+	expect(await smallFields(page)).toEqual([])
+	await page.keyboard.press('Escape')
+	// The view's name and the search for a property.
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-name')).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+	await page.getByTestId('settings-fields').tap()
+	await expect(page.getByTestId('fields-panel')).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+	await page.getByTestId('settings-close').tap()
+	// A new row's title, typed in the list.
+	await page.getByTestId('view-options').tap()
+	await page.getByRole('menuitemradio', { name: 'Feature list' }).tap()
+	await page.getByTestId('list-new').first().tap()
+	await expect(page.locator('[data-testid="list"] :is(input, textarea, [contenteditable="true"])').first()).toBeVisible()
+	expect(await smallFields(page)).toEqual([])
+})
+
+/** The kit's controls that sit side by side, and the box they are in. */
+const CONTROLS: [part: string, within: string][] = [
+	['button', 'body'],
+	['splitbutton', 'body'],
+	['select', 'body'],
+	['segmentedcontrol', '.parasol-seg'],
+	['settingrow', 'body'],
+	['chatactions', 'body'],
+	['chatcomposer', 'body'],
+	['groupheader', 'body'],
+]
+
+test('the kit’s controls take a 44px touch, clear of their neighbors, on a phone upright and on its side', async ({ page }) => {
+	for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+		await page.setViewportSize(size)
+		for (const [part, within] of CONTROLS) {
+			await page.goto(`/#/solo/part:${part}`)
+			await expect(page.locator(`[data-entry="part:${part}"]`)).toBeVisible()
+			expect(await short(page, within), `${part} at ${size.width}px`).toEqual([])
+		}
+	}
+})
+
+test('a view’s settings, its properties and a toast’s buttons take a 44px touch', async ({ page }) => {
+	await views(page)
+	await page.getByTestId('settings-toggle').tap()
+	await expect(page.getByTestId('settings-name')).toBeVisible()
+	expect(await short(page, '.dv-settings-rows')).toEqual([])
+	await page.getByTestId('settings-fields').tap()
+	await expect(page.getByTestId('fields-panel')).toBeVisible()
+	expect(await short(page, '[data-testid="fields-panel"]')).toEqual([])
+	await page.goto('/#/solo/part:toaster')
+	await page.getByRole('button', { name: 'With Undo' }).tap()
+	const undo = page.locator('.parasol-toast').getByRole('button', { name: 'Undo' })
+	await expect(undo).toBeVisible()
+	await expect(async () => expect(await short(page, '.parasol-toast')).toEqual([])).toPass()
+})
+
+test('on a phone on its side a sidebar’s footer scrolls with its list', async ({ page }) => {
+	await page.setViewportSize({ width: 844, height: 390 })
+	await page.goto('/#/solo/part:sidebar')
+	const sidebar = page.locator('.parasol-sidebar').first()
+	await expect(sidebar).toBeVisible()
+	const at = await sidebar.evaluate((el) => {
+		el.style.height = '240px'
+		const body = el.querySelector<HTMLElement>('.parasol-sidebar-body')!
+		return { scrolls: el.scrollHeight > el.clientHeight, whole: body.scrollHeight <= body.clientHeight + 1 }
+	})
+	expect(at).toEqual({ scrolls: true, whole: true })
+})
+
 // The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
-test('a list header’s Back starts on the text’s edge, its 44px target out past it', async ({ page }) => {
+test('Back starts on the text’s edge in every kind of bar, its 44px target out past it', async ({ page }) => {
+	// Where the chevron starts from the bar's edge: 20px, a list's text edge, so it stays put as screens come and go.
+	const at = (back: Locator) =>
+		back.evaluate((button) => {
+			const bar = button.closest('[data-stack-bar]')!.getBoundingClientRect()
+			const box = button.getBoundingClientRect()
+			return { chevron: Math.round(button.querySelector('svg path')!.getBoundingClientRect().left - bar.left), width: box.width, inside: box.left >= bar.left }
+		})
+	const placed = async (back: Locator) => {
+		await expect(back).toBeInViewport()
+		await expect(async () => expect(await at(back)).toEqual({ chevron: 20, width: TOUCH, inside: true })).toPass()
+	}
+	// A row's page.
+	await views(page)
+	await openRow(page).tap()
+	await placed(page.getByTestId('page-close'))
+	// A list's header.
 	await page.goto('/#/solo/part:sidebar')
 	await page.locator('.parasol-sidebar').getByRole('button', { name: 'Archive' }).first().tap()
-	const back = page.locator('[data-stack-back]')
-	await expect(back).toBeInViewport()
-	// Once the page has slid in.
-	await expect(async () => {
-		const at = await back.evaluate((button) => {
-			const header = button.closest<HTMLElement>('.parasol-list-header')!
-			const shell = button.closest('.parasol-desktop-shell')!.getBoundingClientRect()
-			const chevron = button.querySelector('svg path')!.getBoundingClientRect()
-			const box = button.getBoundingClientRect()
-			return { chevron: chevron.left - header.getBoundingClientRect().left - parseFloat(getComputedStyle(header).paddingLeft), width: box.width, inside: box.left - shell.left }
-		})
-		expect(Math.abs(at.chevron)).toBeLessThanOrEqual(1)
-		expect(at.width).toBeGreaterThanOrEqual(TOUCH)
-		expect(at.inside).toBeGreaterThanOrEqual(0)
-	}).toPass()
+	await placed(page.locator('.parasol-list-header [data-stack-back]'))
+	// A page's header, whose own padding is the wider bar gutter.
+	await page.goto('/#/solo/part:desktopshell')
+	await page.locator('.parasol-sidebar').getByRole('button', { name: 'Files' }).first().tap()
+	await placed(page.locator('.parasol-page-header [data-stack-back]'))
+})
+
+test('no scroller keeps room for a scrollbar: a page’s cover reaches both edges, its text and a list’s rows have equal sides', async ({ page }) => {
+	const kept = () =>
+		page.evaluate(() =>
+			[...document.querySelectorAll<HTMLElement>('*')]
+				.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.checkVisibility() && el.offsetWidth - el.clientWidth > 2)
+				.map((el) => el.className),
+		)
+	/** The room at the start and end of `inner` in `outer`. */
+	const sides = (inner: Locator, outer: string) =>
+		inner.evaluate((el, outer) => {
+			const [a, b] = [el.getBoundingClientRect(), el.closest(outer)!.getBoundingClientRect()]
+			return [Math.round(a.left - b.left), Math.round(b.right - a.right)]
+		}, outer)
+	await views(page)
+	await openRow(page).tap()
+	await expect(page.locator('.dv-inner').last()).toBeVisible()
+	expect(await kept()).toEqual([])
+	const [start, end] = await sides(page.locator('.dv-title-field').last(), '.dv-page')
+	expect([start, end]).toEqual([24, 24])
+	await page.goto('/#/solo/part:listpane')
+	const row = page.locator('.parasol-list-row').first()
+	await expect(row).toBeVisible()
+	const [left, right] = await sides(row, '.parasol-list')
+	expect(left).toBe(right)
+	expect(await kept()).toEqual([])
+})
+
+test('a page header beside its actions drops the line under its title', async ({ page }) => {
+	await page.goto('/#/solo/part:pageheader')
+	const header = page.getByTestId('pageheader-host')
+	await expect(header.getByRole('heading', { name: 'Billing' })).toBeVisible()
+	await expect(header.getByText('Plan, invoices and payment')).toBeHidden()
 })
 
 test('a code block’s actions are one ⋯ on its language’s line, clear of the code', async ({ page }) => {

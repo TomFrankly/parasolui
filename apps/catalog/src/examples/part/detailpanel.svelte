@@ -94,8 +94,8 @@
 
 <div class="flex flex-col gap-3">
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-		<label class="flex items-center gap-2"><Switch bind:checked={loading} />Loading</label>
-		<label class="flex items-center gap-2"><Switch bind:checked={stacked} />Back button (a phone)</label>
+		<label class="flex items-center gap-2 pointer-coarse:min-h-(--parasol-finger)"><Switch bind:checked={loading} />Loading</label>
+		<label class="flex items-center gap-2 pointer-coarse:min-h-(--parasol-finger)"><Switch bind:checked={stacked} />Back button (a phone)</label>
 	</div>
 
 	<div class="border-border flex h-80 overflow-hidden rounded-lg border">

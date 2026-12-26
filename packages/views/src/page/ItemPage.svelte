@@ -432,7 +432,7 @@
 >
 	{#snippet bar()}
 		{#if barOver}{@render barOver()}{:else}
-		{#if as !== 'center' || stacked}<Button variant="ghost" size="icon-sm" aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
+		{#if as !== 'center' || stacked}<Button variant="ghost" size="icon-sm" data-stack-back={back ? '' : undefined} aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
 		{#if !stacked}<Button variant="ghost" size="icon-sm" aria-label={modeLabel} onclick={() => vm.open(id, as === 'page' ? peek : 'page')} data-testid="page-mode" {@attach shellTooltip({ text: modeLabel })}><!-- At the page's top-left, so its arrows point up-left and down-right (Lucide's, mirrored). --><ParasolIcon name={as === 'page' ? 'lucide:minimize-2' : 'lucide:maximize-2'} class="dv-mirror" /></Button>{/if}
 		{#if crumbs}<span class="flex min-w-0 flex-1 items-center">{@render crumbs()}</span>{:else}<span class="flex-1"></span>{/if}
 		<PrevNext position={at >= 0 ? formatOf(at + 1, vm.rowCount) : undefined} onprev={at > 0 ? () => vm.step(-1) : undefined} onnext={at >= 0 && at < vm.rowCount - 1 ? () => vm.step(1) : undefined} />
@@ -579,6 +579,19 @@
 			white-space: nowrap;
 		}
 	}
+	/* An upright phone's page is a little wider than that with no scrollbar's room taken from it:
+	   still each label over its value, as DetailFields stacks them. */
+	@media (pointer: coarse) {
+		@container parasol-fields (max-width: 28em) {
+			.dv-props :global(.parasol-fields dl) {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.dv-props :global(.parasol-fields dt) {
+				min-height: 0;
+				padding-top: var(--parasol-space-1);
+			}
+		}
+	}
 	/* The picture slot brings its own inset (a hairline on hover). */
 	.dv-props :global(.parasol-fields-live:has(> .dv-slot)) {
 		padding: 0;
@@ -595,6 +608,15 @@
 		color: inherit;
 		font-weight: inherit;
 		text-align: start;
+	}
+	/* Under a finger: the target runs up into the gap over the name, never down over its value. */
+	@media (pointer: coarse) {
+		.dv-props :global(.dv-prop-name) {
+			min-height: var(--parasol-space-8);
+		}
+		.dv-props :global(.dv-prop-name::before) {
+			inset-block: calc(var(--parasol-space-8) - var(--parasol-finger)) 0;
+		}
 	}
 	.dv-props :global(.dv-prop-label) {
 		min-width: 0;

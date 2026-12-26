@@ -325,7 +325,7 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	/* Under a finger each is a target of its own (DesktopShell). */
+	/* Under a finger each is a target of its own. */
 	.parasol-sidebar-menu > :global(button) {
 		min-width: var(--parasol-finger, 0px);
 		min-height: var(--parasol-finger, 0px);
@@ -461,7 +461,7 @@
 		inset-inline-start: 0.25rem;
 		display: grid;
 		place-items: center;
-		/* Under a finger its target runs on past it, over the start of the label (DesktopShell). */
+		/* Under a finger its target runs on past it, over the start of the label. */
 		--parasol-sidebar-reach: max(0px, calc(var(--parasol-finger, 0px) - 1.5rem));
 		width: calc(1.5rem + var(--parasol-sidebar-reach));
 		padding-inline-end: var(--parasol-sidebar-reach);

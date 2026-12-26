@@ -274,6 +274,7 @@
 
 	function editorAttributes() {
 		return {
+			class: 'parasol-field-text',
 			role: 'textbox',
 			'aria-multiline': 'true',
 			'aria-label': 'Formula',
@@ -764,7 +765,7 @@
 </script>
 
 <div
-	class="formula-input"
+	class="formula-input parasol-field-text"
 	style:max-height="calc(var(--formula-input-min, 9em) + {extraHeight}px)"
 	bind:this={host}></div>
 
