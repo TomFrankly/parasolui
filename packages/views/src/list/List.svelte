@@ -771,6 +771,13 @@
 		opacity: 1;
 		pointer-events: auto;
 	}
+	/* Without a hover to bring it up it always shows, as the table's does: iPhone's Safari spends a first tap on showing what :hover reveals. */
+	@media (hover: none) {
+		.dv-title-line :global(.dv-open) {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
 	/* A drag held over the middle of a row: what's held goes into it, as its sub-items (parts/item-drag.ts INTO). */
 	.dv-item:global(.parasol-drop-into) {
 		background: color-mix(in oklab, var(--primary) 12%, var(--background));

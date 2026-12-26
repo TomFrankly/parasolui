@@ -130,13 +130,21 @@
 		background: var(--primary);
 		border-color: var(--primary);
 	}
-	:global([role='row']:hover) .dv-box,
 	.on .dv-box {
 		display: grid;
 	}
-	:global([role='row']:hover) .dv-n,
 	.on .dv-n {
 		visibility: hidden;
+	}
+	/* focus-ok: a pointer's box; the keyboard selects rows through the grid's own keys. Only with a pointer
+	   that hovers: iPhone's Safari spends a first tap on showing what :hover reveals. */
+	@media (hover: hover) {
+		:global([role='row']:hover) .dv-box {
+			display: grid;
+		}
+		:global([role='row']:hover) .dv-n {
+			visibility: hidden;
+		}
 	}
 	/* Fingers only: a hold anywhere on the row opens its menu or lifts it, so the grip (16px, and unseen
 	   without a hover) goes and the box takes the whole gutter. The box and number stay where they were. */

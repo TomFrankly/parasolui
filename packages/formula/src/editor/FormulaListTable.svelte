@@ -146,6 +146,14 @@
 		pointer-events: auto;
 	}
 
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		:global(.formula-list-table-row-copy) {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+
 	@media (hover: hover) {
 		:global(.formula-list-table-row-copy):hover {
 			background: var(--formula-bg-0);

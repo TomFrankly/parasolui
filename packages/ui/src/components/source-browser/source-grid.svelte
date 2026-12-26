@@ -744,6 +744,12 @@
 	.parasol-source-cell:focus-within .parasol-source-menu {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.parasol-source-menu {
+			opacity: 1;
+		}
+	}
 	.parasol-source-ghost,
 	.parasol-source-skeleton span {
 		width: var(--tile-w);

@@ -1608,7 +1608,13 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	.dv-cell:hover > .dv-copy.focus,
+	/* focus-ok: the :focus-within rule below shows it too. Only with a pointer that hovers: iPhone's Safari spends a first tap on showing what :hover reveals. */
+	@media (hover: hover) {
+		.dv-cell:hover > .dv-copy.focus {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
 	.dv-table:focus-within .dv-copy.focus,
 	.dv-copy:has(:global([data-copy-morph='copied'])) {
 		opacity: 1;

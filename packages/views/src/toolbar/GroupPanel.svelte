@@ -232,6 +232,12 @@
 	.dv-grow:focus-within :global(.dv-grow-hide) {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.dv-grow :global(.dv-grow-hide) {
+			opacity: 1;
+		}
+	}
 	.dv-grow.lifted {
 		z-index: 1;
 		box-shadow: var(--parasol-elevation-card);
