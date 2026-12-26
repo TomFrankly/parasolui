@@ -66,6 +66,8 @@ describe('shadcn token bridge', () => {
 				// [data-slot][data-parasol-hold(='holding'|'done')]: a Button's hold-to-confirm fill.
 				// html.parasol-ui-scaled / html.parasol-viewport-cover: the popup's scale and cover (extension sheet).
 				// input:not([type=…]): every text-like input ends a long value in "…" (rule 77), kit or not.
+				// .parasol-field-text: a class a field is given on purpose (rule 113), so it restyles nothing by itself.
+				if (part === '.parasol-field-text') continue
 				if (/^input:not\((\[type='[a-z]+'\](, )?)+\)$/.test(part)) continue
 				expect(part, part).toMatch(/^(:root|\.ui-lab-dark|(:root:is\([^)]*\) |:where\(\.parasol-desktop, \[data-parasol-density='desktop'\]\) |(\.dark|\.dark-mode) )?\[data-slot(='[\w-]+')?\](\[data-parasol-(button|menu|tabs|input|tooltip|toolbar|date)\]|\[data-parasol-dialog(='(modal|confirm)')?\]|\[data-parasol-hold(='(holding|done)')?\])?|html\.parasol-ui-scaled .*|html\.parasol-viewport-cover:not\(\.parasol-writer\) \.parasol-card-dialog-box\[data-slot='dialog-card-box'\])$/)
 			}
