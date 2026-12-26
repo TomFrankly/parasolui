@@ -663,7 +663,7 @@
 	/* Under a finger: names that read before the row scrolls, a 44px × on the open tab alone. */
 	@media (pointer: coarse) {
 		.parasol-dtab {
-			--parasol-dtab-name: 10ch;
+			--parasol-dtab-name: 11ch;
 			min-width: calc(var(--parasol-dtab-pad) + var(--parasol-icon-sm) + 0.375rem + var(--parasol-dtab-name) + var(--parasol-dtab-end));
 		}
 		.parasol-dtab:not(:has(:global(.parasol-dtab-icon))) {

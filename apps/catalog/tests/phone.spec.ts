@@ -679,6 +679,24 @@ for (const [place, open] of Object.entries(EDITORS)) {
 	})
 }
 
+test('a row page’s values start under their labels at every phone width', async ({ page }) => {
+	for (const width of [320, 375, 390, 402, 430]) {
+		await page.setViewportSize({ width, height: 844 })
+		await views(page)
+		await openRow(page).tap()
+		const props = page.getByTestId('page-properties')
+		await expect(props.locator('dt').first()).toBeVisible()
+		const off = await props.evaluate((el) =>
+			[...el.querySelectorAll('dt')].map((dt) => {
+				const start = (e: Element) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft)
+				const value = dt.nextElementSibling!.querySelector('.parasol-fields-button, .parasol-fields-plain')
+				return value ? Math.round(start(value) - dt.getBoundingClientRect().left) : 0
+			}),
+		)
+		expect(off.filter((px) => Math.abs(px) > 1), `${width}px wide`).toEqual([])
+	}
+})
+
 test('several choices in a sheet are kept by a tap outside, and leaving the find field keeps it open', async ({ page }) => {
 	const cell = await EDITORS['a table cell'](page, 'lands')
 	const editor = page.getByTestId('editor-sheet')

@@ -1584,8 +1584,18 @@
 			left: auto;
 			flex-shrink: 0;
 			margin-inline-start: var(--parasol-space-1-5);
+			/* Drawn small, so the title keeps its room; a finger's target reaches past it. */
+			min-width: var(--parasol-space-6);
 			opacity: 1;
 			pointer-events: auto;
+		}
+		.dv-cell :global(.dv-open::after) {
+			content: '';
+			position: absolute;
+			inset: 50% auto auto 50%;
+			width: var(--parasol-finger, 100%);
+			height: var(--parasol-finger, 100%);
+			translate: -50% -50%;
 		}
 	}
 	/* A value's copy button: over the end of the value, centred on its first line, as the title's Open

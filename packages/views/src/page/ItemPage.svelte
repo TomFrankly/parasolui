@@ -590,6 +590,15 @@
 				min-height: 0;
 				padding-top: var(--parasol-space-1);
 			}
+			.dv-props :global(.parasol-fields dd + dt) {
+				margin-top: var(--parasol-space-2);
+			}
+			.dv-props :global(.parasol-fields-title) {
+				margin-bottom: var(--parasol-space-4);
+			}
+			.dv-props :global(:is(.parasol-fields-button, .parasol-fields-plain, .parasol-fields-live, .parasol-fields-edit)) {
+				margin-inline-start: calc(-1 * var(--parasol-space-2));
+			}
 		}
 	}
 	/* The picture slot brings its own inset (a hairline on hover). */
