@@ -619,9 +619,21 @@ async function layoutValue(page: Page, kind: string, field: string) {
 	await views(page)
 	const [id] = await viewIds(page, [kind])
 	await page.goto(`/#/views/${id}`)
-	const value = page.locator(`[data-row-id] [data-set-field="${field}"]`).first()
-	await value.tap()
+	const value = page.locator(`[data-row-id] :is(.dv-field, .dv-line)[data-field="${field}"]`).first()
+	await viaMenu(page, value, field)
 	return value
+}
+/** A tap on a value in a list row or a card opens its row; holding it opens the menu that edits it. */
+async function viaMenu(page: Page, value: Locator, field: string) {
+	// A menu or sheet that has just closed lets the page take a touch again a moment later.
+	await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none')
+	const at = await middleOf(value)
+	const f = await finger(page)
+	await f.down(at.x, at.y)
+	await f.rest()
+	await f.up()
+	await page.getByTestId('menu-edit-property').tap()
+	await page.getByTestId(`menu-edit-${field}`).tap()
 }
 /** Each of `targets` takes a finger: 44px tall at least, and as wide unless `narrow` says how wide. */
 async function takesFinger(targets: Locator, narrow = TOUCH) {
@@ -646,7 +658,7 @@ for (const [place, open] of Object.entries(EDITORS)) {
 		await takesFinger(editor.getByRole('option'))
 		await takesFinger(editor.getByRole('combobox'))
 		expect(await fontSize(editor.getByRole('combobox'))).toBeGreaterThanOrEqual(16)
-		const again = () => (place === 'a row page' ? page.getByTestId('page-prop-priority') : value).tap()
+		const again = () => (place === 'a list row' || place === 'a board card' ? viaMenu(page, value, 'priority') : (place === 'a row page' ? page.getByTestId('page-prop-priority') : value).tap())
 		const back = async () => {
 			await expect(editor).toHaveCount(0)
 			// The property's button on a page, else the view: never the page's first link, or nothing.
