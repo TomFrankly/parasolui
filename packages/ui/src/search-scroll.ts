@@ -24,6 +24,19 @@ export function scrollListToTop(list: Element | null | undefined): void {
 const lastQuery = new WeakMap<Element, unknown>()
 
 /**
+ * Whether a list may have scrolled since it was last put at its top. Asking `scrollTop` instead, with
+ * the rows a key found just drawn, has the browser lay the page out there and then, once a key.
+ */
+const scrolled = new WeakMap<Element, boolean>()
+function toTop(list: Element | null | undefined): void {
+	if (!list) return
+	if (!scrolled.has(list)) list.addEventListener('scroll', () => scrolled.set(list, true), { passive: true })
+	else if (!scrolled.get(list)) return
+	scrolled.set(list, false)
+	scrollListToTop(list)
+}
+
+/**
  * Scrolls the element it's attached to back to the top whenever `query` changes (not when it
  * first mounts). `{@attach searchScrollsToTop(query)}` on a list's scroller; when the rows
  * scroll in an outer box (a list inside a page or a popover body), pass it as `scroller`.
@@ -34,7 +47,7 @@ export function searchScrollsToTop(
 ): Attachment<HTMLElement> {
 	return (node) => {
 		if (lastQuery.has(node) && !Object.is(lastQuery.get(node), query)) {
-			scrollListToTop(scroller ? scroller() : node)
+			toTop(scroller ? scroller() : node)
 		}
 		lastQuery.set(node, query)
 	}

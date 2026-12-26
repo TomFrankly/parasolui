@@ -5,7 +5,8 @@ import { isRich, plainText } from './rich'
 
 // Rich text reads as its plain text (./rich), for format, copy, sort, filters and groups.
 // A framed picture reads as its address.
-export const text = (v: Value) => (v === null ? '' : Array.isArray(v) ? v.join(', ') : isRich(v) ? plainText(v) : isIconCell(v) ? iconCellText(v) : isPicture(v) ? v.src : String(v))
+// A value a row's own object gives as undefined is none, as a key it doesn't have is.
+export const text = (v: Value | undefined) => (v === null || v === undefined ? '' : Array.isArray(v) ? v.join(', ') : isRich(v) ? plainText(v) : isIconCell(v) ? iconCellText(v) : isPicture(v) ? v.src : String(v))
 export const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 const AS_TEXT = new Set<string>(['text', 'url', 'email', 'phone'])

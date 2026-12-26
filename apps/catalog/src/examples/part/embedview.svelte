@@ -19,7 +19,7 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4">
+	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4 pl-10">
 		<PageEditor {doc} onchange={(d) => (doc = d)} pictureBar services={{ embeds }} />
 	</div>
 	<pre class="max-w-2xl overflow-auto rounded-lg bg-muted p-3 text-label whitespace-pre-wrap" aria-label="Markdown">{markdown}</pre>
