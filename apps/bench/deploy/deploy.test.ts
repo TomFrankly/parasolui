@@ -10,8 +10,8 @@ import { expect, onTestFinished, test } from 'vitest'
 import { buildSite } from './build.mjs'
 import { check, filesNamedIn } from './check.mjs'
 import { writeConfig } from './config.mjs'
-import { HERE, IMMUTABLE, REVALIDATE, WORKER, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
-import { datasetFiles, digests, folderOf, localProblem, plan, pool, servesHost } from './upload-data.mjs'
+import { CSP, HERE, HSTS, IMMUTABLE, REVALIDATE, WORKER, appUrl, checkSite, corsRules, dataCacheControl, dataUrl, headersFile, readSite, redact, sitemapFile, wranglerConfig } from './site.mjs'
+import { JOBS, RequestError, datasetFiles, digests, folderOf, howToResume, localProblem, plan, pool, retryAfterMs, retrying, servesHost, upload, wranglerError } from './upload-data.mjs'
 import missing from './worker/missing.mjs'
 
 const site = checkSite({ worker: 'app', host: 'kit.example.com', base: '/demo/', repo: 'https://example.com/repo', data: { bucket: 'app-data', host: 'data.kit.example.com', dataset: 'v2' } })
@@ -76,13 +76,25 @@ test('a missing file answers 404 with the 404 page and the pages’ headers, and
 	for (const path of ['/demo/assets/gone-12345678.js', '/assets/gone-12345678.css', '/nope', '/demo/nope']) {
 		const { res, asked } = await askMissing(path, { headers: { 'If-None-Match': '"x"' } })
 		expect([res.status, res.headers.get('cache-control'), await res.text()], path).toEqual([404, 'no-store', '<h1>Not here</h1>'])
-		expect(Object.fromEntries(res.headers), path).toEqual({ 'cache-control': 'no-store', 'content-security-policy': "object-src 'none'", 'content-type': 'text/html', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' })
+		expect(Object.fromEntries(res.headers), path).toEqual({ 'cache-control': 'no-store', 'content-security-policy': "object-src 'none'", 'content-type': 'text/html', 'referrer-policy': 'no-referrer', 'strict-transport-security': HSTS, 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' })
 		expect(asked.map((r) => [r.url, r.headers.has('if-none-match')])).toEqual([['https://kit.example.com/404', false]])
 	}
 	const head = (await askMissing('/nope', { method: 'HEAD' })).res
 	expect([head.status, head.headers.get('cache-control'), await head.text()]).toEqual([404, 'no-store', ''])
 	const post = (await askMissing('/nope', { method: 'POST' })).res
 	expect([post.status, post.headers.get('allow'), post.headers.get('cache-control')]).toEqual([405, 'GET, HEAD', 'no-store'])
+})
+
+test('every answer keeps other sites from framing it and the browser on https, for this host alone', async () => {
+	const all = headersFile(site).split(/\n(?=\/)/).find((block) => block.startsWith('/*\n'))!
+	expect(all).toContain("\n  Content-Security-Policy: frame-ancestors 'self'\n")
+	expect(all).toMatch(/\n {2}Strict-Transport-Security: max-age=86400\n/)
+	// Two rules with one header would be joined on the paths both match.
+	for (const name of ['Content-Security-Policy', 'Strict-Transport-Security']) expect(headersFile(site).split(`${name}:`), name).toHaveLength(2)
+	// The Worker's own answers, where no page gave it headers to copy.
+	const gone = (await askMissing('/nope', {}, () => new Response('', { status: 500 }))).res
+	const post = (await askMissing('/nope', { method: 'POST' })).res
+	for (const res of [gone, post]) expect([res.headers.get('content-security-policy'), res.headers.get('strict-transport-security')]).toEqual([CSP, HSTS])
 })
 
 test('a missing file still answers 404, uncached, when the 404 page can’t be read', async () => {
@@ -282,6 +294,118 @@ test('the pool runs every item, a few at a time, and reports the first failure',
 	})
 	expect([seen.sort(), most]).toEqual([[1, 2, 3, 4, 5, 6], 2])
 	await expect(pool([1, 2], 2, async (n) => (n === 2 ? Promise.reject(new Error('two')) : undefined))).rejects.toThrow('two')
+})
+
+/** What `retrying` waited, in ms, before `send` succeeded or it gave up; `random` 1 is the longest each wait can be. */
+async function waits(send: () => unknown, random = 1) {
+	const waited: number[] = []
+	const error = await retrying(async () => send(), { wait: async (ms: number) => void waited.push(ms), random: () => random }).then(() => null, (e: Error) => e)
+	return { waited, error }
+}
+const refused = (status: number | null, retryAfter: number | null = null) => () => {
+	throw new RequestError(`refused ${status}`, { status, retryAfter })
+}
+
+test('a 429 or 5xx is tried again after longer and longer waits, each partly random, for minutes', async () => {
+	for (const status of [429, 500, 503]) {
+		const longest = await waits(refused(status))
+		expect(longest.waited.slice(0, 7)).toEqual([2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000])
+		expect(longest.error?.message).toBe(`refused ${status}`)
+		const shortest = await waits(refused(status), 0)
+		expect(shortest.waited).toEqual(longest.waited.map((ms) => ms / 2))
+		// Cloudflare's API can refuse a busy account for 5 minutes.
+		expect(shortest.waited.reduce((a, b) => a + b)).toBeGreaterThan(300_000)
+	}
+	let left = 2
+	const passes = await waits(() => (left-- ? refused(429)() : 'sent'))
+	expect([passes.waited, passes.error]).toEqual([[2000, 4000], null])
+})
+
+test('a wait is never shorter than the server’s Retry-After, and one too long to wait for ends the run', async () => {
+	expect((await waits(refused(429, 45_000), 0)).waited.slice(0, 2)).toEqual([45_000, 45_000])
+	expect((await waits(refused(429, 45_000))).waited[0]).toBe(46_000)
+	expect((await waits(refused(429, 3_600_000))).waited).toEqual([])
+	expect(retryAfterMs('30')).toBe(30_000)
+	expect(retryAfterMs('Thu, 01 Jan 2026 00:01:00 GMT', Date.parse('2026-01-01T00:00:00Z'))).toBe(60_000)
+	expect(retryAfterMs('Thu, 01 Jan 2026 00:00:00 GMT', Date.parse('2026-01-01T00:01:00Z'))).toBe(0)
+	for (const none of [null, '', ' ', 'soon']) expect(retryAfterMs(none)).toBeNull()
+})
+
+test('an answer no wait can change isn’t tried again; no answer at all is, a few times', async () => {
+	for (const status of [400, 401, 403]) expect((await waits(refused(status))).waited).toEqual([])
+	expect((await waits(refused(null))).waited).toEqual([2000, 4000, 8000])
+})
+
+test('the status and Retry-After are read out of Wrangler’s output', () => {
+	const said = (out: string) => {
+		const { status, retryAfter } = wranglerError('failed', out)
+		return [status, retryAfter]
+	}
+	expect(said('\x1b[31m✘ \x1b[41;31m[\x1b[41;97mERROR\x1b[41;31m]\x1b[0m Failed to fetch /accounts/x/r2/buckets/app-data/objects/v2/a-503.json - 429: Too Many Requests;')).toEqual([429, null])
+	expect(said('Failed to fetch /accounts/x/r2/buckets/b/objects/k - 502: Bad Gateway;\n  The API responded with a "Retry-After" header indicating you should wait 12 second(s) before retrying.')).toEqual([502, 12_000])
+	expect(said('You are not logged in. 429 files')).toEqual([null, null])
+})
+
+/** An upload of three files to a bucket and a data host that are maps here: `answer` can refuse a put with Wrangler's output. */
+function fakeUpload(answer: (key: string, times: number) => string | undefined = () => undefined, options: { jobs?: number; dryRun?: boolean } = {}) {
+	const dir = dataset([{ path: 'index.json', body: '{}' }, { path: 'a.json', body: '[1]' }, { path: 'b.json', body: '[2]' }])
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+	const stored = new Map<string, Buffer>()
+	const asked = new Map<string, number>()
+	const waited: number[] = []
+	let running = 0
+	let most = 0
+	const run = async (args: string[]) => {
+		if (args[2] === 'domain') return `domain: ${site.data.host}\nenabled: Yes`
+		const key = args[3].replace(`${site.data.bucket}/`, '')
+		asked.set(key, (asked.get(key) ?? 0) + 1)
+		most = Math.max(most, ++running)
+		await new Promise((done) => setTimeout(done, 2))
+		running--
+		const refusal = answer(key, asked.get(key)!)
+		if (refusal) throw wranglerError(`wrangler failed: ${refusal}`, refusal)
+		stored.set(key, readFileSync(args[args.indexOf('--file') + 1]))
+		return ''
+	}
+	const request = async (url: string) => {
+		const body = stored.get(new URL(url).pathname.slice(1))
+		if (!body) return new Response(null, { status: 404 })
+		return new Response(null, { headers: { 'content-length': String(body.length), etag: `"${createHash('md5').update(body).digest('hex')}"` } })
+	}
+	const go = () => upload(dir, { site, log: () => {}, run, request, wait: async (ms: number) => void waited.push(ms), random: () => 1, ...options })
+	return { dir, go, asked, waited, stored, most: () => most }
+}
+const slowDown = 'Failed to fetch /accounts/x/r2/buckets/app-data/objects/k - 429: Too Many Requests;'
+
+test('an upload that’s told to slow down waits and sends every file', async () => {
+	const { go, asked, waited, stored } = fakeUpload((key, times) => (key === 'v2/a.json' && times < 4 ? slowDown : undefined))
+	expect((await go()).uploaded.sort()).toEqual(['a.json', 'b.json', 'index.json', 'manifest.json'])
+	expect([asked.get('v2/a.json'), asked.get('v2/b.json'), waited]).toEqual([4, 1, [2000, 4000, 8000]])
+	expect([...stored.keys()].slice(-2)).toEqual(['v2/index.json', 'v2/manifest.json'])
+})
+
+test('an upload that gives up says how to resume, and the next run sends only the rest', async () => {
+	let down = true
+	const { dir, go, asked, stored } = fakeUpload((key) => (down && key === 'v2/a.json' ? slowDown : undefined))
+	const error: Error = await go().then(() => new Error('it passed'), (e) => e)
+	expect(error.message).toContain('429: Too Many Requests')
+	expect(error.message).toContain('already on the data host are skipped')
+	expect(error.message).toContain(`node apps/bench/deploy/upload-data.mjs ${dir} --jobs 1`)
+	// The version can't be opened yet: what names its files isn't there.
+	expect([...stored.keys()]).toEqual(['v2/b.json'])
+	down = false
+	expect((await go()).skipped).toBe(1)
+	expect(asked.get('v2/b.json')).toBe(1)
+})
+
+test('three files upload at a time unless --jobs says otherwise, and the way to resume keeps what was asked', async () => {
+	expect(JOBS).toBe(3)
+	const one = fakeUpload(undefined, { jobs: 1 })
+	await one.go()
+	expect(one.most()).toBe(1)
+	expect(howToResume('/data/v2', { jobs: 8, status: 429 })).toMatch(/upload-data\.mjs \/data\/v2 --jobs 4$/)
+	expect(howToResume('/data/v2')).toMatch(/ --jobs 3$/)
+	expect(howToResume("/my data/it's", { dryRun: true })).toContain(`'/my data/it'\\''s' --dry-run --jobs 3`)
 })
 
 test('ids are taken out of Wrangler’s output before it’s printed', () => {

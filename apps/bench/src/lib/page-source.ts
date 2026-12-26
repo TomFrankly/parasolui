@@ -43,7 +43,6 @@ export class PageSource extends MemorySource {
 		this.collection = c
 		this.#links = links
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false }
-		this.removeRows = undefined as never
 	}
 	#books = new Set<string>()
 	#pages = new Set<string>()

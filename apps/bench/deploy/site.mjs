@@ -14,6 +14,14 @@ export const REVALIDATE = 'no-cache'
 /** The data files a browser always revalidates: what names every other file. */
 export const ENTRY_FILES = ['manifest.json', 'index.json']
 
+/** worker/missing.mjs, which imports nothing, has these two as well. */
+export const CSP = "frame-ancestors 'self'"
+/**
+ * Browsers use only https for this host for a day after each visit. A short time while it's new,
+ * since it can't be taken back early; this host alone (no includeSubDomains, no preload).
+ */
+export const HSTS = 'max-age=86400'
+
 /** The Workers runtime version the site is deployed against. */
 const COMPATIBILITY_DATE = '2026-11-24'
 
@@ -111,6 +119,9 @@ export function headersFile(site) {
 		// site.json's `search: false`: the whole host stays out of search, for a site that isn't ready
 		// to be found. robots.txt still lets crawlers in, or they would never read this.
 		...(site.search === false ? ['  X-Robots-Tag: noindex'] : []),
+		// Another site can't put a page here in a frame. (Not a whole policy: scripts and styles load as before.)
+		`  Content-Security-Policy: ${CSP}`,
+		`  Strict-Transport-Security: ${HSTS}`,
 		'  X-Content-Type-Options: nosniff',
 		'  Referrer-Policy: strict-origin-when-cross-origin',
 		'',

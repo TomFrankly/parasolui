@@ -6,6 +6,13 @@
 //
 // It has no imports: Wrangler uploads this file as it is (`no_bundle` in site.mjs).
 
+/** Set where the 404 page's answer has none; the same as in site.mjs's `_headers`. */
+const DEFAULTS = {
+	'Content-Security-Policy': "frame-ancestors 'self'",
+	'Strict-Transport-Security': 'max-age=86400',
+	'Referrer-Policy': 'strict-origin-when-cross-origin',
+}
+
 const plain = (text, status, headers) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...headers } })
 
 /** The 404 page's answer, with the headers `_headers` gives every page; plain text if the page can't be read. */
@@ -31,7 +38,7 @@ export default {
 		for (const name of ['ETag', 'Last-Modified', 'CF-Cache-Status']) headers.delete(name)
 		headers.set('X-Robots-Tag', 'noindex')
 		headers.set('X-Content-Type-Options', 'nosniff')
-		if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+		for (const [name, value] of Object.entries(DEFAULTS)) if (!headers.has(name)) headers.set(name, value)
 		return request.method === 'HEAD' ? new Response(null, answer) : answer
 	},
 }
