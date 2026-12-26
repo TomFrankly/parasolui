@@ -1811,7 +1811,14 @@ test('in a phone’s month a swipe on an event scrolls, and one held drags to an
 	await swipe.move(from.x, from.y - 120)
 	await swipe.up()
 	await expect(page.getByTestId('page-close')).toHaveCount(0)
-	await cal.locator('.dv-cal-scroll').evaluate((el) => (el.scrollTop = 0))
+	// The swipe's coasting ends first: a press on a list still moving only stops it.
+	await cal.locator('.dv-cal-scroll').evaluate(async (el) => {
+		for (let was = NaN, still = 0; still < 10; was = el.scrollTop) {
+			await new Promise(requestAnimationFrame)
+			still = el.scrollTop === was ? still + 1 : 0
+		}
+		el.scrollTop = 0
+	})
 	const at = await middleOf(item)
 	const to = await middleOf(cal.locator('[data-day="2026-11-19"]'))
 	const drag = await finger(page)
