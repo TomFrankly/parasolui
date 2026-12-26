@@ -14,6 +14,8 @@
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
 	import { windowWhileFilling } from '../parts/hold-top.svelte'
+	import { subgroupColumn } from './subgroups'
+	import { joinPlace, keepPlace } from '../parts/view-place.svelte'
 
 	let {
 		vm,
@@ -70,6 +72,11 @@
 		},
 	)
 
+	// svelte-ignore state_referenced_locally (a column is drawn for one group and sub-group)
+	const place = subgroup === undefined ? keepPlace(() => vm, `column:${group.key}`, () => ({ win, keys: (id) => [id] })) : null
+	// svelte-ignore state_referenced_locally
+	if (subgroup !== undefined) joinPlace(() => vm, 'board', win, (id, g) => (g === null || g === subgroupColumn(subgroup, group.key) ? [id] : []), () => el)
+
 	// In a sub-group the column is as tall as its cards and the board scrolls, not the column: the
 	// cards drawn are those near the board's screen, from where the column sits in it. Without this a
 	// sub-group's column drew only its first cards, wherever the board was scrolled.
@@ -88,7 +95,7 @@
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach subgroup === undefined && searchScrollsToTop(vm.view.search)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach place} {@attach subgroup === undefined && searchScrollsToTop(vm.view.search)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 	{#each win.drawn as p (p.key)}

@@ -10,6 +10,7 @@
 	import Card from './Card.svelte'
 	import { pressItem } from '../parts/items'
 	import { RowWindow } from '@parasolui/ui/list'
+	import { joinPlace } from '../parts/view-place.svelte'
 
 	let {
 		vm,
@@ -65,6 +66,10 @@
 		},
 	)
 	$effect(() => (scroller ? win.scroller(scroller) : undefined))
+	joinPlace(() => vm, 'gallery', win, (id, g) => (g === null || g === group ? [id] : []), () => el, (id) => {
+		const i = placeOf(id)
+		return i < 0 ? undefined : ids[Math.floor(i / cols) * cols + at]
+	})
 
 	const key = $props.id()
 	$effect(() => {

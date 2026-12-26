@@ -43,13 +43,14 @@
 	import { keepBars, keepEvents, keepSame, perPlace, sameList } from './keep'
 	import { KeptDates, KeptEvents } from './kept-dates'
 	import TimeGrid from './TimeGrid.svelte'
+	import { comingBack, keepNote, keepPlace } from '../parts/view-place.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
 
 	const cal = $derived(calendarOf(vm.view, vm.source.fields))
 	const span = $derived(cal.span)
 	/** A day in the month or week shown. */
-	let anchor = $state(todayKey())
+	let anchor: string = $state(keepNote(() => vm, 'day', () => (anchor === todayKey() ? '' : anchor)) || todayKey())
 	const weeks = $derived(weeksFor(anchor, span, cal.weekStart, cal.weekends))
 	const hours = $derived(span !== 'month')
 	const today = $derived(todayKey())
@@ -436,8 +437,12 @@
 		await tick()
 		root?.querySelector(`.dv-cal-scroll [data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 	}
+	// The hours are kept by how far down they're scrolled, a month by the week at its top.
+	const place = keepPlace(() => vm, 'days', () => ({ by: root?.querySelector('.dv-cal-weeks') ? 'data-day' : null }))
+	const sidePlace = keepPlace(() => vm, 'sidebar', () => ({ by: 'data-list-id' }))
 	/** The sidebar opens at today (the first day from today with rows). */
 	const atToday = (el: HTMLElement) => {
+		if (comingBack(untrack(() => vm))) return
 		el.querySelector<HTMLElement>('[data-list-today]')?.scrollIntoView({ block: 'start' })
 	}
 
@@ -529,7 +534,7 @@
 	{:else}
 		<div class="dv-cal-body">
 		{#if cal.sidebar}
-			<nav class="dv-cal-side parasol-scroll-inset" aria-label="{vm.words.Rows} by day" data-testid="calendar-sidebar" {@attach atToday} {@attach markScrolls()}>
+			<nav class="dv-cal-side parasol-scroll-inset" aria-label="{vm.words.Rows} by day" data-testid="calendar-sidebar" {@attach atToday} {@attach sidePlace} {@attach markScrolls()}>
 				{#each listed as g (g.day)}
 					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day === ahead ? '' : undefined}>
 						<h3 class="dv-cal-side-head" class:today={g.day === today}>{dayName(g.day)}</h3>
@@ -557,7 +562,7 @@
 				{#if !listed.length && !undated.length}<p class="dv-cal-side-none">No {vm.words.rows}</p>{/if}
 			</nav>
 		{/if}
-		<div class="dv-cal-scroll parasol-scroll-inset" {@attach markScrolls()}>
+		<div class="dv-cal-scroll parasol-scroll-inset" {@attach place} {@attach markScrolls()}>
 			{#if hours}
 				<div role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
 					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} lane={LANE} {auto} fields={propFields} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />

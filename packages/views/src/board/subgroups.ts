@@ -57,3 +57,6 @@ export function subgroupStep(subgroups: readonly Subgroup[], from: string, key: 
 	}
 	return from
 }
+
+/** A sub-group's column by name, for the place of a card in a board with sub-groups (parts/view-place). */
+export const subgroupColumn = (subgroup: string, group: string) => `${subgroup}\u0000${group}`

@@ -348,6 +348,7 @@
 	import { reloadPage, reloadSays, whenIdle, type Lazy } from '@parasolui/ui/lazy'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
+	import { ViewPlaces } from './parts/view-place.svelte'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
 	import { rowIntent } from './parts/row-intent'
 	import SlowLine from './parts/SlowLine.svelte'
@@ -692,8 +693,17 @@
 	})
 	/** The toolbar's New: the app's own (`onnew`), else a row added in the view (`newRow`). */
 	const newHandler = $derived(onnew ?? (newRow && vm.source.addRow ? () => void (newRow === 'top' ? vm.addRowFirst() : vm.addRow()) : undefined))
+	// A person's place in each view, for as long as this is drawn (parts/view-place): noted while the
+	// layout they leave still is, and put back before the one they come to is drawn.
+	const places = new ViewPlaces()
 	$effect.pre(() => {
-		shownVm = { source, vm }
+		const was = shownVm
+		const now = (shownVm = { source, vm })
+		if (!was || was.vm === now.vm) return
+		untrack(() => {
+			places.leave(was.source, was.vm)
+			places.back(now.source, now.vm, (opened ?? null) === last ? null : (opened ?? null))
+		})
 	})
 	// A model the view is done with (another view, another source, or the view gone) stops listening
 	// to the source; the source often lives for the whole session.

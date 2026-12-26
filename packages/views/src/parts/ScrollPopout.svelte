@@ -22,6 +22,7 @@
 	import { placeInGroup } from '../core/group-places'
 	import { onceRows } from '../core/once-rows'
 	import { placeOf } from '../core/query'
+	import { comingBack } from './view-place.svelte'
 
 	let { win, vm, rowOf }: { win: RowWindow<T>; vm: ViewModel; /** The row an item is (or starts with); none for a heading. */ rowOf: (item: T) => string | undefined } = $props()
 
@@ -63,7 +64,8 @@
 		const sc = win.element
 		const first = last === null
 		last = y
-		if (first || !sc || !win.on) return
+		// Nor for a view being put back where it was left.
+		if (first || !sc || !win.on || comingBack(untrack(() => vm))) return
 		// The heights the window read as the scroll came in: reading the scroller's own here, after
 		// the rows for this frame were drawn, made the browser lay the page out an extra time a frame.
 		const height = win.scrollHeight
