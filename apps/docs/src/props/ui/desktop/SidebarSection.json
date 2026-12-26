@@ -27,8 +27,8 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"default": "false",
-			"description": "The label folds the section away and back (a chevron after it on hover)."
+			"default": "true",
+			"description": "The label folds the section away and back (a chevron after it on hover). False leaves a plain heading."
 		},
 		{
 			"name": "open",
@@ -37,7 +37,7 @@
 			"required": false,
 			"default": "true",
 			"bindable": true,
-			"description": "Whether a collapsible section's rows show."
+			"description": "Whether the section's rows show; bind it to keep it across visits."
 		},
 		{
 			"name": "actions",

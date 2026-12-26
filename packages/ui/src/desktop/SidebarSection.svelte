@@ -1,14 +1,14 @@
 <!--
   A labelled group of SidebarItems. In a rail the label hides and a rail divider (the kit Separator, rule 44) takes its place; the first section has none;
   with `hideInRail` the whole section goes (a long list of rows without icons).
-  `collapsible` makes the label a button that folds the section away, as Notion's and Finder's
-  sidebar sections do: a chevron right after the label shows on hover (and while folded, so a
-  folded section says so). Bind `open` to keep it across visits. `actions` go at the heading's end
+  The label is a button that folds the section away, as Notion's and Finder's sidebar sections
+  do: a chevron right after the label shows on hover (and while folded, so a folded section says
+  so). Bind `open` to keep it across visits; `collapsible={false}` leaves a plain heading. `actions` go at the heading's end
   (a ⋯ menu of the section's options, as Notion's and Obsidian's sidebar headings have): they show
   while the heading is pointed at, holds focus or has its menu open, and always on a touch screen.
   A rail has no heading, so it has no actions.
 
-    <SidebarSection label="Folders" collapsible bind:open={foldersOpen}>…</SidebarSection>
+    <SidebarSection label="Folders" bind:open={foldersOpen}>…</SidebarSection>
     <SidebarSection label="Folders">{#snippet actions()}<DropdownMenu.Root>…</DropdownMenu.Root>{/snippet}…</SidebarSection>
 -->
 <script lang="ts">
@@ -17,14 +17,14 @@
 	import { getSidebarMode } from './sidebar'
 	import ParasolIcon from '../icon.svelte'
 
-	let { label, hideInRail = false, collapsible = false, open = $bindable(true), actions, children }: {
+	let { label, hideInRail = false, collapsible = true, open = $bindable(true), actions, children }: {
 		/** The group's heading; hidden in a rail, where a divider takes its place. */
 		label?: string
 		/** Leaves the whole section out of a rail (a long list of rows without icons). */
 		hideInRail?: boolean
-		/** The label folds the section away and back (a chevron after it on hover). */
+		/** The label folds the section away and back (a chevron after it on hover). False leaves a plain heading. */
 		collapsible?: boolean
-		/** Whether a collapsible section's rows show. */
+		/** Whether the section's rows show; bind it to keep it across visits. */
 		open?: boolean
 		/** Buttons at the heading's end (a ⋯ menu, icon-xs): shown on hover, on focus and while their menu is open; always on a touch screen. Not in a rail. */
 		actions?: Snippet
@@ -52,7 +52,7 @@
 			{#if actions}<div class="parasol-sidebar-section-actions" data-testid="sidebar-section-actions">{@render actions()}</div>{/if}
 		</div>
 	{/if}
-	{#if open || !collapsible || mode() === 'rail'}
+	{#if open || !collapsible || !label || mode() === 'rail'}
 		<ul class="parasol-sidebar-items">
 			{@render children?.()}
 		</ul>
@@ -122,6 +122,8 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 		width: 100%;
+		/* Under a finger, a full target (DesktopShell). */
+		min-height: var(--parasol-finger, 0px);
 		border: 0;
 		background: none;
 		text-align: start;

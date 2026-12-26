@@ -36,6 +36,7 @@
 	import { sayUnsaved } from '../shared/save-error'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { dataUrl } from '../../../../bench/src/lib/bench-files'
@@ -406,11 +407,12 @@
 	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 	const search = () => (palette = true)
+	const sections = new FoldedSections('database')
 </script>
 
 <!-- The sidebar: the databases. A database's views are the toolbar's tabs. On a phone it is the stack's home. -->
 {#snippet nav()}
-	<SidebarSection label="Databases">
+	<SidebarSection label="Databases" bind:open={() => sections.open('databases'), (v) => sections.set('databases', v)}>
 		{#each DATASETS as d (d.id)}
 			<SidebarItem icon={{ type: 'icon', name: d.icon, color: d.hue }} label={d.name} count={d.source.rows.length} active={dataset === d.id} onclick={() => go(d.id)} data-testid="data-dataset-{d.id}" />
 		{/each}

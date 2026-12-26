@@ -8,12 +8,12 @@
 </script>
 
 <Sidebar title="Notes" {mode}>
-	<SidebarSection label="Folders" collapsible bind:open>
+	<SidebarSection label="Folders" bind:open>
 		{#snippet actions()}<button type="button" aria-label="Folder options">⋯</button>{/snippet}
 		<SidebarItem icon="lucide:folder" label="Work" />
 		<SidebarItem icon="lucide:folder" label="Home" />
 	</SidebarSection>
-	<SidebarSection label="Tags">
+	<SidebarSection label="Tags" collapsible={false}>
 		{#snippet actions()}<button type="button" aria-label="Tag options">⋯</button>{/snippet}
 		<SidebarItem icon="lucide:tag" label="Ideas" />
 	</SidebarSection>

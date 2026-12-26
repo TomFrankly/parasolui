@@ -12,6 +12,7 @@ export type TasksApp = {
 	go: (place: string) => void
 	open: (task: string) => void
 	openPalette: (at: string) => void
+	newProject: () => void
 }
 
 export function tasksCommands(app: TasksApp): Action[] {
@@ -29,6 +30,7 @@ export function tasksCommands(app: TasksApp): Action[] {
 		...SMART.map((s) => go(s.id, s.name, s.icon)),
 		go('projects', 'Projects', 'lucide:folders'),
 		...projects.rows.filter((p) => ACTIVE.includes(String(projects.cell(p, 'status').value))).map((p) => go(`project:${p}`, projectName(p), 'lucide:folder')),
+		{ id: 'project.new', label: 'New project', group: 'Project', icon: 'lucide:folder-plus', aliases: ['add project', 'create project'], run: app.newProject },
 		{ id: 'task.find', label: 'Open task…', group: 'Task', icon: 'lucide:search', aliases: ['find', 'search'], page: all, run: () => app.openPalette('task.find') },
 	]
 }

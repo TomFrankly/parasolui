@@ -24,6 +24,7 @@
 	import { lookRoot } from '../shared/appearance.svelte'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { BRAMBLEWOOD } from '../shared/workspace'
 
@@ -99,15 +100,23 @@
 	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 	const search = () => (palette = true)
+	const sections = new FoldedSections('helpdesk')
+	/** The agent's own queues, which stay at the top; the rest are under Views. */
+	const MINE = ['inbox', 'mine']
 	// The demo has no one to write to: the button is there as a help desk's is, and does nothing.
 	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New message', onclick: () => {}, testid: 'helpdesk-new' }]
 </script>
 
+{#snippet viewRow(v: (typeof VIEWS)[number])}
+	<SidebarItem icon={v.icon as IconName} label={v.name} count={counts[v.id] || undefined} active={current === v.id} onclick={() => pick(v.id)} />
+{/snippet}
+
 {#snippet nav()}
 	<SidebarSection>
-		{#each VIEWS as v (v.id)}
-			<SidebarItem icon={v.icon as IconName} label={v.name} count={counts[v.id] || undefined} active={current === v.id} onclick={() => pick(v.id)} />
-		{/each}
+		{#each VIEWS.filter((v) => MINE.includes(v.id)) as v (v.id)}{@render viewRow(v)}{/each}
+	</SidebarSection>
+	<SidebarSection label="Views" bind:open={() => sections.open('views'), (v) => sections.set('views', v)}>
+		{#each VIEWS.filter((v) => !MINE.includes(v.id)) as v (v.id)}{@render viewRow(v)}{/each}
 	</SidebarSection>
 {/snippet}
 

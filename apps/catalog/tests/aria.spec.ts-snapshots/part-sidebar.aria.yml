@@ -3,7 +3,7 @@
     - text: Mail
     - button "Collapse sidebar" [expanded]
     - group "Library":
-      - text: ""
+      - button "Library" [expanded]
       - list:
         - listitem:
           - button "All mail 48"
@@ -12,7 +12,7 @@
         - listitem:
           - button "Archive 312"
     - group "Labels":
-      - text: ""
+      - button "Labels" [expanded]
       - button "Label options"
       - list:
         - listitem:
@@ -20,7 +20,7 @@
         - listitem:
           - button "Family"
     - group "Drafts":
-      - text: ""
+      - button "Drafts" [expanded]
       - list:
         - listitem:
           - button "Trip plan"
