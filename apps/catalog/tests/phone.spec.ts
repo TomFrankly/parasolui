@@ -1,5 +1,7 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test'
 import { sweepBar } from '@parasolui/checks/bar-sweep'
+import { join } from 'node:path'
+import { REPO, buildApp, removeBuild, serve } from './perf/first-load'
 import { finger, middleOf } from './views-helpers'
 
 // A phone under a finger (iPhone 13: 390px, a coarse pointer, touch). No other spec runs with a coarse
@@ -1884,3 +1886,97 @@ for (const [part, box] of [['contenttable', '.parasol-content-table-scroll'], ['
 		if (part === 'contenttable') expect((await page.locator('.parasol-content-table-copy').first().boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH)
 	})
 }
+
+// The site isn't on the catalog's server, so this builds it once and reads every demo's phone screens in one test.
+test('the site on a phone: every demo’s bars stay inside its frame, and the landing page’s controls clear each other', async ({ page }) => {
+	test.setTimeout(5 * 60_000)
+	const dist = await buildApp(join(REPO, 'apps/site'))
+	const server = await serve(dist)
+	const row = (text: string | RegExp) => page.locator('.parasol-sidebar-item:visible', { hasText: text }).first()
+	/** What a bar on the screen holds that is past the demo's frame. */
+	const outside = () =>
+		page.locator('[data-demo]').evaluate((frame) => {
+			const f = frame.getBoundingClientRect()
+			return [...frame.querySelectorAll<HTMLElement>('header button, [data-stack-bar] button, [role="toolbar"] button')]
+				.filter((b) => b.checkVisibility() && !b.closest('[inert]'))
+				.filter((b) => b.getBoundingClientRect().right > f.right + 0.5 || b.getBoundingClientRect().left < f.left - 0.5)
+				.map((b) => b.getAttribute('aria-label') ?? b.textContent)
+		})
+	try {
+		for (const width of [390, 320]) {
+			await page.setViewportSize({ width, height: 844 })
+			const fits = async (where: string) => expect.poll(outside, `${where} at ${width}px`).toEqual([])
+			const demo = async (id: string) => {
+				await page.goto(`${server.url}demos.html?demo=${id}`)
+				await fits(`${id}, home`)
+			}
+
+			await demo('helpdesk')
+			await row('Inbox').tap()
+			await fits('helpdesk, a view')
+			// Not assigned to you, so every action applies.
+			await page.locator('[data-row-id]', { hasText: 'Can’t sign in' }).first().tap()
+			await expect(page.getByTestId('conversation')).toBeVisible()
+			await fits('helpdesk, a conversation')
+			await page.getByTestId('conversation-menu').tap()
+			for (const name of ['Assign to me', 'Snooze', 'Show details']) await expect(page.getByRole('menuitem', { name })).toBeVisible()
+
+			for (const [id, first] of [['tasks', 'Today'], ['data', /./], ['chat', 'Themes']] as const) {
+				await demo(id)
+				await row(first).tap()
+				await fits(`${id}, a view`)
+			}
+
+			await demo('notes')
+			await row('Getting Started').tap()
+			await fits('notes, a folder')
+			// Set Tags opens its picker over the list, and the list stays.
+			await page.getByTestId('notes-tags-placeholder').first().tap()
+			await expect(page.getByTestId('notes-tags-picker')).toBeVisible()
+			await expect(page.getByTestId('notes-page')).toHaveCount(0)
+			await page.keyboard.press('Escape')
+			await expect(page.getByTestId('notes-tags-picker')).toHaveCount(0)
+			// A tag's chip gives its tap to the row.
+			await page.getByTestId('notes-note').first().locator('.notes-tags').tap({ position: { x: 12, y: 10 } })
+			await expect(page.getByTestId('notes-crumbs')).toHaveText('Welcome to Notes')
+			await fits('notes, a note')
+			await page.getByTestId('notes-note-menu').tap()
+			await expect(page.getByTestId('notes-menu-bookmark')).toBeVisible()
+
+			await page.goto(server.url)
+			for (const id of ['data-views', 'shell', 'command']) {
+				const box = page.locator(`.lp-media[data-section="${id}"]`)
+				await box.scrollIntoViewIfNeeded()
+				await expect(box).toHaveAttribute('data-mounted', '', { timeout: 20_000 })
+				const frame = (await box.boundingBox())!
+				if (id === 'command') {
+					const button = (await box.getByRole('button', { name: /^Open the command bar/ }).boundingBox())!
+					expect(button.x, `the command bar's button at ${width}px`).toBeGreaterThanOrEqual(frame.x)
+					expect(button.x + button.width).toBeLessThanOrEqual(frame.x + frame.width)
+					continue
+				}
+				const open = (await box.getByRole('button', { name: 'Full screen' }).boundingBox())!
+				const parts = await box.locator('[data-x-bar] :is(button, [role="radio"]):visible').all()
+				expect(parts.length).toBeGreaterThan(0)
+				for (const part of parts) {
+					const r = (await part.boundingBox())!
+					expect(r.x + r.width, `${id}'s switcher ends before Full screen at ${width}px`).toBeLessThanOrEqual(open.x)
+					expect(Math.abs(r.y + r.height / 2 - open.y - open.height / 2), `${id}'s switcher is level with Full screen at ${width}px`).toBeLessThanOrEqual(1)
+				}
+			}
+			expect(await page.locator('.lp-steps .lp-code').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), 'commands cut under Copy').toBe(0)
+		}
+		// The long label shows from 720px: its two words keep their space.
+		await page.setViewportSize({ width: 844, height: 390 })
+		const gap = await page.locator('.lp-foot-long').evaluate((e) => {
+			const range = document.createRange()
+			range.setStart(e.firstChild!, 0)
+			range.setEnd(e.firstChild!, 1)
+			return range.getBoundingClientRect().width
+		})
+		expect(gap, 'the space in “MIT license”').toBeGreaterThan(2)
+	} finally {
+		await server.close()
+		removeBuild(dist)
+	}
+})

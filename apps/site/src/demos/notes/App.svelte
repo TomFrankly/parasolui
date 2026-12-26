@@ -317,16 +317,12 @@
 		else if (note) writingModes.set(note.id, mode, on)
 	}
 
-	// The open note's place: its folders from the top, then itself.
-	const crumbs = $derived<Crumb[]>(note ? [...store.pathTo(note.folder).map((f) => ({ id: f.id, label: nameOf(f), icon: tiledIcon(f) })), { id: note.id, label: note.title || 'Untitled', icon: 'lucide:file-text' }] : [])
+	// The open note's place: its folders from the top, then itself. On a phone itself alone: Back names the folder.
+	const crumbs = $derived<Crumb[]>(note ? [...(phone ? [] : store.pathTo(note.folder)).map((f) => ({ id: f.id, label: nameOf(f), icon: tiledIcon(f) })), { id: note.id, label: note.title || 'Untitled', icon: 'lucide:file-text' }] : [])
 	/** A breadcrumb's folder: picked in the sidebar, which shows (its parents open). Its own folder keeps the note. */
 	function crumbTo(id: string) {
 		if (id === note?.folder) fromTab()
 		else store.pickFolder(id)
-		if (phone) {
-			screen = 'notes'
-			return
-		}
 		for (const f of store.pathTo(id).slice(0, -1)) store.setOpen(f.id, true)
 		if (sidebarMode === 'hidden') showNotes()
 		void tick().then(() => folderRow(id)?.focus())
@@ -473,8 +469,11 @@
 	// A note's tags, from its row's placeholder: the chip picker beside it.
 	let tagsFor = $state<string | null>(null)
 	let tagsAt = $state<HTMLElement | null>(null)
-	function pickTagsFor(id: string, at: HTMLElement) {
-		tagsAt = at
+	function pickTagsFor(e: MouseEvent, id: string) {
+		// On a phone a tap on the row opens the note, which would take the list, and the picker with it, off the screen.
+		if (phone) e.stopPropagation()
+		const button = e.currentTarget as HTMLElement
+		tagsAt = button.parentElement ?? button
 		tagsFor = id
 	}
 	function closeTagsPicker() {
@@ -961,6 +960,9 @@
 	{#if !phone}
 		<DropdownMenu.Item onSelect={() => openInNewTab(n.id)} data-testid="notes-open-new-tab"><ParasolIcon name="lucide:arrow-up-right" />Open in New Tab</DropdownMenu.Item>
 		<DropdownMenu.Separator />
+	{:else}
+		<!-- Beside a wide page's title, Bookmark is a button in the note's bar. -->
+		<DropdownMenu.Item onSelect={() => store.mark(n.id, { bookmarked: !n.bookmarked })} data-testid="notes-menu-bookmark"><ParasolIcon name={n.bookmarked ? 'lucide:bookmark-check' : 'lucide:bookmark'} />{n.bookmarked ? 'Remove Bookmark' : 'Bookmark'}</DropdownMenu.Item>
 	{/if}
 	<DropdownMenu.Sub>
 		<DropdownMenu.SubTrigger disabled={store.folders.length < 2}><ParasolIcon name="lucide:folder-input" />Move to</DropdownMenu.SubTrigger>
@@ -1014,7 +1016,7 @@
 															<CellValue field={noteTags.field} value={n.tags} />
 														{:else}
 															<!-- Out of the tab order, as a list row's values are: the row is one stop (Tags in the Properties pane sets them from the keys). -->
-															<Button variant="ghost" size="xs" class="notes-tags-placeholder" tabindex={-1} aria-label="Set Tags" onclick={(e: MouseEvent) => pickTagsFor(n.id, (e.currentTarget as HTMLElement).parentElement ?? (e.currentTarget as HTMLElement))} data-testid="notes-tags-placeholder">
+															<Button variant="ghost" size="xs" class="notes-tags-placeholder" tabindex={-1} aria-label="Set Tags" onclick={(e: MouseEvent) => pickTagsFor(e, n.id)} data-testid="notes-tags-placeholder">
 																<ParasolIcon name={fieldIcon(noteTags.field)} class="size-3.5 shrink-0" />Tags
 															</Button>
 														{/if}

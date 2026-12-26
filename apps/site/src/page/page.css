@@ -1923,6 +1923,11 @@ body {
 		font-size: 17px;
 		line-height: 27px;
 	}
+	/* The lines of a command wrap here: scrolled, the end of one sat under Copy with nothing to say so. */
+	.lp-steps .lp-code {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
 	/* One line on a phone: closer together, and "MIT" alone. */
 	.lp-foot {
 		column-gap: 14px;
@@ -2583,22 +2588,24 @@ html[data-lp-expanded='gutter'] body {
 		min-width: 44px;
 		height: 44px;
 	}
+	.lp-media > .lp-x-open {
+		top: 8px;
+	}
 	.lp-chips a {
 		padding-block: 8px;
 	}
 	:is(.lp-more summary, .lp-less) {
 		min-height: 44px;
 	}
+	/* A block, not a flex box, which would drop the space between a link's words. */
 	.lp-foot a {
-		display: inline-flex;
-		align-items: center;
+		display: inline-block;
 		min-width: 44px;
-		min-height: 44px;
+		padding-block: 13px;
 	}
 	.lp-foot-by a {
 		display: inline;
-		min-width: 0;
-		min-height: 0;
+		padding: 0;
 	}
 	/* No gray flash over a tapped card, and no double-tap zoom on the page's controls. */
 	.lp :is(a, button, [role='tab'], [role='option'], summary) {

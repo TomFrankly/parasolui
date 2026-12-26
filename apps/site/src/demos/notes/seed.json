@@ -135,7 +135,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "The folders and tags are on the left, the notes in the open folder are beside them, and this page’s headings are on the right."
+								"text": "Folders hold your notes. Tags gather notes from any folder. Headings lists the parts of the page you’re on."
 							}
 						],
 						"attrs": {
@@ -161,7 +161,20 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Click a heading on the right to jump to it."
+								"text": "Open "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Headings"
+							},
+							{
+								"type": "text",
+								"text": " and pick one to jump to it."
 							}
 						],
 						"attrs": {
@@ -175,7 +188,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Press the bookmark button above this page to mark the note."
+								"text": "Bookmark a note from the bar at the top of its page."
 							}
 						],
 						"attrs": {
@@ -189,7 +202,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Keys worth knowing"
+								"text": "With a keyboard"
 							}
 						],
 						"attrs": {
@@ -490,7 +503,7 @@
 												"content": [
 													{
 														"type": "text",
-														"text": "Show three panes, two or one"
+														"text": "On a wide screen, show three panes, two or one"
 													}
 												],
 												"attrs": {
@@ -531,7 +544,20 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "⌘-click a note to open it in a new tab. The tab bar shows up once there are two."
+								"text": "A wide screen has tabs. Choose "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Open in New Tab"
+							},
+							{
+								"type": "text",
+								"text": " in a note’s menu. The tab bar shows up once there are two."
 							}
 						],
 						"attrs": {
@@ -887,7 +913,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Drag a line by the handle at its left"
+								"text": "Move a line somewhere else"
 							}
 						],
 						"attrs": {
@@ -1105,7 +1131,33 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Paste a picture, or drag one onto the page. Drag its edge to change its size."
+								"text": "Paste a picture, or type "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "code"
+									}
+								],
+								"text": "/"
+							},
+							{
+								"type": "text",
+								"text": " and choose "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "Image"
+							},
+							{
+								"type": "text",
+								"text": "."
 							}
 						],
 						"attrs": {
@@ -1294,7 +1346,20 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Make a folder with the button beside "
+								"text": "Make a folder with the "
+							},
+							{
+								"type": "text",
+								"marks": [
+									{
+										"type": "strong"
+									}
+								],
+								"text": "+"
+							},
+							{
+								"type": "text",
+								"text": " beside "
 							},
 							{
 								"type": "text",
@@ -1307,7 +1372,7 @@
 							},
 							{
 								"type": "text",
-								"text": ", or press ⌘⌥N and start writing. If you want this page back as it was, choose "
+								"text": ", or start a new note. If you want this page back as it was, choose "
 							},
 							{
 								"type": "text",
@@ -1381,7 +1446,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "The "
+								"text": "Open Settings and choose "
 							},
 							{
 								"type": "text",
@@ -1390,11 +1455,11 @@
 										"type": "strong"
 									}
 								],
-								"text": "⋯"
+								"text": "Reset"
 							},
 							{
 								"type": "text",
-								"text": " menu above the folders has "
+								"text": " beside "
 							},
 							{
 								"type": "text",
@@ -1407,7 +1472,7 @@
 							},
 							{
 								"type": "text",
-								"text": ", which puts these notes back. Undo is offered right after."
+								"text": ". It puts these notes back. Undo is offered right after."
 							}
 						]
 					}
@@ -1730,7 +1795,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Select some words and a bar appears over them."
+								"text": "Select some words to format them."
 							}
 						]
 					},
@@ -1746,7 +1811,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "The format bar"
+								"text": "What you can use"
 							}
 						]
 					},
@@ -1953,7 +2018,7 @@
 						"content": [
 							{
 								"type": "text",
-								"text": "Drag a block by its grip, or select several with a box from the margin and move them together."
+								"text": "Drag a block to a new place on the page, or open its menu to turn it into something else."
 							}
 						]
 					}
@@ -2009,7 +2074,7 @@
 							},
 							{
 								"type": "text",
-								"text": " for the resizable columns"
+								"text": " for the columns on a wide screen"
 							}
 						]
 					},
@@ -2047,7 +2112,7 @@
 							},
 							{
 								"type": "text",
-								"text": " for the folders and the notes"
+								"text": " for the notes"
 							}
 						]
 					},
@@ -2138,7 +2203,7 @@
 							},
 							{
 								"type": "text",
-								"text": " for the headings on the right"
+								"text": " for the headings"
 							}
 						]
 					},
