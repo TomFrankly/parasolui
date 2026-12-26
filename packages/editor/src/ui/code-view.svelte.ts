@@ -25,6 +25,7 @@ import type { Extension } from '../core/extension';
 import { decorateAll, forView, rebuilt, redecorate, type BlockDecorations, type BuildDecorations } from '../core/decorations';
 import { nodesIn } from '../model/blocks';
 import { COLLAPSED_HEIGHT, NO_SPELLCHECK, codeBlockLook, codeDefaultsKey, codeDefaultsOf, type CodeBlockDefaults } from '../extensions/code';
+import { confirmShellTip } from '@parasolui/ui/desktop';
 import { writeClipboard } from '../extensions/clipboard';
 import CodeBlockHead, { type CodeHeadState } from './CodeBlockHead.svelte';
 
@@ -259,6 +260,9 @@ export class CodeBlockView implements NodeView {
 	private async copy() {
 		if (!(await writeClipboard({ text: this.node.textContent }))) return;
 		this.look.copied = true;
+		// Copied from the ⋯ menu, which has closed: said at its button.
+		const more = this.head.querySelector<HTMLElement>('[data-folded] button');
+		if (more) confirmShellTip(more, 'Copied');
 		clearTimeout(this.copiedTimer);
 		this.copiedTimer = setTimeout(() => (this.look.copied = false), COPIED_MS);
 	}

@@ -1020,6 +1020,42 @@ test('every button in a toolbar, the sidebar and a page’s bar takes a 44px tou
 })
 
 // The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
+test('a list header’s Back starts on the text’s edge, its 44px target out past it', async ({ page }) => {
+	await page.goto('/#/solo/part:sidebar')
+	await page.locator('.parasol-sidebar').getByRole('button', { name: 'Archive' }).first().tap()
+	const back = page.locator('[data-stack-back]')
+	await expect(back).toBeInViewport()
+	// Once the page has slid in.
+	await expect(async () => {
+		const at = await back.evaluate((button) => {
+			const header = button.closest<HTMLElement>('.parasol-list-header')!
+			const shell = button.closest('.parasol-desktop-shell')!.getBoundingClientRect()
+			const chevron = button.querySelector('svg path')!.getBoundingClientRect()
+			const box = button.getBoundingClientRect()
+			return { chevron: chevron.left - header.getBoundingClientRect().left - parseFloat(getComputedStyle(header).paddingLeft), width: box.width, inside: box.left - shell.left }
+		})
+		expect(Math.abs(at.chevron)).toBeLessThanOrEqual(1)
+		expect(at.width).toBeGreaterThanOrEqual(TOUCH)
+		expect(at.inside).toBeGreaterThanOrEqual(0)
+	}).toPass()
+})
+
+test('a code block’s actions are one ⋯ on its language’s line, clear of the code', async ({ page }) => {
+	await page.goto('/#/solo/part:codeviews')
+	const block = page.locator('.pm-code-block').first()
+	await expect(block.getByTestId('code-actions')).toHaveAttribute('data-folded', '')
+	const at = await block.evaluate((el) => {
+		const box = (s: string) => el.querySelector(s)!.getBoundingClientRect()
+		return { bar: box('.parasol-action-bar').bottom, code: box('pre').top, reach: parseFloat(getComputedStyle(el.querySelector('[data-testid="code-actions-more"]')!, '::after').height) }
+	})
+	expect(at.bar).toBeLessThanOrEqual(at.code + 0.5)
+	expect(at.reach).toBeGreaterThanOrEqual(TOUCH)
+	await block.getByTestId('code-actions-more').tap()
+	await expect(page.getByTestId('code-actions-menu').getByRole('menuitem').first()).toHaveText(/Copy code/)
+	await page.getByTestId('code-actions-wrap').tap()
+	await expect(page.getByTestId('code-actions-menu')).toBeHidden()
+})
+
 test('the view toolbar fits a phone in one line of 44px controls, one of them for the views, and everything stays in reach', async ({ page }) => {
 	await views(page)
 	const bar = page.getByTestId('toolbar')
