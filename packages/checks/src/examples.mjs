@@ -5,6 +5,11 @@
  * example can't drift from what the lint really catches.
  */
 export const EXAMPLES = {
+	'field-text-size': {
+		file: 'Rename.svelte',
+		bad: `<input class="name" bind:value={name} aria-label="Name" />\n\n<style>\n\t.name {\n\t\tfont-size: var(--parasol-type-body);\n\t}\n</style>`,
+		good: `<input class="name parasol-field-text" bind:value={name} aria-label="Name" />\n\n<style>\n\t.name {\n\t\tfont-size: var(--parasol-type-body);\n\t}\n</style>`,
+	},
 	'field-height': {
 		file: 'ConnectorsSettings.svelte',
 		bad: `<Input class="field" type="password" placeholder="API key" />\n\n<style>\n\t.row :global(.field) {\n\t\theight: var(--parasol-control-h-sm);\n\t}\n</style>`,

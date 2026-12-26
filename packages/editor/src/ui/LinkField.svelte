@@ -185,7 +185,7 @@
 <!-- field-ok: a bare field inside the link bar, which is the box; it is the bar's control height (rule 101). -->
 <input
 	data-focus-park
-	class="pm-link-input h-6 w-52 min-w-0 bg-transparent px-1.5 text-label placeholder:text-subtle-foreground"
+	class="pm-link-input parasol-field-text h-[max(--spacing(6),var(--parasol-finger,0px))] w-52 min-w-0 bg-transparent px-1.5 text-label placeholder:text-subtle-foreground"
 	placeholder={search ? 'Search or paste a link' : 'Paste or type a link'}
 	aria-label="Link address"
 	{...search ? comboboxProps({ listId, activeIndex: open && count ? active : -1, expanded: open, label: 'Link address' }) : {}}

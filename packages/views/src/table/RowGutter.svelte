@@ -51,7 +51,7 @@
 	><Button
 		variant="ghost"
 		size="xs"
-		class={['dv-grip h-5.5 w-4 px-0 text-muted-foreground', vm.canDragRows && 'cursor-grab']}
+		class={['dv-grip h-5.5 w-4 px-0 text-muted-foreground pointer-coarse:min-w-0 pointer-coarse:before:inset-x-0', vm.canDragRows && 'cursor-grab']}
 		aria-label="Move or open the menu for {vm.words.row} {n}"
 		tabindex={-1}
 		data-testid="grip"

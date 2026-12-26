@@ -51,6 +51,6 @@
 	<Code
 		code={`import { clickAway } from '@parasolui/ui/pointer'
 
-<input {@attach clickAway(() => commit())} />
+<input class="parasol-field-text" {@attach clickAway(() => commit())} />
 <div role="dialog" {@attach clickAway(() => (open = false))}>…</div>`} />
 </div>
