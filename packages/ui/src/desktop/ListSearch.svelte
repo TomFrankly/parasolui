@@ -89,6 +89,7 @@
 <label class="parasol-search">
 	<ParasolIcon name="lucide:search" class="size-3.5" />
 	<input
+		class="parasol-field-text"
 		type="search"
 		bind:this={input}
 		bind:value
@@ -179,10 +180,6 @@
 		}
 		&::-webkit-search-cancel-button {
 			display: none;
-		}
-		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-		@media (pointer: coarse) {
-			font-size: max(1rem, var(--parasol-type-body));
 		}
 	}
 </style>

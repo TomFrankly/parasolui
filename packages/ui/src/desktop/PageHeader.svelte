@@ -11,7 +11,8 @@
   BarButton and SegmentedControl going to their `short` labels, then icons only (labels move to
   tooltips), then the switcher becomes a menu and a `primary` BarButton goes icon-only too. Only
   at the last step does the title give up its room (down to 8rem, or 5rem in a header under 22rem
-  wide), and then it ellipsizes. The description line never makes the actions step. Nothing to wire up:
+  wide), and then it ellipsizes. The description line never makes the actions step, and beside
+  actions on a phone it is left out. Nothing to wire up:
 
     <PageHeader title="Billing">
       {#snippet actions()}
@@ -85,7 +86,7 @@
 	})
 </script>
 
-<header class="parasol-page-header" class:compact bind:this={header} {@attach barEdges()}>
+<header class="parasol-page-header" class:compact data-stack-bar bind:this={header} {@attach barEdges()}>
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if onmenu}<div class="parasol-page-header-lead"><MenuButton onclick={onmenu} /></div>{/if}
 	{#if leading}<div class="parasol-page-header-lead">{@render leading()}</div>{/if}
@@ -164,6 +165,14 @@
 		white-space: nowrap;
 		font-size: var(--parasol-type-caption);
 		color: var(--muted-foreground);
+	}
+	/* On a phone, beside actions it would get a few cut words: the title stands alone. */
+	@media (max-width: 719.98px) {
+		@container parasol-page-header (width < 30rem) {
+			.parasol-page-header:has(> .parasol-page-header-actions) .parasol-page-header-desc {
+				display: none;
+			}
+		}
 	}
 	/* The room the title leaves: fitBar measures it and steps the actions down to fit (rule 58). */
 	.parasol-page-header-actions {

@@ -1,7 +1,8 @@
 /**
  * What every item layout (gallery, list, board) does with the pointer and keys, so each layout is
  * only its look: click an item to open it (⌘ or Shift selects it) and drag it to move it,
- * click a value to edit it there (ViewModel.canSet), double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
+ * click a value to edit it there (ViewModel.canSet; under a finger a tap on one opens the item, as
+ * anywhere on it: ViewModel.tapOpens), double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
  * press opens the menu and a long press then a move drags it, while a swipe scrolls; arrows walk the items as
  * the layout draws them (`vm.arrow`: ↓ is the card below in a gallery; the first ↓ selects the
  * first), ⌘↵ opens (↵ never does, as in Notion), F2 renames, ⌘A selects all,
@@ -15,7 +16,7 @@ import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
 import { dragItems, type Flow } from './item-drag'
-import { dragFrom } from '@parasolui/ui/drag'
+import { dragFrom, swallowClick } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
 export { lineStep } from './line-step'
 
@@ -43,7 +44,7 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 	// Shift, a box dragged from empty space, or the arrows. Pressing one of several selected items
 	// drags them all; a click on it opens it and lets go of the rest.
 	const value = (e.target as HTMLElement).closest<HTMLElement>('[data-set-field]') // a settable value: a click edits it, a drag moves the item
-	const click = value
+	const act = value
 		? () => vm.setFrom(value.dataset.setField!, id, value.getBoundingClientRect())
 		: renames
 		? rename
@@ -52,6 +53,9 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 				vm.sel.rowAnchor = id
 				vm.open(id)
 			}
+	// A tap acts as the finger lifts, and the browser's own click comes after: by then the page that opened
+	// can be under it, so that click is taken.
+	const click = touch ? () => (swallowClick(), act()) : act
 	const onhold = touch ? holdMenu(vm, id, e.clientX, e.clientY) : undefined
 	if (vm.canDragRows || vm.rowDrop) dragItems(e, { vm, id, root, flow, onclick: click, onhold, outOnly: !vm.canDragRows })
 	else if (onhold) tapOrHold(e, click, onhold)

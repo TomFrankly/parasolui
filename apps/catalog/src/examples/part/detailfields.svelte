@@ -64,8 +64,8 @@
 
 <div class="flex flex-col gap-3">
 	<div class="flex flex-wrap gap-x-6 gap-y-2">
-		<label class="flex items-center gap-2"><Switch bind:checked={words} />Show the slug as words</label>
-		<label class="flex items-center gap-2"><Switch bind:checked={copies} />Copy buttons</label>
+		<label class="flex items-center gap-2 pointer-coarse:min-h-(--parasol-finger)"><Switch bind:checked={words} />Show the slug as words</label>
+		<label class="flex items-center gap-2 pointer-coarse:min-h-(--parasol-finger)"><Switch bind:checked={copies} />Copy buttons</label>
 	</div>
 
 	<div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">

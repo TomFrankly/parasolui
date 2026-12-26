@@ -29,8 +29,8 @@ describe('PageTitleField', () => {
 		render(PageTitleField, { value: 'Plans', size: 'page' })
 		expect(field().dataset.size).toBe('page')
 		const css = readFileSync(resolve(__dirname, 'PageTitleField.svelte'), 'utf8')
-		expect(css).toMatch(/font-size: var\(--parasol-type-page-h1\)/)
-		expect(css).toMatch(/\[data-size='page'\] \{\s*font-size: var\(--parasol-type-page-title\)/)
+		expect(css).toMatch(/--parasol-field-size: var\(--parasol-type-page-h1\)/)
+		expect(css).toMatch(/\[data-size='page'\] \{\s*--parasol-field-size: var\(--parasol-type-page-title\)/)
 		expect(css).toMatch(/font-family: var\(--parasol-editor-font\)/)
 	})
 
@@ -76,8 +76,8 @@ describe('PageTitleField', () => {
 
 	it('a subtitle is a Heading 3 on one line unless size is body: the text’s size, wrapping, its keys the same', async () => {
 		const css = readFileSync(resolve(__dirname, 'PageTitleField.svelte'), 'utf8')
-		expect(css).toMatch(/\[data-variant='subtitle'\] \{[^}]*font-size: var\(--parasol-type-page-h3\);[^}]*white-space: nowrap/)
-		expect(css).toMatch(/\[data-variant='subtitle'\]\[data-size='body'\] \{[^}]*font-size: var\(--parasol-type-page-body\);[^}]*white-space: pre-wrap;\s*overflow-wrap: anywhere/)
+		expect(css).toMatch(/\[data-variant='subtitle'\] \{[^}]*--parasol-field-size: var\(--parasol-type-page-h3\);[^}]*white-space: nowrap/)
+		expect(css).toMatch(/\[data-variant='subtitle'\]\[data-size='body'\] \{[^}]*--parasol-field-size: var\(--parasol-type-page-body\);[^}]*white-space: pre-wrap;\s*overflow-wrap: anywhere/)
 		const { unmount } = render(PageTitleField, { value: '', variant: 'subtitle' })
 		expect(field().dataset.size).toBe('h1')
 		unmount()

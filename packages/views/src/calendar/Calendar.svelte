@@ -17,6 +17,12 @@
   first button) lists every row by day; a click there goes to the row's day and selects it.
   The keys are the item layouts' (../parts/items.ts): arrows walk the rows as they're laid out (↓ is
   a week on in a month), the month following.
+  On a phone (viewport.phone) seven days of bars don't fit, so the month is the days with a dot for
+  each event, up to DOTS, and the picked day's events listed under it, with New for that day. The
+  day picked is the calendar's own (`anchor`), so Day and Week open on it. The rest is the month's: the
+  arrows walk the events (their day picked as they go), and an event opens, selects and drags to
+  another day from the list; under a finger it opens on a tap, and a long press opens its menu or
+  drags it. The sidebar covers the month there, and a pick in it goes back to the month.
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte'
@@ -24,9 +30,10 @@
 	import { Button } from '@parasolui/ui/button'
 	import * as Popover from '@parasolui/ui/popover'
 	import { markScrolls, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
-	import { dragFrom, LIFTED } from '@parasolui/ui/drag'
+	import { dragFrom, holdsTouch, LIFTED } from '@parasolui/ui/drag'
 	import { fitBar } from '@parasolui/ui/toolbar'
 	import { BreakText } from '@parasolui/ui/value'
+	import { viewport } from '@parasolui/ui/viewport'
 	import { addDays, dayDate, daysBetween, formatTime, todayKey } from '@parasolui/ui/date-picker'
 	import type { ViewModel } from '../view-model.svelte'
 	import { calendarOf } from '../core/view'
@@ -37,9 +44,9 @@
 	import ItemFields from '../parts/ItemFields.svelte'
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
-	import { itemCopy, itemKey, menuItem } from '../parts/items'
+	import { holdMenu, itemCopy, itemKey, menuItem, tapOrHold } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
-	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
+	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByDay, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import { keepBars, keepEvents, keepSame, perPlace, sameList } from './keep'
 	import { KeptDates, KeptEvents } from './kept-dates'
 	import TimeGrid from './TimeGrid.svelte'
@@ -51,10 +58,12 @@
 	const span = $derived(cal.span)
 	/** A day in the month or week shown. */
 	let anchor: string = $state(keepNote(() => vm, 'day', () => (anchor === todayKey() ? '' : anchor)) || todayKey())
-	const weeks = $derived(weeksFor(anchor, span, cal.weekStart, cal.weekends))
-	const hours = $derived(span !== 'month')
-	const today = $derived(todayKey())
 	const month = $derived(anchor.slice(0, 7))
+	const hours = $derived(span !== 'month')
+	// A month's weeks by its first day, so another day of it picked works nothing out again.
+	const from = $derived(hours ? anchor : `${month}-01`)
+	const weeks = $derived(weeksFor(from, span, cal.weekStart, cal.weekends))
+	const today = $derived(todayKey())
 	/** The first and last day shown. */
 	const shownSpan = $derived.by((): [string, string] | null => {
 		const first = weeks[0]?.[0]
@@ -86,6 +95,25 @@
 	}
 	const events = $derived((eventsWas = keepEvents(eventsWas, shownSpan ? keptFor(shownEvents, shownSpan) : [])))
 	const allEvents = $derived(keptFor(everyEvent, null))
+
+	// A phone's month: a dot per event on its day, and the picked day's events in a list under it.
+	const dots = $derived(!hours && viewport.phone)
+	/** The most dots on a day. */
+	const DOTS = 3
+	/** How many of a day's events the list draws, and how many more Show more adds. */
+	const LISTED = 50
+	const byDay = $derived(eventsByDay(weeks.flat(), events))
+	/** The day listed: the anchor, or the next one shown when it's on a hidden weekend. */
+	const picked = $derived.by(() => {
+		const days = weeks.flat()
+		return days.find((d) => d >= anchor) ?? days.at(-1)!
+	})
+	const pickedEvents = $derived(byDay.get(picked) ?? [])
+	let most = $derived.by(() => (void picked, LISTED))
+	/** Draws the picked day's list down to a row, if it's there. */
+	function listTo(id: string) {
+		most = Math.max(most, pickedEvents.findIndex((e) => e.id === id) + 1)
+	}
 	const hidden = $derived(new Set(vm.view.hiddenRows))
 	const byId = $derived(new Map(events.map((e) => [e.id, e])))
 	/** A row's event, wherever it falls. */
@@ -242,7 +270,8 @@
 		// A row the keys move to shows: the calendar goes to its month (or week).
 		vm.reveal = (id) => {
 			const e = eventOf(id)
-			if (e && !weeks.flat().includes(e.start)) anchor = e.start
+			if (e && !(dots ? pickedEvents.some((x) => x.id === id) : weeks.flat().includes(e.start))) anchor = e.start
+			if (dots) listTo(id)
 			queueMicrotask(() => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }))
 		}
 		// The arrows follow the calendar: in a month, ↓ is a week on.
@@ -277,13 +306,16 @@
 			vm.open(id)
 		}
 		const ev = eventOf(id)
-		const grabbed = dayAt(e.clientX, e.clientY)?.dataset.day
-		if (!editable || !ev || !grabbed) return click()
+		const grabbed = dots ? picked : dayAt(e.clientX, e.clientY)?.dataset.day
+		// In a phone's list a swipe is the scroll and a long press the menu, as in every list.
+		const hold = dots && e.pointerType === 'touch' ? holdMenu(vm, id, e.clientX, e.clientY) : undefined
+		if (!editable || !ev || !grabbed) return hold ? tapOrHold(e, click, hold) : click()
 		const ids = vm.rowsFor(id).filter(dated)
 		const held = root.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)
 		let ghost: ReturnType<typeof liftGhost> | null = null
 		let by = 0
 		dragFrom(e, {
+			hold,
 			scroller: root.querySelector<HTMLElement>('.dv-cal-scroll'),
 			start: () => {
 				if (held) ghost = liftGhost([held], e, { count: ids.length })
@@ -304,7 +336,7 @@
 				// The ghost settles onto the event on its new day, or back where it was.
 				ghost?.drop(moves ? () => root?.querySelector(`[data-row-id="${CSS.escape(id)}"]`) : 'start')
 				drop = null
-				if (!dragged) return click()
+				if (!dragged) return hold && cancelled ? undefined : click()
 				if (moves) move(ids, by)
 			},
 		})
@@ -379,7 +411,8 @@
 		if (s.transact) s.transact(`New ${vm.noun}`, run)
 		else run()
 		// A full day has no room for it: its "+N more" list opens, so its title is typed there.
-		if (!hours && id && !laid.some((w) => w.bars.some((b) => b.ev.id === id))) moreDay = laid.flatMap((w) => w.days.filter((_, c) => w.hidden[c].some((e) => e.id === id)))[0] ?? null
+		if (dots) listTo(id)
+		else if (!hours && id && !laid.some((w) => w.bars.some((b) => b.ev.id === id))) moreDay = laid.flatMap((w) => w.days.filter((_, c) => w.hidden[c].some((e) => e.id === id)))[0] ?? null
 		vm.startNew(id)
 	}
 	/** The day whose "+N more" list is open. */
@@ -396,7 +429,10 @@
 	}
 
 	// --- The sidebar: every row by day, then the rows with no date.
-	const setSidebar = (open: boolean) => (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined })
+	/** On a phone's month it covers the days, so it's open only while a day is looked for there, not as the view was saved. */
+	let sideOver = $state(false)
+	const sidebar = $derived(dots ? sideOver : cal.sidebar)
+	const setSidebar = (open: boolean) => (dots ? (sideOver = open) : (vm.view.calendar = { ...(vm.view.calendar ?? {}), sidebar: open || undefined }))
 	let listedWas: readonly { day: string; events: readonly CalEvent[] }[] = []
 	const listed = $derived.by(() => {
 		const sorted = [...allEvents].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) || (a.time?.getTime() ?? -1) - (b.time?.getTime() ?? -1))
@@ -434,6 +470,10 @@
 		vm.sel.rowAnchor = id
 		if (!e) return vm.open(id)
 		anchor = e.start
+		if (dots) {
+			sideOver = false
+			listTo(id)
+		}
 		await tick()
 		root?.querySelector(`.dv-cal-scroll [data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 	}
@@ -449,6 +489,7 @@
 	const timeOf = (e: CalEvent) => (e.time && !Number.isNaN(e.time.getTime()) ? formatTime(`${String(e.time.getHours()).padStart(2, '0')}:${String(e.time.getMinutes()).padStart(2, '0')}`) : '')
 	const inDrop = (day: string) => !!drop && day >= drop.from && day <= drop.to
 	const dayNum = (day: string) => Number(day.slice(8))
+	const LONG_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 	const daysEvents = (day: string) => events.filter((e) => e.start <= day && e.end >= day)
 </script>
 
@@ -458,7 +499,7 @@
 	{#if inList}<div class="dv-cal-pop">{@render event(e, true)}</div>{:else}{@render event(e, false)}{/if}
 {/snippet}
 
-{#snippet event(e: CalEvent, inList: boolean)}
+{#snippet event(e: CalEvent, inList: boolean, listed = inList)}
 	{@const on = vm.sel.isRow(e.id)}
 	{@const t = timeOf(e)}
 	<!-- Drawn as selected unless it's the open event selected on its own (vm.showsSelected): that one keeps the open look. -->
@@ -467,7 +508,7 @@
 		class:on={vm.showsSelected(e.id)}
 		class:current={vm.opened === e.id}
 		class:hidden-row={hidden.has(e.id)}
-		class:in-list={inList}
+		class:in-list={listed}
 		class:draggable={editable}
 		class:rows={hasProps || cal.titleLines !== 1}
 		data-row-id={inList ? undefined : e.id}
@@ -508,12 +549,12 @@
 
 <!-- The keys walk the rows inside (the grid below); the focus parks here between them, as on a board. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
-<div bind:this={root} class="dv-cal" class:hours class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
+<div bind:this={root} class="dv-cal" class:hours class:dots class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
 	<div class="dv-cal-probe" aria-hidden="true" bind:this={probe} bind:clientHeight={barH}></div>
 	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
-			<Button variant="ghost" size="icon-sm" aria-label={cal.sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={cal.sidebar} onclick={() => setSidebar(!cal.sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: cal.sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
+			<Button variant="ghost" size="icon-sm" aria-label={sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={sidebar} onclick={() => setSidebar(!sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
 		{/if}
 		<h2 class="dv-cal-heading" aria-live="polite" data-testid="calendar-title">{title}</h2>
 		<span class="flex-1"></span>
@@ -533,7 +574,7 @@
 		<p class="dv-cal-none" data-testid="calendar-no-date">A calendar shows {vm.words.rows} on a date. Add a date {vm.words.property} to see them here.</p>
 	{:else}
 		<div class="dv-cal-body">
-		{#if cal.sidebar}
+		{#if sidebar}
 			<nav class="dv-cal-side parasol-scroll-inset" aria-label="{vm.words.Rows} by day" data-testid="calendar-sidebar" {@attach atToday} {@attach sidePlace} {@attach markScrolls()}>
 				{#each listed as g (g.day)}
 					<section class="dv-cal-side-day" class:shown={shown.has(g.day)} data-list-today={g.day === ahead ? '' : undefined}>
@@ -562,11 +603,52 @@
 				{#if !listed.length && !undated.length}<p class="dv-cal-side-none">No {vm.words.rows}</p>{/if}
 			</nav>
 		{/if}
-		<div class="dv-cal-scroll parasol-scroll-inset" {@attach place} {@attach markScrolls()}>
+		<div class="dv-cal-scroll parasol-scroll-inset" hidden={dots && sidebar} {@attach place} {@attach markScrolls()}>
 			{#if hours}
 				<div role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
 					<TimeGrid {vm} days={weeks[0]} {events} {dated} {editable} {canAdd} lane={LANE} {auto} fields={propFields} resizable={!!cal.end} {bar} {tone} pick={pickTimed} onmove={moveTime} onresize={resize} onadd={addOn} dropDays={inDrop} />
 				</div>
+			{:else if dots}
+				<div role="grid" aria-label="{title}, by {cal.field.name}">
+					<div class="dv-cal-heads" role="row">
+						{#each weekdays as w, i (i)}<div class="dv-cal-weekday" role="columnheader">{w}</div>{/each}
+					</div>
+					{#each weeks as days (days[0])}
+						<div class="dv-cal-dots-week" role="row" data-testid="calendar-week">
+							{#each days as day (day)}
+								{@const on = byDay.get(day) ?? []}
+								<div class="dv-cal-dots-day" class:outside={day.slice(0, 7) !== month} class:today={day === today} class:drop={inDrop(day)} role="gridcell" data-day={day} data-testid="calendar-day">
+									<button type="button" class="dv-cal-pick parasol-focus parasol-focus-inset" aria-label="{LONG.format(dayDate(day))}, {on.length ? vm.said(on.length) : `no ${vm.words.rows}`}" aria-pressed={day === picked} aria-current={day === today ? 'date' : undefined} onclick={() => (anchor = day)} data-testid="calendar-pick">
+										<span class="dv-cal-num">{dayNum(day)}</span>
+										<span class="dv-cal-dots">
+											{#each on.slice(0, DOTS) as e (e.id)}<span class="dv-cal-dot" style={tone(e.id)}></span>{/each}
+										</span>
+									</button>
+								</div>
+							{/each}
+						</div>
+					{/each}
+				</div>
+				<section class="dv-cal-agenda" aria-label={LONG.format(dayDate(picked))} data-testid="calendar-agenda" {@attach holdsTouch}>
+					<div class="dv-cal-agenda-head">
+						<h3 class="dv-cal-agenda-day">{LONG_DAY.format(dayDate(picked))}</h3>
+						{#if canAdd}
+							<Button variant="ghost" size="sm" aria-label="New on {LONG.format(dayDate(picked))}" onclick={() => addOn(picked)} data-testid="calendar-add"><ParasolIcon name="lucide:plus" />New</Button>
+						{/if}
+					</div>
+					{#if pickedEvents.length}
+						<div class="dv-cal-agenda-list" role="grid" aria-label="{vm.words.Rows}, {LONG.format(dayDate(picked))}" aria-readonly={!editable} aria-multiselectable="true">
+							{#each pickedEvents.slice(0, most) as e (e.id)}
+								<div role="row">{@render event(e, false, true)}</div>
+							{/each}
+						</div>
+						{#if pickedEvents.length > most}
+							<Button variant="ghost" size="sm" onclick={() => (most += LISTED)} data-testid="calendar-show-more">Show {Math.min(LISTED, pickedEvents.length - most)} more</Button>
+						{/if}
+					{:else}
+						<p class="dv-cal-agenda-none">No {vm.words.rows}</p>
+					{/if}
+				</section>
 			{:else}
 			<div class="dv-cal-grid" role="grid" aria-label="{title}, by {cal.field.name}" aria-readonly={!editable} aria-multiselectable="true">
 				<div class="dv-cal-heads" role="row">
@@ -717,7 +799,7 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		width: 100%;
-		height: var(--parasol-space-7);
+		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1-5);
 		border-radius: var(--parasol-radius-4);
 		color: var(--foreground);
@@ -792,6 +874,105 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 		text-align: end;
+	}
+	/* A phone's month: the days alone, no lines, each a dot per event under its number, and the
+	   picked day's events under them. */
+	.dv-cal.dots .dv-cal-scroll {
+		padding-inline: var(--parasol-space-2);
+	}
+	@supports selector(::-webkit-scrollbar) {
+		.dv-cal.dots .dv-cal-scroll {
+			padding-inline-end: max(0px, calc(var(--parasol-space-2) - var(--parasol-scrollbar-gutter)));
+		}
+	}
+	.dv-cal.dots .dv-cal-weekday {
+		padding-inline: 0;
+		text-align: center;
+	}
+	.dv-cal.dots .dv-cal-side {
+		width: 100%;
+		border-inline-end: 0;
+	}
+	.dv-cal-dots-week {
+		display: grid;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+	}
+	.dv-cal-dots-day {
+		min-width: 0;
+		border-radius: var(--parasol-radius-8);
+	}
+	.dv-cal-dots-day.drop {
+		background: color-mix(in oklab, var(--primary) 10%, var(--background));
+	}
+	.dv-cal-pick {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--parasol-space-0-5);
+		width: 100%;
+		height: var(--parasol-space-12);
+		border-radius: inherit;
+		cursor: pointer;
+	}
+	.dv-cal.dots .dv-cal-num {
+		min-width: var(--parasol-space-7);
+		height: var(--parasol-space-7);
+		font-size: var(--parasol-type-body);
+		line-height: var(--parasol-space-7);
+	}
+	@media (hover: hover) {
+		.dv-cal-pick:hover:not([aria-pressed='true']) .dv-cal-num {
+			background: var(--accent);
+		}
+	}
+	/* The picked day, filled as the date picker's is. */
+	.dv-cal-pick[aria-pressed='true'] .dv-cal-num {
+		background: var(--primary);
+		color: var(--primary-foreground);
+		font-weight: 600;
+	}
+	.dv-cal-dots {
+		display: flex;
+		gap: var(--parasol-space-0-5);
+		height: var(--parasol-space-1-5);
+	}
+	.dv-cal-dot {
+		--ev: var(--primary);
+		width: var(--parasol-space-1-5);
+		height: var(--parasol-space-1-5);
+		border-radius: var(--parasol-radius-full);
+		background: var(--ev);
+	}
+	.dv-cal-agenda {
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-space-1);
+		margin-top: var(--parasol-space-2);
+		padding: var(--parasol-space-1) var(--parasol-space-2) 0;
+		border-top: 1px solid var(--border);
+	}
+	.dv-cal-agenda-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--parasol-space-2);
+		min-height: var(--parasol-space-8);
+	}
+	.dv-cal-agenda-day {
+		margin: 0;
+		font-size: var(--parasol-type-body);
+		font-weight: 600;
+	}
+	.dv-cal-agenda-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-space-1);
+	}
+	.dv-cal-agenda-none {
+		margin: 0;
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
 	}
 	/* The lines between days are the gaps over the border colour. */
 	.dv-cal-weeks {
@@ -952,6 +1133,13 @@
 	:global(html.parasol-dragging) .dv-cal-day :global(.dv-cal-add) {
 		visibility: hidden;
 	}
+	/* Where nothing hovers (a tablet) it always shows, no taller than the day's head. */
+	@media (hover: none) {
+		.dv-cal-day :global(.dv-cal-add) {
+			height: var(--parasol-space-6);
+			opacity: 1;
+		}
+	}
 	.dv-cal-day:hover :global(.dv-cal-add),
 	.dv-cal-day :global(.dv-cal-add:focus-visible) {
 		opacity: 1;
@@ -1060,12 +1248,15 @@
 		max-width: 100%;
 	}
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list) {
-		height: var(--parasol-space-7);
+		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 	}
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list.rows) {
 		height: auto;
-		min-height: var(--parasol-space-7);
+		min-height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 		padding-block: var(--parasol-space-0-5);
+	}
+	.dv-cal.dots :global(.dv-cal-item.in-list.rows) {
+		justify-content: center;
 	}
 	/* In a list the events needn't match: one with no values has no line for them. */
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list .dv-cal-props:empty) {

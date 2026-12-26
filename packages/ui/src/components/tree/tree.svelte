@@ -768,9 +768,15 @@
 		background:
 			linear-gradient(to right, transparent, var(--fill) var(--parasol-space-4)),
 			linear-gradient(to right, transparent, var(--parasol-tree-bg, var(--background)) var(--parasol-space-4));
-		.parasol-tree-row:hover > &,
 		.parasol-tree-row:focus-within > & {
 			display: flex;
+		}
+		/* focus-ok: the :focus-within rule above. Only with a pointer that hovers: iPhone's Safari spends a first tap on showing what :hover reveals,
+		   and holding the row opens the same menu. */
+		@media (hover: hover) {
+			.parasol-tree-row:hover > & {
+				display: flex;
+			}
 		}
 	}
 	.parasol-tree-tool {

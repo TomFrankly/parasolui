@@ -188,6 +188,12 @@
 		gap: 2px;
 		flex: none;
 	}
+	/* As ShortcutKeys: no keys to press on a touch screen. */
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-shell-keys {
+			display: none;
+		}
+	}
 	kbd {
 		box-sizing: border-box;
 		display: inline-grid;

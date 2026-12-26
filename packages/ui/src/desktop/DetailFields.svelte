@@ -377,17 +377,28 @@
 			background: color-mix(in oklab, var(--foreground) 8%, var(--background));
 		}
 	}
-	dd:hover > .parasol-fields-copy,
 	dd:focus-within > .parasol-fields-copy,
-	dd:hover .parasol-fields-live > .parasol-fields-copy,
 	dd:focus-within .parasol-fields-live > .parasol-fields-copy,
 	.parasol-fields-copy:has(:global([data-copy-morph='copied'])) {
 		opacity: 1;
 		pointer-events: auto;
 	}
-	dd:hover :global(.parasol-fields-live-edit),
 	.parasol-fields-live:focus-within :global(.parasol-fields-live-edit) {
 		opacity: 1;
+	}
+	/* Only where there is a pointer to hover with: iPhone's Safari spends the first tap on showing
+	   what :hover reveals, so the value under it would need a second tap to open. */
+	@media (hover: hover) {
+		/* focus-ok: the :focus-within rules just above show it for the keyboard, with any pointer */
+		dd:hover > .parasol-fields-copy,
+		dd:hover .parasol-fields-live > .parasol-fields-copy {
+			opacity: 1;
+			pointer-events: auto;
+		}
+		/* focus-ok: the :focus-within rule just above shows it for the keyboard, with any pointer */
+		dd:hover :global(.parasol-fields-live-edit) {
+			opacity: 1;
+		}
 	}
 	@media (hover: none) {
 		.parasol-fields-live :global(.parasol-fields-live-edit) {

@@ -40,7 +40,7 @@
 	import type { RowGroup } from '../core'
 	import { placeInGroup } from '../core/group-places'
 	import LoadMore from '../parts/LoadMore.svelte'
-	import { SvelteSet } from 'svelte/reactivity'
+	import { MediaQuery, SvelteSet } from 'svelte/reactivity'
 	import { formatValue, isEmpty } from '../core/types'
 	import { plainText } from '../core/rich'
 	import { previewBodyOf, type Field } from '../core/model'
@@ -54,6 +54,9 @@
 	import { canCheck, checkStateOf, toggledCheck } from '../core/check'
 	import { viewHeading } from '../parts/view-heading'
 	import { tick, untrack } from 'svelte'
+
+	/** A phone's screen, too narrow for a title and its values on one line. */
+	const small = new MediaQuery('(max-width: 480px)', false)
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -84,7 +87,10 @@
 	const renames = $derived(titleRenames(vm.view))
 	const hidden = $derived(new Set(vm.view.hiddenRows))
 	/** Layout settings' row options (ListRows): picture side, the title line's property, lines, preview. */
-	const rows = $derived(listRows(vm.view))
+	const saved = $derived(listRows(vm.view))
+	const folded = $derived(saved.inline && small.current)
+	/** One line (ListRows.inline) is two on a phone: the values go under the title, which would keep room for a word beside them. */
+	const rows = $derived(folded ? { ...saved, inline: false, lines: 2 as const } : saved)
 	/** A picture slot at the row's start, kept on every row so titles line up, but only when some row has a picture. */
 	const lead = $derived(!!cover && rows.picture === 'start' && anyCover(vm))
 	const own = $derived(listOwnFields(vm.view))
@@ -360,7 +366,7 @@
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
 			{@const ticked = checkField ? checkOf(id) : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:headed={!!headline} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
+			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:folded class:ticks={canTick} class:single={oneLine || (!reserve && rows.lines !== 3)} class:headed={!!headline} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
 				<div class="dv-main" class:nest={nests || !!checkField} class:checked={ticked === 'checked'} role="gridcell">
 					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title; then its checkbox. On a phone the toggle is at the row's end instead. -->
@@ -642,6 +648,37 @@
 	.dv-check-slot {
 		margin-inline-end: var(--parasol-space-2-5);
 	}
+	/* Under a finger the box is pressed anywhere in the row's first 44px, down and across, drawn as
+	   before. All of it is inside the row (whose paint may be contained), so it never reaches the next
+	   row's box, and a row of one line is as tall as the target. */
+	@media (pointer: coarse) {
+		.dv-item.ticks {
+			--dv-row-pad: var(--parasol-list-row-pad, var(--parasol-space-2-5));
+			min-height: var(--parasol-touch-target);
+			padding-block: var(--dv-row-pad);
+		}
+		.dv-item.ticks.single {
+			--dv-row-pad: max(var(--parasol-space-2-5), (var(--parasol-touch-target) - var(--parasol-leading-body)) / 2);
+			padding-block: var(--dv-row-pad);
+		}
+		.dv-item :global(button.dv-row-check) {
+			position: relative;
+		}
+		/* From inside the box's 1px border. */
+		.dv-item :global(button.dv-row-check)::after {
+			content: '';
+			position: absolute;
+			top: calc(-1px - var(--dv-row-pad));
+			left: calc(-1px - var(--parasol-space-3));
+			width: var(--parasol-touch-target);
+			height: var(--parasol-touch-target);
+		}
+		/* A nested row's toggle, before the box on a tablet, keeps its own room. */
+		.dv-nest :global(.dv-sub-toggle) {
+			position: relative;
+			z-index: 1;
+		}
+	}
 	/* A checked row: struck through and quieter, its values faded (Things, Todoist). */
 	.dv-item .dv-main.checked :global(.parasol-list-item-title) {
 		color: var(--muted-foreground);
@@ -667,6 +704,10 @@
 		max-width: 100%;
 		min-height: 1lh;
 		font-size: var(--parasol-type-label);
+	}
+	/* One line folded into two: the values have the row's whole width, so a date isn't cut to half of its own. */
+	.dv-item.folded .dv-line {
+		flex: 1;
 	}
 	/* ListRows.headline: the property the row leads with, cut to fit, the row's values after it. */
 	.dv-headline {
@@ -729,6 +770,13 @@
 	.dv-title-line :global(.dv-open:focus-visible) {
 		opacity: 1;
 		pointer-events: auto;
+	}
+	/* Without a hover to bring it up it always shows, as the table's does: iPhone's Safari spends a first tap on showing what :hover reveals. */
+	@media (hover: none) {
+		.dv-title-line :global(.dv-open) {
+			opacity: 1;
+			pointer-events: auto;
+		}
 	}
 	/* A drag held over the middle of a row: what's held goes into it, as its sub-items (parts/item-drag.ts INTO). */
 	.dv-item:global(.parasol-drop-into) {

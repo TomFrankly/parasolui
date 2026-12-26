@@ -280,7 +280,7 @@
 									onclick={(e) => (e.stopPropagation(), start(r.id))}>
 									{#each r.keys as k, i (k)}
 										{#if i > 0}<span class="parasol-ss-or">or</span>{/if}
-										<ShortcutKeys keys={bindingKeys(k, mac)} aria-hidden="true" />
+										<ShortcutKeys always keys={bindingKeys(k, mac)} aria-hidden="true" />
 									{:else}
 										<span class="parasol-ss-none">None</span>
 									{/each}

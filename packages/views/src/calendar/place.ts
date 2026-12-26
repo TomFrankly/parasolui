@@ -157,6 +157,26 @@ export function eventsByWeek(weeks: readonly (readonly string[])[], events: read
 	return out
 }
 
+/** Events in the order a day lists them and the arrows walk them: by date, then time (all day first), then the order given. `t` is minutes from midnight, -1 all day. */
+function inOrder(events: readonly CalEvent[]): { e: CalEvent; i: number; t: number }[] {
+	return events
+		.map((e, i) => ({ e, i, t: e.time && !Number.isNaN(e.time.getTime()) ? minutesOf(e.time) : -1 }))
+		.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : a.t - b.t || a.i - b.i))
+}
+
+/** The events on each of `days` (in date order), for a month too narrow for bars: one pass over the events, a day with none left out. */
+export function eventsByDay(days: readonly string[], events: readonly CalEvent[]): Map<string, CalEvent[]> {
+	const out = new Map<string, CalEvent[]>()
+	for (const { e } of inOrder(events)) {
+		for (let i = days.findIndex((d) => d >= e.start); i >= 0 && i < days.length && days[i] <= e.end; i++) {
+			const list = out.get(days[i])
+			if (list) list.push(e)
+			else out.set(days[i], [e])
+		}
+	}
+	return out
+}
+
 /** The first day of the week `day` is in. */
 export function weekStartOf(day: string, weekStart: 0 | 1): string {
 	const dow = dayDate(day).getDay()
@@ -382,9 +402,7 @@ export function momentLike(v: unknown, day: string, minutes: number): string {
  */
 export function calendarArrow(events: readonly CalEvent[], from: string, key: string, span: CalSpan, weekStart: 0 | 1, weekends = true): string | undefined {
 	const shown = events.filter((e) => weekends || !allWeekend(e))
-	// By date, then time (all day first), then the view's order: the order the calendar draws them in.
-	const order = shown.map((e, i) => ({ e, i, t: e.time && !Number.isNaN(e.time.getTime()) ? minutesOf(e.time) : -1 }))
-	order.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : a.t - b.t || a.i - b.i))
+	const order = inOrder(shown)
 	const ids = order.map((o) => o.e.id)
 	const at = ids.indexOf(from)
 	if (at < 0) return undefined

@@ -469,7 +469,7 @@
 		<label class="parasol-source-field">
 			<ParasolIcon name="lucide:search" class="size-3.5 shrink-0 text-muted-foreground" />
 			<!-- focus-ok: the field's own border shows focus (the label's focus-within) -->
-			<input bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" {placeholder} {...comboboxProps({ listId, activeIndex: activeShown, label: searchLabel ?? placeholder })} data-testid="{testid}-search" {onkeydown} onfocus={() => (inSearch = true)} onblur={() => (inSearch = false)} />
+			<input class="parasol-field-text" bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" {placeholder} {...comboboxProps({ listId, activeIndex: activeShown, label: searchLabel ?? placeholder })} data-testid="{testid}-search" {onkeydown} onfocus={() => (inSearch = true)} onblur={() => (inSearch = false)} />
 			{#if query}
 				<button type="button" class="parasol-source-clear parasol-focus" aria-label="Clear the search" onclick={() => ((query = ''), input?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 			{/if}
@@ -606,10 +606,6 @@
 			outline: none;
 			font-size: var(--parasol-type-body);
 			text-overflow: ellipsis;
-			/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-			@media (pointer: coarse) {
-				font-size: max(1rem, var(--parasol-type-body));
-			}
 			&::placeholder {
 				color: var(--muted-foreground);
 			}
@@ -747,6 +743,12 @@
 	.parasol-source-cell:hover .parasol-source-menu,
 	.parasol-source-cell:focus-within .parasol-source-menu {
 		opacity: 1;
+	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.parasol-source-menu {
+			opacity: 1;
+		}
 	}
 	.parasol-source-ghost,
 	.parasol-source-skeleton span {

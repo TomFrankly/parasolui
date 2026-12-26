@@ -76,6 +76,7 @@
 		side="bottom"
 		align="start"
 		trapFocus={false}
+		sheet={false}
 		onOpenAutoFocus={(e) => e.preventDefault()}
 		onCloseAutoFocus={(e) => e.preventDefault()}
 		role="tooltip"

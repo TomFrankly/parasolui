@@ -890,6 +890,25 @@ describe('field-height', async () => {
 	})
 })
 
+describe('field-text-size', async () => {
+	const { smallTextFields } = await import('./src/fields.mjs')
+	const lines = (text: string, file = 'src/Rename.svelte') => smallTextFields(file, text).map((f: { line: number }) => f.line)
+	it('flags a bare text field with no kit field text', () => {
+		expect(lines(`<input bind:value />`)).toEqual([1])
+		expect(lines(`<div>\n\t<textarea class="text-body" rows="1"></textarea>\n</div>`)).toEqual([2])
+		expect(lines(`<input type="search" class={cn('w-full', a > b && 'x')} />`)).toEqual([1])
+		expect(lines(`<input class="my-parasol-field-text-2" />`)).toEqual([1])
+	})
+	it('passes the class however it is given, fields not typed into, kit fields and field-text-ok', () => {
+		expect(lines(`<input class="w-full parasol-field-text" />\n<textarea class={['parasol-field-text', cls]}></textarea>\n<input class={menuSearchClass} />`)).toEqual([])
+		expect(lines(`<input type="checkbox" />\n<input type="file" hidden />\n<input type="range" />`)).toEqual([])
+		expect(lines(`<Input /><Textarea />`)).toEqual([])
+		expect(lines(`<!-- <input> -->\n<script>const s = '<input>'</script>`)).toEqual([])
+		expect(lines(`<!-- field-text-ok: a picture of a field, never typed in -->\n<input readonly />`)).toEqual([])
+		expect(lines(`<input />`, 'src/A.test.svelte')).toEqual([])
+	})
+})
+
 describe('menu-width (rule 115)', async () => {
 	const { analyze } = await import('./src/lints.mjs')
 	const hits = (text: string) => analyze('src/Menu.svelte', text, { kit: true }).filter((f: { lint: string }) => f.lint === 'menu-width')

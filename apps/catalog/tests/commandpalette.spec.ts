@@ -238,7 +238,8 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 
 	async function openDemo(page: Page) {
 		await page.getByRole('button', { name: 'Open the demo palette' }).click()
-		const field = page.getByPlaceholder(DEMO)
+		// By its name: on a phone's width the placeholder is only "Search".
+		const field = page.getByRole('combobox', { name: DEMO })
 		await expect(field).toBeFocused()
 		return field
 	}
@@ -575,6 +576,21 @@ test.describe('CommandPalette: a picker page tries each row live', () => {
 		await expect(root).toHaveClass(/parasol-dark/)
 		await expect.poll(() => page.evaluate(() => localStorage.getItem('parasol-catalog:theme'))).toContain('dark')
 		await page.evaluate(() => localStorage.setItem('parasol-catalog:theme', JSON.stringify({ choice: 'light' })))
+	})
+
+	test('a placeholder too long for the field ends in “…” while the field has focus', async ({ page }) => {
+		await openPalette(page)
+		await page.addStyleTag({ content: ':root { --parasol-palette-width: 14rem }' })
+		const shown = page.locator('.parasol-palette-placeholder')
+		await expect(shown).toHaveText(PLACEHOLDER)
+		await expect(shown).toHaveCSS('text-overflow', 'ellipsis')
+		const box = await shown.evaluate((el) => {
+			const field = el.parentElement!.querySelector('input')!
+			return { cut: el.scrollWidth > el.clientWidth, own: getComputedStyle(field, '::placeholder').opacity, left: el.getBoundingClientRect().left - field.getBoundingClientRect().left, over: el.getBoundingClientRect().right - field.getBoundingClientRect().right }
+		})
+		expect(box).toEqual({ cut: true, own: '0', left: 0, over: 0 })
+		await page.keyboard.type('e')
+		await expect(shown).toHaveCount(0)
 	})
 })
 

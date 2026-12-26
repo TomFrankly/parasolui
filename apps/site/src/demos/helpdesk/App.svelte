@@ -11,7 +11,7 @@
 <script lang="ts">
 	import { tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
-	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection, type SidebarButton } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
@@ -103,8 +103,6 @@
 	const sections = new FoldedSections('helpdesk')
 	/** The agent's own queues, which stay at the top; the rest are under Views. */
 	const MINE = ['inbox', 'mine']
-	// The demo has no one to write to: the button is there as a help desk's is, and does nothing.
-	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New message', onclick: () => {}, testid: 'helpdesk-new' }]
 </script>
 
 {#snippet viewRow(v: (typeof VIEWS)[number])}
@@ -128,7 +126,7 @@
 <div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="helpdesk">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search conversations" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title={narrow ? 'Help desk' : undefined} toggleAt="start" buttons={sideButtons} label="Views" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
+			<Sidebar title={narrow ? 'Help desk' : undefined} toggleAt="start" label="Views" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
@@ -160,7 +158,7 @@
 		</ViewHost>
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" screen={narrow} />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and conversations" container="parent" screen={narrow || undefined} />
 </div>
 
 <style>

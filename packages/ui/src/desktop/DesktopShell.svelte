@@ -67,9 +67,9 @@
   `var(--parasol-keyboard-inset, 0px)` so the app ends where the keyboard starts.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
   `density="large"` puts the kit's Large density on the shell (bigger type, 36px rows); Large on
-  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. Stacked, or in a
-  phone's window, on a touch screen (`pointer: coarse`), what a finger presses is 44px at any
-  density: rows, icon buttons, buttons and controls (Apple's 44pt).
+  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. On a touch screen
+  (`pointer: coarse`), a phone or a tablet either way up, what a finger presses is 44px at any
+  density: rows, icon buttons, buttons and controls (Apple's 44pt; --parasol-finger, kit.css).
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
       {#snippet sidebar()}<Sidebar title="Acme">…</Sidebar>{/snippet}
@@ -427,21 +427,6 @@
 		width: auto;
 		height: auto;
 	}
-	/* A phone under a finger, at any density. Whatever it presses is 44px tall (Apple's 44pt). */
-	@media (pointer: coarse) {
-		.parasol-desktop-shell:is([data-stack], [data-phone]) {
-			/* The least a finger's target measures, for parts drawn smaller than the sizes below (a
-			   sidebar row's ⋯, a data view's toolbar, a cover's bar). Unset with a mouse. */
-			--parasol-finger: var(--parasol-touch-target);
-			--parasol-row-h: var(--parasol-field-row-h);
-			--parasol-icon-button-md: var(--parasol-field-row-h);
-			--parasol-icon-button-sm: var(--parasol-field-row-h);
-			--parasol-control-h-sm: var(--parasol-field-row-h);
-			--parasol-control-h-md: var(--parasol-field-row-h);
-			--parasol-button-h-sm: var(--parasol-field-row-h);
-			--parasol-button-h-md: var(--parasol-field-row-h);
-		}
-	}
 	.parasol-desktop-main {
 		position: relative;
 		display: flex;
@@ -624,6 +609,12 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* A shortcut means nothing without a keyboard. */
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-titlebar-search-keys {
+			display: none;
+		}
 	}
 	/* What's in the bar still takes clicks. */
 	.parasol-titlebar :global(:is(button, a, input, select, textarea, [role='button'], [tabindex])) {

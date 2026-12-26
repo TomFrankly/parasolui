@@ -83,6 +83,13 @@ describe('ShortcutKeys', () => {
 		const other = render(ShortcutKeys, { chord: 'm' })
 		expect(caps(other.container)).toEqual(['Alt', 'Shift', 'M'])
 	})
+	it('is marked to stay on a touch screen only where it is asked to', () => {
+		const { container } = render(ShortcutKeys, { keys: '⌘K' })
+		expect(container.querySelector('[data-always]')).toBeNull()
+		cleanup()
+		const kept = render(ShortcutKeys, { keys: '⌘K', always: true })
+		expect(kept.container.querySelector('[data-shortcut-keys][data-always]')).not.toBeNull()
+	})
 	it('passes attributes through and renders nothing without keys', () => {
 		const { container } = render(ShortcutKeys, {
 			keys: 'Alt+R',

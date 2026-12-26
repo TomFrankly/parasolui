@@ -682,7 +682,7 @@
 		white-space: nowrap;
 	}
 	/* A shortcut means nothing without a keyboard. */
-	@media (pointer: coarse) {
+	@media (hover: none) and (pointer: coarse) {
 		.parasol-sidebar-search-keys {
 			display: none;
 		}
@@ -716,6 +716,18 @@
 	/* No divider above the footer: its rows are rows like the nav's, not a separate bar. */
 	.parasol-sidebar-foot {
 		padding: var(--parasol-sidebar-pad);
+	}
+	/* A short touch screen (a phone on its side): 44px footer rows would take half of it, so the header,
+	   the list and the footer scroll as one. */
+	@media (pointer: coarse) and (max-height: 30rem) {
+		.parasol-sidebar {
+			overflow: hidden auto;
+			overscroll-behavior-y: none;
+		}
+		.parasol-sidebar-body {
+			flex: 1 0 auto;
+			overflow: visible;
+		}
 	}
 	/* Footer content that isn't a row (an avatar, an account line) starts where a row's icon does:
 	   the pad plus the row's own 0.5rem (design rule 35). Rows and sections already carry it. */

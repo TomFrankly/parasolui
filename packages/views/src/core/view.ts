@@ -308,7 +308,7 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  *   at the row's start (a contact's initial, as Mail and Contacts draw a sender with no photo); a
  *   picture that fails to load shows it too. Unset: such a row keeps a blank slot.
  * - `inline`: one line, the properties at the end of the title's line (Notion's list), so a block of
- *   a page shows many rows.
+ *   a page shows many rows. On a phone's screen (480px and under) the properties go under the title.
  * - `empty`: what a shown property with no value shows (Layout settings' Empty properties): a faint
  *   placeholder a click on opens that property's editor, as an empty Due date in Things or Todoist
  *   is something to click. Unset: an empty property is left out.

@@ -376,7 +376,7 @@
 <article bind:this={article} tabindex="-1" class="dv-page" class:full class:bare={!margins} class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid} onpointerover={pagePointer} onpointermove={pagePointer} onpointerleave={pagePointerOut}>
 	<!-- The bars over the page: Focus mode and Hide Toolbar slide them away together. -->
 	<div class="dv-bars" bind:this={barEl}>
-		<header class="dv-bar" data-testid="page-bar">{@render bar()}</header>
+		<header class="dv-bar" data-stack-bar data-testid="page-bar">{@render bar()}</header>
 		{@render subbar?.()}
 	</div>
 	<!-- Focus mode: the text fades out under where the bar was, taking no room (not on Paper, where the desk frames it). -->
@@ -559,6 +559,12 @@
 		--dv-desk-top: var(--parasol-space-10);
 		--dv-paper-pad: clamp(var(--parasol-space-5), 6cqi, 60px);
 		--dv-paper-top: var(--parasol-space-12);
+	}
+	/* A phone's width goes to the text: a thin edge of desk at the sides. */
+	@media (max-width: 719.98px) {
+		.paper {
+			--dv-desk-gap: var(--parasol-space-2);
+		}
 	}
 	.paper .dv-inner {
 		width: calc(100% - 2 * var(--dv-desk-gap));

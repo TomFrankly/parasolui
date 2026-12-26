@@ -78,6 +78,7 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		font-size: var(--parasol-type-body);
+		min-height: var(--parasol-finger, 0px);
 	}
 	.picks,
 	.tiles {

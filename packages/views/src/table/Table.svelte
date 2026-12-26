@@ -191,8 +191,10 @@
 	/** The root font size, px, as the table opens: a heading's text grows with it, so its line does. */
 	const rem = (typeof document !== 'undefined' && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16
 	/** A group heading's and a Load more line's heights, px: the CSS draws them this tall (--grouph, --moreh), as rows are --rowh and their rule. */
-	const GROUP_H = Math.round(2.5 * rem)
-	const MORE_H = Math.round(2.125 * rem)
+	// Under a finger they are taller, to hold its 44px buttons.
+	const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+	const GROUP_H = Math.round((touch ? 3 : 2.5) * rem)
+	const MORE_H = Math.round((touch ? 2.75 : 2.125) * rem)
 	// For every row's gutter (RowGutter), worked out once: sorted rows have no grip; a property that
 	// numbers the rows (Field.numbersRows) stands in for the gutter's numbers.
 	const noGrip = $derived(vm.view.sorts.length > 0 && !vm.canDragRows)
@@ -1210,8 +1212,10 @@
 		height: 100%;
 		overflow: auto;
 		/* Clear of the sticky header and summary rows, and at the end a little room for an editor's shadow. */
-		scroll-padding-top: var(--parasol-space-9);
-		scroll-padding-bottom: var(--parasol-space-9);
+		/* The header row's height: a finger's target where the pointer is one. */
+		--headh: max(var(--parasol-space-9), var(--parasol-finger, 0px));
+		scroll-padding-top: var(--headh);
+		scroll-padding-bottom: var(--headh);
 		scroll-padding-right: var(--parasol-space-2);
 	}
 	.dv-inner {
@@ -1311,7 +1315,7 @@
 		top: 0;
 		/* Over the held group heading (5) that slides up under it. */
 		z-index: 6;
-		height: var(--parasol-space-9);
+		height: var(--headh);
 		background: var(--parasol-sticky-fill, var(--background));
 	}
 	.dv-headrow > * {
@@ -1347,6 +1351,14 @@
 		height: var(--parasol-space-4);
 		border-radius: var(--parasol-radius-4);
 		border: 1px solid var(--control-border);
+	}
+	/* Under a finger the whole corner is its target: the gutter's width by the header's height. */
+	@media (pointer: coarse) {
+		.dv-allbox::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
 	}
 	.dv-allbox svg {
 		width: var(--parasol-space-3);
@@ -1572,8 +1584,18 @@
 			left: auto;
 			flex-shrink: 0;
 			margin-inline-start: var(--parasol-space-1-5);
+			/* Drawn small, so the title keeps its room; a finger's target reaches past it. */
+			min-width: var(--parasol-space-6);
 			opacity: 1;
 			pointer-events: auto;
+		}
+		.dv-cell :global(.dv-open::after) {
+			content: '';
+			position: absolute;
+			inset: 50% auto auto 50%;
+			width: var(--parasol-finger, 100%);
+			height: var(--parasol-finger, 100%);
+			translate: -50% -50%;
 		}
 	}
 	/* A value's copy button: over the end of the value, centred on its first line, as the title's Open
@@ -1596,7 +1618,13 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	.dv-cell:hover > .dv-copy.focus,
+	/* focus-ok: the :focus-within rule below shows it too. Only with a pointer that hovers: iPhone's Safari spends a first tap on showing what :hover reveals. */
+	@media (hover: hover) {
+		.dv-cell:hover > .dv-copy.focus {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
 	.dv-table:focus-within .dv-copy.focus,
 	.dv-copy:has(:global([data-copy-morph='copied'])) {
 		opacity: 1;
@@ -1656,7 +1684,7 @@
 	   the rows passing beneath (and their frozen cells and gutter), under the header. */
 	.dv-held {
 		position: sticky;
-		top: var(--parasol-space-9);
+		top: var(--headh);
 		z-index: 5;
 		height: 0;
 	}
@@ -1693,7 +1721,7 @@
 		display: flex;
 		align-items: center;
 		/* 34px, the compact row's height, as the calculations row. */
-		height: calc(var(--parasol-space-8) + var(--parasol-space-0-5));
+		height: max(calc(var(--parasol-space-8) + var(--parasol-space-0-5)), var(--parasol-finger, 0px));
 	}
 	.dv-moreline > .dv-newcell {
 		height: var(--moreh);

@@ -232,6 +232,12 @@
 	.dv-grow:focus-within :global(.dv-grow-hide) {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.dv-grow :global(.dv-grow-hide) {
+			opacity: 1;
+		}
+	}
 	.dv-grow.lifted {
 		z-index: 1;
 		box-shadow: var(--parasol-elevation-card);
@@ -242,7 +248,7 @@
 		gap: var(--parasol-space-1-5);
 		flex: 1;
 		min-width: 0;
-		height: var(--parasol-space-7);
+		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 		padding-inline: var(--parasol-space-1);
 		border-radius: inherit;
 		font-size: var(--parasol-type-label);
