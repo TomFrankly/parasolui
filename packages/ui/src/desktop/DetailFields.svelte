@@ -389,11 +389,13 @@
 	/* Only where there is a pointer to hover with: iPhone's Safari spends the first tap on showing
 	   what :hover reveals, so the value under it would need a second tap to open. */
 	@media (hover: hover) {
+		/* focus-ok: the :focus-within rules just above show it for the keyboard, with any pointer */
 		dd:hover > .parasol-fields-copy,
 		dd:hover .parasol-fields-live > .parasol-fields-copy {
 			opacity: 1;
 			pointer-events: auto;
 		}
+		/* focus-ok: the :focus-within rule just above shows it for the keyboard, with any pointer */
 		dd:hover :global(.parasol-fields-live-edit) {
 			opacity: 1;
 		}
