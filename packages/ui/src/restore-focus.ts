@@ -122,6 +122,16 @@ function isLost(doc: Document): boolean {
 }
 
 /**
+ * Whether something outside the closing `menu` has focus: what a picked row focused on purpose, which
+ * keeps it. Focus on a row of a submenu is still in the menu: submenus are portaled outside it, so
+ * they are found by their surface.
+ */
+export function focusPlacedOutside(menu: HTMLElement | null): boolean {
+	const now = document.activeElement
+	return now instanceof HTMLElement && now !== document.body && now.isConnected && !menu?.contains(now) && !now.closest('[data-parasol-menu]')
+}
+
+/**
  * Focus `target`, else `fallback`, else the first tabbable element of the document. Returns
  * whether anything took focus.
  */

@@ -9,7 +9,7 @@
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import LatePortal from "../../LatePortal.svelte";
 	import type DropdownMenuPortal from "./dropdown-menu-portal.svelte";
-	import { focusBeside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
+	import { focusBeside, focusPlacedOutside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
 	import { installFocusFit } from "../../focus-fit";
 	import { tick, type ComponentProps } from "svelte";
@@ -216,6 +216,8 @@
 			onCloseAutoFocus?.(event);
 			const tabbed = root?.tabbed;
 			if (root) root.tabbed = null;
+			// A row that put focus somewhere on purpose (Rename's field, an editor) keeps it there.
+			if (!tabbed && !event.defaultPrevented && focusPlacedOutside(ref)) return event.preventDefault();
 			const from = trigger;
 			if (!tabbed && !event.defaultPrevented) holdScrollAround(from);
 			if (!tabbed || event.defaultPrevented) return;

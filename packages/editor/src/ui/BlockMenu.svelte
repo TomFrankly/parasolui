@@ -6,6 +6,7 @@
   it at the pointer for a right-click on selected blocks or a picture.
 -->
 <script lang="ts">
+	import type { Node } from 'prosemirror-model'
 	import type { EditorView } from 'prosemirror-view'
 	import { nodesAt } from '../model/blocks'
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -37,6 +38,9 @@
 	// The kit ContextMenu opens beside the grip (drawn by ProseMirror, so it opens from code), and focus goes back to the page.
 	const blockMenuAt = $derived(blockMenu && { at: blockMenu.anchor, keyboard: blockMenu.keyboard, returnTo: null })
 
+	/** One callout: what it shows, each turned on and off here. */
+	const calloutOf = (nodes: Node[]) => (nodes.length === 1 && nodes[0].type.name === 'callout' ? { icon: !!calloutIcon(nodes[0].attrs.icon), kind: !!calloutKindOrNone(nodes[0].attrs.kind) } : null)
+
 	/** Opens the menu beside `anchor`: the grip, or a point (a right-click). */
 	export function open({ blocks, boxed, anchor, keyboard, own, touch = false }: { blocks: number[]; boxed: boolean; anchor: HTMLElement | { x: number; y: number }; keyboard: boolean; /** The block's own rows (a picture's), above the menu's. */ own?: BlockActions; /** A finger held the block: focus, and the keyboard with it, stays where it is. */ touch?: boolean }) {
 		const v = view()
@@ -61,8 +65,7 @@
 			turns: nodes.some((n) => blockKind(n) !== null),
 			up: stepTargetAt(doc, blocks, 'up') !== null,
 			down: stepTargetAt(doc, blocks, 'down') !== null,
-			// One callout: what it shows, each turned on and off here.
-			callout: nodes.length === 1 && nodes[0].type.name === 'callout' ? { icon: !!calloutIcon(nodes[0].attrs.icon), kind: !!calloutKindOrNone(nodes[0].attrs.kind) } : null,
+			callout: calloutOf(nodes),
 			// One quote: its size, Default or Large.
 			quote: nodes.length === 1 && quoteSizeOf(nodes[0]) !== undefined ? { size: quoteSizeOf(nodes[0])! } : null,
 		}
@@ -104,7 +107,14 @@
 		const doc = view()?.state.doc
 		return doc ? blockColorOf(nodesAt(doc, m.blocks)) : null
 	}
-	const calloutMenu = (what: 'icon' | 'kind') => onBlocks((v, m) => (what === 'icon' ? toggleCalloutIcon : toggleCalloutKind)(m.blocks[0])(v.state, v.dispatch))
+	/** A checkbox row: it stays open, focus on the row, and shows what the callout has now (rule 80). */
+	const calloutMenu = (what: 'icon' | 'kind') => {
+		const m = blockMenu
+		const v = view()
+		if (!v || !m) return
+		;(what === 'icon' ? toggleCalloutIcon : toggleCalloutKind)(m.blocks[0])(v.state, v.dispatch)
+		m.callout = calloutOf(nodesAt(v.state.doc, m.blocks))
+	}
 	const quoteSizeMenu = (size: QuoteSize) => onBlocks((v, m) => setQuoteSize(m.blocks[0], size)(v.state, v.dispatch))
 	const QUOTE_SIZES: { value: string; size: QuoteSize; label: string }[] = [
 		{ value: 'default', size: null, label: 'Default' },

@@ -99,6 +99,12 @@ export const BUDGETS: Record<string, Budget> = {
 		fixture: 'part=kit',
 		max: { rects: 8, styles: 48, sizes: 8, attrReads: 8, attrWrites: 12, nodes: 8, text: 4, frames: 4, restyled: 130 },
 	},
+	'menu-open': {
+		entry: 'part:installfocusfit',
+		what: 'A menu opened with a click: the menu mounts, is placed and takes the focus, which shows no ring, so the focus ring is never measured. Measuring it while the menu animates in would ask for about 15 more frames, one per frame of the animation, and read styles and sizes on each.',
+		fixture: 'part=menu',
+		max: { rects: 44, styles: 120, sizes: 160, attrReads: 56, attrWrites: 16, nodes: 52, text: 4, frames: 8, restyled: 200 },
+	},
 	'segmented-switch': {
 		entry: 'part:segmentedcontrol',
 		what: 'Two clicks on a SegmentedControl (List → Table → Board): the chosen fill slides between two options and the label beside it changes. Nothing else on the page is touched.',

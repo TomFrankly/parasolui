@@ -11,6 +11,9 @@
   `part=mount&what=tag|button|checkbox|icon|badge` draws nothing until `__perf.mount(true)`, then `rows` of that kit part at
   once (a Button with a shellTooltip), and `__perf.mount(false)` takes them away: what a screenful of a part costs to mount
   and unmount (tests/perf/kit-mount.mjs).
+  `part=menu` is a menu button over a ListPane of every row, for what opening a menu costs. `part=embedded` is a page that
+  scrolls with a DesktopShell in it holding a ListPane and a SourceBrowser, `embedded` unless `embedded=0`
+  (tests/view-wheel.spec.ts).
   `part=editor` opens the page editor on a page of `rows` blocks of every kind (benchDoc), loaded only for it.
   `__perf.addRow()` is the app's own New (ViewHost's `addRow`), for the new row's reveal in every layout
   (tests/layouts.spec.ts).
@@ -19,10 +22,13 @@
 	import { flushSync } from 'svelte'
 	import { Button } from '@parasolui/ui/button'
 	import { Badge } from '@parasolui/ui/badge'
+	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
+	import { lucideIcons } from '@parasolui/ui/icon-value'
+	import { SourceBrowser } from '@parasolui/ui/source-browser'
 	import { Checkbox } from '@parasolui/ui/checkbox'
 	import { Tag } from '@parasolui/ui/tag'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import { shellTooltip, CommandPalette, DataTable, DockPane, EmptyState, ListPane, ListRow, SegmentedControl, type TableColumn, type TableSort } from '@parasolui/ui/desktop'
+	import { shellTooltip, CommandPalette, DataTable, DesktopShell, DockPane, EmptyState, ListPane, ListRow, SegmentedControl, type TableColumn, type TableSort } from '@parasolui/ui/desktop'
 	import { ActionRegistry, type Item } from '@parasolui/ui/actions'
 	import { installFocusGlide } from '@parasolui/ui/a11y'
 	import { MemorySource, ViewHost, type MemoryRow } from '@parasolui/views'
@@ -126,13 +132,17 @@
 
 {#snippet nothingYet()}<EmptyState icon="lucide:search-x" title="No favorites yet" description="Works you add to Favorites show up here." />{/snippet}
 
+{#snippet works()}
+	<ListPane items={rows} key={(r) => r.id} bind:selected label="Works">
+		{#snippet row(r)}
+			<ListRow title={name(r)} meta={`No. ${r.values.no}`} />
+		{/snippet}
+	</ListPane>
+{/snippet}
+
 <div class="perf" class:kit={!!part} data-testid="perf" data-rows={n} data-part={part}>
 	{#if part === 'listpane'}
-		<ListPane items={rows} key={(r) => r.id} bind:selected label="Works">
-			{#snippet row(r)}
-				<ListRow title={name(r)} meta={`No. ${r.values.no}`} />
-			{/snippet}
-		</ListPane>
+		{@render works()}
 	{:else if part === 'datatable'}
 		<DataTable {columns} {rows} key={(r) => r.id} bind:selected bind:sort label="Works">
 			{#snippet cell(r, c)}{r.values[c.key]}{/snippet}
@@ -142,11 +152,7 @@
 			<DockPane side="start" label="List width" defaultSize={320}>
 				<div class="kit-pane">
 					<div class="kit-bar"><SegmentedControl bind:value={layout} options={LAYOUTS} label="Layout" /></div>
-					<ListPane items={rows} key={(r) => r.id} bind:selected label="Works">
-						{#snippet row(r)}
-							<ListRow title={name(r)} meta={`No. ${r.values.no}`} />
-						{/snippet}
-					</ListPane>
+					{@render works()}
 				</div>
 			</DockPane>
 			<main class="kit-main">
@@ -158,6 +164,31 @@
 				</div>
 				<p class="kit-note">Showing {layout}</p>
 			</main>
+		</div>
+	{:else if part === 'menu'}
+		<div class="kit-bar">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}<Button {...props} size="sm" variant="secondary">Options</Button>{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content>
+					{#each ['Rename', 'Duplicate', 'Move to', 'Copy link', 'Archive'] as label (label)}<DropdownMenu.Item>{label}</DropdownMenu.Item>{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</div>
+		{@render works()}
+	{:else if part === 'embedded'}
+		<div class="page" data-testid="page">
+			<div class="embed">
+				<DesktopShell embedded={q.get('embedded') !== '0'}>
+					<div class="half">{@render works()}</div>
+					<div class="half">
+						<SourceBrowser sources={[lucideIcons(() => import('@iconify-json/lucide/icons.json'))]} label="Pick an icon" railLabel="Icon sets" key={(it) => it.label} name={(it) => it.label} chosen={null} onpick={() => {}} autofocus={false}>
+							{#snippet tile(it)}{it.label}{/snippet}
+						</SourceBrowser>
+					</div>
+				</DesktopShell>
+			</div>
 		</div>
 	{:else if part === 'mount'}
 		<div class="mount" data-testid="mount">
@@ -215,6 +246,16 @@
 	}
 	.two.col {
 		flex-direction: column;
+	}
+	/* A page longer than the window, with an app embedded part way down. */
+	.page {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		padding-bottom: 100dvh;
+	}
+	.embed {
+		height: 60dvh;
 	}
 	.half {
 		flex: 1;

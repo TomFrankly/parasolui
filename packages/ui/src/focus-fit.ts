@@ -12,8 +12,12 @@
 // Layout is often not settled when focus lands: a dialog springs in (scaled, translated) and its
 // options sit in a section that grows from zero height, so the first measure saw an element
 // outside its clip and fitted nothing; the ring then showed cut off until the next key. So after
-// each focus the fit is measured again every frame while an animation or transition on the
-// element, its ancestors or its descendants is still running (capped at 1.5 s), and on resize.
+// each focus the fit is measured again every frame while an animation or transition is still running
+// on the element, inside it, or on an ancestor up to the outermost one that clips it (capped at
+// 1.5 s), and on resize.
+//
+// Focus that shows no ring (`:focus-visible` is false: a click, a menu the pointer opened) is never
+// measured. When a key then turns its ring on, it is measured before that ring is painted.
 //
 // One listener per document. DesktopShell installs it, so an app on the kit has it from the start.
 import { glidesIn } from './focus-glide'
@@ -56,13 +60,23 @@ const containsFixed = (s: CSSStyleDeclaration) =>
  * screen-to-layout ratio, so this holds at every popup scale.
  */
 export function clippingAncestors(el: HTMLElement, reach: number, view?: Window | null): HTMLElement[] {
+	return clipsAround(el, reach, view).cutting
+}
+
+/**
+ * `clippingAncestors`, and the `outermost` ancestor that clips `el` whether or not it cuts the ring
+ * now: only what moves inside it can change the fit. Null when nothing clips `el`, or there is no ring.
+ */
+function clipsAround(el: HTMLElement, reach: number, view?: Window | null): { cutting: HTMLElement[]; outermost: HTMLElement | null } {
 	const win = view ?? el.ownerDocument.defaultView
-	if (!win || reach <= 0) return []
+	if (!win || reach <= 0) return { cutting: [], outermost: null }
 	const rect = el.getBoundingClientRect()
-	if (!rect.width || !rect.height) return []
+	// Nothing to cut yet (a popup growing from nothing), but its clipping ancestors still count.
+	const empty = !rect.width || !rect.height
 	const scale = el.offsetWidth ? rect.width / el.offsetWidth : 1
 	const r = reach * scale
-	const out: HTMLElement[] = []
+	const cutting: HTMLElement[] = []
+	let outermost: HTMLElement | null = null
 	// What an ancestor must be to clip us: any, a positioned one (we're absolute), or one that
 	// contains fixed descendants (we're fixed).
 	let need: 'any' | 'positioned' | 'fixed' = 'any'
@@ -74,6 +88,7 @@ export function clippingAncestors(el: HTMLElement, reach: number, view?: Window 
 		const isCb = need === 'any' || (need === 'positioned' ? positioned(s) || containsFixed(s) : containsFixed(s))
 		if (!isCb) continue
 		if (clips(s) && node !== el.ownerDocument.documentElement && node !== el.ownerDocument.body) {
+			outermost = node
 			const a = node.getBoundingClientRect()
 			const k = node.offsetWidth ? a.width / node.offsetWidth : scale
 			const box: Box = {
@@ -82,13 +97,13 @@ export function clippingAncestors(el: HTMLElement, reach: number, view?: Window 
 				right: a.left + (node.clientLeft + node.clientWidth) * k,
 				bottom: a.top + (node.clientTop + node.clientHeight) * k,
 			}
-			if (cuts(rect, box, r)) out.push(node)
+			if (!empty && cuts(rect, box, r)) cutting.push(node)
 		}
 		// From here the ancestor chain follows this node's own containing block.
 		pos = s.position
 		need = pos === 'absolute' ? 'positioned' : pos === 'fixed' ? 'fixed' : 'any'
 	}
-	return out
+	return { cutting, outermost }
 }
 
 /** True when the ring (rect grown by r) crosses a side of `box` that the element itself is inside. */
@@ -105,10 +120,14 @@ export function cuts(rect: Box, box: Box, r: number): boolean {
 
 /** Measure the ring of `focused` and mark it to draw inside when a clipping ancestor would cut it. */
 export function fitFocusRing(focused: Element): HTMLElement | null {
+	return fitRing(focused).marked
+}
+
+/** `fitFocusRing`, with whether a ring shows and the outermost ancestor that clips it (see `clipsAround`). */
+function fitRing(focused: Element): { marked: HTMLElement | null; ring: boolean; outermost: HTMLElement | null } {
 	const el = ringElement(focused)
-	if (!el) return null
-	const win = el.ownerDocument.defaultView
-	if (!win) return null
+	const win = el?.ownerDocument.defaultView
+	if (!el || !win) return { marked: null, ring: false, outermost: null }
 	// Measure the ring as it is without the mark. A control with `transition: all` would
 	// otherwise ease its outline-offset back from the mark's -2px on a later measure and read as
 	// a ring that fits, and ease again when the mark returned. So no transitions while measuring
@@ -122,9 +141,9 @@ export function fitFocusRing(focused: Element): HTMLElement | null {
 	try {
 		el.removeAttribute(FOCUS_FIT_ATTR)
 		const reach = ringReach(win.getComputedStyle(el))
-		if (!reach || !clippingAncestors(el, reach, win).length) return null
-		el.setAttribute(FOCUS_FIT_ATTR, '')
-		return el
+		const { cutting, outermost } = clipsAround(el, reach, win)
+		if (cutting.length) el.setAttribute(FOCUS_FIT_ATTR, '')
+		return { marked: cutting.length ? el : null, ring: reach > 0, outermost }
 	} finally {
 		if (still) {
 			void win.getComputedStyle(el).outlineOffset
@@ -143,16 +162,20 @@ export function easesRing(style: Pick<CSSStyleDeclaration, 'transitionProperty' 
 /** How long after a focus the fit keeps re-measuring, at most. */
 const SETTLE_MAX_MS = 1500
 
-/** True while a finite animation or transition touches `el`, an ancestor or a descendant. */
-export function layoutIsMoving(el: Element): boolean {
-	const doc = el.ownerDocument
-	if (typeof doc.getAnimations !== 'function') return false
-	return doc.getAnimations().some((a) => {
-		if (a.playState !== 'running' && !a.pending) return false
-		const target = (a.effect as KeyframeEffect | null)?.target
-		if (!target || !(target.contains(el) || el.contains(target))) return false
-		return Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)
-	})
+/**
+ * True while a finite animation or transition runs on `el`, inside it, or on an ancestor up to and
+ * including `outermost`, the last one that clips it. Only these are asked: the rest of the page may
+ * be animating too, and can't change how the ring fits.
+ */
+export function layoutIsMoving(el: Element, outermost: Element | null): boolean {
+	if (!outermost || typeof el.getAnimations !== 'function') return false
+	const moving = (a: Animation) => (a.playState === 'running' || a.pending) && Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)
+	if (el.getAnimations({ subtree: true }).some(moving)) return true
+	for (let node = el.parentElement; node; node = node.parentElement) {
+		if (node.getAnimations().some(moving)) return true
+		if (node === outermost) break
+	}
+	return false
 }
 
 /** Set on the document element: 'keyboard' after a Tab, 'pointer' after a mouse, pen or touch press. */
@@ -169,11 +192,18 @@ const isTextField = (t: EventTarget | null) =>
 // field's wrapper showed whenever it had the caret. The ring on a field wrapper (`.parasol-focus-within`,
 // app.css) shows only while this says the keyboard moved focus, and goes again at the next
 // pointer press. Typing does not count: only Tab does, so typing after a click stays ringless.
-// `refit` measures again a control whose focus came while its key was still being dispatched.
-function installFocusSource(doc: Document, refit: (focused: Element) => void): () => void {
+// `keyed` hears each moving key that leaves the keyboard driving, once the source says so: `turned` when
+// the pointer was driving (or nothing yet) before it, `settled` when the key has been dispatched, so
+// what it focused has focus already.
+function installFocusSource(doc: Document, keyed: (key: { turned: boolean; settled: boolean }) => void): () => void {
 	const root = doc.documentElement
 	const set = (source: 'keyboard' | 'pointer') => {
 		if (root.getAttribute(FOCUS_SOURCE_ATTR) !== source) root.setAttribute(FOCUS_SOURCE_ATTR, source)
+	}
+	const keyboard = (settled: boolean) => {
+		const turned = root.getAttribute(FOCUS_SOURCE_ATTR) !== 'keyboard'
+		set('keyboard')
+		keyed({ turned, settled })
 	}
 	const win = doc.defaultView
 	// A key an app shortcut takes acts on no focused control, so the pointer still drives: Space
@@ -182,9 +212,9 @@ function installFocusSource(doc: Document, refit: (focused: Element) => void): (
 	// in the bubble phase takes it after, so the source goes back once the key has been dispatched.
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
-		if (event.key === 'Tab') return set('keyboard')
+		if (event.key === 'Tab') return keyboard(false)
 		if (!MOVE_KEYS.has(event.key) || isTextField(event.target)) return
-		if (root.getAttribute(FOCUS_SOURCE_ATTR) !== 'pointer' || !win) return set('keyboard')
+		if (root.getAttribute(FOCUS_SOURCE_ATTR) !== 'pointer' || !win) return keyboard(false)
 		// After a press, wait for the end of the key's dispatch: a menu, a list and a toolbar take every
 		// arrow, and changing the source and back restyled every control on the page twice per key.
 		held?.done()
@@ -197,10 +227,9 @@ function installFocusSource(doc: Document, refit: (focused: Element) => void): (
 			win.cancelAnimationFrame(frame)
 		}
 		const done = () => {
-			const focused = held?.focused
 			drop()
-			set(event.defaultPrevented ? 'pointer' : 'keyboard')
-			if (focused && !event.defaultPrevented) refit(focused)
+			if (event.defaultPrevented) set('pointer')
+			else keyboard(true)
 		}
 		const heard = (e: Event) => {
 			if (e === event) done()
@@ -210,13 +239,12 @@ function installFocusSource(doc: Document, refit: (focused: Element) => void): (
 		// cover a key whose propagation stopped.
 		win.addEventListener('keydown', heard)
 	}
-	/** The key being dispatched, whose source isn't settled, and what it moved the focus to. */
-	let held: { done: () => void; drop: () => void; focused?: Element } | null = null
+	/** The key being dispatched, whose source isn't settled. */
+	let held: { done: () => void; drop: () => void } | null = null
 	// A gliding ring starts from the ring drawn now, so the source changes first; a menu row never glides.
 	const onFocusIn = (event: FocusEvent) => {
 		if (!held || !(event.target instanceof Element)) return
 		if (glidesIn(doc) && !event.target.matches(POINTER_ROWS)) set('keyboard')
-		else held.focused = event.target
 	}
 	const onPointerDown = () => {
 		held?.drop()
@@ -250,22 +278,37 @@ const installed = new WeakSet<Document>()
 export function installFocusFit(doc: Document = document): () => void {
 	if (installed.has(doc)) return () => {}
 	installed.add(doc)
-	const removeFocusSource = installFocusSource(doc, (focused) => {
-		if (doc.activeElement === focused) measure(focused)
+	const removeFocusSource = installFocusSource(doc, ({ turned, settled }) => {
+		const target = doc.activeElement
+		if (!target || target === doc.body || target === ringed || !(turned || target === skipped)) return
+		skipped = null
+		// A key that may still move the focus waits for the next frame, before it paints: focus moving
+		// away cancels it.
+		if (settled) measure(target)
+		settle(target)
 	})
 	const removeStrayCaret = installStrayCaret(doc)
 	let marked: HTMLElement | null = null
+	/** The focused element, once its ring has been measured as showing. */
+	let ringed: Element | null = null
+	/** The focused element, when it took focus with no ring and so wasn't measured. */
+	let skipped: Element | null = null
 	const clear = () => {
 		marked?.removeAttribute(FOCUS_FIT_ATTR)
-		marked = null
+		marked = ringed = skipped = null
 	}
 	const win = doc.defaultView
 	let frame = 0
-	const measure = (target: Element) => {
+	/** Fits the ring of `target`; returns the outermost ancestor that clips it. */
+	const measure = (target: Element): HTMLElement | null => {
 		try {
-			marked = fitFocusRing(target)
+			const fit = fitRing(target)
+			marked = fit.marked
+			ringed = fit.ring ? target : null
+			return fit.outermost
 		} catch {
-			marked = null
+			marked = ringed = null
+			return null
 		}
 	}
 	/** Measure again each frame until the layout around the focused element has stopped moving. */
@@ -276,8 +319,8 @@ export function installFocusFit(doc: Document = document): () => void {
 		const step = () => {
 			frame = 0
 			if (doc.activeElement !== target || !target.isConnected) return
-			measure(target)
-			if (win.performance.now() - started < SETTLE_MAX_MS && layoutIsMoving(target)) frame = win.requestAnimationFrame(step)
+			const outermost = measure(target)
+			if (win.performance.now() - started < SETTLE_MAX_MS && layoutIsMoving(target, outermost)) frame = win.requestAnimationFrame(step)
 		}
 		frame = win.requestAnimationFrame(step)
 	}
@@ -292,6 +335,10 @@ export function installFocusFit(doc: Document = document): () => void {
 		clear()
 		const target = event.target
 		if (!(target instanceof Element)) return
+		if (!target.matches(':focus-visible')) {
+			skipped = target
+			return
+		}
 		measure(target)
 		settle(target)
 	}

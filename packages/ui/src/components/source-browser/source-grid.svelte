@@ -643,7 +643,8 @@
 		   overflows narrows the tiles when its bar shows, then (in Masonry, shorter now) fits again,
 		   and the two flip back and forth several times a second. */
 		scrollbar-gutter: stable;
-		overscroll-behavior: none;
+		/* auto in an embedded DesktopShell, as ListPane's. */
+		overscroll-behavior: var(--parasol-overscroll, none);
 		overflow-anchor: none;
 	}
 	.parasol-source-sizer {
