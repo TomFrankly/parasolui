@@ -20,6 +20,7 @@
  *   name-ok:       label-standard (on the line, or the three lines above)
  *   spelling-ok:   us-spelling (on the line, or the three lines above)
  *   field-ok:      field-height (on the line or the selector's, or the three lines above)
+ *   field-text-ok: field-text-size (in the tag, or the three lines above it)
  *   edge-ok:       sidebar-icon-column (in the rule, or the three lines above it)
  *   width-ok:      menu-width (in the tag, or the three lines above it)
  *   layout-ok:     layout-transition (on the line, or the three lines above): a window column
@@ -30,7 +31,7 @@
 import { lockedRoot, toolbarFit } from './layout.mjs'
 import { labelNow, labelStandard } from './labels.mjs'
 import { usSpelling } from './spelling.mjs'
-import { thinFields } from './fields.mjs'
+import { smallTextFields, thinFields } from './fields.mjs'
 
 /**
  * @typedef {{ kit?: boolean, isApp?: (rel: string) => boolean, isTokens?: (rel: string) => boolean, scrollbarsStyled?: boolean, inputsEllipsis?: boolean, repo?: string }} Options
@@ -86,6 +87,7 @@ export const LINTS = [
 	{ id: 'label-standard', rule: 111, level: 'warn', title: 'A thing has the name people already know', fix: 'Use the name other apps use for it ("Manual", "Low → High"), not a new descriptive one, and plain words rather than chatbot ones ("Seamlessly", "Leverage"). The names already corrected are in packages/checks/src/names.mjs; add one there when another is corrected. A real exception takes a `name-ok: <reason>` comment.', kitFix: 'Use the name other apps use for it ("Manual", "Low → High"), not a new descriptive one, and plain words rather than chatbot ones. The names already corrected are in packages/checks/src/names.mjs. A real exception takes a `name-ok: <reason>` comment.' },
 	{ id: 'us-spelling', rule: 112, level: 'warn', title: 'UI text and docs are US English', fix: 'Spell what a person reads the US way: Color, Center, Behavior, Favorite, Gray, Canceled, Customize, Catalog. Change only the words people read: an identifier, a stored key, a CSS name or an API field keeps its spelling. A quoted name or a person\'s own words take a `spelling-ok: <reason>` comment.' },
 	{ id: 'field-height', rule: 113, level: 'warn', title: 'A text field is a comfortable height', fix: "A field a person types into (a text, password, search or number field, an API key, and the Select or Combobox trigger in the same form) is at least 32px tall: the medium control height, never the small one. Leave the kit's fields at their default size or set `height: var(--parasol-control-h-md)`; give a badge or button on the field's line the same height. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment.", kitFix: "Leave the kit's Input, SearchField and Select.Trigger at their default size (32px), or set `height: var(--parasol-control-h-md)` (`-lg` for a page's main search), never `--parasol-control-h-sm`. A Badge or Button on the field's line gets `height: var(--parasol-control-h-md)` too. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment." },
+	{ id: 'field-text-size', rule: 113, level: 'error', kit: true, title: 'A text field is 16px on a touch screen', fix: "Give a bare `<input>` or `<textarea>` the class `parasol-field-text`, or use the kit's Input, Textarea, SearchField, NumberField or TimeField, which have it: under a finger its text is 16px or more, so iOS doesn't zoom the page in when it takes focus. With a mouse it changes nothing. A field whose text is bigger than 16px (a title) sets `--parasol-field-size` to that size. A real exception takes a `field-text-ok: <reason>` comment." },
 	{ id: 'raw-img', rule: 49, level: 'warn', kit: true, title: 'A picture is the kit Media', fix: "Use `import Media from '@parasolui/ui/media'` (`maxSize`, `maxHeight`, `radius`, `lightbox`): its frame, inset, loading and failed states. A deliberate exception gets an `img-ok: <reason>` comment." },
 	{ id: 'own-menu-row', rule: 102, level: 'error', kit: true, title: 'A menu row is the kit\'s menu row', fix: "A list or menu row that keys move (role option or menuitem) gets its highlight from the kit, not a class picked by hand: give the row `menuItemClass` (@parasolui/ui/overlay) and `data-highlighted` on the active one, inside a `menuSurfaceClass` surface with `data-slot` and `data-parasol-menu`; or use DropdownMenu, Select or the Combobox. A real exception takes a `menu-ok: <reason>` comment." },
 	{ id: 'single-choice-menu', rule: 80, level: 'error', kit: true, title: 'Picking one option closes the menu', fix: "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment." },
@@ -1328,6 +1330,7 @@ export function analyze(rel, text, options = {}) {
 	add('label-standard', labelStandard(rel, text))
 	add('us-spelling', usSpelling(rel, text))
 	add('field-height', thinFields(rel, text))
+	add('field-text-size', smallTextFields(rel, text))
 	add('search-clear', searchClears(rel, text))
 	if (options.inputsEllipsis !== true) add('placeholder-ellipsis', placeholderEllipsis(rel, text))
 	if (!options.isTokens?.(rel)) add('color-literal', colorLiterals(rel, text).map((c) => ({ line: c.line, what: c.literal })))

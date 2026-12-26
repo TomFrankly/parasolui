@@ -41,7 +41,7 @@
 	// Parasol UI: the kit look is monochrome too (design rule 8): no dark fill, a neutral hover and
 	// focus border (--input-hover / --input-focus) and a neutral halo (--parasol-focus-field-ring, the theme's field ring).
 	const kitClass =
-		"border-input hover:border-input-hover focus-visible:border-input-focus focus-visible:ring-input-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-(--color-parasol-field-bg) px-2.5 py-1 text-body transition-colors file:h-6 file:text-body file:font-medium focus-visible:ring-(length:--parasol-focus-ring-field-width) aria-invalid:ring-3 w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-subtle-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
+		"pointer-coarse:min-h-(--parasol-finger) border-input hover:border-input-hover focus-visible:border-input-focus focus-visible:ring-input-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 h-[max(--spacing(8),var(--parasol-finger,0px))] rounded-lg border bg-(--color-parasol-field-bg) px-2.5 py-1 text-body transition-colors file:h-6 file:text-body file:font-medium focus-visible:ring-(length:--parasol-focus-ring-field-width) aria-invalid:ring-3 w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-subtle-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
 	const classes = $derived(look === "parasol" ? className : cn(kitClass, className));
 </script>
 
@@ -49,7 +49,7 @@
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={classes}
+		class={["parasol-field-text", classes]}
 		type="file"
 		bind:files
 		bind:value
@@ -59,7 +59,7 @@
 	<input
 		bind:this={ref}
 		data-slot={dataSlot}
-		class={classes}
+		class={["parasol-field-text", classes]}
 		{type}
 		bind:value
 		{...restProps}

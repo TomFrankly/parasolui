@@ -609,6 +609,15 @@
 		font-weight: inherit;
 		text-align: start;
 	}
+	/* Under a finger: the target runs up into the gap over the name, never down over its value. */
+	@media (pointer: coarse) {
+		.dv-props :global(.dv-prop-name) {
+			min-height: var(--parasol-space-8);
+		}
+		.dv-props :global(.dv-prop-name::before) {
+			inset-block: calc(var(--parasol-space-8) - var(--parasol-finger)) 0;
+		}
+	}
 	.dv-props :global(.dv-prop-label) {
 		min-width: 0;
 		overflow-wrap: anywhere;

@@ -12,7 +12,7 @@
 		look?: "kit" | "parasol";
 	} = $props();
 
-	const kitClasses = "gap-1.5 rounded-md px-(--parasol-tabs-inset) py-0.5 text-body font-medium group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg:not([class*='size-'])]:size-4 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 relative inline-flex h-[calc(100%_-_1px)] flex-1 items-center justify-center whitespace-nowrap text-muted-foreground transition duration-(--parasol-duration-fast) group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground parasol-focus-inset disabled:pointer-events-none disabled:opacity-50 dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0";
+	const kitClasses = "gap-1.5 rounded-md px-(--parasol-tabs-inset) py-0.5 text-body font-medium group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg:not([class*='size-'])]:size-4 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 pointer-coarse:min-h-(--parasol-finger) pointer-coarse:min-w-(--parasol-finger) relative inline-flex h-[calc(100%_-_1px)] flex-1 items-center justify-center whitespace-nowrap text-muted-foreground transition duration-(--parasol-duration-fast) group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground parasol-focus-inset disabled:pointer-events-none disabled:opacity-50 dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0";
 </script>
 
 <TabsPrimitive.Trigger

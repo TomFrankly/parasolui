@@ -150,7 +150,7 @@
 
 <label
 	class={cn(
-		'parasol-time-field flex h-8 min-w-0 shrink-0 items-center rounded-lg border bg-(--color-parasol-field-bg) px-2 text-body tabular-nums transition-colors focus-within:border-input-focus focus-within:ring-(length:--parasol-focus-ring-field-width) focus-within:ring-input-ring',
+		'parasol-time-field parasol-field-text flex h-[max(--spacing(8),var(--parasol-finger,0px))] min-w-0 shrink-0 items-center rounded-lg border bg-(--color-parasol-field-bg) px-2 text-body tabular-nums transition-colors focus-within:border-input-focus focus-within:ring-(length:--parasol-focus-ring-field-width) focus-within:ring-input-ring',
 		look === 'quiet' ? 'border-transparent hover:border-input' : 'border-input hover:border-input-hover',
 		disabled && 'opacity-50',
 		className
@@ -163,7 +163,7 @@
 	<!-- focus-ok: the field around it shows focus (focus-within border and halo) -->
 	<input
 		bind:this={input}
-		class={cn('w-full min-w-0 bg-transparent text-start outline-none', !focused && !disabled && 'cursor-[inherit]')}
+		class={cn('parasol-field-text w-full min-w-0 bg-transparent text-start outline-none', !focused && !disabled && 'cursor-[inherit]')}
 		inputmode="decimal"
 		autocomplete="off"
 		spellcheck="false"

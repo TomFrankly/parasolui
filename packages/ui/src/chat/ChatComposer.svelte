@@ -511,7 +511,7 @@
 			<textarea
 				bind:this={field}
 				bind:value
-				class="chat-field-text"
+				class="chat-field-text parasol-field-text"
 				rows="1"
 				{placeholder}
 				{disabled}
@@ -617,6 +617,13 @@
 			border-color var(--parasol-duration-fast) var(--parasol-ease-standard),
 			box-shadow var(--parasol-duration-fast) var(--parasol-ease-standard);
 	}
+	/* Under a finger the buttons are 44px, so the field round them needs less padding to look the same. */
+	@media (pointer: coarse) {
+		.chat-field {
+			padding-block: 3px;
+			padding-inline-end: 3px;
+		}
+	}
 	@media (hover: hover) {
 		.chat-field:hover {
 			border-color: var(--input-hover);
@@ -664,17 +671,14 @@
 	.chat-field-text {
 		flex: 1;
 		min-width: 0;
-		padding: 4px 0;
+		/* One line stands in the middle of the buttons beside it: 28px, or a finger's 44. */
+		padding: max(4px, calc((var(--parasol-finger, 0px) - 1.45em) / 2)) 0;
 		border: 0;
 		background: transparent;
 		resize: none;
 		font: inherit;
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
-		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-		@media (pointer: coarse) {
-			font-size: max(1rem, var(--parasol-type-body));
-		}
 		color: var(--foreground-strong);
 		outline: none; /* focus-ok: the field box shows focus (rule 8) */
 		overflow-y: hidden;
