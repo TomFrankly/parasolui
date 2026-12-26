@@ -1655,3 +1655,154 @@ for (const how of ['shortens the page', 'lies over the page'] as const) {
 		await expect.poll(() => clear('[data-testid="slash-menu"]')).toBeGreaterThanOrEqual(0)
 	})
 }
+
+test('a month fits a phone: seven days across with dots, the picked day’s events under them, and New for that day', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-11-23T12:00:00'))
+	for (const [width, height] of [[390, 844], [320, 568]]) {
+		await page.setViewportSize({ width, height })
+		await page.goto('about:blank')
+		await page.goto('/#/solo/part:calendarof')
+		const cal = page.getByTestId('calendar')
+		const items = cal.getByTestId('calendar-item')
+		await expect(items).toHaveCount(2)
+		// Nothing past the side, and each day a full-height target.
+		expect(await cal.locator('.dv-cal-scroll').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+		await expect(cal.getByTestId('calendar-week').first().getByTestId('calendar-day')).toHaveCount(7)
+		const day = (n: number) => cal.locator(`[data-day="2026-11-${n}"]`).getByTestId('calendar-pick')
+		expect((await day(28).boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH)
+		await expect(day(28).locator('.dv-cal-dot')).toHaveCount(3)
+		await day(28).tap()
+		await expect(items).toHaveCount(4)
+		for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH)
+		// The names read whole.
+		expect(await items.locator('[data-testid="title-text"]').evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth))).toBe(true)
+		// New on that day, its title typed in the list.
+		await cal.getByTestId('calendar-add').tap()
+		await expect(page.locator(':focus')).toBeEditable()
+		await page.keyboard.type('Retro')
+		await page.keyboard.press('Enter')
+		await expect(items.filter({ hasText: 'Retro' })).toBeVisible()
+		await expect(items).toHaveCount(5)
+		// A tap opens an event.
+		await items.filter({ hasText: 'Plan Q1' }).tap()
+		await expect(page.getByTestId('page-close')).toBeVisible()
+	}
+})
+
+test('in a phone’s month a swipe on an event scrolls, and one held drags to another day', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-11-23T12:00:00'))
+	await page.goto('/#/solo/part:calendarof')
+	const cal = page.getByTestId('calendar')
+	await cal.locator('[data-day="2026-11-28"]').getByTestId('calendar-pick').tap()
+	const item = cal.getByTestId('calendar-item').filter({ hasText: 'Plan Q1' })
+	const from = await middleOf(item)
+	const swipe = await finger(page)
+	await swipe.down(from.x, from.y)
+	await swipe.move(from.x, from.y - 120)
+	await swipe.up()
+	await expect(page.getByTestId('page-close')).toHaveCount(0)
+	await cal.locator('.dv-cal-scroll').evaluate((el) => (el.scrollTop = 0))
+	const at = await middleOf(item)
+	const to = await middleOf(cal.locator('[data-day="2026-11-19"]'))
+	const drag = await finger(page)
+	await drag.down(at.x, at.y)
+	await drag.rest()
+	await drag.move(to.x, to.y)
+	await expect(cal.locator('[data-day="2026-11-19"]')).toHaveClass(/drop/)
+	await drag.up()
+	await expect(item).toHaveCount(0)
+	await cal.locator('[data-day="2026-11-19"]').getByTestId('calendar-pick').tap()
+	await expect(item).toBeVisible()
+})
+
+for (const [part, row] of [['doctabs', 'ex-doc-fill'], ['doctabs', 'ex-doc-joined'], ['docgroups', '']] as const) {
+	test(`document tabs under a finger keep their names, scroll, and close only by the open one’s 44px × (${row || part})`, async ({ page }) => {
+		await page.goto(`/#/solo/part:${part}`)
+		const strip = row ? page.getByTestId(row) : page.locator('.parasol-dtabs').first()
+		const list = strip.getByRole('tablist')
+		const tabs = strip.locator('.parasol-dtab:not(.pinned)')
+		await expect(tabs.first()).toBeVisible()
+		for (const label of await strip.locator('.parasol-dtab-label').all()) expect((await label.boundingBox())!.width).toBeGreaterThanOrEqual(80)
+		const on = strip.locator('.parasol-dtab[data-state="on"]')
+		const close = on.locator('.parasol-dtab-close')
+		await expect(close).toHaveCSS('opacity', '1')
+		await expect(close.locator('.parasol-dtab-x')).toBeVisible()
+		// In two groups side by side a tab is wider than its row, which scrolls to its ×.
+		const wider = await on.evaluate((el) => el.clientWidth > el.parentElement!.clientWidth)
+		expect(wider).toBe(!row)
+		if (wider) await list.evaluate((el) => (el.scrollLeft = el.querySelector<HTMLElement>('[data-state="on"] .parasol-dtab-close')!.getBoundingClientRect().right - el.getBoundingClientRect().right + el.scrollLeft))
+		/** What a tap lands on at the end of a tab. */
+		const box = (await close.boundingBox())!
+		expect([Math.round(box.width), Math.round(box.height)]).toEqual([TOUCH, TOUCH])
+		const hits = (x: number, y: number) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.parasol-dtab-close'), [x, y])
+		expect(await hits(box.x + 2, box.y + 2)).toBe(true)
+		expect(await hits(box.x + box.width - 3, box.y + box.height - 3)).toBe(true)
+		// The last tab, opened: it scrolls into view, whole. Its end was no × until then.
+		const last = tabs.last()
+		const count = await tabs.count()
+		await list.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+		const edge = (await last.boundingBox())!
+		await page.touchscreen.tap(edge.x + edge.width - 10, edge.y + edge.height / 2)
+		await expect(last).toHaveAttribute('data-state', 'on')
+		await expect(tabs).toHaveCount(count)
+		const inView = () =>
+			on.evaluate((el) => {
+				const [tab, strip] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()]
+				// One wider than the row fills it.
+				if (tab.width > strip.width) return tab.left <= strip.left + 1 && tab.right >= strip.right - 1
+				return tab.left >= strip.left - 1 && tab.right <= strip.right + 1
+			})
+		await expect.poll(inView).toBe(true)
+		// A finger's drag scrolls the row: no tab is lifted.
+		const at = await middleOf(on)
+		const was = await list.evaluate((el) => el.scrollLeft)
+		expect(was).toBeGreaterThan(0)
+		const swipe = await finger(page)
+		await swipe.down(at.x, at.y)
+		await swipe.move(at.x + 60, at.y)
+		await expect(page.locator('.parasol-dtabs-ghost')).toHaveCount(0)
+		await swipe.up()
+		await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeLessThan(was)
+		await close.scrollIntoViewIfNeeded()
+		await close.tap()
+		await expect(tabs).toHaveCount(count - 1)
+	})
+}
+
+test('a pane’s closable tab has its 44px × only while it is open', async ({ page }) => {
+	await page.goto('/#/solo/part:panetabs')
+	const strip = page.getByTestId('ex-pane-scroll')
+	const notes = strip.locator('.parasol-ptab', { hasText: 'Notes' })
+	const close = notes.locator('.parasol-ptab-close')
+	await expect(close).toHaveCSS('opacity', '0')
+	await strip.getByRole('tablist').evaluate((el) => (el.scrollLeft = el.scrollWidth))
+	const box = (await notes.boundingBox())!
+	await page.touchscreen.tap(box.x + box.width - 6, box.y + box.height / 2)
+	await expect(notes).toHaveAttribute('data-state', 'on')
+	await expect(close).toHaveCSS('opacity', '1')
+	const target = (await close.boundingBox())!
+	expect([Math.round(target.width), Math.round(target.height)]).toEqual([TOUCH, TOUCH])
+	// Its name isn't under the ×.
+	const name = (await notes.locator('.parasol-ptab-label').boundingBox())!
+	expect(name.x + name.width).toBeLessThanOrEqual(target.x + 1)
+	await close.tap()
+	await expect(notes).toHaveCount(0)
+})
+
+for (const [part, box] of [['contenttable', '.parasol-content-table-scroll'], ['tabletools', '.pm-table']]) {
+	test(`a wide table fades on a side with more to scroll to, and only then (${part})`, async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 568 })
+		await page.goto(`/#/solo/part:${part}`)
+		const table = page.locator(box).last()
+		await expect(table).toBeVisible()
+		const ends = () => table.evaluate((el) => ((m) => [/right, rgba\(0, 0, 0, 0\)/.test(m), /rgba\(0, 0, 0, 0\)\)$/.test(m)])(getComputedStyle(el).maskImage))
+		await expect.poll(ends).toEqual([false, true])
+		await table.evaluate((el) => (el.scrollLeft = 20))
+		await expect.poll(ends).toEqual([true, true])
+		await table.evaluate((el) => (el.scrollLeft = el.scrollWidth))
+		await expect.poll(ends).toEqual([true, false])
+		await page.setViewportSize({ width: 1000, height: 700 })
+		await expect(table).toHaveCSS('mask-image', 'none')
+		if (part === 'contenttable') expect((await page.locator('.parasol-content-table-copy').first().boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH)
+	})
+}

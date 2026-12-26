@@ -1,6 +1,6 @@
 // The calendar layout in a ViewHost: rows on their days, a bar across a start/end pair, Today and
 // ‹ ›, Month / Week / 3 days / Day (the hours), Show weekends, "+N more", and no dragging or New on a read-only source.
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte'
 import { flushSync, tick } from 'svelte'
 import ViewHost from '../ViewHost.svelte'
@@ -8,6 +8,7 @@ import { MemorySource } from '../sources/memory.svelte'
 import { makeView, type Field } from '../core'
 import { addDays, todayKey } from '@parasolui/ui/date-picker'
 import { loadAll } from '../load-all'
+import { viewport } from '@parasolui/ui/viewport'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
 beforeAll(loadAll)
@@ -241,3 +242,75 @@ describe('the open event', () => {
 	})
 })
 
+
+// Seven days of bars don't fit a phone: its month is dots, with the picked day's rows under it.
+describe('Calendar layout on a phone', () => {
+	beforeEach(async () => {
+		// The click a drag above swallows, let go of a task after it.
+		await new Promise((r) => setTimeout(r))
+		viewport.phone = true
+	})
+	afterEach(() => void (viewport.phone = false))
+	const pick = (day: string) => within(dayCell(day)).getByTestId('calendar-pick')
+	const listed = () => screen.queryAllByTestId('calendar-item').map((el) => el.dataset.rowId)
+
+	it('dots each day, up to three, and lists the picked day by time, all day first', async () => {
+		setup([['Late', `${mid}T16:00`], ['Early', `${mid}T09:00`], ['Trip', addDays(mid, -1), addDays(mid, 1)], ['Due', mid], ['Other', addDays(mid, 3)]])
+		expect(dayCell(today).querySelector('[aria-pressed="true"]')?.getAttribute('aria-current')).toBe('date')
+		expect(dayCell(mid).querySelectorAll('.dv-cal-dot')).toHaveLength(3)
+		expect(dayCell(addDays(mid, 1)).querySelectorAll('.dv-cal-dot')).toHaveLength(1)
+		expect(pick(mid).getAttribute('aria-label')).toMatch(/, 4 /)
+		await fireEvent.click(pick(mid))
+		expect(pick(mid).getAttribute('aria-pressed')).toBe('true')
+		expect(listed()).toEqual(['r2', 'r3', 'r1', 'r0'])
+		await fireEvent.click(pick(addDays(mid, 2)))
+		expect(listed()).toEqual([])
+		expect(screen.getByTestId('calendar-agenda').textContent).toContain('No ')
+	})
+
+	it('adds a row to the picked day, and offers no New on a read-only source', async () => {
+		const { source } = setup([])
+		await fireEvent.click(pick(mid))
+		await fireEvent.click(screen.getByTestId('calendar-add'))
+		expect(source.cell(source.rows[0], 'start').value).toBe(mid)
+		await tick()
+		expect(within(screen.getByTestId('calendar-agenda')).getByTestId('title-input')).toBeTruthy()
+		cleanup()
+		setup([['Review', mid]], { readOnly: true })
+		expect(screen.queryByTestId('calendar-add')).toBeNull()
+	})
+
+	it('walks the rows with the arrows, picking each one’s day, and steps to the 1st of the next month', async () => {
+		setup([['A', mid], ['B', addDays(mid, 2)]])
+		const cal = screen.getByTestId('calendar')
+		await fireEvent.keyDown(cal, { key: 'ArrowRight' })
+		expect(listed()).toEqual(['r0'])
+		await fireEvent.keyDown(cal, { key: 'ArrowRight' })
+		expect(listed()).toEqual(['r1'])
+		expect(screen.getByTestId('calendar-item').getAttribute('aria-selected')).toBe('true')
+		await fireEvent.click(screen.getByTestId('calendar-next'))
+		expect(document.querySelector<HTMLElement>('[data-day]:has([aria-pressed="true"])')!.dataset.day).toMatch(/-01$/)
+	})
+
+	it('draws a full day fifty rows at a time, a new one among them', async () => {
+		setup(Array.from({ length: 120 }, (_, i): [string, string] => [`Plan ${i}`, mid]))
+		await fireEvent.click(pick(mid))
+		expect(listed()).toHaveLength(50)
+		await fireEvent.click(screen.getByTestId('calendar-show-more'))
+		expect(listed()).toHaveLength(100)
+		await fireEvent.click(screen.getByTestId('calendar-add'))
+		expect(listed()).toHaveLength(121)
+	})
+
+	it('opens its sidebar over the month, never as the view was saved, and a pick in it closes it', async () => {
+		const { view } = setup([['Review', mid]])
+		view.calendar = { ...view.calendar, sidebar: true }
+		flushSync()
+		expect(screen.queryByTestId('calendar-sidebar')).toBeNull()
+		await fireEvent.click(screen.getByTestId('calendar-sidebar-toggle'))
+		await fireEvent.click(screen.getByTestId('calendar-sidebar-item'))
+		expect(screen.queryByTestId('calendar-sidebar')).toBeNull()
+		expect(listed()).toEqual(['r0'])
+		expect(view.calendar?.sidebar).toBe(true)
+	})
+})

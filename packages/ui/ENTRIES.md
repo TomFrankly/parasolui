@@ -1557,6 +1557,7 @@ Anything else in the package is private and can move.
 - `rowsPerPage`
 - `scrollListToTop`
 - `searchScrollsToTop`
+- `stripFade`
 - `windowOf`
 
 ## `@parasolui/ui/log`
