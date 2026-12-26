@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextDue, projects, tasks, today, watchDone } from './store.svelte'
+import { ACTIVE, addProject, hueOfProject, nextDue, projects, tasks, today, watchDone } from './store.svelte'
 
 describe('nextDue', () => {
 	it('moves a date on by its rule, past today', () => {
@@ -36,5 +36,15 @@ describe('the Tasks demo', () => {
 		expect(projects.cell('kitchen', 'progress').value).toBeGreaterThan(before)
 		expect(projects.cell('kitchen', 'tasks').value).toContain(`task:${id}`)
 		stop()
+	})
+
+	it('adds a project the sidebar lists, in one undo step', () => {
+		const before = projects.rows.length
+		const id = addProject('Garden plan')
+		expect(projects.cell(id, 'name').value).toBe('Garden plan')
+		expect(ACTIVE).toContain(projects.cell(id, 'status').value)
+		expect(hueOfProject(id)).not.toBe('gray')
+		projects.undo()
+		expect(projects.rows).toHaveLength(before)
 	})
 })

@@ -56,6 +56,7 @@
 	import { noteTags } from './tags.svelte'
 	import { paperMode, pickDesk } from './paper'
 	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { DemoChrome } from '../shared/chrome.svelte'
@@ -447,11 +448,7 @@
 	let noteMenuFor = $state<unknown>()
 	let tagMenuFor = $state<unknown>()
 
-	/** The sidebar's sections folded away, kept in this browser. */
-	const folded = persisted<string[]>('parasolui-site:notes-folded', [], { valid: (v) => Array.isArray(v) })
-	function fold(id: string, away: boolean) {
-		folded.current = away ? [...new Set([...folded.current, id])] : folded.current.filter((x) => x !== id)
-	}
+	const sections = new FoldedSections('notes')
 	function renamed(id: string, text: string | null) {
 		if (text) store.renameFolder(id, text)
 		renaming = null
@@ -461,7 +458,7 @@
 		const f = store.addFolder('New Folder', parent)
 		renaming = f.id
 		// The name is typed in the sidebar, so its section is open: on a phone, the stack's home.
-		fold('folders', false)
+		sections.set('folders', true)
 		if (phone) pushed = false
 		else openSidebar()
 	}
@@ -892,7 +889,7 @@
 {#snippet nav()}
 	<ContextMenu.Root bind:value={folderMenuFor}>
 		{@const target = store.folders.find((f) => f.id === folderMenuFor)}
-		<SidebarSection label="Folders" collapsible bind:open={() => !folded.current.includes('folders'), (v) => fold('folders', !v)}>
+		<SidebarSection label="Folders" bind:open={() => sections.open('folders'), (v) => sections.set('folders', v)}>
 			{#snippet actions()}
 				<Button variant="ghost" size="icon-xs" aria-label="New Folder" onclick={run('folder.new')} data-testid="notes-new-folder" {@attach shellTooltip(tip('folder.new'))}>
 					<ParasolIcon name="lucide:plus" class="size-4" />
@@ -912,7 +909,7 @@
 	{#if store.tags.length}
 		<ContextMenu.Root bind:value={tagMenuFor}>
 			{@const target = store.tags.find((t) => t.id === tagMenuFor)}
-			<SidebarSection label="Tags" collapsible bind:open={() => !folded.current.includes('tags'), (v) => fold('tags', !v)}>
+			<SidebarSection label="Tags" bind:open={() => sections.open('tags'), (v) => sections.set('tags', v)}>
 				{#each store.tags as t (t.id)}
 					<ContextMenu.Trigger value={t.id}>
 						{#snippet child({ props })}

@@ -1,4 +1,4 @@
-// SidebarSection's `collapsible`: the label is a button that folds the section's rows away and back;
+// A SidebarSection's label is a button that folds its rows away and back, unless `collapsible={false}`;
 // its `actions` sit at the heading's end.
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import Fixture from './SidebarFoldFixture.test.svelte'
 
 afterEach(cleanup)
 
-describe('a collapsible sidebar section', () => {
+describe('a sidebar section', () => {
 	it('folds its rows away and back from its label, and says which it is', async () => {
 		render(Fixture)
 		const fold = screen.getByTestId('sidebar-fold')
@@ -22,7 +22,7 @@ describe('a collapsible sidebar section', () => {
 		expect(screen.getByText('Work')).toBeInTheDocument()
 	})
 
-	it('starts folded when bound closed, and leaves a plain section a heading', () => {
+	it('starts folded when bound closed, and is a plain heading with collapsible={false}', () => {
 		render(Fixture, { open: false })
 		expect(screen.queryByText('Home')).toBeNull()
 		expect(screen.getAllByTestId('sidebar-fold')).toHaveLength(1)

@@ -2,7 +2,7 @@
   - navigation "Sidebar":
     - text: Acme
     - group "Workspace":
-      - text: ""
+      - button "Workspace" [expanded]
       - list:
         - listitem:
           - button "Mail"

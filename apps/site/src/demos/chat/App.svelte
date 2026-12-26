@@ -31,6 +31,7 @@
 	import { lookRoot } from '../shared/appearance.svelte'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { paletteHue } from '../shared/palette-hues'
@@ -60,6 +61,7 @@
 
 	const chat = $derived(store.current)
 	const groups = $derived(dateGroups(store.sorted))
+	const sections = new FoldedSections('chat')
 
 	// Replies being written, by chat. A chat keeps writing while another is on screen.
 	let runs = $state.raw<Record<string, AbortController>>({})
@@ -316,6 +318,12 @@
 	{/if}
 {/snippet}
 
+{#snippet newChatAction()}
+	<Button variant="ghost" size="icon-xs" aria-label="New chat" onclick={() => void newChat()} data-testid="chat-section-new" {@attach shellTooltip(tip('chat.new'))}>
+		<ParasolIcon name="lucide:plus" class="size-4" />
+	</Button>
+{/snippet}
+
 <!-- The sidebar's rows: the chats by date. New chat and Search chats are in its header (a rail has no header, so they're rows there; on a phone, the tab bar's). -->
 {#snippet nav()}
 	{#if !phone && sidebarMode === 'rail'}
@@ -326,7 +334,8 @@
 	{/if}
 	<ContextMenu.Root bind:value={menuFor}>
 		{#each groups as g (g.label)}
-			<SidebarSection label={g.label} hideInRail>
+			<!-- A new chat is listed under Today, so that heading has the + for one. -->
+			<SidebarSection label={g.label} hideInRail bind:open={() => sections.open(g.label), (v) => sections.set(g.label, v)} actions={g.label === 'Today' ? newChatAction : undefined}>
 				{#each g.chats as c (c.id)}{@render chatRow(c)}{/each}
 			</SidebarSection>
 		{/each}

@@ -2,7 +2,7 @@
   - navigation "Resizable sidebar":
     - text: Chats
     - group "Chats":
-      - text: ""
+      - button "Chats" [expanded]
       - list:
         - listitem:
           - button "A chat with a long title that gets cut off"

@@ -254,8 +254,18 @@ export function resetData() {
 	}
 }
 // #endregion
-/** A project's sidebar dot. */
-export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? 'gray'
+/** A project's sidebar dot: its own, or for one made here, one picked from its id so it stays the same. */
+const NEW_HUES = ['pink', 'teal', 'amber', 'sky', 'violet', 'rose']
+export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? NEW_HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % NEW_HUES.length]
+/** Adds a project, under way so the sidebar lists it, and returns its id. */
+export function addProject(name: string): string {
+	let id = ''
+	projects.transact('New project', () => {
+		id = projects.addRow()
+		projects.write([{ row: id, field: 'name', value: name }, { row: id, field: 'status', value: 'doing' }])
+	})
+	return id
+}
 // #endregion
 
 // #region done

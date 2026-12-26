@@ -2,7 +2,7 @@
   - navigation "Example file tree":
     - text: Files
     - group "Folders":
-      - text: ""
+      - button "Folders" [expanded]
       - list:
         - listitem [level=1]:
           - button /Folder \d+ \d+/ [expanded]

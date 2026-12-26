@@ -12,19 +12,22 @@
 	import { onDestroy, tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
 	import { refResolver, setRefResolver, type ViewConfig } from '@parasolui/views/core'
-	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection, type SidebarButton } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection, shellTooltip, type SidebarButton } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
+	import { InlineEdit } from '@parasolui/ui/inline-edit'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, inDays, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
+	import { ACTIVE, PROJECT_VIEWS, SMART, addProject, countOf, hueOfProject, inDays, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
 	import { DemoChrome } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import { PERSONAL } from '../shared/workspace'
 
@@ -113,7 +116,7 @@
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
 		{ id: 'app.resetData', label: 'Reset data', group: 'App', icon: 'lucide:rotate-ccw', aliases: ['restore data', 'start over'], run: reset },
-		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at) }),
+		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at), newProject }),
 		...chrome.actions(() => (paletteAt = 'theme.set')),
 	)
 	// The view's own commands, for whichever host is on screen (Tasks or Projects).
@@ -142,6 +145,24 @@
 		await tick()
 		host?.rename(id)
 	}
+	const sections = new FoldedSections('tasks')
+	/** The project whose name is being typed in the sidebar. */
+	let naming = $state<string | null>(null)
+	/** Adds a project and names it in its sidebar row; Esc keeps it as New project. */
+	function newProject() {
+		const id = addProject('New project')
+		made[`project:${id}`] = projectViews(id)
+		sections.set('projects', true)
+		// On a phone the sidebar is the stack's home.
+		if (narrow) pushed = false
+		naming = id
+	}
+	function named(id: string, text: string | null) {
+		if (naming !== id) return
+		naming = null
+		if (text) projects.write([{ row: id, field: 'name', value: text }], 'Rename project')
+		void go(`project:${id}`)
+	}
 	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New task', onclick: () => void newTask(), testid: 'tasks-new' }]
 </script>
 
@@ -151,10 +172,21 @@
 			<SidebarItem icon={{ type: 'icon', name: s.icon, color: s.hue }} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
 		{/each}
 	</SidebarSection>
-	<SidebarSection label="Projects">
+	<SidebarSection label="Projects" bind:open={() => sections.open('projects'), (v) => sections.set('projects', v)}>
+		{#snippet actions()}
+			<Button variant="ghost" size="icon-xs" aria-label="New project" onclick={newProject} data-testid="tasks-new-project" {@attach shellTooltip('New project')}>
+				<ParasolIcon name="lucide:plus" class="size-4" />
+			</Button>
+		{/snippet}
 		<SidebarItem icon="lucide:folders" label="All projects" active={isProjects} onclick={() => go('projects')} />
 		{#each active as p (p)}
-			<SidebarItem hue={hueOfProject(p) as Hue} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} />
+			{#if naming === p}
+				<li>
+					<InlineEdit editing value={String(projects.cell(p, 'name').value ?? '')} label="Project name" placeholder="New project" fieldClass="m-0 h-7 w-full px-2 py-0" oncommit={(text) => named(p, text)} oncancel={() => named(p, null)} data-testid="tasks-project-name" />
+				</li>
+			{:else}
+				<SidebarItem hue={hueOfProject(p) as Hue} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} />
+			{/if}
 		{/each}
 	</SidebarSection>
 {/snippet}
