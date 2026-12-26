@@ -46,7 +46,7 @@
 	import { BARE_GUTTER, columns, GUTTER, OPEN_FULL_MIN, tableWidth, template, type Column } from './layout'
 	/** A column as its cells draw it: worked out once a column, not once a cell. */
 	type Shape = Pick<Column, 'field' | 'frozen' | 'lastFrozen'> & { wrap: boolean; end: boolean }
-	import { RowWindow, type Positional } from '@parasolui/ui/list'
+	import { RowWindow, searchScrollsToTop, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { isPaged } from '../sources/paged.svelte'
 	import ScrollPopout from '../parts/ScrollPopout.svelte'
@@ -1058,7 +1058,7 @@
 >
 	<!-- Pointer only: which cell is under the pointer, for its copy button (the focused cell has its own). -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
+	<div class="dv-scroll parasol-scroll-inset" class:scrolledx={scrolledX} bind:this={scroller} onpointerover={pointerOver} onpointerleave={() => hover(null)} {@attach win.scroller} {@attach searchScrollsToTop(vm.view.search)} {@attach markScrolls()} onscroll={() => ((scrolledX = (scroller?.scrollLeft ?? 0) > 0), holdGroup())} style:scroll-padding-left="{frozenWidth}px" style:--rowh="{rowH}px" style:--grouph="{GROUP_H}px" style:--moreh="{MORE_H}px">
 		<div class="dv-inner" style:width="{Math.max(width, room)}px" style:--dv-cols={sizing ?? tpl}>
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="dv-row dv-headrow" role="row" aria-rowindex="1" style:grid-template-columns={tpl} bind:this={headRow}>

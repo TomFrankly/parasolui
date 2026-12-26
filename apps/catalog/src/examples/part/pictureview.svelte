@@ -37,7 +37,7 @@
 
 <div class="flex flex-col gap-3">
 	<Label class="flex items-center gap-2"><Switch bind:checked={bar} />Image bar</Label>
-	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4 ps-10">
+	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4 pl-10">
 		{#key bar}
 			<PageEditor {doc} onchange={(d) => (doc = d)} pictureBar={bar} services={{ mediaPaths }} />
 		{/key}

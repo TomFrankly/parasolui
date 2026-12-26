@@ -28,7 +28,7 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { edgeFadeOptions, listFade, RowWindow, type Positional } from '@parasolui/ui/list'
+	import { edgeFadeOptions, listFade, RowWindow, searchScrollsToTop, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
 	import { anyCover, coverPicture, itemCopy, itemKey, menuItem, openItem, pressItem, triageKey } from '../parts/items'
 	import { isPaged } from '../sources/paged.svelte'
@@ -260,12 +260,14 @@
 		const n = positional ? count : vm.result.rows.length
 		return { count, at: itemAt, indexOf: placeOf, estimate, odd: order ? order.odd(36, () => 36) : Array.from({ length: count - n }, (_, i) => [n + i, 36] as const) }
 	})
-	const win = new RowWindow<Item>(
+	const win: RowWindow<Item> = new RowWindow<Item>(
 		() => [],
 		() => 0,
 		{
 			positional: () => (positional ? listed : null),
 			whole: () => listed,
+			// A short list draws every row, so the browser's own anchoring has no gap to hold: it keeps the place there.
+			anchor: () => win.on,
 			windowed: whileFilling.windowed,
 			overscanNow: whileFilling.overscan,
 		},
@@ -453,11 +455,12 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}
-	<div {@attach win.body}></div>
+	<div class="dv-start" {@attach win.body}></div>
+	<div class="dv-start" style:margin-block-start={win.shift ? `${win.shift}px` : null}></div>
 	<!-- Why there's nothing, above New (so it's read first). -->
 	<!-- Also when grouped: a view whose groups are all empty (and hidden) would otherwise draw nothing (as Table does). -->
 	{#if !(positional ? vm.order.length : vm.result.rows.length) && !vm.empty}
@@ -563,6 +566,10 @@
 	}
 	.dv-list:global([data-scrolls-x]) {
 		overscroll-behavior-x: none;
+	}
+	/* Where the rows start, and what the window moves them all by (RowWindow `shift`): boxes of their own, so no margin runs into another. */
+	.dv-start {
+		display: flow-root;
 	}
 	.dv-group {
 		margin-bottom: var(--parasol-space-4);

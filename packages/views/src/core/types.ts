@@ -85,7 +85,7 @@ export type TypeDef = {
 /** The key of the group of rows with no value. */
 export const NO_GROUP = '__none'
 
-export const isEmpty = (v: Value) => v === null || v === '' || (Array.isArray(v) && v.length === 0) || (isRich(v) && !plainText(v)) || (isPicture(v) && !v.src)
+export const isEmpty = (v: Value | undefined) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0) || (isRich(v) && !plainText(v)) || (isPicture(v) && !v.src)
 
 /**
  * Values that read as numbers (`x`, `y`: NaN where one doesn't) in order, before those that don't

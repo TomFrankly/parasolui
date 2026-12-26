@@ -42,6 +42,11 @@ export const splitHash = (hash = location.hash): [path: string, query: string] =
 	return i < 0 ? [hash, ''] : [hash.slice(0, i), hash.slice(i + 1)]
 }
 
+/** How long after the last key typed in a view's search the address takes it, ms. */
+const TYPING_PAUSE = 300
+/** Keys that go on with the typing. Any other (Enter on a link, a shortcut) may read the address or leave it. */
+const typesOn = (e: KeyboardEvent) => !e.metaKey && !e.ctrlKey && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Shift')
+
 export class RowAddress {
 	#base: () => string
 	#history: AddressHistory
@@ -57,6 +62,8 @@ export class RowAddress {
 		this.#value = this.#read()
 		this.#query = this.#readQuery()
 		const on = () => {
+			// The address moved on its own: it says what the view shows now.
+			this.#settle()
 			const v = this.#read()
 			const q = this.#readQuery()
 			if (v === this.#value && q === this.#query) return
@@ -67,6 +74,7 @@ export class RowAddress {
 		addEventListener('hashchange', on)
 		addEventListener('popstate', on)
 		return () => {
+			this.#write()
 			this.#live = false
 			this.#update = () => {}
 			removeEventListener('hashchange', on)
@@ -109,16 +117,61 @@ export class RowAddress {
 	/** The query on the end of the address (no `?`): what the view shows. Setting it replaces the address, never adds an entry. */
 	get query(): string {
 		this.#subscribe()
-		if (!this.#live) this.#query = this.#readQuery()
+		if (!this.#live && this.#late === null) this.#query = this.#readQuery()
 		return this.#query
 	}
 	set query(q: string) {
+		this.#settle()
 		if (!this.here) return
 		const [path, now] = splitHash()
 		this.#query = q
 		if (now === q) return
 		history.replaceState(history.state, '', q ? `${path}?${q}` : path)
 		this.#update()
+	}
+
+	/**
+	 * `query`, for a search being typed: read back at once, and written to the address once the
+	 * typing pauses. Each write has the browser style the page again, and Safari refuses more than
+	 * 100 in 30 seconds. What could read the address or leave it before then (a press, Enter, a
+	 * shortcut, a reload) has it written first.
+	 */
+	typed(q: string) {
+		if (!this.here) return
+		if (this.#late === null) {
+			addEventListener('pagehide', this.#write)
+			addEventListener('pointerdown', this.#write, true)
+			addEventListener('keydown', this.#key, true)
+		}
+		clearTimeout(this.#timer)
+		this.#timer = setTimeout(this.#write, TYPING_PAUSE)
+		this.#late = this.base
+		if (q === this.#query) return
+		this.#query = q
+		this.#update()
+	}
+	/** The base of the view whose typed search the address doesn't have yet. */
+	#late: string | null = null
+	#timer: ReturnType<typeof setTimeout> | undefined
+	#key = (e: KeyboardEvent) => {
+		if (!typesOn(e)) this.#write()
+	}
+	/** Writes the typed search, if the address is still that view's. */
+	#write = () => {
+		const [base, q] = [this.#late, this.#query]
+		this.#settle()
+		const [path, now] = splitHash()
+		if (base === null || now === q || (path !== base && !path.startsWith(`${base}/`))) return
+		history.replaceState(history.state, '', q ? `${path}?${q}` : path)
+	}
+	/** Nothing typed waits any more. */
+	#settle() {
+		if (this.#late === null) return
+		this.#late = null
+		clearTimeout(this.#timer)
+		removeEventListener('pagehide', this.#write)
+		removeEventListener('pointerdown', this.#write, true)
+		removeEventListener('keydown', this.#key, true)
 	}
 
 	/** The address of `row` (or of the view, for null). */
@@ -134,6 +187,7 @@ export class RowAddress {
 		// already gone somewhere else.
 		const base = this.base
 		if (base !== this.#lastBase) {
+			this.#write()
 			const was = this.#lastBase
 			this.#lastBase = base
 			if (this.#value && !this.#read() && was && location.hash.startsWith(`${was}/`)) history.replaceState(history.state, '', this.hrefOf(this.#value))
@@ -145,6 +199,7 @@ export class RowAddress {
 	}
 	set row(id: string | null) {
 		if (id === this.#value) return
+		this.#write()
 		const was = this.#value
 		this.#value = id
 		this.#update()

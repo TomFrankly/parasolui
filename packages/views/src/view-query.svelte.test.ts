@@ -11,6 +11,12 @@ import { addFilter, makeView, sortBy } from './core'
 import { applyViewQuery, viewQuery } from './core/view-query'
 import { FIELDS, sampleRows } from './sample/features'
 
+if (!Element.prototype.animate) {
+	Element.prototype.animate = function () {
+		return { cancel() {}, finish() {}, finished: Promise.resolve(), onfinish: null, currentTime: 0, playState: 'finished' } as unknown as Animation
+	}
+}
+
 afterEach(() => {
 	cleanup()
 	history.replaceState(null, '', '#')
@@ -114,6 +120,63 @@ describe('ViewHost with an address', { timeout: 15000 }, () => {
 		flushSync()
 		await tick()
 		expect(location.hash).toBe('#/v')
+	})
+
+	describe('a search being typed', () => {
+		const typed = async (view: ReturnType<typeof host>, text: string) => {
+			for (let i = 1; i <= text.length; i++) {
+				view.search = text.slice(0, i)
+				flushSync()
+				await tick()
+			}
+		}
+		const start = async () => {
+			history.replaceState(null, '', '#/v')
+			const view = host()
+			flushSync()
+			await tick()
+			const wrote = vi.spyOn(history, 'replaceState')
+			await typed(view, 'lamp')
+			expect(wrote, 'while typing').not.toHaveBeenCalled()
+			return { view, wrote }
+		}
+		afterEach(() => vi.restoreAllMocks())
+
+		it('reaches the address once, when the typing pauses', async () => {
+			const { wrote } = await start()
+			await vi.waitFor(() => expect(location.hash).toBe('#/v?q=lamp'))
+			expect(wrote).toHaveBeenCalledTimes(1)
+		})
+
+		it.each([
+			['a reload', () => window.dispatchEvent(new Event('pagehide'))],
+			['a press', () => document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))],
+			['a shortcut', () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', metaKey: true, bubbles: true }))],
+			['Enter', () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))],
+		])('is in the address before %s', async (_, act) => {
+			await start()
+			expect(location.hash).toBe('#/v')
+			act()
+			expect(location.hash).toBe('#/v?q=lamp')
+		})
+
+		it('waits through more typing', async () => {
+			await start()
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }))
+			expect(location.hash).toBe('#/v')
+		})
+
+		it('comes with a sort picked meanwhile, and never lands on another page of the app', async () => {
+			const { view } = await start()
+			sortBy(view, 'priority', 'asc')
+			flushSync()
+			await tick()
+			expect(location.hash).toBe('#/v?sort=priority&q=lamp')
+			await typed(view, 'lamps')
+			history.replaceState(null, '', '#/journal')
+			window.dispatchEvent(new Event('pagehide'))
+			expect(location.hash).toBe('#/journal')
+		})
 	})
 
 	it('Copy link to view puts the address, with its query, on the clipboard', async () => {

@@ -134,18 +134,26 @@ and the site's files are still served.
 
 ### Security headers
 
-The bench holds sample data and signs nobody in, so it sends none of these. An app that does either
-adds them to the same file, on every path:
+The bench sends these on every path, and its Worker's script puts them on the answers it makes
+itself:
 
 ```
 /*
+  Content-Security-Policy: frame-ancestors 'self'
+  Strict-Transport-Security: max-age=86400
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'
 ```
 
 `frame-ancestors` keeps another site from putting your app in a frame and tricking someone into
-clicking in it. A `script-src` stops a script that got into a page from running, and is worth adding
+clicking in it. `Strict-Transport-Security` makes a browser use only https for the host, for a day
+after each visit. It can't be taken back before that time is up, so start short and raise it once
+https has worked for a while. Add `includeSubDomains` or `preload` only when every site under the
+domain is yours and on https.
+
+The bench holds sample data and signs nobody in. An app that does either adds more to its
+`Content-Security-Policy`: `base-uri 'self'; object-src 'none'; frame-ancestors 'self'` to begin
+with. A `script-src` stops a script that got into a page from running, and is worth adding
 once the rest works: allow `'self'`, and the theme's inline script by its hash
 ([fast-apps.md](fast-apps.md)). Try it first as `Content-Security-Policy-Report-Only`, which only
 reports what it would block. Files people upload go on a host of their own, with the headers
@@ -198,9 +206,12 @@ node upload-data.mjs <dataset folder>
 ```
 
 Each run of `upload-data.mjs` sends only what's missing, so an interrupted upload is finished by
-running it again. Its "already there" checks read through the data host, so before it sends
-anything it checks that the data host is connected to the bucket it writes to, and stops if not.
-Run one upload at a time.
+running it again. It sends 3 files at a time (`--jobs` changes that): with 8, Cloudflare's API
+refused more after about 3,000 files. A file refused with a 429 or a server error is tried again
+after longer and longer waits, for 5 to 10 minutes, and never sooner than a `Retry-After` it's
+shown. When it gives up, it prints the command to go on with. Its "already there" checks read
+through the data host, so before it sends anything it checks that the data host is connected to the
+bucket it writes to, and stops if not. Run one upload at a time.
 
 By default Cloudflare's edge doesn't cache `.json` and `.txt` files; the browser still does, by
 their `Cache-Control`. To cache them at the edge as well, add a Cache Rule for the data host in the

@@ -9,7 +9,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
-	import { RowWindow, edgeFadeOptions, listFade } from '@parasolui/ui/list'
+	import { RowWindow, edgeFadeOptions, listFade, searchScrollsToTop } from '@parasolui/ui/list'
 	import { markScrolls } from '@parasolui/ui/desktop'
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
@@ -54,7 +54,7 @@
 	// While the rows come in parts, a column draws the cards near its screen however few it holds:
 	// a part would otherwise draw every card of a short column again.
 	const whileFilling = windowWhileFilling(() => vm, () => win)
-	const win = new RowWindow(
+	const win: RowWindow<{ key: string }> = new RowWindow(
 		() => [],
 		() => 0,
 		{
@@ -65,6 +65,8 @@
 			pins: () => [vm.renaming],
 			positional: () => (placed ? list : null),
 			whole: () => list,
+			// A column that scrolls itself. One with every card drawn has no gap for the browser's own anchoring to hold, and sub-grouped columns share a scroller.
+			anchor: () => subgroup === undefined && win.on,
 		},
 	)
 
@@ -86,7 +88,7 @@
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach subgroup === undefined && searchScrollsToTop(vm.view.search)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
 	{#each win.drawn as p (p.key)}

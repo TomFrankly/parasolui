@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 // Fails when a tracked file contains a private word (packages/checks/src/private-words.mjs has where the list comes from).
-// Prints each file and line, never the word. With no list available (a fork's pull request, a contributor's machine), it skips.
+// Prints each file and line, never the word. With no list available (a fork's pull request, a contributor's machine), it skips;
+// on a push to main, CI's step that reads the secret fails instead, so a missing secret never looks like a pass.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { findWords, loadWords } from '../src/private-words.mjs'
+import { findWords, loadWords, needsWords } from '../src/private-words.mjs'
 
 const repo = resolve(execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim())
 const words = loadWords()
-if (!words) {
+if (!words?.length) {
+	if (needsWords()) {
+		console.error('private-words: no list, so nothing was checked. The repository secret PRIVATE_WORDS is missing or empty: set it under Settings > Secrets and variables > Actions, one word or phrase a line.')
+		process.exit(1)
+	}
 	console.log('private-words: no list (PRIVATE_WORDS or ~/.config/private-words.txt), skipped.')
 	process.exit(0)
 }

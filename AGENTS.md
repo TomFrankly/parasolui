@@ -108,6 +108,9 @@ origin/main` locally).
 
 ## Tests
 
+- **A unit test finishes well inside its time limit**, so a busy CI machine can't fail it: count
+  the work done instead of timing it, and make a slow test do less before giving it more time. Warned
+  by: `npm test`, which lists at the end each test over half of its limit (`vitest-time-limits.ts`).
 - **Extend a shared sweep before writing a new spec**: `sweepBar`
   (`packages/checks/src/bar-sweep.mjs`) for anything in a toolbar, or a `parasol-check` lint.
   Playwright helpers for the catalog's views live in `apps/catalog/tests/views-helpers.ts`; add

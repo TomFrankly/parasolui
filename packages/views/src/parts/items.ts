@@ -139,24 +139,8 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 
 const MOVES: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 
-/**
- * The selected rows, in the view's order. A step reads them on every key and the selection bar on
- * every tick, so it never asks `isRow` (a reactive read) of every row in the view: a small part of
- * them are found by their place, more are read against a plain set of them. Only select all
- * (`sel.all`), which has no list of ids, walks every row.
- */
-export function pickedInOrder(vm: ViewModel): string[] {
-	const rows = vm.rows
-	if (vm.sel.all) return rows.filter((r) => vm.sel.isRow(r))
-	const ids = vm.sel.rows
-	if (ids.length <= 8 || ids.length * 16 < rows.length) {
-		const place = placeOf(rows)
-		const at = Float64Array.from(new Set(ids), place).filter((i) => i >= 0)
-		return Array.from(at.sort(), (i) => rows[i])
-	}
-	const set = new Set(ids)
-	return rows.filter((r) => set.has(r))
-}
+/** The selected rows, in the view's order. Read on every step of the keys and every tick by the selection bar: it goes over the selection, not every row. */
+export const pickedInOrder = (vm: ViewModel): string[] => vm.sel.among(vm.rows)
 
 /**
  * Steps the selection one item down (1) or up (-1), as ↓ ↑ do; `extend` (Shift) grows it. With the

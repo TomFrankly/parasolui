@@ -13,6 +13,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { Tag } from '@parasolui/ui/tag'
 	import { markScrolls, shellTooltip } from '@parasolui/ui/desktop'
+	import { searchScrollsToTop } from '@parasolui/ui/list'
 	import { choiceHue } from '../hue'
 	import { tick } from 'svelte'
 	import type { ViewModel } from '../view-model.svelte'
@@ -209,7 +210,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch}>
+<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach searchScrollsToTop(vm.view.search)} {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch}>
 	{#if subgroups}<Subgroups {vm} {root} {reveals} {groups} {subgroups} {width} />{/if}
 	{#each columns as g (g.key)}
 		{#if g.collapsed}
