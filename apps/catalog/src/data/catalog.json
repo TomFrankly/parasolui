@@ -3637,7 +3637,7 @@
 			"kind": "part",
 			"name": "DocTabs",
 			"group": "Inputs",
-			"summary": "Open documents as tabs over the document (a chat, a file): even widths that shrink to three letters of the name (faded, never \"…\") before the row scrolls, × on the open tab and under the pointer, a dot for an edited tab (`dirty`), pinned tabs first and icon only, + after the last (`onadd`). Drag, or ⌥⇧← ⌥⇧→, to move (`onmove`); right-click for Close, Close other tabs, Close tabs to the right, Pin (`onpin`). `variant`: \"fill\" (default) or \"joined\", the open tab rising out of a bar of its own (`--parasol-doc-tabs-bar`) as the document's surface (`--parasol-doc-tab-surface`). Keys: WAI-ARIA tabs with manual activation (← → move focus, Enter opens), Delete closes; closing the open tab opens its right neighbor, else its left. `menu` adds items to the tab menu, `ondragout` takes over a drag that leaves the row, `quiet` mutes the open tab (an inactive group). Pair it with TabPanel (same `id`).",
+			"summary": "Open documents as tabs over the document (a chat, a file): even widths that shrink to three letters of the name (faded, never \"…\"; under a finger, about ten) before the row scrolls, × on the open tab (44px under a finger) and under the pointer, a dot for an edited tab (`dirty`), pinned tabs first and icon only, + after the last (`onadd`). Drag, or ⌥⇧← ⌥⇧→, to move (`onmove`); right-click for Close, Close other tabs, Close tabs to the right, Pin (`onpin`). `variant`: \"fill\" (default) or \"joined\", the open tab rising out of a bar of its own (`--parasol-doc-tabs-bar`) as the document's surface (`--parasol-doc-tab-surface`). Keys: WAI-ARIA tabs with manual activation (← → move focus, Enter opens), Delete closes; closing the open tab opens its right neighbor, else its left. `menu` adds items to the tab menu, `ondragout` takes over a drag that leaves the row, `quiet` mutes the open tab (an inactive group). Pair it with TabPanel (same `id`).",
 			"import": "@parasolui/ui/tab-strip",
 			"also": [
 				"type DocTab"
@@ -4718,9 +4718,10 @@
 			"kind": "part",
 			"name": "listFade",
 			"group": "Helpers",
-			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); scroll a row into view the fade's height (or the gap) plus its own from the edge, headings or not (rule 20). `EdgeFade` is the type of a container's `edgeFade` prop (ListPane, Sidebar, ViewHost): on, off, or listFade's options. `revealRow` takes `axis: 'x'` for a sideways strip of chips.",
+			"summary": "Fade a list's clipped ends (or not: `{ fade: false }`, and a `gap` from its container; `edgeFadeOptions` reads a container's `edgeFade` setting); fade the sides of a box that scrolls sideways (a wide table) while each has more (`stripFade()`); scroll a row into view the fade's height (or the gap) plus its own from the edge, headings or not (rule 20). `EdgeFade` is the type of a container's `edgeFade` prop (ListPane, Sidebar, ViewHost): on, off, or listFade's options. `revealRow` takes `axis: 'x'` for a sideways strip of chips.",
 			"import": "@parasolui/ui/list",
 			"also": [
+				"stripFade",
 				"revealRow",
 				"listEdge",
 				"edgeFadeOptions",

@@ -1,7 +1,8 @@
 /**
  * The page's node views that need the UI kit: a picture (the media extension's view) that a
  * double-click opens in the kit's lightbox (rule 96), its controls' tooltips, the mention chip
- * (mention-view.ts), the page block (page-view.ts) and a callout's kind menu (callout-head.svelte.ts).
+ * (mention-view.ts), the page block (page-view.ts), a wide table's fade (table-view.ts) and a callout's
+ * kind menu (callout-head.svelte.ts).
  * The `pageViews` extension adds them to an editor; without it pictures have no lightbox or
  * tooltips, mentions are plain chips and a click on a callout's kind steps to the next kind.
  *
@@ -17,6 +18,7 @@ import { defaults, type MediaPaths } from '../core/services';
 import { EmbedView, PictureView } from '../extensions/media';
 import { MentionView } from './mention-view';
 import { PageView } from './page-view';
+import { TableBoxView } from './table-view';
 import { calloutMenuHead } from './callout-head.svelte';
 import { pictureBar } from './picture-bar.svelte';
 import { viewPicture } from './view-picture';
@@ -94,5 +96,7 @@ export const pageViews: Extension = {
 		...(schema.nodes.page && { page: (node: Node) => new PageView(node, services.pages, services.mediaPaths) }),
 		// A callout, where the editor has them (extensions/callout): its kind changes from the kit's menu.
 		...(schema.nodes.callout && { callout: (node: Node, view: EditorView, getPos: () => number | undefined) => new CalloutView(node, view, getPos, calloutMenuHead) }),
+		// A table, where the editor has them (extensions/table): its box fades on a side with more.
+		...(schema.nodes.table && { table: () => new TableBoxView() }),
 	}),
 };
