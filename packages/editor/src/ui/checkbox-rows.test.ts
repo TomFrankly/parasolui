@@ -13,6 +13,25 @@ import { callout, doc, editorWith, p, table, td, th, tr } from '../testing'
 afterEach(cleanup)
 
 const checked = (row: HTMLElement) => row.getAttribute('aria-checked')
+const frame = () => new Promise((r) => requestAnimationFrame(r))
+/**
+ * Waits for a menu to finish opening. Its focus scope mounts twice, so focus can go into the menu, out
+ * to the page and back in; a row picked before that loses focus to it. Done once focus has stayed on one
+ * element in the menu for three frames in a row (counted, so a slow machine only makes it wait longer).
+ */
+async function settled(menu: string) {
+	await vi.waitFor(
+		async () => {
+			const at = document.activeElement
+			for (let i = 0; i < 3; i++) {
+				expect(screen.getByTestId(menu).contains(at)).toBe(true)
+				await frame()
+				expect(document.activeElement).toBe(at)
+			}
+		},
+		{ timeout: 4000 },
+	)
+}
 /** Picks a row by key, as focus on it does, and lets the menu close if it's going to. */
 async function pick(row: HTMLElement) {
 	row.focus()
@@ -26,8 +45,9 @@ describe('the block menu on a callout', () => {
 	async function open(view: EditorView) {
 		const { component } = render(BlockMenu, { props: { view: () => view } })
 		;(component as unknown as { open(o: object): void }).open({ blocks: [0], boxed: false, anchor: { x: 5, y: 5 }, keyboard: true })
-		// Opened by key: focus goes to the first row a frame later.
-		await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('block-cut')))
+		await settled('block-menu')
+		// Opened by key: focus is on the first row.
+		expect(document.activeElement).toBe(screen.getByTestId('block-cut'))
 	}
 
 	it('Show icon and Show kind keep it open, each showing what the callout has now', async () => {
@@ -61,7 +81,7 @@ describe('the table menu', () => {
 		view.dispatch(axisSelection(view.state, 0, axis, 0)!)
 		const anchor = document.body.appendChild(document.createElement('button'))
 		render(TableMenu, { props: { view, asked: { axis, index: 0, count: 2, tablePos: 0, anchor } } })
-		await screen.findByTestId('table-menu')
+		await settled('table-menu')
 		return view
 	}
 
