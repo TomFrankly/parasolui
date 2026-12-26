@@ -343,7 +343,7 @@
 {/snippet}
 
 <!-- One Tab stop for the buttons (rule 30, rovingToolbar): ← → move between them; the views' tabs and the search field keep their own stops and keys. -->
-<div class="dv-toolbar" role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-bare={!rule || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
+<div class="dv-toolbar" data-stack-bar role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-bare={!rule || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
 	<!-- A hidden sidebar's button (only while it's hidden, in a DesktopShell). -->
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if lead}<div class="dv-lead">{@render lead()}</div>{/if}

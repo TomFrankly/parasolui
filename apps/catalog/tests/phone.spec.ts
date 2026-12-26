@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Locator, type Page } from '@playwright/test'
 import { sweepBar } from '@parasolui/checks/bar-sweep'
 import { finger, middleOf } from './views-helpers'
 
@@ -1020,24 +1020,64 @@ test('every button in a toolbar, the sidebar and a page’s bar takes a 44px tou
 })
 
 // The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
-test('a list header’s Back starts on the text’s edge, its 44px target out past it', async ({ page }) => {
+test('Back starts on the text’s edge in every kind of bar, its 44px target out past it', async ({ page }) => {
+	// Where the chevron starts from the bar's edge: 20px, a list's text edge, so it stays put as screens come and go.
+	const at = (back: Locator) =>
+		back.evaluate((button) => {
+			const bar = button.closest('[data-stack-bar]')!.getBoundingClientRect()
+			const box = button.getBoundingClientRect()
+			return { chevron: Math.round(button.querySelector('svg path')!.getBoundingClientRect().left - bar.left), width: box.width, inside: box.left >= bar.left }
+		})
+	const placed = async (back: Locator) => {
+		await expect(back).toBeInViewport()
+		await expect(async () => expect(await at(back)).toEqual({ chevron: 20, width: TOUCH, inside: true })).toPass()
+	}
+	// A row's page.
+	await views(page)
+	await openRow(page).tap()
+	await placed(page.getByTestId('page-close'))
+	// A list's header.
 	await page.goto('/#/solo/part:sidebar')
 	await page.locator('.parasol-sidebar').getByRole('button', { name: 'Archive' }).first().tap()
-	const back = page.locator('[data-stack-back]')
-	await expect(back).toBeInViewport()
-	// Once the page has slid in.
-	await expect(async () => {
-		const at = await back.evaluate((button) => {
-			const header = button.closest<HTMLElement>('.parasol-list-header')!
-			const shell = button.closest('.parasol-desktop-shell')!.getBoundingClientRect()
-			const chevron = button.querySelector('svg path')!.getBoundingClientRect()
-			const box = button.getBoundingClientRect()
-			return { chevron: chevron.left - header.getBoundingClientRect().left - parseFloat(getComputedStyle(header).paddingLeft), width: box.width, inside: box.left - shell.left }
-		})
-		expect(Math.abs(at.chevron)).toBeLessThanOrEqual(1)
-		expect(at.width).toBeGreaterThanOrEqual(TOUCH)
-		expect(at.inside).toBeGreaterThanOrEqual(0)
-	}).toPass()
+	await placed(page.locator('.parasol-list-header [data-stack-back]'))
+	// A page's header, whose own padding is the wider bar gutter.
+	await page.goto('/#/solo/part:desktopshell')
+	await page.locator('.parasol-sidebar').getByRole('button', { name: 'Files' }).first().tap()
+	await placed(page.locator('.parasol-page-header [data-stack-back]'))
+})
+
+test('no scroller keeps room for a scrollbar: a page’s cover reaches both edges, its text and a list’s rows have equal sides', async ({ page }) => {
+	const kept = () =>
+		page.evaluate(() =>
+			[...document.querySelectorAll<HTMLElement>('*')]
+				.filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.checkVisibility() && el.offsetWidth - el.clientWidth > 2)
+				.map((el) => el.className),
+		)
+	/** The room at the start and end of `inner` in `outer`. */
+	const sides = (inner: Locator, outer: string) =>
+		inner.evaluate((el, outer) => {
+			const [a, b] = [el.getBoundingClientRect(), el.closest(outer)!.getBoundingClientRect()]
+			return [Math.round(a.left - b.left), Math.round(b.right - a.right)]
+		}, outer)
+	await views(page)
+	await openRow(page).tap()
+	await expect(page.locator('.dv-inner').last()).toBeVisible()
+	expect(await kept()).toEqual([])
+	const [start, end] = await sides(page.locator('.dv-title-field').last(), '.dv-page')
+	expect([start, end]).toEqual([24, 24])
+	await page.goto('/#/solo/part:listpane')
+	const row = page.locator('.parasol-list-row').first()
+	await expect(row).toBeVisible()
+	const [left, right] = await sides(row, '.parasol-list')
+	expect(left).toBe(right)
+	expect(await kept()).toEqual([])
+})
+
+test('a page header beside its actions drops the line under its title', async ({ page }) => {
+	await page.goto('/#/solo/part:pageheader')
+	const header = page.getByTestId('pageheader-host')
+	await expect(header.getByRole('heading', { name: 'Billing' })).toBeVisible()
+	await expect(header.getByText('Plan, invoices and payment')).toBeHidden()
 })
 
 test('a code block’s actions are one ⋯ on its language’s line, clear of the code', async ({ page }) => {

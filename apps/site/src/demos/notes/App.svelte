@@ -845,7 +845,7 @@
 </div>
 
 {#snippet back(label: string, to: Screen)}
-	<Button variant="ghost" size="icon-sm" class="notes-back" aria-label="Back to {label}" onclick={() => (screen = to)} {@attach shellTooltip(`Back to ${label}`)}>
+	<Button variant="ghost" size="icon-sm" data-stack-back aria-label="Back to {label}" onclick={() => (screen = to)} {@attach shellTooltip(`Back to ${label}`)}>
 		<ParasolIcon name="lucide:chevron-left" class="size-5" />
 	</Button>
 {/snippet}
@@ -1137,7 +1137,7 @@
 
 {#snippet headingsPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Headings">
-		<div class="notes-pane-bar">
+		<div class="notes-pane-bar" data-stack-bar>
 			{#if phone}{@render back('Note', 'page')}{/if}
 			<!-- The pane's tabs, as a writing app's side pane: an icon each, its name in the tooltip. -->
 			<PaneTabs id="notes-side" items={SIDE_TABS} bind:value={sideTab} label="Side pane" icons="only" testid="notes-side-tabs" />
@@ -1182,17 +1182,6 @@
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		padding-inline: var(--parasol-inset);
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
-	}
-	/* Every Back's chevron where the list header's is: on its rows' text edge, 20px in. */
-	:global([data-notes-demo] :is(.dv-bar, .notes-pane-bar) > .notes-back) {
-		--notes-bar-pad: var(--parasol-space-2);
-		--notes-back: var(--parasol-finger, var(--parasol-space-7));
-		min-width: var(--notes-back);
-		min-height: var(--notes-back);
-		margin-inline-start: calc(var(--parasol-space-5) * 1.125 - var(--notes-bar-pad) - var(--notes-back) / 2);
-	}
-	:global([data-notes-demo] .notes-pane-bar > .notes-back) {
-		--notes-bar-pad: var(--parasol-inset);
 	}
 	.notes-tabs {
 		display: flex;

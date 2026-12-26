@@ -378,7 +378,8 @@ cards or in subcomponents." The docs' panels showed Chrome's classic scrollbar w
   from the scroller's edge (`--parasol-scrollbar-inset`), in a 14px gutter (`--parasol-scrollbar-gutter`)
   that takes the pointer, on a transparent track; the thumb widens by 2px under the pointer. A
   thumb is the same distance from its edge in every pane, menu and dialog, never flush against
-  one and never floating away from it. Firefox gets the same trackless look, thin.
+  one and never floating away from it. Firefox gets the same trackless look, thin. Under a finger
+  the system draws its own over the page, and the gutter is 0.
   *(2026-11-22, from Notion: the thumbs were too thin, and some touched their pane's edge
   while others sat away from it.)*
 - **Don't set `scrollbar-width` or `scrollbar-color` on a scroller.** In Chrome either one

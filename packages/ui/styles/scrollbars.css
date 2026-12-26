@@ -13,34 +13,46 @@
    .parasol-scroll-inset, which used to opt a scroller into the gutter, is now what every scroller
    gets; the class stays so existing markup keeps working.
    ============================================================================ */
-*::-webkit-scrollbar {
-	width: var(--parasol-scrollbar-gutter);
-	height: var(--parasol-scrollbar-gutter);
-	background: transparent;
-}
-*::-webkit-scrollbar-button {
-	width: 0;
-	height: 0;
-}
-*::-webkit-scrollbar-thumb {
-	background: var(--parasol-tone-scrollbar-thumb);
-	background-clip: padding-box;
-	border: var(--parasol-scrollbar-inset) solid transparent;
-	border-radius: var(--parasol-radius-full);
-}
-*::-webkit-scrollbar-thumb:active {
-	background-color: var(--parasol-tone-scrollbar-thumb-hover);
-	border-width: calc(var(--parasol-scrollbar-inset) - 1px);
-}
-@media (hover: hover) {
-	*::-webkit-scrollbar-thumb:hover {
+/* Under a finger there is nothing to grab: the system draws its own thin bar over the page as it
+   scrolls. Styling it would give it a width there (Chromium), and a pane would keep room for it on
+   one side only. */
+@media not (pointer: coarse) {
+	*::-webkit-scrollbar {
+		width: var(--parasol-scrollbar-gutter);
+		height: var(--parasol-scrollbar-gutter);
+		background: transparent;
+	}
+	*::-webkit-scrollbar-button {
+		width: 0;
+		height: 0;
+	}
+	*::-webkit-scrollbar-thumb {
+		background: var(--parasol-tone-scrollbar-thumb);
+		background-clip: padding-box;
+		border: var(--parasol-scrollbar-inset) solid transparent;
+		border-radius: var(--parasol-radius-full);
+	}
+	*::-webkit-scrollbar-thumb:active {
 		background-color: var(--parasol-tone-scrollbar-thumb-hover);
 		border-width: calc(var(--parasol-scrollbar-inset) - 1px);
 	}
+	@media (hover: hover) {
+		*::-webkit-scrollbar-thumb:hover {
+			background-color: var(--parasol-tone-scrollbar-thumb-hover);
+			border-width: calc(var(--parasol-scrollbar-inset) - 1px);
+		}
+	}
+	*::-webkit-scrollbar-track-piece,
+	*::-webkit-scrollbar-corner {
+		background: transparent;
+	}
 }
-*::-webkit-scrollbar-track-piece,
-*::-webkit-scrollbar-corner {
-	background: transparent;
+/* So the gutter is no room at all, and what allows for it (an end padding that gives it back, a
+   list's end edge) comes out the same on both sides. */
+@media (pointer: coarse) {
+	:root {
+		--parasol-scrollbar-gutter: 0px;
+	}
 }
 /* Browsers without ::-webkit-scrollbar (Firefox): the same thin, trackless look. */
 @supports not selector(::-webkit-scrollbar) {
