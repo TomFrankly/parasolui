@@ -1218,6 +1218,10 @@
 		gap: var(--parasol-space-3);
 		padding-inline-start: var(--parasol-space-3);
 	}
+	/* The row's ⋯ is as tall as the row, so it stays level with the name. */
+	:global(.parasol-sidebar-li:has(> .notes-folder-row) > .parasol-sidebar-menu) {
+		height: calc(var(--parasol-row-h) + var(--parasol-space-1));
+	}
 	:global([data-notes-demo] .parasol-sidebar[data-mode='rail'] .notes-folder-row.notes-folder-row) {
 		padding-inline-start: 0;
 	}
