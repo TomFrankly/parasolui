@@ -1352,6 +1352,14 @@
 		border-radius: var(--parasol-radius-4);
 		border: 1px solid var(--control-border);
 	}
+	/* Under a finger the whole corner is its target: the gutter's width by the header's height. */
+	@media (pointer: coarse) {
+		.dv-allbox::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+	}
 	.dv-allbox svg {
 		width: var(--parasol-space-3);
 	}

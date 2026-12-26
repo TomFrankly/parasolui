@@ -138,6 +138,20 @@
 	.on .dv-n {
 		visibility: hidden;
 	}
+	/* Fingers only: a hold anywhere on the row opens its menu or lifts it, so the grip (16px, and unseen
+	   without a hover) goes and the box takes the whole gutter. The box and number stay where they were. */
+	@media (pointer: coarse) and (not (any-pointer: fine)) {
+		.dv-gutter :global(.dv-grip) {
+			display: none;
+		}
+		.dv-gutter {
+			padding-inline-start: 0;
+		}
+		.dv-pick {
+			grid-column: 1 / -1;
+			padding-inline-start: calc(var(--parasol-space-4) + var(--parasol-space-0-5));
+		}
+	}
 	/* No checkboxes (ViewHost's `checkboxes` off): the number stays, and no box comes up. */
 	.dv-gutter .dv-pick.nobox .dv-box {
 		display: none;

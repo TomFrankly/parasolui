@@ -297,6 +297,34 @@ test('a toolbar with its view’s name, not tabs, shortens the name before it ru
 	expect(bad, seen.join(' ')).toEqual([])
 })
 
+test('a table row’s checkbox and Select all each take a 44px touch, and the grip a hold replaces is gone', async ({ page }) => {
+	await views(page)
+	await page.goto(`/#/views/${(await viewIds(page, ['table']))[0]}`)
+	const picks = page.getByTestId('row-pick')
+	await expect(picks.first()).toBeVisible()
+	await expect(page.getByTestId('grip').first()).toBeHidden()
+	const reach = (el: Element) => {
+		const b = el.getBoundingClientRect()
+		const [x, y] = [b.left + b.width / 2, b.top + b.height / 2]
+		const run = (dx: number, dy: number) => {
+			let n = 0
+			while (n < 60 && el.contains(document.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 0.5
+			return n
+		}
+		return { wide: run(-1, 0) + run(1, 0), tall: run(0, -1) + run(0, 1) }
+	}
+	for (const target of [page.getByTestId('select-all'), picks.nth(0), picks.nth(1)]) {
+		const r = await target.evaluate(reach)
+		expect(r.wide).toBeGreaterThanOrEqual(TOUCH - 0.5)
+		expect(r.tall).toBeGreaterThanOrEqual(TOUCH - 0.5)
+	}
+	// At its far edge, where the grip was.
+	const at = (await picks.first().boundingBox())!
+	await page.touchscreen.tap(at.x + 4, at.y + at.height / 2)
+	await expect(page.getByTestId('select-all')).toHaveAttribute('aria-checked', 'mixed')
+	await expect(page.locator('[data-testid="row-pick"]').first().locator('.dv-box svg')).toHaveCount(1)
+})
+
 // A long press opens the menu a right-click opens, and nothing else: no page, no edit, no text selected.
 test('a long press on a table value, or a list, gallery or board item, opens its menu and nothing else', async ({ page }) => {
 	await views(page)
