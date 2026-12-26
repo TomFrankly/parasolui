@@ -97,10 +97,13 @@
   scrolling: an app shown in a frame on a larger page gets its palette over the app, not the page.
   The container must be positioned (`position: relative` or the like) and clip its content.
 
-  A phone's search screen (`screen`): the same search, filling its container (or the window) with
-  the field at the top and Cancel at its end, as iOS's and Notion's search screens are; no scrim,
-  no previews and no footer of key chips. Open it from a TabBar's Search tab or DesktopShell's
-  `onsearch` field on a narrow shell.
+  A phone's search screen: below the phone breakpoint the same search fills its container (or the
+  window) with the field at the top and Cancel at its end, as iOS's and Notion's search screens are;
+  no scrim, no previews and no footer of key chips, "Search" for a placeholder, and the list ends
+  where the on-screen keyboard starts. Back and Esc close it a layer at a time: a page, then the bar.
+  It does this by itself. `screen` forces it either way: on for an app that stacks inside a narrow
+  frame of a wide window (`screen={narrow || undefined}`), off to keep the card. Open it from a
+  TabBar's Search tab or DesktopShell's `onsearch` field on a narrow shell.
 
   A row shows its shortcut as key caps, and a second shortcut after a small "or". Key tips:
   with `tips` (a Tips, @parasolui/ui/tips), running a command from here that has a shortcut shows its
@@ -116,6 +119,10 @@
 	import { dialogScrollLock } from '../root-hold'
 	import { resultsAnnouncer } from '../announce'
 	import { backLayer } from '../back-layer.svelte'
+	import { keyboardCovers, watchKeyboardCovers } from '../keyboard-covers'
+	import { keyboardInset } from '../keyboard-inset.svelte'
+	import { viewport as windowSize } from '../viewport.svelte'
+	import { sidebarLink } from './sidebar-link.svelte'
 	import ParasolIcon from '../icon.svelte'
 	import Icon from '../components/icon-picker/icon.svelte'
 	import type { IconValue } from '../icon-value/value'
@@ -180,9 +187,13 @@
 		searchIn,
 		suggested = [],
 		container = null,
-		screen = false,
+		screen,
 	}: {
-		/** A phone's search screen: fills the container (or the window), field at the top with Cancel; no scrim, previews or key footer. */
+		/**
+		 * A phone's search screen: fills the container (or the window), field at the top with Cancel; no
+		 * scrim, previews or key footer. Default: on below the phone breakpoint (720px), a card above it.
+		 * True or false forces it either way.
+		 */
 		screen?: boolean
 		/**
 		 * Draws the scrim and the palette inside this element (sized and centered to it) instead of
@@ -250,6 +261,8 @@
 	let anchor = $state<HTMLElement | null>(null)
 	/** The element the palette is drawn inside, or null for the whole window. */
 	const inside = $derived(container === 'parent' ? (anchor?.parentElement ?? null) : container)
+	/** Shown as a phone's search screen. */
+	const full = $derived(screen ?? windowSize.phone)
 
 	let query = $state('')
 	/** Handed-in text (`query`) waiting for `at`'s page to open, which empties the field. */
@@ -799,8 +812,25 @@
 	}
 
 	// On a phone the browser's Back closes it, a picker's page first.
-	backLayer({ open: () => open, close: () => (open = false) })
-	backLayer({ open: () => open && !!page, close: back })
+	// Over the whole window it is a screen to go back from, in a page with no DesktopShell to say so too.
+	const shell = sidebarLink()
+	const when = (usual: boolean) => usual || (windowSize.phone && full && !inside && !shell)
+	backLayer({ open: () => open, close: () => (open = false), when })
+	backLayer({ open: () => open && !!page, close: back, when })
+
+	/** How much of the list's place an on-screen keyboard covers: the rows end above it. */
+	let covered = $state(0)
+	function overKeyboard(body: HTMLElement) {
+		const inset = keyboardInset.current
+		return watchKeyboardCovers(() => {
+			const keys = Math.max(inset, keyboardCovers())
+			covered = keys ? Math.max(0, Math.round(body.getBoundingClientRect().bottom - (window.innerHeight - keys))) : 0
+		})
+	}
+
+	/** The words in the empty field: a phone's are short, as its field is. The field's name says it all. */
+	const says = $derived(page ? page.title : placeholder)
+	const hint = $derived(!page && full && windowSize.phone ? 'Search' : says)
 
 	// The highlighted item's preview.
 	const current = $derived(groups.sorted[active])
@@ -827,7 +857,7 @@
 	const preview = $derived(current?.preview)
 	// Only a page shows previews: among the commands the pane would be empty for nearly every row.
 	// A search page's answer counts too, not only the rows it shows before anything is typed.
-	const hasPreviews = $derived(!screen && !!page && !tiles && (page.items.some((i) => i.preview) || !!searched?.some((i) => i.preview)))
+	const hasPreviews = $derived(!full && !!page && !tiles && (page.items.some((i) => i.preview) || !!searched?.some((i) => i.preview)))
 	let picture = $state<string | null>(null)
 	/** Pictures drawn while the palette is open, by item and size, so going back to one is instant. */
 	const drawn = new Map<string, string | null>()
@@ -993,7 +1023,8 @@
 	})
 	/** The one-time tip for a command run from here that has a shortcut: its keys, once. */
 	function keyTip(item: Item): (() => void) | null {
-		if (!tips || page) return null
+		// Not on a touch screen: it has no such keys.
+		if (!tips || page || matchMedia('(hover: none) and (pointer: coarse)').matches) return null
 		const id = item.of ?? item.id
 		const action = actions.get(id)
 		const binding = action?.browserKeys ? undefined : action?.keys?.[0]
@@ -1037,8 +1068,8 @@
 	<!-- A container that isn't there yet (the parent before it mounts) draws nothing, never the window's palette. -->
 	{#if !container || inside}
 	<DialogPortal to={inside ?? undefined}>
-		{#if !screen}<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />{/if}
-		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} data-screen={screen || undefined} preventScroll={!inside && dialogScrollLock()} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())} onCloseAutoFocus={giveBack}>
+		{#if !full}<DialogPrimitive.Overlay class="parasol-palette-scrim" data-contained={inside ? '' : undefined} />{/if}
+		<DialogPrimitive.Content class="parasol-palette" data-contained={inside ? '' : undefined} data-screen={full || undefined} preventScroll={!inside && dialogScrollLock()} aria-label={label} {onEscapeKeydown} onOpenAutoFocus={(e) => (e.preventDefault(), field?.focus())} onCloseAutoFocus={giveBack}>
 			<DialogPrimitive.Title class="sr-only">{label}</DialogPrimitive.Title>
 			<div class="parasol-palette-field">
 				{#if page}
@@ -1048,19 +1079,20 @@
 				{:else}
 					<ParasolIcon name="lucide:search" class="parasol-palette-glass" />
 				{/if}
+				<div class="parasol-palette-input">
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
 					class="parasol-field-text"
 					bind:this={field}
 					{@attach (el) => el.focus()}
 					bind:value={query}
-					placeholder={page ? page.title : placeholder}
+					placeholder={hint}
 					role="combobox"
 					aria-expanded="true"
 					aria-controls="parasol-palette-list"
 					aria-autocomplete="list"
 					aria-activedescendant={groups.sorted.length && activeDrawn ? `parasol-palette-${active}` : undefined}
-					aria-label={page ? page.title : placeholder}
+					aria-label={says}
 					autocomplete="off"
 					spellcheck="false"
 					autofocus
@@ -1071,11 +1103,13 @@
 					}}
 					{onkeydown}
 				/>
-				{#if screen}
+				{#if !query}<span class="parasol-palette-placeholder parasol-field-text" aria-hidden="true">{hint}</span>{/if}
+				</div>
+				{#if full}
 					<button type="button" class="parasol-palette-cancel" onclick={() => (open = false)}>Cancel</button>
 				{/if}
 			</div>
-			<div class="parasol-palette-body" data-previews={hasPreviews || undefined}>
+			<div class="parasol-palette-body" data-previews={hasPreviews || undefined} style:padding-bottom={covered ? `${covered}px` : undefined} {@attach overKeyboard}>
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
 					bind:this={list}
@@ -1159,7 +1193,7 @@
 				</div>
 				{#if hasPreviews}<PalettePreview {preview} {more} {picture} query={asked ? query : ''} />{/if}
 			</div>
-			{#if !screen}
+			{#if !full}
 			<div class="parasol-palette-foot" aria-hidden="true">
 				<span><ShortcutKeys keys={tiles ? ['←', '→', '↑', '↓'] : ['↑', '↓']} />Select</span>
 				<span><ShortcutKeys keys={['↵']} />{opens(current) || page?.search ? 'Open' : page ? 'Choose' : 'Run'}</span>
@@ -1260,12 +1294,28 @@
 		}
 		& input {
 			height: var(--parasol-control-h-lg);
-			padding: 0 0.625rem 0 2.125rem;
 			border-radius: var(--parasol-radius-8);
 			background: var(--parasol-tint-hover);
+		}
+		& :is(input, .parasol-palette-placeholder) {
+			padding-inline: 2.125rem 0.625rem;
 			/* 16px: a smaller field makes iOS zoom the page in as it takes focus. */
 			font-size: max(1rem, var(--parasol-type-body));
 		}
+		/* Back is before the well, not in it as the magnifier is: the text starts at the well's own padding. */
+		& .parasol-palette-back + .parasol-palette-input :is(input, .parasol-palette-placeholder) {
+			padding-inline-start: 0.625rem;
+		}
+		/* Under a finger Back is a 44px target clear of the well, its arrow over the rows' icons. */
+		@media (pointer: coarse) {
+			& .parasol-palette-back {
+				margin-inline: calc(var(--parasol-space-2) * -1);
+			}
+		}
+	}
+	/* The last row clears the home bar. */
+	:global(.parasol-palette[data-screen]) .parasol-palette-list {
+		padding-bottom: calc(var(--parasol-space-3) + env(safe-area-inset-bottom, 0px));
 	}
 	:global(.parasol-palette[data-screen][data-contained]) .parasol-palette-field {
 		padding-top: var(--parasol-space-2);
@@ -1307,7 +1357,7 @@
 			color: var(--subtle-foreground);
 		}
 		& input {
-			flex: 1;
+			width: 100%;
 			min-width: 0;
 			border: 0;
 			/* focus-ok: the palette's one field shows focus with its caret, as Spotlight's, Notion's and
@@ -1317,20 +1367,42 @@
 			color: var(--foreground-strong);
 			font: inherit;
 			font-size: var(--parasol-type-title);
+			/* The span over the field draws it. */
 			&::placeholder {
-				color: var(--subtle-foreground);
+				opacity: 0;
 			}
 		}
+	}
+	.parasol-palette-input {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+	}
+	/* The placeholder, drawn here so a long one ends in "…" (rule 77): browsers cut a field's own
+	   mid-letter while the field has focus, and this one always has it. */
+	.parasol-palette-placeholder {
+		position: absolute;
+		inset-inline: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--subtle-foreground);
+		font-size: var(--parasol-type-title);
+		pointer-events: none;
 	}
 	.parasol-palette-back {
 		display: grid;
 		place-items: center;
 		flex: none;
-		width: 1.75rem;
-		height: 1.75rem;
+		/* 28px, a finger's 44px on a touch screen. */
+		--palette-back: max(1.75rem, var(--parasol-finger, 0px));
+		width: var(--palette-back);
+		height: var(--palette-back);
 		/* Out to both sides by the button's padding: its arrow sits where the magnifier does, and a
 		   page's text starts where the commands' does. */
-		margin-inline: -0.375rem;
+		margin-inline: calc((1rem - var(--palette-back)) / 2);
 		border: 0;
 		border-radius: var(--parasol-radius-6);
 		background: transparent;
@@ -1598,6 +1670,13 @@
 	}
 	.parasol-palette-foot-end {
 		margin-left: auto;
+	}
+	/* On a touch screen there are no such keys: a tap runs a row, and a tap outside closes a tablet's card. */
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-palette-foot,
+		.parasol-palette-keys {
+			display: none;
+		}
 	}
 	.parasol-palette-none {
 		margin: 0;

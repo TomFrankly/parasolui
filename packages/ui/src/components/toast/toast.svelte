@@ -185,7 +185,7 @@
 		{/key}
 		{#key said}
 			<div class="parasol-toast-text" data-changed={said !== firstSaid || undefined}>
-				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
+				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys always keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
 				{#if parts && item.link}
 					<div class="parasol-toast-description">
 						{parts.before}<a

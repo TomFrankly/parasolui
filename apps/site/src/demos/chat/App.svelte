@@ -393,7 +393,7 @@
 			<TabBar items={TABS} bind:value={tab} />
 		{/snippet}
 		{#snippet overlay()}
-			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" screen={phone} />
+			<CommandPalette container={root} bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and chats" screen={phone || undefined} />
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
 			<DemoSettings {chrome} {phone}>
 				{#snippet page(p)}

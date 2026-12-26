@@ -213,7 +213,7 @@
 			{/if}
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and tasks" container="parent" screen={narrow} />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and tasks" container="parent" screen={narrow || undefined} />
 </div>
 
 <style>

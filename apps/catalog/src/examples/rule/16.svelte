@@ -21,7 +21,7 @@
 	{#snippet ok()}
 		<div class="rows">
 			{#each ROWS as row (row.label)}
-				<div class="row"><span>{row.label}</span><ShortcutKeys keys={row.keys} /></div>
+				<div class="row"><span>{row.label}</span><ShortcutKeys always keys={row.keys} /></div>
 			{/each}
 		</div>
 	{/snippet}

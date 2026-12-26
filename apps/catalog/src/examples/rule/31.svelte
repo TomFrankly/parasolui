@@ -53,7 +53,7 @@
 				{#each ITEMS as item, i (item)}
 					<div class="row" id="rule31-{i}" role="option" tabindex="-1" aria-selected={i === active} {@attach press(() => close(item))}>
 						<span class="name">{item}</span>
-						<ShortcutKeys keys={String(i + 1)} />
+						<ShortcutKeys always keys={String(i + 1)} />
 					</div>
 				{/each}
 			</div>

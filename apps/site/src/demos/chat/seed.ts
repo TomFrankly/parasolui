@@ -46,7 +46,7 @@ ifs(
 				question: 'Does the rest of the page follow the theme too?',
 				answer: `Yes. The theme goes on \`<html>\` as a class, so anything styled with the tokens follows it, this landing page included.
 
-Pick one from **Theme** at the foot of the sidebar, or choose **Set theme…** in ⌘K and pick one there. **System** follows your computer's light or dark mode.`,
+Pick one from **Theme** at the foot of the sidebar, or choose **Set theme…** in the command palette and pick one there. **System** follows your computer's light or dark mode.`,
 			},
 		],
 	},
@@ -104,7 +104,7 @@ There's a Mac / Windows switch, too, since each platform keeps its own shortcuts
 - The line you're typing stays at one height on the screen, and the page scrolls under it
 - You can turn off Backspace and Delete, and moving the caret back, so the only way is forward
 
-Turn it on from a note's ⋯ menu in the **Notes** demo, or with ⌘K.`,
+Turn it on from a note's ⋯ menu in the **Notes** demo, or from the command palette.`,
 			},
 		],
 	},

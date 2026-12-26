@@ -610,6 +610,12 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* A shortcut means nothing without a keyboard. */
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-titlebar-search-keys {
+			display: none;
+		}
+	}
 	/* What's in the bar still takes clicks. */
 	.parasol-titlebar :global(:is(button, a, input, select, textarea, [role='button'], [tabindex])) {
 		-webkit-app-region: no-drag;
