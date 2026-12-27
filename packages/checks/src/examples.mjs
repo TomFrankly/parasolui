@@ -5,6 +5,11 @@
  * example can't drift from what the lint really catches.
  */
 export const EXAMPLES = {
+	'field-text-size': {
+		file: 'Rename.svelte',
+		bad: `<input class="name" bind:value={name} aria-label="Name" />\n\n<style>\n\t.name {\n\t\tfont-size: var(--parasol-type-body);\n\t}\n</style>`,
+		good: `<input class="name parasol-field-text" bind:value={name} aria-label="Name" />\n\n<style>\n\t.name {\n\t\tfont-size: var(--parasol-type-body);\n\t}\n</style>`,
+	},
 	'field-height': {
 		file: 'ConnectorsSettings.svelte',
 		bad: `<Input class="field" type="password" placeholder="API key" />\n\n<style>\n\t.row :global(.field) {\n\t\theight: var(--parasol-control-h-sm);\n\t}\n</style>`,
@@ -171,6 +176,11 @@ export const EXAMPLES = {
 		file: 'app.css',
 		bad: `html,\nbody {\n\tmargin: 0;\n\theight: 100%;\n}`,
 		good: `html,\nbody {\n\tmargin: 0;\n\theight: 100%;\n\toverflow: hidden;\n\toverscroll-behavior: none;\n}`,
+	},
+	'scroll-bounce': {
+		file: 'Results.svelte',
+		bad: `<ul class="results">…</ul>\n\n<style>\n\t.results {\n\t\toverflow-y: auto;\n\t}\n</style>`,
+		good: `<ul class="results">…</ul>\n\n<style>\n\t.results {\n\t\toverflow-y: auto;\n\t\toverscroll-behavior-y: none;\n\t}\n</style>`,
 	},
 	'pane-bar-height': {
 		file: 'StatusBar.svelte',

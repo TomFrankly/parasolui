@@ -97,6 +97,19 @@ describe('ThemeMenu draws its button without the theme picker', () => {
 	})
 })
 
+describe('a page’s cover draws without its picker', () => {
+	const { files } = reach(join(packages, 'ui/src/components/cover/cover.svelte'))
+
+	it('follows the cover into its picture and the picker’s loader (the check itself works)', () => {
+		expect(files).toContain('ui/src/picture/picture.ts')
+		expect(files).toContain('ui/src/components/picture-picker/picker-code.svelte.ts')
+	})
+
+	it('leaves out the picker and the picture sources it searches', () => {
+		expect(files.filter((f) => /^(sources\/|ui\/src\/(picture\/(sources|gradients)|paint\/gradient)\.ts|ui\/src\/components\/picture-picker\/picture-picker)/.test(f))).toEqual([])
+	})
+})
+
 describe('@parasolui/views loads its heavy parts on first use', () => {
 	const { files, outside } = reach(join(packages, 'views/src/index.ts'))
 
@@ -115,6 +128,18 @@ describe('@parasolui/views loads its heavy parts on first use', () => {
 		expect(files.filter((f) => f.startsWith('editor/src/') && !/^editor\/src\/ui\/(title-flow|textarea-caret)\.ts$/.test(f))).toEqual([])
 		expect(files).not.toContain('views/src/parts/RichField.svelte')
 		expect(files).not.toContain('ui/src/components/date-picker/date-panel.svelte')
+	})
+})
+
+describe('an app that copied the starter draws its first screen without Settings and the command palette', () => {
+	const { files } = reach(resolve(packages, '../apps/starter/src/App.svelte'))
+
+	it('follows the app into the shell (the check itself works)', () => {
+		expect(files).toContain('ui/src/desktop/Sidebar.svelte')
+	})
+
+	it('leaves out the Settings dialog and the palette', () => {
+		expect(files.filter((f) => /(^|\/)(Settings|SettingsDialog|CommandPalette)\.svelte$/.test(f))).toEqual([])
 	})
 })
 

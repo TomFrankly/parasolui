@@ -9,7 +9,6 @@
 		"apps/*"
 	],
 	"scripts": {
-		"new-app": "node tools/new-app.mjs",
 		"dev": "npm run dev -w catalog",
 		"build": "npm run build -w catalog",
 		"catalog:data": "node apps/catalog/scripts/build-data.mjs",
@@ -24,9 +23,12 @@
 		"check:coverage": "node apps/catalog/scripts/coverage.mjs",
 		"check:docs": "node apps/docs/scripts/check-docs.mjs",
 		"props": "node apps/docs/scripts/props.mjs",
+		"looks": "node packages/ui/scripts/nested-looks.mjs",
+		"check:looks": "node packages/ui/scripts/nested-looks.mjs --check",
 		"check:props": "node apps/docs/scripts/props.mjs --check",
+		"check:private": "node packages/checks/bin/private-words.mjs",
 		"check:data": "node apps/catalog/scripts/build-data.mjs --check",
-		"check:design": "node packages/tokens/build/cli.mjs --check && npm run -s check:data && npm run -s check:rules && npm run -s check:coverage && npm run -s check:docs && npm run -s check:props && vitest run packages/tokens packages/checks"
+		"check:design": "node packages/tokens/build/cli.mjs --check && npm run -s check:looks && npm run -s check:data && npm run -s check:rules && npm run -s check:coverage && npm run -s check:docs && npm run -s check:props && npm run -s check:private && vitest run packages/tokens packages/checks"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "5.1.1",
@@ -37,7 +39,7 @@
 		"@types/node": "26.6.6",
 		"esbuild": "0.25.12",
 		"jsdom": "26.1.0",
-		"svelte": "5.57.3",
+		"svelte": "5.61.0",
 		"svelte-check": "4.7.8",
 		"tailwindcss": "4.3.5",
 		"typescript": "5.9.3",

@@ -1,0 +1,8 @@
+- main:
+  - textbox "Note":
+    - /placeholder: Write a note
+  - button "Reload the page"
+  - status: Saved
+  - paragraph: Type, then reload while it says Saving. The save never finished, and your words are still here.
+  - code: "import { saveQueue } from '@parasolui/ui/unsaved' const queue = saveQueue<Note>({ key: 'notes', save: (changes, left) => db.save(changes, left) }) await queue.ready // what the last visit left is saved: read the notes now queue.put(note.id, () => note) queue.remove(note.id)"
+  - button "Copy the code"

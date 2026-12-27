@@ -21,6 +21,13 @@
 			"description": "The rendered element, for `bind:ref`. Bindable."
 		},
 		{
+			"name": "href",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"description": "Makes the button a link. Only a web or mail address, a path or a hash is kept (`appHref`);\nany other scheme, `blob:` and `data:` included, is dropped and the link goes nowhere. To open\na file in a tab of its own, use `onclick` with `window.open` on an object URL made from\n`showFile`'s blob (@parasolui/uploads/show), as AttachmentViewer does: a blob URL has the\napp's origin, so one made from the file as it came could run a page with the app's access."
+		},
+		{
 			"name": "variant",
 			"kind": "prop",
 			"type": "ButtonVariant",

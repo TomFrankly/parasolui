@@ -18,6 +18,14 @@ Anything else in the package is private and can move.
 - `LookSettings`
 - `type TextSize`
 
+## `@parasolui/ui/attachment-viewer`
+
+- `AttachmentViewer`
+- `type MediaFacts`
+- `type ShownFile`
+- `isShownFile`
+- `showFileUrl`
+
 ## `@parasolui/ui/badge`
 
 - `Badge`
@@ -102,9 +110,12 @@ Anything else in the package is private and can move.
 - `ScatterChart`
 - `ShareBar`
 - `Sparkline`
+- `chartAxisMax`
 - `chartFocus`
+- `chartTickValue`
 - `exactChartValue`
 - `formatChartValue`
+- `provideChartFocus`
 - `seriesColor`
 - `ticks`
 
@@ -379,8 +390,13 @@ Anything else in the package is private and can move.
 - `Icon`
 - `IconPicker`
 
+## `@parasolui/ui/icon-picker/picker`
+
+- `picker`
+
 ## `@parasolui/ui/icon-value`
 
+- `type EmojiEntry`
 - `ICONIFY_API`
 - `type IconGroup`
 - `type IconItem`
@@ -439,6 +455,7 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/lightbox`
 
 - `LIGHTBOX_TIP`
+- `type LightboxHooks`
 - `type LightboxImageData`
 - `type LightboxOptions`
 - `type MediaLightbox`
@@ -462,6 +479,17 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/media`
 
 - `Media`
+
+## `@parasolui/ui/merge-values`
+
+- `type MergedDoc`
+- `keepSame`
+- `mergeDoc`
+- `mergeList`
+- `mergeValue`
+- `sameText`
+- `sameValue`
+- `setOwn`
 
 ## `@parasolui/ui/meter`
 
@@ -494,24 +522,41 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/paper`
 
+- `type Desk`
 - `PAPER_DESK_COLORS`
 - `PAPER_DESK_DEFAULT_COLOR`
+- `PAPER_FOCUS_KEY`
 - `PAPER_MOTION_DEFAULTS`
 - `PAPER_PAINTINGS`
 - `PAPER_READY_TIMEOUT`
 - `type PaperBackground`
+- `PaperBackgroundField`
 - `type PaperBackgroundGroup`
+- `PaperBackgroundPicker`
 - `PaperDesk`
 - `type PaperDeskColor`
+- `type PaperFocus`
 - `type PaperMotionSettings`
 - `type PaperReady`
+- `PaperReposition`
+- `type PaperUploader`
 - `addPaperBackgrounds`
+- `chosenOf`
 - `coverScale`
+- `deskOf`
+- `hasPaperUploads`
 - `paperBackground`
 - `paperBackgrounds`
+- `paperColors`
+- `paperFocus`
 - `paperMotionSettings`
+- `paperPaintings`
 - `paperReady`
+- `paperUploader`
+- `paperUploads`
 - `preloadPaper`
+- `setPaperUploader`
+- `swatch`
 
 ## `@parasolui/ui/picture`
 
@@ -527,6 +572,7 @@ Anything else in the package is private and can move.
 - `type NamedGradient`
 - `type Picture`
 - `type PictureBrowseSource`
+- `type PictureHost`
 - `type Source`
 - `browsePictures`
 - `clampZoom`
@@ -548,12 +594,14 @@ Anything else in the package is private and can move.
 - `openPicturePage`
 - `pageLabel`
 - `pictureFromLink`
+- `pictureHost`
 - `pictureItem`
 - `pictureOf`
 - `pictureSources`
 - `sameFrame`
 - `savingData`
 - `searchPictures`
+- `setPictureHost`
 - `srcOf`
 - `srcsetOf`
 - `stillOf`
@@ -573,6 +621,7 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/picture-picker`
 
+- `PICTURE_VIEWS`
 - `PicturePicker`
 
 ## `@parasolui/ui/popover`
@@ -606,6 +655,12 @@ Anything else in the package is private and can move.
 ## `@parasolui/ui/record-card`
 
 - `RecordCard`
+
+## `@parasolui/ui/save-notice`
+
+- `SaveNotice`
+- `type Saves`
+- `copyText`
 
 ## `@parasolui/ui/scroll-area`
 
@@ -689,6 +744,7 @@ Anything else in the package is private and can move.
 - `type BrowseGroup`
 - `type BrowsePage`
 - `type BrowseSource`
+- `type BrowseView`
 - `type ItemAction`
 - `type ItemActionContext`
 - `type ItemCredit`
@@ -826,6 +882,7 @@ Anything else in the package is private and can move.
 - `type TeleprompterMode`
 - `type TeleprompterSettings`
 - `type TeleprompterSplit`
+- `WIDTH_RANGE`
 - `chunks`
 - `dimLabel`
 - `spacingLabel`
@@ -991,6 +1048,7 @@ Anything else in the package is private and can move.
 - `PAPER_DEFAULT_WIDTH`
 - `PAPER_MARGIN`
 - `PAPER_WIDTH`
+- `type PageDesk`
 - `type PageMode`
 - `type PageText`
 - `type PageTextStore`
@@ -1034,11 +1092,15 @@ Anything else in the package is private and can move.
 - `type ViewOptions`
 - `WRITING_DEFAULTS`
 - `WRITING_PAGES_KEY`
+- `WRITING_PAGE_DESK_KEY`
 - `WRITING_PAGE_TEXT_KEY`
+- `WRITING_SECTIONS`
+- `WRITING_SECTION_PAGES`
 - `WRITING_SETTINGS_PAGE`
 - `WRITING_SETTING_KEY`
 - `WritingMenu`
 - `type WritingOptions`
+- `type WritingSection`
 - `WritingSettings`
 - `WritingStatus`
 - `WritingTimer`
@@ -1052,6 +1114,7 @@ Anything else in the package is private and can move.
 - `formatDuration`
 - `lengthTargets`
 - `localSessionLog`
+- `pageDesk`
 - `pageText`
 - `pageTextOver`
 - `pageTextValue`
@@ -1120,6 +1183,7 @@ Anything else in the package is private and can move.
 - `pageModal`
 - `rememberFocus`
 - `restoreFocusOnClose`
+- `resultsAnnouncer`
 - `takeQuietFocus`
 
 ## `@parasolui/ui/actions`
@@ -1132,6 +1196,7 @@ Anything else in the package is private and can move.
 - `type KeyOverrides`
 - `type KeySource`
 - `type Page`
+- `type PageRows`
 - `type Platform`
 - `type Preview`
 - `RESERVED_KEYS`
@@ -1230,6 +1295,7 @@ Anything else in the package is private and can move.
 - `PaneFoot`
 - `PrevNext`
 - `Prose`
+- `ROW_HEIGHTS`
 - `type RowAction`
 - `SETTINGS_SPLIT_AT`
 - `SHORTCUT_SETTINGS_PAGE`
@@ -1268,12 +1334,18 @@ Anything else in the package is private and can move.
 - `TIER`
 - `TabBar`
 - `type TabBarItem`
+- `TabCount`
+- `type TabCountValue`
 - `type TableColumn`
+- `type TableDensity`
 - `type TableSort`
 - `type Tier`
 - `Tile`
 - `TipList`
 - `type TreeDropZone`
+- `TreeList`
+- `type TreeListRow`
+- `type TreeListRowProps`
 - `barStep`
 - `clampSize`
 - `confirmShellTip`
@@ -1283,10 +1355,12 @@ Anything else in the package is private and can move.
 - `edgeBar`
 - `focusSettingRow`
 - `fuzzyMatch`
+- `getSidebarMode`
 - `initialsMatch`
 - `jobsSummary`
 - `keySize`
 - `markRuns`
+- `markScrolls`
 - `maxSize`
 - `mostUsedIds`
 - `moveSelection`
@@ -1300,6 +1374,7 @@ Anything else in the package is private and can move.
 - `recentIds`
 - `rowActionForKey`
 - `rowActionsDescription`
+- `rowHeightPx`
 - `scrollStop`
 - `scrolls`
 - `search`
@@ -1316,6 +1391,9 @@ Anything else in the package is private and can move.
 - `sizedKey`
 - `snapSize`
 - `sortRows`
+- `tabCount`
+- `tabCountName`
+- `tabCountText`
 - `treeDropSpot`
 - `treeKeyTarget`
 - `useCounts`
@@ -1430,6 +1508,20 @@ Anything else in the package is private and can move.
 - `type IconName`
 - `ParasolIcon`
 
+## `@parasolui/ui/lazy`
+
+- `type Lazy`
+- `type LazyOptions`
+- `type OpenLaterOptions`
+- `RELOAD_SAYS`
+- `type ReloadPageOptions`
+- `beforeReload`
+- `lazy`
+- `openLater`
+- `reloadPage`
+- `reloadSays`
+- `whenIdle`
+
 ## `@parasolui/ui/list`
 
 - `type BoxSelectOptions`
@@ -1465,6 +1557,7 @@ Anything else in the package is private and can move.
 - `rowsPerPage`
 - `scrollListToTop`
 - `searchScrollsToTop`
+- `stripFade`
 - `windowOf`
 
 ## `@parasolui/ui/log`
@@ -1551,6 +1644,12 @@ Anything else in the package is private and can move.
 - `tokenMs`
 - `travelDuration`
 
+## `@parasolui/ui/offline`
+
+- `type OfflineStartOptions`
+- `offline`
+- `updateToast`
+
 ## `@parasolui/ui/overlay`
 
 - `ESC_LAYER`
@@ -1578,13 +1677,24 @@ Anything else in the package is private and can move.
 - `parasolPortalTo`
 - `setShadcnPortalTarget`
 - `toFixedFrame`
+- `touchLater`
 - `watchEscLayers`
+- `whenTouched`
+
+## `@parasolui/ui/back-layer`
+
+- `type BackLayerOptions`
+- `backLayer`
+- `goBack`
 
 ## `@parasolui/ui/persisted`
 
 - `type Persisted`
+- `type PersistedMap`
+- `type PersistedMapOptions`
 - `type PersistedOptions`
 - `persisted`
+- `persistedMap`
 - `readPersisted`
 
 ## `@parasolui/ui/pointer`
@@ -1605,6 +1715,7 @@ Anything else in the package is private and can move.
 - `hoverIntent`
 - `isReleased`
 - `modKey`
+- `onlyOwnClicks`
 - `pointerIntent`
 - `prefetchIntent`
 - `scrub`
@@ -1685,6 +1796,8 @@ Anything else in the package is private and can move.
 
 - `type FitBar`
 - `type RovingToolbarOptions`
+- `barEdges`
+- `barInk`
 - `fitBar`
 - `refitBar`
 - `rovingToolbar`
@@ -1705,6 +1818,27 @@ Anything else in the package is private and can move.
 - `routeUndo`
 - `stepText`
 
+## `@parasolui/ui/unsaved`
+
+- `type Change`
+- `type CopyReason`
+- `KeptCopies`
+- `type KeptCopy`
+- `type KeptUnsaved`
+- `type PageLeaveReason`
+- `SaveLine`
+- `type SaveLineOptions`
+- `type SaveQueue`
+- `type SaveQueueOptions`
+- `SaveRefused`
+- `askBeforeLeaving`
+- `changeTime`
+- `isRefused`
+- `keepUnsaved`
+- `onPageLeave`
+- `saveInParts`
+- `saveQueue`
+
 ## `@parasolui/ui/utils`
 
 - `type WithElementRef`
@@ -1722,13 +1856,22 @@ Anything else in the package is private and can move.
 - `fullscreen`
 - `fullscreenElement`
 - `fullscreenLabel`
+- `keyboardInset`
+- `setKeyboardInset`
 - `viewport`
 
 ## `@parasolui/ui/vite`
 
 - `flourishDefaults`
+- `iconsWarning`
 - `parasol`
 - `themeBootHash`
+
+## `@parasolui/ui/dev-guard`
+
+- `fromOwnPage`
+- `guarded`
+- `hostAllowed`
 
 ## `@parasolui/ui/theme-boot`
 
@@ -1744,13 +1887,21 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/ui/styles/parasol-all-themes.css` (file)
 
+## `@parasolui/ui/styles/parasol-nested-looks.css` (file)
+
+## `@parasolui/ui/styles/parasol-all-themes-nested-looks.css` (file)
+
 ## `@parasolui/ui/styles/parasol-one-theme.css` (file)
 
 ## `@parasolui/ui/styles/kit.css` (file)
 
 ## `@parasolui/ui/styles/motion.css` (file)
 
+## `@parasolui/ui/styles/phone-sheet.css` (file)
+
 ## `@parasolui/ui/styles/look.css` (file)
+
+## `@parasolui/ui/styles/look-nested.css` (file)
 
 ## `@parasolui/ui/styles/raised-edges.css` (file)
 

@@ -29,7 +29,9 @@
 	const holdMs = $derived(typeof holdToConfirm === "number" ? holdToConfirm : undefined);
 	// Parasol UI: in a menu with `quickPick`, the number key that picks this row, drawn as its chip (rule 31).
 	const numbers = getMenuNumbers();
-	const key = $derived(ref ? numbers?.keys.get(ref) : undefined);
+	// The row itself is read only in a menu that has numbers: Svelte copies every write made so far each time an
+	// effect wakes an {#if}, so with every row's `ref` waking its own, opening a menu cost its rows squared.
+	const key = $derived(numbers?.keys.size && ref ? numbers.keys.get(ref) : undefined);
 </script>
 
 <!-- Parasol UI: the shared menu row (menu.variants.ts). Destructive rows are quiet and turn red when

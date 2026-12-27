@@ -1,0 +1,7 @@
+- main:
+  - text: Attachment
+  - combobox "Attachment to show": Invoice.html
+  - text: "<!doctype html> <title>Invoice</title> <h1>Pay now</h1> <p>Your account is on hold.</p> <script>try { (window.opener || parent).document.body.dataset.attachmentRan = \"1\" } catch {}</script>"
+  - button "Download"
+  - button "Open in New Tab"
+  - paragraph: "Invoice.html and Photo.png are a page with a script: both show as text, and Open in New Tab opens plain text. Drawing.svg has a script, an onload and a foreignObject, all removed before it shows. Setup.exe can only be downloaded."

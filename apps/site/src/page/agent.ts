@@ -10,7 +10,8 @@
  *   text (main.ts), so it copies the description too.
  * - The description is kept in localStorage (as the editor's Markdown), and shows in the prompt
  *   before the editor has loaded.
- * - The box is the kit's block editor (AgentBrief.svelte), loaded with the kit's styles.
+ * - The box is the kit's block editor (AgentBrief.svelte), loaded with the kit's styles, and Back
+ *   over the card (AgentBack.svelte) goes to the Human page.
  */
 const KEY = 'parasolui-site:agent-brief'
 const APP = 'The app: '
@@ -82,7 +83,9 @@ export async function showAgent(focus = false) {
 	}
 	const saved = read()
 	fill(saved)
-	const [{ mount }, { default: AgentBrief }] = await Promise.all([import('svelte'), import('./AgentBrief.svelte'), import('../kit.css')])
+	const [{ mount }, { default: AgentBrief }, { default: AgentBack }] = await Promise.all([import('svelte'), import('./AgentBrief.svelte'), import('./AgentBack.svelte'), import('../kit.css')])
+	const back = document.getElementById('agent-back')
+	if (back) mount(AgentBack, { target: back })
 	box.replaceChildren()
 	mount(AgentBrief, {
 		target: box,

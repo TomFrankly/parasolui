@@ -36,7 +36,7 @@
 		</div>
 
 		<code class="text-(length:--parasol-type-label) text-muted-foreground">.parasol-focus-within</code>
-		<div><label class="field parasol-focus-within inline-flex items-center gap-2 text-(length:--parasol-type-body)"><span class="text-muted-foreground">To</span><input class="bare min-w-0 text-(length:--parasol-type-body)" value="ada@example.com" aria-label="To" /></label></div>
+		<div><label class="field parasol-focus-within inline-flex items-center gap-2 text-(length:--parasol-type-body)"><span class="text-muted-foreground">To</span><input class="bare parasol-field-text min-w-0 text-(length:--parasol-type-body)" value="ada@example.com" aria-label="To" /></label></div>
 	</div>
 	<p class="m-0 text-(length:--parasol-type-label) text-muted-foreground">Press Tab to walk down the list. The ring sits outside the first two, inside each folder row (the list clips), nowhere on the parked box, and around the whole “To” field. Click the field instead and no ring shows.</p>
 	<Code

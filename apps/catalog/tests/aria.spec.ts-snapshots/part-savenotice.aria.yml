@@ -1,0 +1,24 @@
+- main:
+  - status:
+    - text: Couldn’t open your saved data. It’s still there, but changes you make here aren’t saved.
+    - button "Reload"
+    - button "Download"
+    - button "Start again"
+  - status:
+    - text: Your data was saved by a newer version of this app. Reload to get that version. Changes you make here aren’t saved.
+    - button "Reload"
+    - button "Download"
+  - status:
+    - text: "Your changes aren’t saved yet: no connection. The app keeps trying."
+    - button "Try again"
+  - status:
+    - text: “Meeting notes” was changed in two places at once. The version that isn’t showing is kept here.
+    - button "Copy"
+    - button "Discard"
+  - status:
+    - text: “Packing list” was deleted while you were changing it. What you wrote is kept here.
+    - button "Copy"
+    - button "Discard"
+  - paragraph: "Saved data that can’t be opened, or is from a newer version; changes that aren’t saved yet; and work kept aside: a page changed in two places, a row deleted meanwhile. An app shows one at a time, the worst first."
+  - code: "import { SaveNotice } from '@parasolui/ui/save-notice' const notes = persistSource(source, { key: 'notes' }) <SaveNotice of={[notes, views]} />"
+  - button "Copy the code"

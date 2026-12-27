@@ -24,10 +24,10 @@
 
 <div class="cmd-section" bind:clientWidth={width}>
 	<Backdrop {narrow} />
-	<div class="cmd-open" data-section-controls>
+	<div class="cmd-open" class:narrow data-section-controls>
 		<Button variant="outline" size="lg" class="cmd-open-button" onclick={() => void openCommandBar()}>
 			<ParasolIcon name="lucide:command" />
-			Open the command bar
+			<span class="cmd-open-text">Open the command bar</span>
 			<ShortcutKeys {keys} aria-label={isMacOs() ? 'Command K' : 'Control K'} />
 		</Button>
 	</div>
@@ -46,6 +46,8 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
+		/* As wide as the frame at most, so the button is never wider than it. */
+		grid-template-columns: minmax(0, 1fr);
 		place-items: center;
 		padding: var(--parasol-space-4);
 		pointer-events: none;
@@ -68,5 +70,19 @@
 			width: var(--parasol-space-5);
 			height: var(--parasol-space-5);
 		}
+	}
+	/* A narrow frame: a size down, and the words wrap before anything is cut. */
+	.cmd-open.narrow :global(.cmd-open-button) {
+		max-width: 100%;
+		gap: var(--parasol-space-2);
+		padding-inline: var(--parasol-space-4);
+		font-size: var(--parasol-type-page-body);
+	}
+	.cmd-open-text {
+		min-width: 0;
+		text-wrap: balance;
+	}
+	.narrow .cmd-open-text {
+		white-space: normal;
 	}
 </style>

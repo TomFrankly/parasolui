@@ -6,6 +6,7 @@
   menu); hidden ones are listed to show again. Orders the rows can change hold still while you work (ViewModel.result, the Re-sort toast).
 -->
 <script lang="ts">
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Switch } from '@parasolui/ui/switch'
@@ -179,7 +180,7 @@
 		{/if}
 	</div>
 	{#if vm.view.group && groups.length}
-		<div class="dvp-panel-foot">
+		<div class="dvp-panel-foot" {@attach barEdges()}>
 			<Button variant="ghost" size="sm" class={quiet} onclick={() => vm.view.group && (vm.view.group.collapsed = [])}>Expand all</Button>
 			<Button variant="ghost" size="sm" class={quiet} onclick={() => vm.view.group && (vm.view.group.collapsed = groups.map((g) => g.key))}>Collapse all</Button>
 		</div>
@@ -231,6 +232,12 @@
 	.dv-grow:focus-within :global(.dv-grow-hide) {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.dv-grow :global(.dv-grow-hide) {
+			opacity: 1;
+		}
+	}
 	.dv-grow.lifted {
 		z-index: 1;
 		box-shadow: var(--parasol-elevation-card);
@@ -241,15 +248,17 @@
 		gap: var(--parasol-space-1-5);
 		flex: 1;
 		min-width: 0;
-		height: var(--parasol-space-7);
+		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
 		padding-inline: var(--parasol-space-1);
 		border-radius: inherit;
 		font-size: var(--parasol-type-label);
 		text-align: start;
 		cursor: grab;
 	}
-	.dv-grow-grab:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-grow-grab:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-grow-grab:active {
 		cursor: grabbing;

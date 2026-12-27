@@ -3,7 +3,8 @@
  * page's margin, the space below the last line, the gap between two blocks) and drag a box; every
  * top-level block it touches is selected, live, as the box changes. A list row takes its sub-rows
  * along. Near the top or bottom of a scrolling page the page scrolls and the box keeps growing
- * from where it began.
+ * from where it began. A press between two blocks that doesn't move puts the caret in the nearer
+ * one's line; one under the last starts a line there.
  *
  * With blocks selected: Backspace or Delete removes them (⌘Z brings them back, still selected),
  * ⌘C and ⌘X copy and cut them, ⌘Enter checks the to-dos among them, ↑ ↓ move the selection a
@@ -19,18 +20,19 @@
  *
  * Moved here from boxSelect.ts in the restructure and split: state.ts, draw.ts.
  */
-import type { Node as PMNode } from 'prosemirror-model'
 import { Plugin, TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import { isHistoryTransaction } from 'prosemirror-history'
 import { DecorationSet, type EditorView } from 'prosemirror-view'
-import { blockOf, blockStarts, deleteBlockRanges } from '../../model/blocks'
+import { showBoxes } from '../../core/block-boxes'
+import { forView } from '../../core/decorations'
+import { blockOf, blockStarts, deleteBlockRanges, nodeAt, nodesAt } from '../../model/blocks'
 import { fillClipboard } from '../clipboard'
 import { outdentSurvivingListChildren, toggleTodosAt } from '../list'
 import { blockDecos, clear, decosOf, dragging, focus, hasBlockSelection, held, key, selectBlocks, selectedBlocks, type BoxMeta, type BoxState } from './state'
 
 function ranges(state: EditorState) {
 	return selectedBlocks(state).flatMap((from) => {
-		const node = state.doc.nodeAt(from)
+		const node = nodeAt(state.doc, from)
 		return node ? [{ from, to: from + node.nodeSize }] : []
 	})
 }
@@ -85,10 +87,7 @@ function typeAtEnd(view: EditorView) {
 
 /** Puts the selected blocks on the clipboard as a block copy does (clipboard.ts): list rows as nested lists, Markdown as text. */
 function copy(view: EditorView, event: ClipboardEvent): boolean {
-	const nodes = selectedBlocks(view.state).flatMap((pos): PMNode[] => {
-		const n = view.state.doc.nodeAt(pos)
-		return n ? [n] : []
-	})
+	const nodes = nodesAt(view.state.doc, selectedBlocks(view.state))
 	if (!nodes.length || !event.clipboardData) return false
 	event.preventDefault()
 	fillClipboard(event.clipboardData, nodes, view)
@@ -109,7 +108,7 @@ export function boxSelectPlugin(): Plugin<BoxState> {
 			},
 		},
 		props: {
-			decorations: (state) => decosOf(state),
+			decorations: (state) => forView(decosOf(state)),
 			handleKeyDown(view, e) {
 				if (!hasBlockSelection(view.state)) return false
 				if (['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) return false
@@ -152,9 +151,18 @@ export function boxSelectPlugin(): Plugin<BoxState> {
 			},
 		},
 		view(editor) {
-			const sync = (state: EditorState) => editor.dom.classList.toggle('is-block-selected', hasBlockSelection(state))
+			const sync = (state: EditorState) => {
+				editor.dom.classList.toggle('is-block-selected', hasBlockSelection(state))
+				showBoxes(editor, 'selected', selectedBlocks(state))
+			}
 			sync(editor.state)
-			return { update: (v) => sync(v.state), destroy: () => editor.dom.classList.remove('is-block-selected') }
+			return {
+				update: (v, prev) => (v.state.doc !== prev.doc || decosOf(v.state) !== decosOf(prev)) && sync(v.state),
+				destroy() {
+					editor.dom.classList.remove('is-block-selected')
+					showBoxes(editor, 'selected', [])
+				},
+			}
 		},
 	})
 }

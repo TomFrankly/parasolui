@@ -12,15 +12,14 @@
   page.
 
   The bar itself is the kit's (@parasolui/ui/find-bar, shared with apps that find in their own lists);
-  this places it and drives it from the find extension. Ported from Bifocal's SearchBar
-  (src/search.ts).
+  this places it and drives it from the find extension.
 -->
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte'
 	import type { EditorView } from 'prosemirror-view'
 	import { FindBar } from '@parasolui/ui/find-bar'
 	import { clearSearch, findState, onFindChange, registerFindBar, replaceAll, replaceCurrent, setSearch, stepMatch } from '../extensions/find'
-	import { scrollerOf } from '../extensions/scroll'
+	import { paneOf } from '../extensions/scroll'
 	import { fixedAt, floating, windowArea } from './floating'
 
 	let { view }: { view: EditorView } = $props()
@@ -46,12 +45,12 @@
 	function measure() {
 		if (!shown) return
 		const box = view.dom.getBoundingClientRect()
-		const scroller = scrollerOf(view.dom.parentElement)
-		const page = scroller === document.scrollingElement || scroller === document.documentElement
+		const pane = paneOf(view.dom.parentElement)
+		const page = pane === document.scrollingElement || pane === document.documentElement
 		const room = windowArea(view.dom)
-		const area = page ? room : scroller.getBoundingClientRect()
+		const area = page ? room : pane.getBoundingClientRect()
 		const right = Math.min(box.right, area.right, room.right) - 8
-		// The pane's top while it scrolls (over its padding, clear of the first line); the page's top otherwise.
+		// The pane's top, over its padding and clear of the first line, whether or not it's full enough to scroll; with no pane, the page's top.
 		const top = Math.max(page ? box.top : area.top, room.top) + 8
 		place = fixedAt(view.dom, Math.max(area.left + 8, right - barWidth), top)
 	}

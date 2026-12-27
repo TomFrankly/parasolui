@@ -27,11 +27,18 @@
     the others' minimums leave no room, a `float` pane floats; any other stays shut, the kit
     announces it, and `onrefuse` lets the app show a toast.
   - `id` remembers its width and whether it's open across visits (not in an `embedded` DesktopShell).
+    A saved value is used only where the prop starts `undefined`: `bind:open` to a variable that
+    starts `true` (or `bind:size` to a number) keeps that, never what was saved.
   - `onclosed` runs once the pane has finished shutting (its width has eased to 0), so an app can
     unmount what it drew there for the closing ease (ViewHost lets go of a closed row's page).
   - Opening, closing and resetting ease the width while the content keeps its own width, so
     nothing inside reflows. Dragging follows the pointer exactly.
     `ease={false}` opens and shuts it at once (its page went full page: nothing left to slide).
+  - `slide` (an `end` pane): for a pane beside something slow to lay out, like a long page. The
+    pane slides over the row, and what's beside it is laid out only at the start and the end, where
+    the ease lays it out every frame. The value is a selector for what slides along beside the pane,
+    so nothing jumps to its new place (a centered column, the buttons at a bar's end; none inside
+    another). Floating, filling the row or with reduced motion, it opens and shuts as it does without.
   - `fill`: the pane takes the whole row (a document going full page from a side peek). It grows
     from its edge over what's beside it, which keeps its width underneath (nothing there reflows,
     and it's still there to come back to), and shrinks back to its width when `fill` goes. The pane's
@@ -49,12 +56,14 @@
 	import { shellTooltip } from './shellTooltip.svelte'
 	import { clampSize, dragSize, keySize, maxSize, sizedKey } from './splitPane'
 	import { dragLimits, type DockWant } from './dockLayout'
-	import { dockKey, dockRow, dockStamp, type DockRow } from './dockRow.svelte'
+	import { dockKey, dockRow, dockStamp, markDockRow, type DockRow } from './dockRow.svelte'
 	import { announce } from '../announce'
 	import { readPersisted } from '../persisted.svelte'
 	import { shellRemembers } from './shell-remember'
 	import { watchPointerEnd } from '../pointer-end'
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
+	import { motion } from '@parasolui/tokens/native'
+	import { motionReduced } from '../motion/reduced'
 
 	type Saved = { size: number; open: boolean }
 
@@ -76,6 +85,7 @@
 		onclosed,
 		fill = false,
 		ease = true,
+		slide,
 		children,
 	}: {
 		/** Remembers the width and open state under this name. */
@@ -118,6 +128,9 @@
 		 *  shows has just gone somewhere else already drawn in full (its page opened as a full page
 		 *  beside it): nothing is left in it to slide away, and the area beside it settles once. */
 		ease?: boolean
+		/** The pane slides over the row, which isn't laid out while it moves, and what this selector
+		 *  finds beside it slides to its new place with it. An `end` pane's only. */
+		slide?: string
 		/** The pane's content. */
 		children: Snippet
 	} = $props()
@@ -183,6 +196,7 @@
 		if (now && !wasOpen) {
 			const p = untrack(() => place)
 			if (p && !p.fits && untrack(() => row?.width)) {
+				refused = true
 				open = false
 				untrack(() => (onrefuse ? onrefuse() : announce(`No room to show ${label.replace(/\s*width$/i, '').toLowerCase()}`)))
 				return
@@ -199,7 +213,14 @@
 	let aimed = 0
 	$effect.pre(() => {
 		const now = !!open
-		if (now !== easeFrom && ease && untrack(() => settled)) paneEasing.expect(untrack(() => widthChange(now)))
+		if (now !== easeFrom) {
+			landed = false
+			const eases = ease && untrack(() => settled)
+			// Written either way: a slide the pane was in ends here when this change doesn't slide.
+			slid = eases && untrack(() => slides(now)) ? untrack(() => slideFrom(!now)) : null
+			if (eases && !untrack(() => slid)) paneEasing.expect(untrack(() => widthChange(now)))
+			refused = false
+		}
 		easeFrom = now
 	})
 	function widthChange(opening: boolean) {
@@ -209,6 +230,58 @@
 		aimed = to
 		return change
 	}
+	// `slide`: where everything was as the pane was told to open or shut. The pane and what's beside
+	// it move from there to their new places with transforms, so nothing is laid out on the way.
+	// Turned around on the way, they start from where they had got to.
+	let slid = $state.raw<{ out: boolean; seen: number; was: Map<Element, number> } | null>(null)
+	let body = $state<HTMLElement | null>(null)
+	/** Slid shut: the clip goes from the pane's width to 0 at once, with no ease of its own after the slide. */
+	let landed = $state(false)
+	/** An opening with no room is refused in the same tick (above): it never slides in, or back out. */
+	let refused = false
+	const slides = (opening: boolean) =>
+		!!slide && side === 'end' && (opening ? place?.fits !== false : !refused) && !place?.floating && !spread && !dragging && typeof el?.animate === 'function' && !motionReduced()
+	function slideFrom(out: boolean) {
+		const was = new Map<Element, number>()
+		for (const beside of el?.parentElement?.children ?? []) {
+			if (beside === el) continue
+			for (const t of beside.querySelectorAll(slide!)) was.set(t, t.getBoundingClientRect().left)
+		}
+		const seen = clip && body ? Math.max(0, clip.getBoundingClientRect().right - body.getBoundingClientRect().left) : 0
+		return { out, seen: out || slid ? seen : 0, was }
+	}
+	$effect(() => {
+		const s = slid
+		const b = body
+		if (!s || !b) return
+		const dock = el!
+		const width = b.offsetWidth
+		const lefts = () => new Map([...s.was.keys()].filter((t) => t.isConnected).map((t) => [t, t.getBoundingClientRect().left]))
+		// Opening: where everything will be is read from the row at its new width. Then the pane lies
+		// over the row as it was, so its bars run on under the pane, and the row takes its new width
+		// once the pane is there. Closing, the row has its new width from the start.
+		const to = lefts()
+		dock.toggleAttribute('data-over', !s.out)
+		const at = s.out ? to : lefts()
+		const timing = { duration: motion.duration.base, easing: `cubic-bezier(${motion.easing.standard.join(',')})` }
+		const moves = [b.animate({ transform: [`translateX(${width - Math.min(s.seen, width)}px)`, `translateX(${s.out ? width : 0}px)`] }, { ...timing, fill: 'forwards' })]
+		for (const [t, left] of at) {
+			const x = [s.was.get(t)! - left, to.get(t)! - left]
+			if (Math.max(...x.map(Math.abs)) > 0.5) moves.push(t.animate({ transform: x.map((v) => `translateX(${v}px)`) }, { ...timing, fill: 'forwards' }))
+		}
+		let live = true
+		Promise.all(moves.map((m) => m.finished)).then(
+			(): void => {
+				if (live) [slid, landed] = [null, s.out]
+			},
+			() => {},
+		)
+		return () => {
+			live = false
+			for (const m of moves) m.cancel()
+			dock.removeAttribute('data-over')
+		}
+	})
 	// Shut as it mounts (`collapse` with no room, a row too narrow) it was never seen open: it
 	// starts shut, without easing shut from its saved width and squeezing what's beside it for the
 	// length of the ease (a page opening full page in a narrow window grew sideways as its right
@@ -276,7 +349,7 @@
 		}
 	})
 	$effect(() => {
-		if (open || !clip || !onclosed) return
+		if (open || !clip || !onclosed || slid) return
 		const c = clip
 		let live = true
 		const done = () => live && !untrack(() => open) && untrack(() => onclosed)?.()
@@ -315,6 +388,12 @@
 	/** The phase as drawn: `fill` is read at once, so the clip lies over the row in the same frame its width starts to ease. */
 	const drawn = $derived(fill ? (phase === 'full' ? 'full' : 'grow') : phase === 'off' ? 'off' : 'shrink')
 	const spread = $derived(drawn !== 'off')
+	/** Open in its row, neither floating nor filling it: Islands (look.css) splits the row into cards. */
+	const docked = $derived(!!open && !floating && !spread)
+	$effect(() => {
+		const parent = el?.parentElement
+		if (parent && docked) return markDockRow(parent)
+	})
 
 	// `collapse`: shut by the window, and back when there's room again.
 	let squeezed = $state(false)
@@ -395,9 +474,9 @@
 
 <!-- Escape closes a floating pane from anywhere inside it (its own controls handle theirs first). -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={el} class="parasol-dock" data-parasol-dock data-parasol-pane={floating ? 'raised' : undefined} data-side={side} data-open={open || undefined} data-floating={floating || undefined} data-dragging={dragging || undefined} data-instant={!ease || !settled || undefined} data-fill={spread ? drawn : undefined} style:width={spread ? `${open ? shown : 0}px` : undefined} onkeydown={escape}>
-	<div bind:this={clip} class="parasol-dock-clip" style:width={!open ? '0px' : fill ? '100%' : `${shown}px`} inert={!open} {@attach paneEasing.track}>
-		<div class="parasol-dock-body" style:width="100%" style:min-width={spread ? undefined : `${held}px`} data-dock-width={spread ? undefined : shown}>{@render children()}</div>
+<div bind:this={el} class="parasol-dock" data-parasol-dock data-parasol-pane={floating ? 'raised' : undefined} data-side={side} data-open={open || undefined} data-floating={floating || undefined} data-dragging={dragging || undefined} data-instant={!ease || !settled || undefined} data-fill={spread ? drawn : undefined} data-docked={docked || undefined} data-slide={slid ? (slid.out ? 'out' : 'in') : landed ? 'done' : undefined} style:width={spread ? `${open ? shown : 0}px` : undefined} onkeydown={escape}>
+	<div bind:this={clip} class="parasol-dock-clip" style:width={!open ? (slid ? `${held}px` : '0px') : fill ? '100%' : `${shown}px`} inert={!open} {@attach paneEasing.track}>
+		<div bind:this={body} class="parasol-dock-body" style:width="100%" style:min-width={spread ? undefined : `${held}px`} data-dock-width={spread ? undefined : shown}>{@render children()}</div>
 	</div>
 	<!-- A focusable separator is a widget (WAI-ARIA window splitter), so it takes keys and a tab stop. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -429,7 +508,7 @@
 		flex: none;
 		min-height: 0;
 	}
-	/* The one place the kit eases a width (rule 12's exception): the main area beside the pane has
+	/* A window column (rule 12's exception, like the Sidebar): the main area beside the pane has
 	   to resize either way, and the body below keeps its width, so nothing inside reflows. Parts
 	   that fit themselves to their width (a table's columns) wait for `paneEasing` to end. */
 	.parasol-dock-clip {
@@ -437,11 +516,24 @@
 		flex: none;
 		min-height: 0;
 		overflow: hidden;
+		/* layout-ok: a window column whose body keeps its final width; the panes beside it reflow. */
 		transition: width var(--parasol-duration-base) var(--parasol-ease-standard);
 	}
 	.parasol-dock[data-dragging] .parasol-dock-clip,
-	.parasol-dock[data-instant] > .parasol-dock-clip {
+	.parasol-dock[data-instant] > .parasol-dock-clip,
+	.parasol-dock[data-slide] > .parasol-dock-clip {
 		transition: none;
+	}
+	/* Sliding, it lies over the row: shutting, the row already has its room; opening, not yet. */
+	.parasol-dock[data-slide='out'] > .parasol-dock-clip,
+	.parasol-dock:global([data-over]) > .parasol-dock-clip {
+		position: absolute;
+		inset-block: 0;
+		right: 0;
+		z-index: 3;
+	}
+	.parasol-dock:is([data-slide='in'], [data-slide='out']) > .parasol-dock-clip > .parasol-dock-body {
+		background-color: var(--parasol-pane-fill, var(--background));
 	}
 	.parasol-dock-body {
 		display: flex;
@@ -523,6 +615,9 @@
 	}
 	/* Floating, it's raised over the main area: look.css can make it see-through like a popover. */
 	.parasol-dock[data-floating] .parasol-dock-body {
+		/* One step above the main area in a dark theme (the page itself in a light one, where the
+		   shadow lifts it), for the pane and everything in it that paints the page's colour. */
+		--background: var(--color-parasol-raised-1);
 		background: var(--parasol-raised-fill, var(--background));
 		backdrop-filter: var(--parasol-raised-filter, none);
 		box-shadow: var(--parasol-elevation-popover);

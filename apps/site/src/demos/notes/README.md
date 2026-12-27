@@ -8,7 +8,8 @@ opens a command bar with every command, every folder and every note. Its content
 - **Folders.** Pointing at a folder that holds others swaps its icon for a chevron that opens or
   closes it; → and ← do the same from the keys, and ← on a closed folder goes up to the one it's in.
   Right-click a folder (or its ⋯) for Rename, Change Icon, New Subfolder and Delete. New Folder is
-  the button beside the Folders heading. Deleting a folder deletes the folders inside it and their
+  the + at the end of the Folders heading, there while the heading is pointed at. The Folders and
+  Tags headings fold their rows away, kept in the browser. Deleting a folder deletes the folders inside it and their
   notes too, as Apple Notes does; Undo puts everything back.
 - **Icons.** Change Icon, or a click on the folder's icon at the top of the notes column, opens the
   kit's icon picker; its Color sets the icon's color, drawn on a tile of that color in the sidebar
@@ -22,11 +23,12 @@ opens a command bar with every command, every folder and every note. Its content
   rail. The button first in the note's bar hides the notes list and the sidebar together, and shows
   them again with the sidebar as it was. ⌘1, ⌘2 and ⌘3 pick a layout.
 - **The note's bar.** Where the note sits (each folder from the top, then the note; a folder in it
-  is a link to that folder), then the ⋯ menu and, while the headings pane is shut, the button that
-  opens it.
+  is a link to that folder), then Bookmark, Focus Mode, the ⋯ menu and, while the headings pane is shut, the button that
+  opens it. On a phone: Back to the folder, the note's title, Headings and the ⋯ menu, which has Bookmark.
 - **Writing modes**, the kit's, in the ⋯ menu and ⌘K: Focus Mode (the sidebar and the side panes
   step away), Hemingway Mode and Paper Mode (both for the open note; Paper's desk is the kit's
-  painting, loaded only when Paper Mode turns on).
+  painting, loaded only when Paper Mode is on). Paper Mode is kept on the note, so the welcome note
+  ships with it on.
 
 ## Files
 
@@ -42,6 +44,10 @@ opens a command bar with every command, every folder and every note. Its content
 - `seed.json`: the content every visitor starts with.
 
 ## Writing the demo content
+
+The sample notes are read on phones and on desktops, so what they say has to be true on both: name a
+part or a menu ("Settings", "a note's menu"), not where it sits ("on the left"), a hover or a drag
+handle, and keep shortcuts under a heading that says they need a keyboard.
 
 1. Run the site (`npm run dev` in `apps/site`) and open `http://localhost:5880/demos.html?demo=notes`.
 2. Write: add, rename and delete folders and notes, type and paste into the pages. Everything is

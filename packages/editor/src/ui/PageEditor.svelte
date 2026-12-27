@@ -7,6 +7,9 @@
   schema): it's taken as it is, without a round trip through JSON.
   Change `doc` from outside (another row) with a {#key} around it; a new `doc` without one is
   taken as an edit made elsewhere to the same page, and comes in around the caret (core/reload.ts).
+  What was typed here and isn't in it yet stays: blocks changed on either side are both kept, and a
+  block changed on both keeps this side's words and offers the other's (`onconflict`, or a notice
+  under the page; until it's answered, what is handed back holds both). An earlier save coming back late changes nothing. Undo goes on working.
   `initialDoc` in place of `doc` is read once and never followed: the app needn't keep the
   page's JSON alive for the editor's life, and opens another version with a {#key}.
 
@@ -16,7 +19,8 @@
 
   A saved page is read with `readPage` (model/read.ts): blocks this editor doesn't have (another
   app's tables, toggles) show as unsupported blocks and go back into `onchange`'s JSON untouched.
-  If something can't be kept at all, the page opens read-only with a note, so a save can't lose it.
+  If something can't be kept at all, the page opens read-only with a note, and `onchange` isn't
+  called for it: nothing is saved over it.
 
   - `readOnly`: the page can be read, selected and copied, not changed (a page in the Trash, a
     snapshot being previewed). Its menus and grips don't show.
@@ -61,6 +65,35 @@
   right-click menu (EditorMenu.svelte) and the Paste as menu after a pasted address (UrlPasteMenu.svelte). Extensions' own UI
   (`ui` components) is drawn after them, each given `{ view }`.
 -->
+<script module lang="ts">
+	import { lazy, whenIdle } from '@parasolui/ui/lazy'
+	import { touchLater, whenTouched } from '@parasolui/ui/overlay'
+
+	/** The card under a hovered link, only for a page that shows it (`linkPreview`). */
+	const linkCard = lazy(() => import('./LinkHoverCard.svelte'), 'The link card', { pick: (m) => m.default })
+
+	/** The right-click menu, loaded once the page has shown: until then the browser's own opens. */
+	const editorMenu = lazy(() => import('./EditorMenu.svelte'), 'The right-click menu', { pick: (m) => m.default })
+
+	/** The block menu, loaded once the page has shown; one asked for before then opens as soon as it's in. */
+	const blockMenuCode = lazy(() => import('./BlockMenu.svelte'), 'The block menu', { pick: (m) => m.default })
+
+	/** The menu under a pasted address, loaded once someone types or pastes. */
+	const pasteMenu = lazy(() => import('./UrlPasteMenu.svelte'), 'The paste menu', { pick: (m) => m.default })
+
+	/** What makes one page of two (the page changed somewhere else while someone types here), loaded once the page has shown. */
+	const merging = lazy(() => import('./changed-elsewhere'), 'The code that joins two versions of a page')
+
+	/**
+	 * Times a page was handed back by an editor already gone, whose first try threw. That page is older than
+	 * what another editor of it has saved since, so that one's next save is the whole page, not what changed.
+	 */
+	const lateSaves = new Map<string, number>()
+
+	/** The keyboard toolbar and the held block's card are a touch screen's, so they load apart from the page. */
+	const touchTools = whenTouched(() => import('./touch-tools'))
+</script>
+
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack, type Component } from 'svelte'
 	import type { Node } from 'prosemirror-model'
@@ -72,6 +105,8 @@
 	import { setBrokenLinks, type BrokenLinks, type LinkOpener } from '../extensions/link'
 	import { JUST_LEFT, keepCaret, restoreCaret } from './caret-keep'
 	import { announce } from '@parasolui/ui/a11y'
+	import { Button } from '@parasolui/ui/button'
+	import { Notice } from '@parasolui/ui/notice'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { insertLine } from '@parasolui/ui/drag'
 	import { keyLabel } from './keys'
@@ -89,26 +124,30 @@
 	import { enterFromTitle, firstLineAt, startOfPage } from '../extensions/page-title'
 	import { getTitleFlow } from './title-flow'
 	import { isEmptyDoc, pageExtensionsWith, readPage, schema } from '../presets/page'
-	import { docJSON, isNode, readDoc, readNode } from '../model/read'
+	import { docJSON, isNode, readDoc, readNode, type ReadResult } from '../model/read'
 	import { handedDoc, handedRaw, markHanded } from '../model/handed'
+	import { pageChange, type PageChange } from '../model/page-change'
 	import { buildSchema } from '../core/schema'
 	import { createEditor, reloadDoc, pageEditorExtensions } from '../presets/page-editor'
+	import { KnownPages } from './known-pages'
+	import { bothPages, sameBlock } from '../core/reload'
 	import { directiveViews, type DirectiveViews } from './directive-view.svelte'
 	import { EditorHistory } from './history.svelte'
-	import type { PageEditorHandle } from './editor-handle'
+	import type { PageConflict, PageEditorHandle } from './editor-handle'
 	import { editLink as linkCommand } from '../extensions/link'
 	import { editorUndoSurface } from './undo-surface'
-	import { onPageLeave, type PageLeaveReason } from './page-leave'
+	import { onPageLeave, type PageLeaveReason } from '@parasolui/ui/unsaved'
 	import { endStep } from '../extensions/history'
-	import BlockMenu from './BlockMenu.svelte'
-	import EditorMenu from './EditorMenu.svelte'
-	import UrlPasteMenu from './UrlPasteMenu.svelte'
-	import LinkHoverCard from './LinkHoverCard.svelte'
+	import type { Conflict } from './changed-elsewhere'
+	import type BlockMenu from './BlockMenu.svelte'
+	import type { EditorMenuItem } from './editor-menu-item'
 	import FormatBar from './FormatBar.svelte'
 	import type { LinkSearch } from '../extensions/link'
 	import SlashMenu from './SlashMenu.svelte'
-	import KeyboardToolbar from './KeyboardToolbar.svelte'
 	import { touchScreen } from './touch-dock.svelte'
+	import { keyboardToolbarHost } from './keyboard-host.svelte'
+	import { blockActionsAt } from './block-actions'
+	import { releaseBlockMenu, type BlockMenuOpen } from '../extensions/block-handles'
 	import { findExtensions } from './find-ui'
 	import { emojiExtensions, type EmojiSearch } from './emoji-ui'
 	import { toggleHeadings as toggleHeadingsExt } from '../extensions/toggle-heading'
@@ -124,6 +163,7 @@
 		label = 'Page',
 		onchange,
 		onexit,
+		onconflict,
 		readOnly = false,
 		section = null,
 		onsectiongone,
@@ -149,6 +189,7 @@
 		tableTools = false,
 		markdownText = true,
 		webSearch = false,
+		menuItems,
 		keyboardToolbar = true,
 		extensions: appExtensions,
 	}: {
@@ -166,8 +207,13 @@
 		placeholder?: string
 		/** The editor's accessible name, usually the page's title; it updates when the title changes. Default: 'Page'. */
 		label?: string
-		/** Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes. */
-		onchange: (doc: unknown | null, id: string) => void
+		/**
+		 * Gets the page's new JSON (null when it's empty) and `id`, a moment after typing stops and when the editor closes.
+		 * `change` is which of its top-level blocks changed, for an app that sends or stores only those: put
+		 * `change.blocks` in place of blocks `from` to `to` (`to` not included) of the page the last call gave
+		 * (the first: the one it opened with). With no `change`, or when your stored page isn't that one, save `doc`.
+		 */
+		onchange: (doc: unknown | null, id: string, change?: PageChange) => void
 		/**
 		 * The page may be going away (a reload, the tab closing, the tab hidden) with typing not yet handed back. An app
 		 * whose save is a request should send one the browser finishes after the page is gone
@@ -175,8 +221,16 @@
 		 * `reason` says which: `'closing'` (pagehide, beforeunload) or `'hidden'` (the tab
 		 * hidden, often only another tab in front: the page is still there, so the app's ordinary
 		 * save works and keeps its bookkeeping, e.g. a document's revision; keep keepalive for closing).
+		 * `change` as in `onchange`: a browser takes only 64 KB from a page that's closing, less than a long page.
 		 */
-		onexit?: (doc: unknown | null, id: string, reason: PageLeaveReason) => void
+		onexit?: (doc: unknown | null, id: string, reason: PageLeaveReason, change?: PageChange) => void
+		/**
+		 * The page changed somewhere else while someone was typing here, in the same blocks: `mine` is what the page
+		 * keeps, `theirs` the other version, each block's JSON. Changes to different blocks are both kept and don't come
+		 * here. Return true when the app shows it itself; otherwise a notice under the page offers the other version,
+		 * and until it's answered `onchange` and `onexit` get the page with both.
+		 */
+		onconflict?: (conflicts: PageConflict[], id: string) => boolean | void
 		/** Read and copy, never change. */
 		readOnly?: boolean
 		/** Show only this heading's section (outermost heading first); null or [] shows the whole page. */
@@ -243,8 +297,8 @@
 		/**
 		 * What `onchange` and `onexit` get: `'json'`, the saved JSON (the default), or
 		 * `'node'`, the ProseMirror document itself, with nothing worked out at each pause. An app
-		 * that keeps the page as Markdown writes it straight from the node (`writeMarkdownCached`,
-		 * which writes again only the blocks that changed). The node holds blocks this editor can't
+		 * that keeps the page as Markdown writes it straight from the node (`openMarkdown`, which
+		 * writes again only the blocks that changed). The node holds blocks this editor can't
 		 * show as `unsupported_block` nodes; `docJSON(node)` is the JSON `'json'` would have given.
 		 * Read when the editor is made.
 		 */
@@ -292,7 +346,7 @@
 		emoji?: boolean | EmojiSearch
 		/** Toggle headings: Toggle heading 1–3 in the `/` menu and `> ` in a heading. Read when the editor is made. */
 		toggleHeadings?: boolean
-		/** Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Read when the editor is made. */
+		/** Table tools: drag rows and columns by their grips, + on a table's edges, Move and Sort in the row and column menus. Off by default, and the grips still show without it but don't drag, so an app with tables usually turns it on. Read when the editor is made. */
 		tableTools?: boolean
 		/**
 		 * Plain text is Markdown: a copy writes Markdown as its plain text, and pasted
@@ -307,11 +361,17 @@
 		 */
 		webSearch?: boolean | string
 		/**
+		 * The app's own items in the right-click menu on selected text (Add to Dictionary), after
+		 * Search the web: called with the selection's text, trimmed, as the menu opens.
+		 */
+		menuItems?: (text: string) => EditorMenuItem[]
+		/**
 		 * On a touch screen, a row of editing tools on top of the on-screen keyboard while the page
 		 * has focus (KeyboardToolbar.svelte): Add block, Turn into, the marks, Link, Mention, Indent,
 		 * Outdent, Move up and down, Undo, Redo and Done. It stands in for the format bar over a
 		 * selection there. On by default; false keeps the format bar, docked above the keyboard.
-		 * Never shown with a mouse. Follows the prop.
+		 * Never shown with a mouse. Follows the prop. Where a native shell draws the bar itself
+		 * (`setKeyboardToolbarHost` in the package's keyboard entry), the page hands it the tools instead.
 		 */
 		keyboardToolbar?: boolean
 		/**
@@ -346,13 +406,27 @@
 	const owner = untrack(() => id)
 	/** What a hand-over gives the app: null for an empty page, else the JSON or the node (`output`). */
 	const asNode = untrack(() => output) === 'node'
-	const handed = (d: Node): unknown | null => (isEmptyDoc(d) ? null : asNode ? d : (lastHanded = markHanded(docJSON(d), d)))
+	const handed = (d: Node): unknown | null => (isEmptyDoc(d) ? null : asNode ? d : saw((lastHanded = markHanded(docJSON(d), d))))
+	/**
+	 * The page the next hand-over's change is to: the last one handed over, or the one it opened
+	 * with. Null for an empty page (null); undefined when the app may have another one, or its blocks
+	 * can't be told by their places: that hand-over says no change, so the app saves the whole page.
+	 */
+	let had: Node | null | undefined
 	/** The JSON last handed back: when it comes back as `doc`, it is this page's own save. */
 	let lastHanded: unknown = null
+	/** `lateSaves` as this editor last knew it. */
+	let lateSeen = untrack(() => lateSaves.get(owner) ?? 0)
+	/** The versions of the page known here: what a new `doc` is checked against (known-pages.ts). */
+	const known = new KnownPages()
+	/** The JSON objects seen so far, handed back or given: one seen before is put back on purpose, not a fresh copy from a store. */
+	const seen = new WeakSet<object>()
+	const saw = <T,>(json: T): T => (typeof json === 'object' && json && seen.add(json), json)
 	// The page's title above, when the editor sits in a page shell: Enter, Down and Tab come in from
 	// it, Up and Backspace go back. With a section shown, the title is its heading and these go to the section's first line.
 	const titled = getTitleFlow()?.join({
 		hidden: () => !view,
+		locked: () => !view?.editable,
 		enter: (text) => view && enterFromTitle(view, text),
 		down: (x) => view && firstLineAt(view, x),
 		start: () => view && startOfPage(view),
@@ -360,6 +434,13 @@
 
 	/** How long after the last keystroke the page is handed back. */
 	const SAVE_AFTER = 400
+	/** The longest typing without a pause goes before it's handed back, or a page's own time if handing it back is slow (a very long page). */
+	const LONGEST = 1500
+	/** After an `onchange` that threw, how long until the page is handed back again. */
+	const TRY_AGAIN = 5000
+	/** When the oldest change not yet handed back was made. */
+	let since = 0
+	let longest = LONGEST
 
 	let mount: HTMLDivElement
 	let fileInput: HTMLInputElement
@@ -382,7 +463,39 @@
 		tick().then(() => formatBar?.focusBar())
 	}
 	let unsaved: Node | null = null
-	let blockMenu: BlockMenu
+	let blockMenu = $state<ReturnType<typeof BlockMenu>>()
+	type BlockMenuAsk = Parameters<ReturnType<typeof BlockMenu>['open']>[0]
+	async function showBlockMenu(ask: BlockMenuAsk) {
+		if (!blockMenu) {
+			try {
+				await blockMenuCode.load()
+			} catch {
+				if (view) releaseBlockMenu(view)
+				return fail('The block menu didn’t load. Check your connection and try again.')
+			}
+			await tick()
+		}
+		blockMenu?.open(ask)
+	}
+	/** The block menu from its grip, a key or the keyboard toolbar. Where a picture's bar isn't shown (a touch screen), its rows are here too. */
+	function openBlockMenu(m: Parameters<BlockMenuOpen>[0]) {
+		const own = view && touch && m.blocks.length === 1 ? blockActionsAt(view, m.blocks[0]) : undefined
+		void showBlockMenu({ ...m, own })
+	}
+	/** A finger held a block: its menu, drawn by the shell around the page where there is one. */
+	function holdBlock({ pos, x, y }: { pos: number; x: number; y: number }): void {
+		const v = view
+		const node = v?.state.doc.nodeAt(pos)
+		if (!v || !node) return
+		const own = blockActionsAt(v, pos)
+		const host = keyboardToolbarHost()
+		if (!host?.card) return void showBlockMenu({ blocks: [pos], boxed: false, anchor: { x, y }, keyboard: false, own, touch: true })
+		const card = host.card
+		touchTools().then(
+			(m) => !v.isDestroyed && v.state.doc.nodeAt(pos) === node && m.showHeldCard(card, v, pos, own),
+			(err) => console.error("The block's menu didn't load", err),
+		)
+	}
 
 	let bar = $state<BarState | null>(null)
 	let slash = $state<SlashState | null>(null)
@@ -402,8 +515,12 @@
 
 	/** The `@` menu shows at most this many of the app's things (dates always show). */
 	const MENTION_MAX = 12
-	/** The phrase reader for typed dates arrived (loaded when the page opens): the menu reads again. */
+	/** The phrase reader for typed dates arrived (readDates): the menu reads again. */
 	let phrases = $state(false)
+	/** Loads what reads dates typed after `@`, once the page has the caret: a page only read doesn't fetch it. */
+	function readDates(): void {
+		loadNaturalDates().then(() => (phrases = true), () => {})
+	}
 	/** The `@` menu's rows; the `[[` menu (Link to page) has the app's things only. */
 	const hitsFor = (s: SlashState) => mentionHits(s.query, view && servicesOf(view.state).mentions, { dates: s.trigger !== '[[' }).slice(0, MENTION_MAX)
 	/** The `/` menu's rows: best matches first, only those that fit the caret's line. */
@@ -411,28 +528,56 @@
 	const matches = $derived(slash?.kind === 'block' ? slashFor(slash) : [])
 	const hits = $derived(slash?.kind === 'mention' ? (void phrases, hitsFor(slash)) : [])
 
-	function save() {
+	function save(leaving = false) {
+		handOver((d, change) => onchange(d, owner, change), leaving)
+	}
+	/** The page as it's saved: with both versions of what nobody has chosen between yet, so the other one is never only here. */
+	const kept = (d: Node): Node => (conflicts.length ? merging.current!.withBoth(d, conflicts) : d)
+	/** Hands back what isn't yet. When the app's own code throws, the typing is still here, and is handed back again. */
+	function handOver(give: (doc: unknown | null, change?: PageChange) => void, leaving = false) {
+		// A page that can't be read is the app's to keep: nothing is saved over it until someone asks (saveMine).
+		// Nor over one that isn't in this one yet; going away, both are handed over, as well as can be done without the code.
+		if (unreadable || (waiting && !leaving)) return
 		clearTimeout(saveTimer)
-		if (!unsaved) return
-		const d = unsaved
-		unsaved = null
-		onchange(handed(d), owner)
+		const mine = waiting ? view!.state.doc : unsaved
+		if (!mine) return
+		const d = waiting ? bothPages(kept(mine), waiting.doc, waiting.bases) : kept(mine)
+		const start = performance.now()
+		// With a page waiting this one isn't saved as it is: coming back, the two are joined.
+		if (!waiting) {
+			unsaved = null
+			since = 0
+		}
+		known.add(d)
+		const late = (lateSaves.get(owner) ?? 0) + (view?.isDestroyed ? 1 : 0)
+		if (late !== lateSeen) had = undefined
+		if (late) lateSaves.set(owner, (lateSeen = late))
+		try {
+			const out = handed(d)
+			const now = out === null ? null : d
+			const change = had === undefined ? undefined : pageChange(had, now, asNode ? d.children : ((out as { content?: unknown[] } | null)?.content ?? []))
+			had = now
+			give(out, change)
+		} catch (err) {
+			// It may have the page and it may not.
+			had = undefined
+			known.drop(d)
+			unsaved ??= mine
+			saveTimer = setTimeout(pause, TRY_AGAIN)
+			throw err
+		}
+		longest = Math.max(LONGEST, (performance.now() - start) * 40)
 	}
 	function saveOnExit(reason: PageLeaveReason) {
 		// What's typed after coming back is an undo step of its own.
 		if (view && !view.isDestroyed) view.dispatch(endStep(view.state.tr))
-		clearTimeout(saveTimer)
-		if (!unsaved) return
-		const d = unsaved
-		unsaved = null
-		const out = handed(d)
-		if (onexit) onexit(out, owner, reason)
-		else onchange(out, owner)
+		takeIn(true)
+		handOver((d, change) => (onexit ? onexit(d, owner, reason, change) : onchange(d, owner, change)), true)
 	}
-	// A new `doc` from outside (an edit made elsewhere: another tab, another window) shows up, unless
-	// there is typing here not yet handed back. Only the blocks that differ change (reloadDoc), so
-	// the caret, the selection and the scroll stay where they are; its own saves come back saying
-	// the same (block ids aside), so they change nothing.
+	// A new `doc` from outside (an edit made elsewhere: another tab, another window) shows up. Only
+	// what differs changes (reloadDoc), so the caret, the selection, the scroll and undo stay. This
+	// editor's own saves come back too, sometimes late: those change nothing. With words here the
+	// other side hasn't seen, both are kept (core/merge.ts).
 	/** Opened from `initialDoc`: read once, never followed. */
 	const once = untrack(() => initialDoc !== undefined)
 	$effect(() => {
@@ -444,16 +589,108 @@
 		// node, and the whole page read again after each pause in typing). Its own save coming back
 		// is the document already shown.
 		untrack(() => {
-			if (handedRaw(input) === lastHanded && lastHanded !== null) return
-			const page = read(input)
-			const next = page.doc
-			if (view && !unsaved && reloadDoc(view, next)) {
-				unreadable = page.readOnly
-				history.reset()
-				applySection()
+			const raw = handedRaw(input) ?? input
+			if (raw === lastHanded && lastHanded !== null) {
+				had = handedDoc(raw as object)
+				known.answer(null)
+				return
 			}
+			const fresh = typeof raw === 'object' && raw !== null && !seen.has(raw)
+			saw(raw)
+			const page = read(input)
+			if (input ? !(page.inPlace && had && page.doc.eq(had)) : had !== null) had = undefined
+			if (!page.readOnly && !unreadable && known.answer(page.doc, fresh)) return
+			// What both sides may have started from, as it was when the first page to wait came in: later, those pages are forgotten.
+			waiting = { ...page, bases: waiting?.bases ?? known.bases(fresh) }
+			takeIn()
 		})
 	})
+	/** A page that came in and isn't in this one yet: the code that joins them is still on its way, or a word is being composed. */
+	let waiting: (ReadResult & { bases: Node[] }) | null = null
+	/** Someone's words are on a page whose saved copy can't be read any more: saved only if they say so. */
+	let stuck = $state(false)
+	let conflicts = $state.raw<Conflict[]>([])
+	/** The code that joins two pages didn't load, and `waiting` still waits: nothing here is saved. */
+	let apart = $state(false)
+	/** The page that came in, put in this one. */
+	function takeIn(leaving = false): void {
+		// Changing the page under a word being composed would end it: when it's done.
+		if (!waiting || !view || view.isDestroyed || (view.composing && !leaving)) return
+		const page = waiting
+		if (page.readOnly) {
+			waiting = null
+			unreadable = true
+			clearTimeout(saveTimer)
+			// Words typed here and not saved stay on the page; it can't be saved over the one that came.
+			stuck = !!unsaved || apart || conflicts.length > 0
+			apart = false
+			if (!stuck) reloadDoc(view, page.doc)
+			return
+		}
+		const wasUnreadable = unreadable && !stuck
+		unreadable = stuck = false
+		const bases = wasUnreadable ? [] : page.bases
+		const was = view.state.doc
+		const open = conflicts
+		if (!bases.length || (!open.length && ((!unsaved && bases.length === 1) || sameBlock(was, page.doc)))) return show(page.doc, page.doc)
+		const code = merging.current
+		if (!code) {
+			// One try at a time; the next is with the next typing, or once the connection is back.
+			if (!asked)
+				asked = merging.load().then(
+					() => ((asked = undefined), (again = false), takeIn()),
+					(err) => {
+						asked = undefined
+						// The connection came back while this try was failing.
+						if (again) return ((again = false), takeIn())
+						console.error("The code that joins two versions of a page didn't load", err)
+						apart = !!waiting
+					},
+				)
+			return
+		}
+		if (!open.length && !unsaved && code.nearest(bases, page.doc) === bases.at(-1)) return show(page.doc, page.doc)
+		const now = code.join(bases, was, page.doc, open, known.given())
+		let taken: boolean | void = false
+		try {
+			taken = now.found.length > 0 && onconflict?.(now.found.map((c) => ({ mine: docJSON(c.mine), theirs: docJSON(c.theirs) })), owner)
+		} catch (err) {
+			console.error('onconflict failed, so the page shows the other version itself', err)
+		}
+		conflicts = taken ? now.open : [...now.open, ...now.found]
+		show(now.doc, page.doc)
+	}
+	let asked: Promise<void> | undefined
+	let again = false
+	/** The notice was answered: what is saved has both versions, so the page is saved again as chosen. */
+	function answered() {
+		conflicts = []
+		if (!view) return
+		if (!known.isNewest(view.state.doc)) return changed(view.state.doc)
+		// Keep both, of a page saved with both: saving it once more could only go over a newer one.
+		clearTimeout(saveTimer)
+		unsaved = null
+		since = 0
+	}
+	/** Puts `next` on show; `theirs` is what the app has. What it doesn't have yet is saved. */
+	function show(next: Node, theirs: Node) {
+		waiting = null
+		apart = false
+		known.add(theirs, true)
+		if (reloadDoc(view!, next)) applySection()
+		clearTimeout(saveTimer)
+		unsaved = null
+		since = 0
+		if (next !== theirs && !sameBlock(kept(view!.state.doc), theirs)) changed(view!.state.doc)
+	}
+	/** "Save mine instead": over a saved copy that can't be read, or one that couldn't be joined with this. */
+	function saveMine() {
+		if (waiting) known.add(waiting.doc, true)
+		waiting = null
+		unreadable = stuck = apart = false
+		unsaved ??= view!.state.doc
+		save()
+	}
 	/** Shows the `section` prop's section (again: a loaded document starts with the whole page). */
 	function applySection() {
 		if (!view) return
@@ -470,7 +707,29 @@
 	/** Counts the page's changes and selection moves on a touch screen, so the toolbar's pressed tools follow. */
 	let revision = $state(0)
 	let toolbarHeight = $state(0)
-	const toolbarShown = $derived(touch && keyboardToolbar && typing && !readOnly && !unreadable)
+	/** A finger is writing on the page. */
+	const touchTyping = $derived(touch && typing && !readOnly && !unreadable)
+	const toolbarShown = $derived(keyboardToolbar && touchTyping)
+	// A host outside the page (a native shell's bar on its keyboard) draws it instead.
+	const toolbarHost = $derived(keyboardToolbarHost())
+	/** What only a finger wants (the keyboard toolbar, keeping its line in sight), once it's in: a page with a mouse never fetches it. */
+	let tools = $state.raw<Awaited<ReturnType<typeof touchTools>>>()
+	$effect(() => {
+		if (touchTyping && !tools) touchTools().then((m) => (tools = m), (err) => console.error("The keyboard toolbar didn't load", err))
+	})
+	$effect(() => untrack(() => whenIdle(blockMenuCode, editorMenu, ...(readOnly ? [] : [merging]))))
+	$effect(() => {
+		if (linkPreview) linkCard.preload()
+	})
+	/** The bar's room on the keyboard: none where a host outside the page draws it. */
+	const barRoom = $derived(toolbarShown && !toolbarHost ? toolbarHeight : 0)
+	let menuRoom = $state(0)
+	/** Counts what moves the caret on a touch screen: an edit, a key. A menu that measures again doesn't. */
+	let caretMoves = $state(0)
+	$effect(() => {
+		const kept = tools
+		if (kept) untrack(() => kept.keepCaretShown({ view: () => editor, host: () => mount, active: () => touchTyping, taken: () => barRoom + menuRoom, moves: () => caretMoves }))
+	})
 	/** When it last lost focus: the browser often takes it a moment before the editor is removed. */
 	let blurredAt = 0
 	// Hemingway mode follows the prop: on with its options, off with null. Read whole, so a change to one option applies.
@@ -531,9 +790,25 @@
 			})
 	})
 	function changed(d: Node) {
+		// Not this person's (the page tree adding its pages to a page that can't be read): never saved over the app's.
+		if (unreadable && !stuck) return
 		unsaved = d
+		if (!since) {
+			since = Date.now()
+			// Once a burst of typing, so one that failed (offline) is tried again, but not on every key.
+			if (!pasteMenu.current) pasteMenu.preload()
+			if (!merging.current) merging.load().catch(() => {})
+		}
 		clearTimeout(saveTimer)
-		saveTimer = setTimeout(save, SAVE_AFTER)
+		saveTimer = setTimeout(pause, waiting ? SAVE_AFTER : Math.max(0, Math.min(SAVE_AFTER, since + longest - Date.now())))
+	}
+	/** Typing stopped, or went on for long enough. */
+	function pause() {
+		takeIn()
+		if (!waiting) save()
+		// A page that came in is waiting for its code or for a word being composed: saving now would write over it.
+		// Once the code has failed, the next typing asks again.
+		else if (!apart) saveTimer = setTimeout(pause, SAVE_AFTER)
 	}
 	function fail(message: string) {
 		error = message
@@ -676,9 +951,13 @@
 	const remeasure = () => view && (bar || slash || urlMenu) && view.dispatch(view.state.tr.setMeta('remeasure', true))
 
 	onMount(() => {
-		const page = read(untrack(() => (once ? initialDoc : doc)))
+		const input = untrack(() => (once ? initialDoc : doc))
+		const page = read(input)
+		had = !input ? null : page.inPlace ? page.doc : undefined
+		saw(handedRaw(input) ?? input)
 		unreadable = page.readOnly
 		const own = untrack(() => services)
+		if (!page.readOnly) known.add(page.doc, true)
 		view = createEditor(mount, {
 			doc: page.doc,
 			...(extensions && { extensions, directives: untrack(() => directives) }),
@@ -699,7 +978,7 @@
 			onerror: fail,
 			title: titled?.title,
 			onsection: (path) => untrack(() => (path ? onsection?.(path) : onsectiongone?.())),
-			blockMenu: { onmenu: (m) => blockMenu.open(m), grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
+			blockMenu: { onmenu: openBlockMenu, onhold: holdBlock, onlift: () => keyboardToolbarHost()?.lift?.(), touches: touchLater, grip: (el) => shellTooltip({ text: 'Drag to move, click for options', keys: '⌘/' })(el) },
 			insertLine: { line: insertLine, button: (el) => shellTooltip({ text: 'Insert a paragraph here' })(el) },
 			toggleChevron: (el) => {
 				// Open or Close, as the toggle is now; the tip is put back with the new word on each change.
@@ -719,7 +998,7 @@
 				const depth = history.depth
 				history.track(tr, before, after)
 				// Untracked: a transaction an effect dispatches must not make that effect depend on the count.
-				if (touch) untrack(() => typing && revision++)
+				if (touch) untrack(() => typing && (revision++, (tr.docChanged || tr.selectionSet) && caretMoves++))
 				undoSurface.track(tr)
 				sayUndo(tr, depth)
 			},
@@ -733,22 +1012,27 @@
 		unregisterView = registerEditor(mount, view)
 		view.dom.addEventListener('keydown', barKey)
 		// The same page shown another way (Open in, Focus mode) makes this editor anew: carry the caret over.
-		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true)))
-		view.dom.addEventListener('blur', () => ((focused = false), (typing = false), (blurredAt = Date.now())))
-		if (!untrack(() => readOnly) && restoreCaret(owner, view)) focused = true
-		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: save, editLink, canEditLink }))
+		view.dom.addEventListener('focus', () => ((focused = true), touch && (typing = true), readDates()))
+		// A focused page taken out of the document (its pane closed, a layout swapped) blurs while Svelte's
+		// block is still removing it, before this component's teardown, when setting state is an error
+		// unless it's untracked.
+		view.dom.addEventListener('blur', () => untrack(() => ((focused = false), typing && (typing = false), (blurredAt = Date.now()))))
+		if (!untrack(() => readOnly) && restoreCaret(owner, view)) ((focused = true), readDates())
+		untrack(() => onready?.({ view: view!, history, reveal: (target) => !!view && reveal(view, target), flush: () => (takeIn(true), save()), editLink, canEditLink }))
 		// A drag from the page's margin selects whole blocks: the margin is the host's box area (an
 		// element marked data-box-select-area, the page around the editor), else the editor's own parent.
 		const stopBox = initBoxSelect(view, mount.closest<HTMLElement>('[data-box-select-area]') ?? mount.parentElement ?? mount)
-		loadNaturalDates().then(() => (phrases = true), () => {})
 		window.addEventListener('scroll', remeasure, { capture: true, passive: true })
 		window.addEventListener('resize', remeasure)
-		const stopLeave = onPageLeave(saveOnExit)
+		const online = () => ((again = !!asked), takeIn())
+		window.addEventListener('online', online)
+		const stopLeave = onPageLeave(saveOnExit, window, true)
 		const stopWords = untrack(() => onwords) ? onWordCount(view, (count) => onwords?.(count)) : () => {}
 		return () => {
 			stopWords()
 			stopBox()
 			stopLeave()
+			window.removeEventListener('online', online)
 			window.removeEventListener('scroll', remeasure, { capture: true })
 			window.removeEventListener('resize', remeasure)
 		}
@@ -757,28 +1041,49 @@
 		if (view) keepCaret(owner, view, focused || view.hasFocus() || Date.now() - blurredAt < JUST_LEFT)
 		undoSurface.unregister()
 		titled?.leave()
-		save()
-		clearTimeout(errorTimer)
-		unregisterReveal?.()
-		unregisterView?.()
-		view?.destroy()
+		try {
+			takeIn(true)
+			save(true)
+		} finally {
+			// An `onchange` that throws gets the page again later (handOver); the editor is gone all the same.
+			clearTimeout(errorTimer)
+			unregisterReveal?.()
+			unregisterView?.()
+			view?.destroy()
+		}
 	})
 </script>
 
 <div class="pm-host" bind:this={mount} data-testid="page-editor"></div>
-{#if unreadable}<p class="mt-2 text-label text-muted-foreground" role="status">Part of this page can't be read here, so it's read-only.</p>{/if}
+{#if unreadable && !stuck}<p class="mt-2 text-label text-muted-foreground" role="status">Part of this page can't be read here, so it's read-only.</p>{/if}
+{#if stuck || apart}
+	<div class="sticky bottom-2 z-10 mt-2" data-testid="changed-elsewhere">
+		<Notice tone="error" icon="lucide:triangle-alert">
+			{stuck ? "This page was changed somewhere else and can't be read here, so what you typed isn't saved." : "This page was also changed somewhere else. The two versions can't be put together right now, so what you typed isn't saved."}
+			{#snippet action()}<Button size="xs" variant="outline" onclick={saveMine}>Save mine instead</Button>{/snippet}
+		</Notice>
+	</div>
+{:else if merging.current && editor && conflicts.length}
+	<merging.current.ChangedElsewhere view={editor} {conflicts} onanswer={answered} />
+{/if}
 {#if error}<p class="mt-2 text-label text-destructive" role="alert">{error}</p>{/if}
 <input bind:this={fileInput} type="file" class="hidden" multiple {accept} onchange={picked} tabindex="-1" aria-hidden="true" />
 
-<BlockMenu bind:this={blockMenu} view={() => view} />
+{#if blockMenuCode.current}<blockMenuCode.current bind:this={blockMenu} view={() => view} />{/if}
 <!-- The menus draw once the editor is made (they're placed at the shell around its host). -->
 {#if editor}
 	<FormatBar bind:this={formatBar} view={editor} bind:bar bind:linkDraft near={editor.dom} {remeasure} {linkOptions} {linkSearch} keyboardBar={touch && keyboardToolbar} />
-	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} docked={touch} above={toolbarShown ? toolbarHeight : 0} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
-	{#if toolbarShown}<KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />{/if}
-	<UrlPasteMenu url={urlMenu} view={editor} near={editor.dom} />
-	<EditorMenu view={editor} readOnly={readOnly || unreadable} onblocks={(m) => blockMenu.open(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} />
-	{#if linkPreview}<LinkHoverCard view={editor} opener={linkOpener} hidden={!!bar || linkDraft !== null} readOnly={readOnly || unreadable} onedit={showLinkField} onerror={fail} />{/if}
+	<SlashMenu {slash} {matches} {hits} bind:index={slashIndex} bind:list={slashEl} near={editor.dom} docked={touch} above={barRoom} bind:taken={menuRoom} onpick={(item) => pickSlash(item)} onmention={(hit) => pickMention(hit)} />
+	{#if toolbarShown && tools}
+		{#if toolbarHost}
+			<tools.KeyboardToolbarHosted view={editor} {revision} host={toolbarHost} onlink={showLinkField} canLink={canEditLink} onpick={(kind) => pick(kind)} />
+		{:else}
+			<tools.KeyboardToolbar view={editor} {revision} near={editor.dom} bind:height={toolbarHeight} onlink={showLinkField} canLink={canEditLink} />
+		{/if}
+	{/if}
+	{#if pasteMenu.current}<pasteMenu.current url={urlMenu} view={editor} near={editor.dom} />{/if}
+	{#if editorMenu.current}<editorMenu.current view={editor} readOnly={readOnly || unreadable} onblocks={(m) => void showBlockMenu(m)} onlink={showLinkField} onerror={fail} webSearch={webSearch === true ? WEB_SEARCH_URL : webSearch || null} textItems={menuItems} opener={appLinks} />{/if}
+	{#if linkPreview && linkCard.current}<linkCard.current view={editor} opener={linkOpener} hidden={!!bar || linkDraft !== null} readOnly={readOnly || unreadable} onedit={showLinkField} onerror={fail} />{/if}
 	{#each extensionUI as Extra, i (i)}
 		<Extra view={editor} />
 	{/each}

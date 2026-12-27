@@ -204,8 +204,8 @@ test.describe(`a search over ${SEARCH_ROWS.toLocaleString('en-US')} rows`, () =>
 test.describe(`stepping with ↓ over ${STEP_ROWS.toLocaleString('en-US')} rows`, () => {
 	test.describe.configure({ timeout: 90_000 })
 
-	const go = async (page: Page, kind: string) => {
-		await page.goto(`/#/perf?rows=${STEP_ROWS}&kind=${kind}`)
+	const go = async (page: Page, kind: string, more = '') => {
+		await page.goto(`/#/perf?rows=${STEP_ROWS}&kind=${kind}${more}`)
 		await expect(page.locator('[data-row-id]').first()).toBeVisible({ timeout: 60_000 })
 	}
 
@@ -218,12 +218,12 @@ test.describe(`stepping with ↓ over ${STEP_ROWS.toLocaleString('en-US')} rows`
 	})
 
 	test('each step in a table, a row selected and then open in its side peek, paints within budget', async ({ page }) => {
-		await go(page, 'table')
+		await go(page, 'table', '&peek=list')
 		const row = page.locator('[data-row-id="p3"]').first()
 		await row.hover()
 		await row.getByTestId('row-pick').click()
 		expect(await steps(page, 'table, row selected')).toBeLessThan(BUDGET.step)
-		// Open in the side peek, the table shows as a list: the arrows move the open row along it.
+		// Open in the side peek, this table shows as a list (`peek=list`): the arrows move the open row along it.
 		await page.keyboard.press('ControlOrMeta+Enter')
 		await expect(page.getByTestId('list')).toBeFocused()
 		expect(await steps(page, 'side peek list, row open')).toBeLessThan(BUDGET.step)

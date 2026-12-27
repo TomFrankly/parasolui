@@ -11,7 +11,9 @@
  * `core/sql.ts` answers it from SQLite; `answerFromSource` answers it from a source that holds every
  * row, as the views would have shown them: the reference a server is tested against.
  */
+import { groupLimit } from './group-limit'
 import type { Hue } from '@parasolui/tokens/hues'
+import type { PictureValue } from './picture'
 import type { DataSource, Edit, Field, Value } from './model'
 import type { GroupOrder, GroupRule, ViewConfig } from './view'
 import { pageQueryOf, type PageQuery, type PageRow, type PagedSupports } from './paged'
@@ -98,6 +100,13 @@ export type WriteAnswer = { rows: PageRow[]; labels: Record<string, string> }
 
 /** A row's page, saved whole. */
 export type BodyWrite = { db: string; row: string; doc: unknown }
+/** A property's settings changed (`updateField`): the whole field as it is now, and what changed. */
+export type FieldWrite = { db: string; field: Field; patch: Partial<Omit<Field, 'id'>> }
+/**
+ * A picture put in a row (`putImage`): an uploaded file to store, a picture value as it is (one
+ * picked or reframed), or null to take it away. The answer is the value the row keeps.
+ */
+export type ImageWrite = { db: string; row: string; field: string; file: Blob | PictureValue | null }
 
 /** The query a view asks of a query source: its page query, its group rule and the fields it draws. */
 export function queryOfView(view: ViewConfig, fields: Field[], supports: PagedSupports = {}, kinds?: Parameters<typeof pageQueryOf>[3], now = new Date()): Pick<QueryRequest, 'query' | 'group'> {
@@ -140,7 +149,7 @@ export function answerFromSource(source: DataSource, req: QueryRequest): QueryAn
 	}
 	const rowsIn = (key?: string) => (key === undefined ? r.rows : (r.groups?.find((g) => g.key === key)?.rows ?? []))
 	const windows = (req.windows ?? []).map((w) => ({ rows: rowsIn(w.group).slice(w.offset, w.offset + w.limit).map(rowOf) }))
-	const groupRows = req.perGroup && r.groups ? Object.fromEntries(r.groups.filter((g) => !req.perGroup!.skip?.includes(g.key)).map((g) => [g.key, g.rows.slice(0, req.perGroup!.limits?.[g.key] ?? req.perGroup!.limit).map(rowOf)])) : undefined
+	const groupRows = req.perGroup && r.groups ? Object.fromEntries(r.groups.filter((g) => !req.perGroup!.skip?.includes(g.key)).map((g) => [g.key, g.rows.slice(0, groupLimit(req.perGroup!, g.key)).map(rowOf)])) : undefined
 	const groups = r.groups && req.groups !== false ? r.groups.map((g) => ({ key: g.key, label: g.label, ...(g.hue ? { hue: g.hue } : {}), count: rowCount(g), ...(g.measure ? { measure: g.measure } : {}) })) : undefined
 	const summaries = req.summaries?.length
 		? Object.fromEntries(

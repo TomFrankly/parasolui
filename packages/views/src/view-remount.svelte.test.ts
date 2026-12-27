@@ -11,7 +11,7 @@ import { runInNewContext } from 'node:vm'
 import ViewHost from './ViewHost.svelte'
 import { ViewModel } from './view-model.svelte'
 import { MemorySource, type MemoryRow } from './sources/memory.svelte'
-import { groupBy, makeView, type Field, type SourceChange, type ViewKind } from './core'
+import { groupBy, makeView, type Field, type SourceChange, type ViewConfig, type ViewKind } from './core'
 import { FIELDS, sampleRows } from './sample/features'
 import { loadAll } from './load-all'
 
@@ -52,8 +52,8 @@ async function collect(done: () => boolean) {
 	}
 }
 
-const viewOf = (kind: ViewKind) => {
-	const v = $state(makeView(FIELDS, { kind }))
+const viewOf = (kind: ViewKind, patch: Partial<ViewConfig> = {}) => {
+	const v = $state(makeView(FIELDS, { kind, ...patch }))
 	if (kind === 'board') groupBy(v, FIELDS.find((f) => f.id === 'status') ?? null)
 	return v
 }
@@ -71,7 +71,7 @@ function remount(source: Counted, kind: ViewKind, props: { opened?: string } = {
 	const other = new Counted(FIELDS, sampleRows())
 	for (let i = 0; i <= REMOUNTS; i++) {
 		const over = i < REMOUNTS ? source : other
-		const { unmount, container } = render(ViewHost, { source: over, view: viewOf(kind), ...props })
+		const { unmount, container } = render(ViewHost, { source: over, view: viewOf(kind, kind === 'table' && drawn === 'list' ? { sidePeek: { show: 'list' } } : {}), ...props })
 		flushSync()
 		expect(container.innerHTML).toContain(`data-testid="${drawn}"`)
 		expect(over.listening).toBeGreaterThan(0)
@@ -91,7 +91,7 @@ describe('a view remounted over a long-lived source', { timeout: 30_000 }, () =>
 
 	it('leaves none behind with a row open in the pane', async () => {
 		const source = new Counted(FIELDS, sampleRows())
-		// A table shows as a list beside its side peek (ViewConfig.sidePeek).
+		// A table set to show as a list beside its side peek (ViewConfig.sidePeek).
 		remount(source, 'table', { opened: source.rows[0] }, 'list')
 		await collect(() => source.listening === 0)
 		expect(source.listening).toBe(0)
@@ -103,6 +103,31 @@ describe('a view remounted over a long-lived source', { timeout: 30_000 }, () =>
 		remount(source, 'table')
 		await collect(() => source.listening === 0)
 		expect(source.listening).toBe(0)
+	})
+
+	it('leaves none behind on the way between views, whose places are kept', async () => {
+		const source = new Counted(FIELDS, sampleRows())
+		const views = (['table', 'list', 'board', 'calendar'] as const).map((kind) => viewOf(kind, { id: kind }))
+		const { rerender, component } = render(ViewHost, { source, view: views[0] })
+		flushSync()
+		const mounted = source.listening
+		const models: WeakRef<ViewModel>[] = []
+		// Not in the test's own body, whose variables keep what they last held.
+		const mark = () => {
+			const vm = (component as unknown as { model(): ViewModel }).model()
+			vm.sel.rows = [source.rows[1]]
+			models.push(new WeakRef(vm))
+		}
+		for (let i = 1; i <= 4 * views.length; i++) {
+			mark()
+			await rerender({ view: views[i % views.length] })
+			flushSync()
+		}
+		const alive = () => models.filter((m) => m.deref()).length
+		// jsdom and Svelte's dev build hold the first and the last few: never one for each time a view is left.
+		await collect(() => alive() <= views.length)
+		expect(alive()).toBeLessThanOrEqual(views.length)
+		expect(source.listening).toBe(mounted)
 	})
 
 	it('keeps listening while the view is mounted', async () => {

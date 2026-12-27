@@ -12,9 +12,8 @@
 			"kind": "prop",
 			"type": "SidebarMode",
 			"required": false,
-			"default": "'open'",
 			"bindable": true,
-			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: 'open'."
+			"description": "`open` (icons and labels), `rail` (icons only) or `hidden`. Bindable. Default: what `id` remembers, else 'open'."
 		},
 		{
 			"name": "title",
@@ -76,6 +75,14 @@
 			"description": "Show the button that collapses and expands it."
 		},
 		{
+			"name": "toggleAt",
+			"kind": "prop",
+			"type": "'start' | 'end'",
+			"required": false,
+			"default": "'end'",
+			"description": "Where that button sits in the header: after its `buttons` (`end`), or first, before the title (`start`, Notion's and Finder's, beside an installed app's traffic lights)."
+		},
+		{
 			"name": "collapse",
 			"kind": "prop",
 			"type": "SidebarCollapse",
@@ -128,7 +135,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Remembers the width across visits (localStorage), unless its DesktopShell is `embedded`."
+			"description": "Remembers the width, and whether it is open or collapsed, across visits (localStorage), unless its DesktopShell is `embedded`."
 		},
 		{
 			"name": "keys",

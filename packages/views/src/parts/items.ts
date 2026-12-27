@@ -1,7 +1,8 @@
 /**
  * What every item layout (gallery, list, board) does with the pointer and keys, so each layout is
  * only its look: click an item to open it (⌘ or Shift selects it) and drag it to move it,
- * double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
+ * click a value to edit it there (ViewModel.canSet; under a finger a tap on one opens the item, as
+ * anywhere on it: ViewModel.tapOpens), double-click its title to rename it, right-click (or ⌘/) for its menu; on a touch screen a long
  * press opens the menu and a long press then a move drags it, while a swipe scrolls; arrows walk the items as
  * the layout draws them (`vm.arrow`: ↓ is the card below in a gallery; the first ↓ selects the
  * first), ⌘↵ opens (↵ never does, as in Notion), F2 renames, ⌘A selects all,
@@ -10,11 +11,12 @@
  */
 import { pictureOf, type Picture } from '@parasolui/ui/picture'
 import type { Arrow, ViewModel } from '../view-model.svelte'
+import { placeOf } from '../core/query'
 import { titleRenames } from '../core/view'
 import type { SubitemCount } from '../core/subitems'
 import { isContextMenuKey } from '@parasolui/ui/context-menu'
 import { dragItems, type Flow } from './item-drag'
-import { dragFrom } from '@parasolui/ui/drag'
+import { dragFrom, swallowClick } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
 export { lineStep } from './line-step'
 
@@ -29,7 +31,7 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 	const touch = e.pointerType === 'touch'
 	// A list set to rename on click (its Layout settings): a press on the title types in it, and
 	// the Open button beside the title opens the item.
-	const renames = !e.shiftKey && !e.metaKey && !e.ctrlKey && titleRenames(vm.view) && !!(e.target as HTMLElement).closest('[data-title]') && !!vm.primary && !vm.primary.readOnly
+	const renames = !e.shiftKey && !e.metaKey && !e.ctrlKey && titleRenames(vm.view) && !!(e.target as HTMLElement).closest('[data-title]') && vm.canRename
 	const rename = () => {
 		vm.sel.clear()
 		vm.sel.rowAnchor = id
@@ -41,15 +43,21 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 	// A click opens the item, as a page or an email opens: it isn't a selection. Selecting is ⌘ or
 	// Shift, a box dragged from empty space, or the arrows. Pressing one of several selected items
 	// drags them all; a click on it opens it and lets go of the rest.
-	const click = renames
+	const value = (e.target as HTMLElement).closest<HTMLElement>('[data-set-field]') // a settable value: a click edits it, a drag moves the item
+	const act = value
+		? () => vm.setFrom(value.dataset.setField!, id, value.getBoundingClientRect())
+		: renames
 		? rename
 		: () => {
 				vm.sel.clear()
 				vm.sel.rowAnchor = id
 				vm.open(id)
 			}
+	// A tap acts as the finger lifts, and the browser's own click comes after: by then the page that opened
+	// can be under it, so that click is taken.
+	const click = touch ? () => (swallowClick(), act()) : act
 	const onhold = touch ? holdMenu(vm, id, e.clientX, e.clientY) : undefined
-	if (vm.canDragRows) dragItems(e, { vm, id, root, flow, onclick: click, onhold })
+	if (vm.canDragRows || vm.rowDrop) dragItems(e, { vm, id, root, flow, onclick: click, onhold, outOnly: !vm.canDragRows })
 	else if (onhold) tapOrHold(e, click, onhold)
 	else click()
 }
@@ -92,9 +100,11 @@ export function menuItem(e: MouseEvent, vm: ViewModel, id: string) {
 
 /** Double-click opens the item; on its title it renames it. */
 export function openItem(e: MouseEvent, vm: ViewModel, id: string) {
-	if ((e.target as HTMLElement).closest('button, a, input')) return
-	if ((e.target as HTMLElement).closest('[data-title]') && vm.primary && !vm.primary.readOnly) vm.renaming = id
-	else vm.open(id)
+	// A value a click edits: a double-click there is two clicks on it, never the row's page.
+	if ((e.target as HTMLElement).closest('button, a, input, [data-set-field]')) return
+	if ((e.target as HTMLElement).closest('[data-title]') && vm.canRename) vm.renaming = id
+	// The click before it opened the row already.
+	else if (vm.opened !== id) vm.open(id)
 }
 
 /** The keys that open a row's menu at it: ⌘/ (Ctrl+/), the ContextMenu key and ⇧F10. */
@@ -108,10 +118,10 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	// The row the keys act on: the one selected item, the anchor of several, else the open one.
 	const cursor = vm.cursor
 	if (mod && k.toLowerCase() === 'z') vm[e.shiftKey ? 'redo' : 'undo']()
-	else if (mod && e.shiftKey && k.toLowerCase() === 'd' && vm.sel.rows.length) vm.duplicate(vm.rows.filter((r) => vm.sel.isRow(r)))
+	else if (mod && e.shiftKey && k.toLowerCase() === 'd' && vm.sel.rows.length) vm.duplicate(pickedInOrder(vm))
 	// ⌘↵ opens; a plain ↵ never opens a page (Notion's model, design rule 32).
 	else if (k === 'Enter' && mod && cursor) vm.open(cursor)
-	else if (k === 'F2' && one && vm.primary && !vm.primary.readOnly) vm.renaming = one
+	else if (k === 'F2' && one && vm.canRename) vm.renaming = one
 	else if (isRowMenuKey(e)) {
 		if (!cursor) return false
 		// The item in this view (the open page can show the same row elsewhere on the page).
@@ -123,7 +133,7 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 	else if (k === 'Escape' && vm.opened) vm.close()
 	else if (k === 'Escape') vm.sel.clear()
 	// Delete deletes the selected items, with an Undo toast (design rule 97).
-	else if ((k === 'Delete' || k === 'Backspace') && vm.sel.rows.length && vm.source.removeRows) vm.removeRows(vm.rows.filter((r) => vm.sel.isRow(r)))
+	else if ((k === 'Delete' || k === 'Backspace') && vm.sel.rows.length && vm.canRemove) vm.removeRows(pickedInOrder(vm))
 	// ⌘⇧ and an arrow moves the selected items: up and down in their column or list, left and right to the next group.
 	else if (mod && e.shiftKey && !e.altKey && MOVES[k]) return vm.moveSelected(MOVES[k])
 	else if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowLeft') return stepItem(vm, k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, e.shiftKey, k)
@@ -133,25 +143,8 @@ export function itemKey(e: KeyboardEvent, vm: ViewModel): boolean {
 
 const MOVES: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
 
-/** Up to this many selected rows, `pickedInOrder` finds each one's place in the order. */
-const FEW_PICKED = 8
-
-/**
- * The selected rows, in the view's order. A step reads them on every key, so it never asks
- * `isRow` (a reactive read) of every row in the view: a few are found by their place, more are
- * read against a plain set of them. Only select all (`sel.all`), which has no list of ids, walks
- * every row.
- */
-function pickedInOrder(vm: ViewModel, rows: string[]): string[] {
-	if (vm.sel.all) return rows.filter((r) => vm.sel.isRow(r))
-	const ids = vm.sel.rows
-	if (ids.length <= FEW_PICKED) {
-		const at = ids.map((id) => [rows.indexOf(id), id] as const).filter(([i]) => i >= 0)
-		return at.sort((a, b) => a[0] - b[0]).map(([, id]) => id)
-	}
-	const set = new Set(ids)
-	return rows.filter((r) => set.has(r))
-}
+/** The selected rows, in the view's order. Read on every step of the keys and every tick by the selection bar: it goes over the selection, not every row. */
+export const pickedInOrder = (vm: ViewModel): string[] => vm.sel.among(vm.rows)
 
 /**
  * Steps the selection one item down (1) or up (-1), as ↓ ↑ do; `extend` (Shift) grows it. With the
@@ -164,11 +157,11 @@ export function stepItem(vm: ViewModel, step: 1 | -1, extend = false, key?: Arro
 	// From the anchor; a plain arrow with several selected (a box) steps out past the selection's
 	// end, and with nothing selected from the open item. Shift goes on from the end that moves (the
 	// one away from the anchor), so each Shift+arrow grows the selection one more.
-	const picked = pickedInOrder(vm, rows)
+	const picked = pickedInOrder(vm)
 	const anchor = vm.sel.rowAnchor
 	const lead = picked.length > 1 && anchor && vm.sel.isRow(anchor) ? (picked[0] === anchor ? picked.at(-1) : picked[0]) : null
 	const from = extend ? (lead ?? anchor ?? (picked.length ? null : vm.opened)) : picked.length > 1 ? (step > 0 ? picked.at(-1) : picked[0]) : (anchor ?? (picked.length ? null : vm.opened))
-	const at = from ? rows.indexOf(from) : -1
+	const at = from ? placeOf(rows)(from) : -1
 	const laid = from && at >= 0 && key ? vm.arrow?.(from, key) : undefined
 	const next = laid ?? rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + step))]
 	vm.sel.pickRow(next, extend ? 'extend' : 'only')
@@ -194,7 +187,7 @@ export function triageKey(e: KeyboardEvent, vm: ViewModel): boolean {
 export function itemCopy(e: ClipboardEvent, vm: ViewModel) {
 	if (!vm.sel.rows.length) return
 	e.preventDefault()
-	e.clipboardData?.setData('text/plain', vm.copy())
+	vm.copyTo(e.clipboardData)
 }
 
 /**

@@ -4,39 +4,48 @@
  * blocks, or the selection's blocks cut to it) by the first route that works (write.ts). Paste
  * reads the system clipboard and hands it to the editor as a paste event, so it goes through every
  * paste handler in order, as ⌘V does; where reading is refused it says so through `onerror`.
- *
- * Bifocal's right-click Cut/Copy/Paste with fallbacks (src/features/clipboard).
  */
 import type { Node as PMNode } from 'prosemirror-model';
-import type { EditorState } from 'prosemirror-state';
+import { Selection, type EditorState } from 'prosemirror-state';
+import { CellSelection } from 'prosemirror-tables';
 import type { EditorView } from 'prosemirror-view';
 import type { CommandSpec, EditorContext } from '../../core/extension';
+import { nodesAt } from '../../model/blocks';
 import { selectedBlocks } from '../box-select';
+import { removeSelection } from '../selection-delete';
 import { BLOCKS_TYPE } from './blocks-type';
 import { blocksToClipboard, selectedTopLevelNodes, writesMarkdown } from './clipboard';
 import { writeClipboard } from './write';
 
 /** What a copy takes: the box-selected blocks, or the selection's blocks cut to it. */
 export function copiedNodes(state: EditorState): PMNode[] {
-	const boxed = selectedBlocks(state).flatMap((pos): PMNode[] => {
-		const n = state.doc.nodeAt(pos);
-		return n ? [n] : [];
-	});
+	const boxed = nodesAt(state.doc, selectedBlocks(state));
 	if (boxed.length) return boxed;
+	if (state.selection instanceof CellSelection) return [cellsTable(state.selection)];
 	const { from, to } = state.selection;
 	return selectedTopLevelNodes(state.doc, from, to);
+}
+
+/** The selected cells as a table of their own. */
+function cellsTable(selection: CellSelection): PMNode {
+	const { content } = selection.content();
+	const table = selection.$anchorCell.node(-1);
+	return content.firstChild?.type === table.type ? content.firstChild : table.type.create(null, content);
 }
 
 /** Copies (and with `cut`, then deletes) what is selected. False when nothing is, or no route worked. */
 export async function copySelection(view: EditorView, cut = false): Promise<boolean> {
 	const nodes = copiedNodes(view.state);
 	if (!nodes.length) return false;
+	const { doc, selection } = view.state;
+	const boxed = selectedBlocks(view.state);
 	const ok = await writeClipboard(blocksToClipboard(nodes, writesMarkdown(view)));
-	if (ok && cut && view.editable) {
-		const boxed = selectedBlocks(view.state);
-		const tr = view.state.tr;
+	// What was copied goes, wherever the selection is by now; a page that changed meanwhile is left as it is.
+	if (ok && cut && !view.isDestroyed && view.editable && view.state.doc.eq(doc)) {
+		if (!boxed.length && !view.state.selection.eq(selection)) view.dispatch(view.state.tr.setSelection(Selection.fromJSON(view.state.doc, selection.toJSON())));
+		let tr = view.state.tr;
 		if (boxed.length) for (const pos of [...boxed].sort((a, b) => b - a)) tr.delete(pos, pos + (tr.doc.nodeAt(pos)?.nodeSize ?? 0));
-		else tr.deleteSelection();
+		else tr = removeSelection(view.state);
 		view.dispatch(tr.scrollIntoView().setMeta('uiEvent', 'cut'));
 	}
 	return ok;

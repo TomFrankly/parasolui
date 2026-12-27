@@ -17,19 +17,17 @@
  *   parasol-check lints                  every lint: its rule, level and what it wants
  *   parasol-check rules [--review]       every design rule, and whether a script checks it
  *                                      (--review: only the ones a person or an agent must check by reading)
- *   parasol-check explain <lint|rule>    the rule in full (docs/design-rules.md)
+ *   parasol-check explain <lint|rule>    the rule in full (from rules.json, built from docs/design-rules.md)
  *
  * Settings: parasol-check.json in the repo (src/run.mjs lists the fields). Guide: docs/checking-a-repo.md.
  */
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { withoutRefMarks } from '../src/ref-marks.mjs'
 import { EXAMPLES } from '../src/examples.mjs'
 import { CONFIG_FILE, LINTS, check, lintById, loadConfig, updateBaseline } from '../src/run.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(here, '../../..')
 const CATALOG = process.env.CATALOG_URL ?? 'http://localhost:5330'
 const SELF = 'parasol-check'
 
@@ -54,13 +52,14 @@ function parse(argv) {
 	return { flags, rest }
 }
 
-/** The rules as written: number → { title, body }. */
+/**
+ * The rules: number → { title, body, depth?, tokenCheck? }. They're read from the package's own
+ * rules.json (built from docs/design-rules.md by `npm run catalog:data`), so the checker works in a
+ * copy of this package with no docs folder beside it.
+ */
 function rules() {
-	const text = withoutRefMarks(readFileSync(join(REPO, 'docs/design-rules.md'), 'utf8'))
-	const out = new Map()
-	const heads = [...text.matchAll(/^## (\d+)\. (.+)$/gm)]
-	heads.forEach((m, i) => out.set(Number(m[1]), { title: m[2].trim(), body: text.slice(m.index + m[0].length, heads[i + 1]?.index ?? text.length).split(/^### /m)[0].trim() }))
-	return out
+	const list = JSON.parse(readFileSync(join(here, '../rules.json'), 'utf8'))
+	return new Map(list.map((r) => [r.number, r]))
 }
 
 const fixOf = (lint, kit) => (kit && lint.kitFix) || lint.fix
@@ -129,8 +128,7 @@ function main(argv) {
 	}
 	if (cmd === 'rules') {
 		const byRule = Map.groupBy(LINTS, (l) => l.rule)
-		const tokenRules = new Map(JSON.parse(readFileSync(join(REPO, 'packages/tokens/build/theme/checks.json'), 'utf8')).flatMap((c) => c.rules.map((n) => [n, c.id])))
-		const list = [...rules()].map(([number, r]) => ({ number, title: r.title, lints: (byRule.get(number) ?? []).map((l) => l.id), tokenCheck: tokenRules.get(number) ?? null }))
+		const list = [...rules()].map(([number, r]) => ({ number, title: r.title, lints: (byRule.get(number) ?? []).map((l) => l.id), tokenCheck: r.tokenCheck ?? null }))
 		const shown = flags['--review'] ? list.filter((r) => !r.lints.length && !r.tokenCheck) : list
 		if (flags['--json']) console.log(JSON.stringify(shown, null, 2))
 		else {
@@ -150,8 +148,7 @@ function main(argv) {
 		}
 		const mine = LINTS.filter((l) => l.rule === n)
 		console.log(`Rule ${n}. ${rule.title}\n\n${rule.body}\n`)
-		const depth = join(REPO, `docs/rules/${n}.md`)
-		if (existsSync(depth)) console.log(`In depth\n\n${withoutRefMarks(readFileSync(depth, 'utf8')).trim()}\n`)
+		if (rule.depth) console.log(`In depth\n\n${rule.depth}\n`)
 		if (mine.length) console.log(`Checked by: ${mine.map((l) => `${l.id} (${l.level}${l.kit ? ', kit only' : ''})`).join(', ')}`)
 		const indent = (code) => code.split('\n').map((line) => `      ${line}`).join('\n')
 		for (const l of mine) {

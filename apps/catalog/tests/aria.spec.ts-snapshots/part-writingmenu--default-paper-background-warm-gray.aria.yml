@@ -1,0 +1,28 @@
+- dialog "Change the default paper background":
+  - tablist "Where the image comes from":
+    - tab "Colors" [selected]
+    - tab "Paintings"
+    - tab "Wikimedia Commons"
+    - tab "Cleveland Museum of Art"
+    - tab "Upload"
+  - tabpanel "Colors":
+    - combobox "Search Colors" [expanded]
+    - button "View Options"
+    - region "Paper Background results":
+      - listbox "Paper Background":
+        - option "Warm gray" [selected]
+        - option "Soft rose"
+        - option "Peach"
+        - option "Soft yellow"
+        - option "Sage"
+        - option "Sky"
+        - option "Lavender"
+        - option "Teal"
+        - option "Charcoal"
+        - option "Dark rose"
+        - option "Dark peach"
+        - option "Dark olive"
+        - option "Dark sage"
+        - option "Slate"
+        - option "Dark lavender"
+        - option "Dark teal"

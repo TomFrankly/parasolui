@@ -112,9 +112,13 @@
 		color: var(--formula-text-3);
 	}
 
-	tbody tr:hover td,
 	tbody tr:focus-within td {
 		background: var(--formula-token-bg, var(--formula-chip));
+	}
+	@media (hover: hover) {
+		tbody tr:hover td {
+			background: var(--formula-token-bg, var(--formula-chip));
+		}
 	}
 
 	:global(.formula-list-table-row-copy) {
@@ -142,9 +146,19 @@
 		pointer-events: auto;
 	}
 
-	:global(.formula-list-table-row-copy):hover {
-		background: var(--formula-bg-0);
-		color: var(--formula-text-0);
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		:global(.formula-list-table-row-copy) {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+
+	@media (hover: hover) {
+		:global(.formula-list-table-row-copy):hover {
+			background: var(--formula-bg-0);
+			color: var(--formula-text-0);
+		}
 	}
 	.empty-note {
 		color: var(--formula-text-3);

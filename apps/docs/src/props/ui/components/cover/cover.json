@@ -40,7 +40,6 @@
 			"kind": "prop",
 			"type": "Source[]",
 			"required": false,
-			"default": "pictureSources()",
 			"description": "Where Change finds pictures."
 		},
 		{
@@ -49,6 +48,13 @@
 			"type": "(file: File) => void",
 			"required": false,
 			"description": "A file from Change → Upload: the app stores it and sets the cover."
+		},
+		{
+			"name": "metadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"description": "What a photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
 		},
 		{
 			"name": "onaddsource",

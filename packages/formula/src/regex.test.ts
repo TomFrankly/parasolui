@@ -1,4 +1,5 @@
 import './index'
+import type { FormulaRegexEngine } from './types'
 import { describe, expect, it } from 'vitest'
 import { runFormula } from './evaluator'
 import { builtinFormulaRegistry } from './registry'
@@ -88,4 +89,34 @@ describe('formula regex', () => {
 		expect(result.errors).toEqual([])
 		expect(result.value).toEqual({ type: 'boolean', value: true })
 	})
+})
+
+it('a replacement that copies the whole text over and over stops at the text limit', () => {
+	const ran = run('replace(repeat("a", 90000) + "b", "b", repeat("$`", 45000))')
+	expect(ran.errors[0]?.message).toMatch(/longer than 100,000 characters/)
+})
+
+it('a group named like something every object has stays as written', () => {
+	expect(formulaLiteral(run('replace("abc", "(?P<x>a)", "$<constructor>")').value!)).toBe('"$<constructor>bc"')
+})
+
+it('reads a pattern once, and keeps only so many', () => {
+	const read: string[] = []
+	const regex: FormulaRegexEngine = {
+		compile(pattern) {
+			read.push(pattern)
+			if (pattern === 'bad') throw new Error('error parsing regexp: no')
+			return { test: () => true, matcher: () => ({}) as never }
+		},
+	}
+	const test = (pattern: string) => runFormula('test("a", {{ref:p}})', { registry: builtinFormulaRegistry, resolveVariable: () => makeText(pattern), regex })
+	for (let i = 0; i < 3; i++) expect(test('one').value).toEqual({ type: 'boolean', value: true })
+	expect(read).toEqual(['one'])
+	// The app's own engine may not be ready yet, so what it refused is asked again.
+	for (let i = 0; i < 2; i++) expect(test('bad').errors[0].message).toBe('"bad" isn\'t a valid pattern. No.')
+	expect(read).toEqual(['one', 'bad', 'bad'])
+	for (let i = 0; i < 1000; i++) test(`p${i}`)
+	read.length = 0
+	test('one')
+	expect(read).toEqual(['one'])
 })

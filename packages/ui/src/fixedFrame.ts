@@ -18,6 +18,10 @@ export interface FixedFrame {
 	scale: number
 	/** The frame's width in its layout pixels, for a `right` inside it; absent for the viewport. */
 	width?: number
+	/** The frame's height in its layout pixels; absent for the viewport. */
+	height?: number
+	/** The frame cuts off what's fixed inside it past its edges (overflow or paint containment), so a popover has to fit in it. */
+	clips?: boolean
 }
 
 export const VIEWPORT_FRAME: FixedFrame = { left: 0, top: 0, scale: 1 }
@@ -40,7 +44,8 @@ export function fixedFrameOf(parent: Element | null | undefined): FixedFrame {
 	for (let node = parent ?? null; node; node = node.parentElement) {
 		if (node === document.documentElement || node === document.body) break
 		if (!(node instanceof HTMLElement)) continue
-		if (!makesFixedFrame(getComputedStyle(node))) continue
+		const style = getComputedStyle(node)
+		if (!makesFixedFrame(style)) continue
 		const rect = node.getBoundingClientRect()
 		const scale =
 			node.offsetWidth > 0 && rect.width > 0 ?
@@ -51,6 +56,8 @@ export function fixedFrameOf(parent: Element | null | undefined): FixedFrame {
 			top: rect.top + node.clientTop * scale,
 			scale,
 			width: node.clientWidth,
+			height: node.clientHeight,
+			clips: style.overflowX !== 'visible' || style.overflowY !== 'visible' || /paint|strict|content/.test(style.contain ?? ''),
 		}
 	}
 	return VIEWPORT_FRAME

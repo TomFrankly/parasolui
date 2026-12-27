@@ -54,8 +54,14 @@ Anything else in the package is private and can move.
 - `EMOJI_TRIGGER`
 - `type EditorContext`
 - `EditorHistory`
+- `type EditorMenuItem`
 - `type EditorOptions`
+- `type EmbedBar`
 - `type EmbedCard`
+- `type EmbedControl`
+- `type EmbedDress`
+- `type EmbedLook`
+- `EmbedView`
 - `type Embeds`
 - `type EmojiHit`
 - `type EmojiMenuHost`
@@ -75,6 +81,7 @@ Anything else in the package is private and can move.
 - `type InsertLineOptions`
 - `JUMP_FOOTNOTE_KEY`
 - `type KeyBinding`
+- `type KeyboardItem`
 - `KeyboardToolbar`
 - `type LinkOpener`
 - `type LinkSearch`
@@ -95,7 +102,10 @@ Anything else in the package is private and can move.
 - `type MentionHit`
 - `type MentionInfo`
 - `type MentionSource`
+- `type OpenRequest`
 - `PLAIN_TEXT`
+- `type PageChange`
+- `type PageConflict`
 - `PageEditor`
 - `type PageEditorHandle`
 - `type PageExtras`
@@ -173,6 +183,7 @@ Anything else in the package is private and can move.
 - `callout`
 - `calloutAt`
 - `calloutMarkdown`
+- `canTrash`
 - `caretFirst`
 - `chooseMedia`
 - `cleanExternalHtml`
@@ -200,6 +211,7 @@ Anything else in the package is private and can move.
 - `databaseViewPaste`
 - `databaseViews`
 - `deleteBlocks`
+- `deletePicture`
 - `describeChange`
 - `directive`
 - `directiveTitle`
@@ -280,6 +292,7 @@ Anything else in the package is private and can move.
 - `joinStep`
 - `jumpFootnote`
 - `keyChains`
+- `keyboardItemsOf`
 - `kitEmoji`
 - `knownEmbedUrl`
 - `link`
@@ -314,6 +327,7 @@ Anything else in the package is private and can move.
 - `openBlockMenu`
 - `openFind`
 - `openInNewTab`
+- `openRequestOf`
 - `orderPlugins`
 - `outdentCode`
 - `pageAnnouncements`
@@ -380,10 +394,12 @@ Anything else in the package is private and can move.
 - `setEmbeds`
 - `setHemingway`
 - `setHostBarItems`
+- `setHostKeyboardItems`
 - `setHostSlashItems`
 - `setMediaPaths`
 - `setMentionSource`
 - `setPictureAlt`
+- `setPictureLink`
 - `setPicturePixels`
 - `setPlayback`
 - `setPreviewExtensions`
@@ -468,13 +484,18 @@ Anything else in the package is private and can move.
 - `type Attribute`
 - `CALLOUT_HEAD`
 - `CALLOUT_KINDS`
+- `CALLOUT_TYPES`
 - `type CalloutKind`
 - `type CellAlign`
 - `DETAILS_CLOSE`
 - `DETAILS_OPEN`
 - `type DirectiveLine`
 - `FOOTNOTE_DEF`
+- `type LineBreaks`
 - `type MarkdownBlockRule`
+- `type MarkdownChange`
+- `type MarkdownChanges`
+- `type MarkdownFormat`
 - `type MarkdownInlineReader`
 - `type MarkdownInlineRule`
 - `type MarkdownMarkWriter`
@@ -482,12 +503,16 @@ Anything else in the package is private and can move.
 - `type MarkdownReader`
 - `type MarkdownRules`
 - `type MarkdownWriter`
+- `type OpenMarkdown`
+- `type ReadOptions`
+- `type WriteOptions`
 - `attributeOf`
 - `attributeWords`
 - `attributesAt`
 - `calloutKind`
 - `calloutKindOrNone`
 - `calloutMarkdown`
+- `calloutTitle`
 - `createTable`
 - `directiveMarkdown`
 - `footnoteMarkdown`
@@ -502,9 +527,12 @@ Anything else in the package is private and can move.
 - `kindIcon`
 - `labelText`
 - `looksLikeMarkdown`
+- `markdownChanges`
+- `markdownFormat`
 - `markdownSyntax`
 - `markdownToNodes`
 - `mergeRules`
+- `openMarkdown`
 - `readAttributes`
 - `readDetails`
 - `readDirective`
@@ -513,6 +541,8 @@ Anything else in the package is private and can move.
 - `tableMarkdown`
 - `toMarkdown`
 - `toggleMarkdown`
+- `typeIcon`
+- `typeKind`
 - `withAttribute`
 - `withAttributeWord`
 - `writeDirective`
@@ -552,6 +582,12 @@ Anything else in the package is private and can move.
 - `setUploader`
 - `upload`
 
+## `@parasolui/editor/merge`
+
+- `type MergeConflict`
+- `mergeDocs`
+- `nearest`
+
 ## `@parasolui/editor/mention-core`
 
 - `MENTION_ICONS`
@@ -570,6 +606,23 @@ Anything else in the package is private and can move.
 - `redrawMentions`
 - `setMentionSource`
 - `typedDate`
+
+## `@parasolui/editor/keyboard`
+
+- `type KeyboardCardItem`
+- `type KeyboardGridItem`
+- `type KeyboardTool`
+- `type KeyboardToolbarHost`
+- `blockCard`
+- `blockItems`
+- `insertBlock`
+- `keyboardInset`
+- `keyboardToolbarHost`
+- `keyboardTools`
+- `runBlockCard`
+- `runKeyboardTool`
+- `setKeyboardInset`
+- `setKeyboardToolbarHost`
 
 ## `@parasolui/editor/preview`
 
@@ -606,5 +659,6 @@ Anything else in the package is private and can move.
 ## `@parasolui/editor/source`
 
 - `MarkdownSource`
+- `type MarkdownSourceEdit`
 - `type MarkdownSourceHandle`
 - `type MarkdownSourceOptions`

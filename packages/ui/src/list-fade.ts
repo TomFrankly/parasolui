@@ -14,6 +14,7 @@
 // Popup scale: scrollTop, offsetHeight and the mask are layout px; row rects are screen px
 // and are converted with the scroller's own paint scale before they're compared to scrollTop.
 import type { Attachment } from 'svelte/attachments'
+import { fadeMask, scrollEdges } from './components/tab-strip/strip-scroll'
 import { revealSpan } from './virtual'
 
 /** How tall the edge fade is, layout px. A keyboard-picked row is kept this far from an edge. */
@@ -179,6 +180,50 @@ export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attach
 	}
 }
 
+/**
+ * Fade the sides of a box that scrolls sideways (a wide table) while each has more to scroll to:
+ * a tab row's fade (`stripFadeMask`), kept current as the box is scrolled and as it or what's in
+ * it changes size. A box that fits is left alone.
+ */
+export function stripFade(): Attachment<HTMLElement> {
+	return (node) => {
+		let shown = 'none'
+		const draw = () => {
+			const mask = fadeMask(scrollEdges(node))
+			if (mask === shown) return
+			shown = mask
+			node.style.maskImage = mask === 'none' ? '' : mask
+		}
+		// Its first call comes after layout and before paint, so a page of tables is measured once.
+		const sized = new ResizeObserver(draw)
+		const watch = () => {
+			sized.disconnect()
+			sized.observe(node)
+			for (const child of node.children) sized.observe(child)
+		}
+		watch()
+		const changed = new MutationObserver(watch)
+		changed.observe(node, { childList: true })
+		node.addEventListener('scroll', draw, { passive: true })
+		return () => {
+			sized.disconnect()
+			changed.disconnect()
+			node.removeEventListener('scroll', draw)
+			node.style.maskImage = ''
+		}
+	}
+}
+
+/** The last element in `root` that matches `rows`, looked for from the end, so a long list isn't gone over. */
+function lastOf(root: Element, rows: string): Element | null {
+	if (rows.includes(':scope')) return [...root.querySelectorAll(rows)].at(-1) ?? null
+	for (let el = root.lastElementChild; el; el = el.previousElementSibling) {
+		const found = lastOf(el, rows) ?? (el.matches(rows) ? el : null)
+		if (found) return found
+	}
+	return null
+}
+
 /** Which way `revealRow` scrolls: 'y' for a list, 'x' for a strip of chips (the run's rail). */
 export type RevealAxis = 'x' | 'y'
 
@@ -202,13 +247,13 @@ export function revealRow(
 	if (row.matches(':hover')) return
 	const x = axis === 'x'
 	const key = x ? 'scrollLeft' : 'scrollTop'
-	const all = [...list.querySelectorAll<HTMLElement>(rows)]
-	const index = all.indexOf(row)
-	if (index === 0) {
+	const first = list.querySelector(rows)
+	if (first === row) {
 		list[key] = 0
 		return
 	}
-	if (index === all.length - 1) {
+	// Nothing matches `rows`: the end, as for the last row.
+	if (!first || lastOf(list, rows) === row) {
 		list[key] = x ? list.scrollWidth : list.scrollHeight
 		return
 	}

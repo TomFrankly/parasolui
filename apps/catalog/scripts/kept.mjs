@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { guarded } from '@parasolui/ui/dev-guard'
 
 const LIMIT = 20 * 1024 * 1024
 const KEY = /^[a-z0-9-]{1,64}$/
@@ -46,7 +47,7 @@ export function keptPlugin(root) {
 		name: 'catalog-kept',
 		configureServer(server) {
 			mkdirSync(files, { recursive: true })
-			server.middlewares.use('/__catalog/kept', (req, res) => {
+			const keep = (req, res) => {
 				const send = (status, body, type = 'application/json') => {
 					res.statusCode = status
 					res.setHeader('content-type', type)
@@ -102,7 +103,8 @@ export function keptPlugin(root) {
 						send(400, { error: e.message })
 					}
 				})
-			})
+			}
+			server.middlewares.use('/__catalog/kept', guarded(server, keep))
 		},
 	}
 }

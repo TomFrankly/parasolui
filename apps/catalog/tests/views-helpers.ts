@@ -282,6 +282,11 @@ export async function countBareCardFrames(page: Page) {
 	}
 }
 
+/** Waits until the page takes the pointer again: a menu that just closed holds it off for a moment, so a click right after lands on nothing. */
+export async function pointerFree(page: Page) {
+	await page.waitForFunction(() => getComputedStyle(document.body).pointerEvents !== 'none')
+}
+
 /** Waits for every animation that ends (a reorder's glide, a chevron's turn) to finish. */
 export async function settled(page: Page) {
 	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity))
@@ -359,7 +364,9 @@ export async function overlayScrollbars(page: Page) {
  */
 export async function pageEdges(scroll: Locator, { column = '.dv-inner', bleed = '.dv-hero' } = {}) {
 	return scroll.evaluate(
-		(el, [column, bleed]) => {
+		async (el, [column, bleed]) => {
+			// Two frames, so what the page sets from its new size (a ResizeObserver's work) is in.
+			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
 			const pane = el.getBoundingClientRect()
 			const col = el.querySelector(column)!.getBoundingClientRect()
 			const hero = el.querySelector(bleed)?.getBoundingClientRect()

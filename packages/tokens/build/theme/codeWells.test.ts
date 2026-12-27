@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
  * Design rule 71: in a dark theme a code block sits one step above the page (surface.raised-1),
- * never below it; a near-black page (OKLCH L < NEAR_BLACK_L) keeps the page colour and shows the
- * block by its edge. Light themes keep their bg-1 code well.
+ * never below it; a near-black page (OKLCH L < NEAR_BLACK_L) takes a bigger step. Light themes keep
+ * their bg-1 code well.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { themeInfo, themes } from '../../generated/themes'
 import { contrast, format, over, toOklch, type Color } from './color'
 import { resolvedColors, tokensOf } from './derive'
-import { NEAR_BLACK_L, RAISED_1_DL } from './rules'
+import { NEAR_BLACK_L, RAISED_1_DL, RAISED_1_NEAR_BLACK_DL } from './rules'
 
 const root = resolve(__dirname, '../../tokens')
 const json = (p: string) => JSON.parse(readFileSync(resolve(root, p), 'utf8'))
@@ -38,24 +38,17 @@ describe('code blocks in dark themes', () => {
 		expect(toOklch(t.get('code.well')).l).toBeGreaterThanOrEqual(page - 0.002)
 	})
 
-	it.each(dark)('%s: one step above the page, or the page and an edge when near-black', (id) => {
+	it.each(dark)('%s: one step above the page', (id) => {
 		const t = theme(id)
 		if (t.overridden('code.bg')) return // the seed chose its own fill (and says why)
-		const page = t.get('surface.bg-0')
+		const page = toOklch(t.get('surface.bg-0')).l
+		const nearBlack = page < NEAR_BLACK_L
 		const code = t.get('code.bg')
-		if (toOklch(page).l < NEAR_BLACK_L) {
-			expect(format(code)).toBe(format(page))
-			// The edge carries the block: it must be visible on the page (3:1 isn't asked of a
-			// hairline, but it must clearly differ).
-			const edge = t.get('code.edge')
-			expect(contrast(edge.a < 1 ? over(edge, page) : edge, page)).toBeGreaterThan(1.2)
-			expect(format(t.get('code.well-edge'))).toBe(format(edge))
-			expect(format(t.get('code.inline-edge'))).toBe(format(edge))
-		} else {
-			expect(format(code)).toBe(format(t.get('surface.raised-1')))
-			expect(toOklch(code).l - toOklch(page).l).toBeCloseTo(RAISED_1_DL, 2)
-			expect(t.raw('code.inline-edge')).toBe('transparent')
-		}
+		expect(format(code)).toBe(format(t.get('surface.raised-1')))
+		expect(toOklch(code).l - page).toBeCloseTo(nearBlack ? RAISED_1_NEAR_BLACK_DL : RAISED_1_DL, 2)
+		// Inline code is too small for its fill alone to show on near-black, so it keeps an edge there.
+		if (nearBlack) expect(format(t.get('code.inline-edge'))).toBe(format(t.get('code.edge')))
+		else expect(t.raw('code.inline-edge')).toBe('transparent')
 		expect(format(t.get('code.well'))).toBe(format(code))
 	})
 

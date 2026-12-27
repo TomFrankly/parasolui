@@ -1,9 +1,9 @@
 /**
  * The Teleprompter's settings, its read-only copy of a page and its scroll maths, kept apart from
- * the component so each can be tested on its own. Ported from Bifocal's teleprompter.
+ * the component so each can be tested on its own.
  */
 
-/** Auto scrolls on its own at `speed`; Manual steps one chunk at a time (Bifocal's Scroll mode). */
+/** Auto scrolls on its own at `speed`; Manual steps one chunk at a time. */
 export type TeleprompterMode = 'auto' | 'manual'
 /**
  * How the text is cut into the chunks Manual mode steps through (and dims around):
@@ -11,7 +11,7 @@ export type TeleprompterMode = 'auto' | 'manual'
  * - block: each block of text, a quote's or callout's paragraphs one by one
  * - sentence: one sentence at a time
  * - smart: as many sentences as fit between the reading line and three lines above the bottom,
- *   cutting a sentence that can't fit on its own (Bifocal's)
+ *   cutting a sentence that can't fit on its own
  */
 export type TeleprompterSplit = 'row' | 'block' | 'sentence' | 'smart'
 
@@ -86,8 +86,10 @@ export const TELEPROMPTER_SHORTCUT = 'mod+alt+t'
 export const SPEED_RANGE = { min: 5, max: 200, step: 5 } as const
 export const SIZE_RANGE = { min: 24, max: 120, step: 4 } as const
 export const SPACING_RANGE = { min: 10, max: 120, step: 5 } as const
+/** Widest the text column gets, in px. */
+export const WIDTH_RANGE = { min: 300, max: 2000, step: 50 } as const
 export const READING_LINE_RANGE = { min: 20, max: 80, step: 5 } as const
-/** Smart chunks keep this many lines free at the bottom (Bifocal's). */
+/** Smart chunks keep this many lines free at the bottom. */
 export const SMART_BOTTOM_LINES = 3
 /** Line height of the text, as a multiple of its size. */
 export const LINE_HEIGHT = 1.5
@@ -107,7 +109,7 @@ export function teleprompterSettings(saved: Partial<TeleprompterSettings> | null
 	return {
 		speed: num(s.speed, d.speed, SPEED_RANGE),
 		fontSize: num(s.fontSize, d.fontSize, SIZE_RANGE),
-		width: typeof s.width === 'number' && Number.isFinite(s.width) ? clamp(s.width, 300, 2000) : d.width,
+		width: typeof s.width === 'number' && Number.isFinite(s.width) ? clamp(s.width, WIDTH_RANGE.min, WIDTH_RANGE.max) : d.width,
 		mirror: typeof s.mirror === 'boolean' ? s.mirror : d.mirror,
 		mode: isMode(s.mode) ? s.mode : d.mode,
 		split: isSplit(s.split) ? s.split : d.split,
@@ -140,6 +142,12 @@ const DROP = [
 	'object',
 	'embed',
 	'form',
+	'link',
+	'meta',
+	'base',
+	// They can set a link's address after it's drawn.
+	'animate',
+	'set',
 	'[data-drag-handle]',
 	'.drag-handle',
 	'[data-drag-handle-wrapper]',
@@ -150,6 +158,15 @@ const DROP = [
 	'[data-teleprompter-skip]',
 ].join(',')
 
+/** The styles an HTML string keeps: how its text looks, nothing that could lay it over the app or load a file. */
+const TEXT_STYLE = ['color', 'background-color', 'text-align', 'font-weight', 'font-style', 'text-decoration']
+
+function keepTextStyle(el: HTMLElement) {
+	const kept = TEXT_STYLE.map((p) => [p, el.style.getPropertyValue(p)]).filter(([, v]) => v && !/url\(/i.test(v))
+	el.removeAttribute('style')
+	for (const [p, v] of kept) el.style.setProperty(p, v)
+}
+
 /**
  * A read-only copy of `content`: an element (the editor's rendered page, e.g. `.pm-doc`) is
  * cloned, a string is parsed as HTML. Headings, paragraphs, lists, quotes and pictures stay;
@@ -157,7 +174,8 @@ const DROP = [
  */
 export function readOnlyCopy(content: HTMLElement | string, doc: Document = document): DocumentFragment {
 	const fragment = doc.createDocumentFragment()
-	if (typeof content === 'string') {
+	const html = typeof content === 'string'
+	if (html) {
 		const template = doc.createElement('template')
 		template.innerHTML = content
 		fragment.append(template.content)
@@ -177,12 +195,12 @@ export function readOnlyCopy(content: HTMLElement | string, doc: Document = docu
 				name === 'draggable' ||
 				name === 'spellcheck' ||
 				name.startsWith('on') ||
-				((name === 'href' || name === 'src' || name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))
+				// A link in a script is text to read, not somewhere to go.
+				((name === 'href' || name === 'xlink:href') && el.localName !== 'image')
 			)
 				el.removeAttribute(attr.name)
 		}
-		// A link in a script is text to read, not somewhere to go.
-		if (el instanceof HTMLAnchorElement) el.removeAttribute('href')
+		if (html && el.hasAttribute('style')) keepTextStyle(el as HTMLElement)
 	}
 	return fragment
 }

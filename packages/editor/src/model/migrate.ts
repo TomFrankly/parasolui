@@ -10,9 +10,8 @@
  *  - a table cell holding text (older cells, `inline*`) gets it in a paragraph,
  *    as this schema's cells hold paragraphs.
  *
- * The list flattening is Bifocal's normalizeLegacyListsToFlat (main at 2004c62:
- * src/features/editor-flat-block/flat-list-normalization.ts), done on JSON here because this
- * schema has no nested list nodes to parse into. Pure: no DOM.
+ * The list flattening is done on JSON because this schema has no nested list nodes to parse
+ * into. Pure: no DOM.
  */
 import type { Schema } from 'prosemirror-model';
 
@@ -22,6 +21,9 @@ export type Json = { type?: string; attrs?: Record<string, unknown>; content?: J
 export const UNSUPPORTED_BLOCK = 'unsupported_block';
 export const UNSUPPORTED_INLINE = 'unsupported_inline';
 
+/** The attribute that holds the saved attributes this schema doesn't have, by name (core/schema.ts puts it on every node and mark). */
+export const UNREAD = 'unread';
+
 const LIST_KIND: Record<string, 'bullet' | 'ordered' | 'todo'> = { bullet_list: 'bullet', bulletList: 'bullet', ordered_list: 'ordered', orderedList: 'ordered', task_list: 'todo', taskList: 'todo' };
 const ITEMS = new Set(['list_item', 'listItem', 'task_item', 'taskItem']);
 
@@ -30,22 +32,33 @@ const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null &&
 /** An older mention: a variable's name, no id. */
 export const isNameMention = (j: Json): boolean => j.type === 'mention' && typeof j.attrs?.name === 'string' && !j.attrs?.id;
 
-/** The JSON with every migration applied (a new object; the input is left as it was). */
+/** `list` with `fn` of each thing in it; the same list when that's what every one was. */
+export function mapped<T>(list: T[], fn: (item: T) => T): T[] {
+	let out: T[] | null = null;
+	for (let i = 0; i < list.length; i++) {
+		const next = fn(list[i]);
+		if (out) out.push(next);
+		else if (next !== list[i]) (out = list.slice(0, i)).push(next);
+	}
+	return out ?? list;
+}
+
+/** The JSON with every migration applied. The input is left as it was, and given back when there's nothing to change. */
 export function migrateJSON(json: Json, schema: Schema): Json {
 	if (!isJson(json)) return json;
 	if ((json.type === UNSUPPORTED_BLOCK || json.type === UNSUPPORTED_INLINE) && isJson(json.attrs?.json)) return migrateJSON(json.attrs.json as Json, schema);
 	if (isNameMention(json) && schema.nodes.variable) return { type: 'variable', attrs: { name: json.attrs!.name }, ...(json.marks ? { marks: json.marks } : {}) };
-	if (!Array.isArray(json.content)) return { ...json };
-	const flatten = !!schema.nodes.flat_list_item;
-	const content: Json[] = [];
-	for (const child of json.content) {
-		if (flatten && isJson(child) && child.type && !schema.nodes[child.type] && (LIST_KIND[child.type] || ITEMS.has(child.type))) {
-			content.push(...flattenList(child, 0, LIST_KIND[child.type] ?? 'bullet').map((c) => migrateJSON(c, schema)));
-		} else content.push(migrateJSON(child, schema));
-	}
+	if (!Array.isArray(json.content)) return json;
+	const content = json.content.some((child) => flattens(child, schema))
+		? json.content.flatMap((child) => (flattens(child, schema) ? flattenList(child, 0, LIST_KIND[child.type!] ?? 'bullet') : [child]).map((c) => migrateJSON(c, schema)))
+		: mapped(json.content, (child) => migrateJSON(child, schema));
 	if (CELLS.has(json.type ?? '') && schema.nodes[json.type!]?.contentMatch.defaultType?.name === 'paragraph') return { ...json, content: inParagraphs(content, schema) };
-	return { ...json, content };
+	return content === json.content ? json : { ...json, content };
 }
+
+/** A nested list or an item of one, which becomes flat rows: as many blocks as it has items. */
+export const flattens = (json: unknown, schema: Schema): json is Json =>
+	!!schema.nodes.flat_list_item && isJson(json) && !!json.type && !schema.nodes[json.type] && (!!LIST_KIND[json.type] || ITEMS.has(json.type));
 
 const CELLS = new Set(['table_cell', 'table_header']);
 
@@ -71,6 +84,9 @@ function flattenList(list: Json, depth: number, kind: 'bullet' | 'ordered' | 'to
 	if (ITEMS.has(list.type ?? '')) return flattenItem(list, depth, kind);
 	const out: Json[] = [];
 	for (const item of list.content ?? []) if (isJson(item)) out.push(...(ITEMS.has(item.type ?? '') ? flattenItem(item, depth, kind) : [item]));
+	// The number the list starts from goes on its first row.
+	const start = list.attrs?.start ?? list.attrs?.order;
+	if (kind === 'ordered' && typeof start === 'number' && start !== 1 && out[0]?.type === 'flat_list_item') out[0] = { ...out[0], attrs: { ...out[0].attrs, start } };
 	return out;
 }
 

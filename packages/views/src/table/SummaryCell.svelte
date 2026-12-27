@@ -57,6 +57,12 @@
 	.dv-sumcell:focus-within :global(.dv-sum-empty) {
 		opacity: 1;
 	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.dv-sumcell :global(.dv-sum-empty.dv-sum-empty:not(:focus-visible, [data-state='open'])) {
+			opacity: 1;
+		}
+	}
 	.dv-sum-value {
 		color: var(--foreground);
 		font-variant-numeric: tabular-nums;

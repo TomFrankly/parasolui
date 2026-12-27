@@ -1,5 +1,5 @@
 - listbox:
-  - option /Default \d+\.\d+, the page’s own/ [selected]
+  - option "Default" [selected]
   - option /\d+\.\d+/
   - option /\d+\.\d+/
   - option /\d+\.\d+/

@@ -1,28 +1,31 @@
 - main:
+  - switch "Descriptions" [checked]
+  - text: Descriptions
   - region "Theme":
     - group "Theme":
       - text: ""
-      - combobox "Theme": System
       - paragraph: System follows your computer’s light or dark mode.
+      - combobox "Theme": System
   - region "Look":
     - group "Look":
-      - text: Look Today
-      - button "Customize…"
+      - text: ""
       - paragraph: Layout, tones, backdrop, glass and grain, on top of the theme. Customize it beside the app, so each change shows as you make it.
+      - text: Today
+      - button "Customize…"
   - region "Sidebar":
     - heading "Sidebar" [level=2]
     - group "Collapse to":
       - text: ""
-      - combobox "Collapse sidebar to": Icon rail
       - paragraph: "What the sidebar’s button does: shrink it to its icons, or hide it, with a button at the start of the page’s header to bring it back."
+      - combobox "Collapse sidebar to": Icon rail
   - region "Accessibility":
     - heading "Accessibility" [level=2]
     - group "Text size":
       - text: ""
-      - combobox "Text size": Default
       - paragraph: Large makes text and controls bigger everywhere in the app.
+      - combobox "Text size": Default
     - group "Reduce motion":
       - text: ""
-      - switch "Reduce motion"
       - paragraph: Turns off animations. Your computer’s Reduce motion setting does too.
+      - switch "Reduce motion"
   - paragraph: "Collapse to rail, text size default, Reduce motion off. The app applies them: `density=\"large\"` on its shell, `setMotion('reduced')`."

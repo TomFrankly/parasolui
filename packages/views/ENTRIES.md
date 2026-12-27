@@ -14,6 +14,8 @@ Anything else in the package is private and can move.
 - `CalculatedSource`
 - `type CardCover`
 - `CellValue`
+- `type ChangesSince`
+- `type DeleteWords`
 - `type Detail`
 - `type DetailProperty`
 - `type DetailTag`
@@ -24,6 +26,7 @@ Anything else in the package is private and can move.
 - `type FieldKind`
 - `type FieldMenuItem`
 - `type FillStretch`
+- `type Flow`
 - `type FollowOptions`
 - `type FormulaEditorFor`
 - `HeadingPathBar`
@@ -56,6 +59,7 @@ Anything else in the package is private and can move.
 - `PAGE_FILTER`
 - `type PageCommand`
 - `type PageCommandDetail`
+- `type PageEditorOptions`
 - `type PageFetcher`
 - `PageFold`
 - `type PageLayout`
@@ -66,7 +70,9 @@ Anything else in the package is private and can move.
 - `type PageTab`
 - `PageTabs`
 - `PageTabsBody`
+- `PageTitleField`
 - `type PageWriting`
+- `type PagedInitial`
 - `PagedSource`
 - `type PagedSourceOptions`
 - `type PersistOptions`
@@ -83,11 +89,15 @@ Anything else in the package is private and can move.
 - `type QuerySourceOptions`
 - `type QueryTransport`
 - `RELOAD_SAYS`
+- `ROW_DROP`
 - `RelationTab`
 - `RowAddress`
 - `type RowCache`
+- `type RowDrop`
 - `type RowMenuFor`
 - `RowWindow`
+- `type SavedChange`
+- `type SavedSettings`
 - `type SavedSource`
 - `type SavedViewItem`
 - `type SavedViews`
@@ -95,24 +105,32 @@ Anything else in the package is private and can move.
 - `Selection`
 - `type ShownGroup`
 - `type ShownTab`
+- `type SkipSetting`
 - `SortOnceDialog`
 - `SortOnceItems`
 - `type SortOnceScope`
+- `SortPanel`
+- `type SourceStore`
 - `type Span`
 - `type StorageLike`
+- `type StoreVersion`
 - `type SyncWritesOptions`
 - `TabView`
 - `type TabViewOptions`
+- `type TrashItem`
+- `type Unreadable`
 - `VIEW_ICONS`
 - `VIEW_TYPE`
 - `ViewAddress`
 - `ViewBody`
+- `type ViewChange`
 - `type ViewClip`
 - `type ViewDraft`
 - `ViewHost`
 - `type ViewMenuItem`
 - `ViewModel`
 - `type ViewMore`
+- `type ViewNouns`
 - `type ViewPanel`
 - `type ViewSelection`
 - `type ViewSettingsPage`
@@ -131,11 +149,13 @@ Anything else in the package is private and can move.
 - `currentTab`
 - `decodeViewClip`
 - `defaultTab`
+- `deleteView`
 - `detail`
 - `details`
 - `draftOf`
 - `dropOf`
 - `dropProperty`
+- `dropSpot`
 - `editTab`
 - `encodeViewClip`
 - `fieldIcon`
@@ -209,11 +229,13 @@ Anything else in the package is private and can move.
 - `type Abilities`
 - `type AutoKind`
 - `type BodyWrite`
+- `type CSVOptions`
 - `type CalendarPrefs`
 - `type CardPreview`
 - `type CellData`
 - `type CellRef`
 - `type CellSync`
+- `type CheckState`
 - `type Choice`
 - `type ChoiceGroup`
 - `DATE_BY`
@@ -231,6 +253,7 @@ Anything else in the package is private and can move.
 - `type FieldPref`
 - `type FieldReverse`
 - `type FieldType`
+- `type FieldWrite`
 - `type FilterGroup`
 - `type FilterItem`
 - `type FilterOp`
@@ -243,6 +266,7 @@ Anything else in the package is private and can move.
 - `type GroupRule`
 - `HeldIndex`
 - `type IconCellValue`
+- `type ImageWrite`
 - `type ImportResult`
 - `type KindDefs`
 - `LINE_REFS`
@@ -269,8 +293,11 @@ Anything else in the package is private and can move.
 - `type PageRow`
 - `type PageTextCellValue`
 - `type PagedSupports`
+- `type Pasted`
 - `type PeekShows`
 - `type PictureValue`
+- `type Placeholder`
+- `type PlaceholderShow`
 - `type PreviewLength`
 - `type QueryAnswer`
 - `type QueryGroupHead`
@@ -323,6 +350,7 @@ Anything else in the package is private and can move.
 - `type Value`
 - `type ViewConfig`
 - `type ViewKind`
+- `type ViewNouns`
 - `WINDOW_MAX`
 - `type WriteAnswer`
 - `type WriteRequest`
@@ -337,9 +365,12 @@ Anything else in the package is private and can move.
 - `applyViewQuery`
 - `blankCells`
 - `calendarOf`
+- `canCheck`
 - `canClearFilters`
 - `canWrap`
 - `cardPreview`
+- `checkGroups`
+- `checkStateOf`
 - `choiceArgs`
 - `cleanRich`
 - `clearCells`
@@ -349,6 +380,7 @@ Anything else in the package is private and can move.
 - `copyFilters`
 - `copySorts`
 - `copyValueText`
+- `csvText`
 - `dateGroup`
 - `dateGroupSpan`
 - `dateInputText`
@@ -357,6 +389,8 @@ Anything else in the package is private and can move.
 - `dayOf`
 - `defaultValues`
 - `duplicateFilter`
+- `editText`
+- `exactText`
 - `exportCSV`
 - `fieldById`
 - `fillDown`
@@ -412,15 +446,20 @@ Anything else in the package is private and can move.
 - `isUnlisted`
 - `isWritable`
 - `joinRich`
+- `keepLinks`
 - `limitRows`
 - `limitsRows`
+- `listCard`
 - `listOwnFields`
+- `listPlaceholder`
 - `listRows`
 - `makeView`
 - `moveField`
 - `moveFieldBefore`
 - `moveGroupBefore`
 - `moveSortBefore`
+- `namesFrom`
+- `namesText`
 - `nestResult`
 - `newId`
 - `newRowValues`
@@ -429,6 +468,7 @@ Anything else in the package is private and can move.
 - `openIn`
 - `openRef`
 - `openTip`
+- `optionNamed`
 - `optionOf`
 - `orderAt`
 - `orderMoves`
@@ -445,12 +485,15 @@ Anything else in the package is private and can move.
 - `parseDelimited`
 - `parseRef`
 - `parseTSV`
+- `pasteBlock`
 - `pasteText`
 - `peekListFields`
 - `peekListView`
 - `peekShows`
 - `pendingRowAt`
 - `pendingRowId`
+- `pickedText`
+- `picksById`
 - `placeOf`
 - `plainText`
 - `positionalOrder`
@@ -458,11 +501,14 @@ Anything else in the package is private and can move.
 - `previewLength`
 - `primaryField`
 - `queryOfView`
+- `readCSVText`
+- `readNumber`
 - `readPageParams`
 - `readSpan`
 - `refInfo`
 - `refKind`
 - `refLimit`
+- `refNames`
 - `refResolver`
 - `relativeDay`
 - `relativeSpan`
@@ -495,6 +541,7 @@ Anything else in the package is private and can move.
 - `setRowIcon`
 - `setWidth`
 - `setWrap`
+- `shortAge`
 - `shortWhen`
 - `shownCover`
 - `shownFields`
@@ -519,6 +566,7 @@ Anything else in the package is private and can move.
 - `toTSV`
 - `toggleGroup`
 - `toggleSubgroup`
+- `toggledCheck`
 - `typeOf`
 - `ungroupFilter`
 - `unhideRows`
@@ -527,6 +575,7 @@ Anything else in the package is private and can move.
 - `unitSpaced`
 - `viewForPage`
 - `viewQuery`
+- `viewWords`
 - `visibleRows`
 - `widthOf`
 - `withThisPage`
@@ -611,5 +660,12 @@ Anything else in the package is private and can move.
 - `parseNdjsonLines`
 - `readRows`
 - `sha256Hex`
+
+## `@parasolui/views/row-store`
+
+- `type Entries`
+- `type RowStore`
+- `type RowStoreOptions`
+- `rowStore`
 
 ## `@parasolui/views/styles/views.css` (file)

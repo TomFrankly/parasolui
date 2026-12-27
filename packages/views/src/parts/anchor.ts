@@ -24,6 +24,9 @@ export type KeepInPlace = {
 	relaid?: (changed: (() => void) | null) => void
 }
 
+/** The keys that move the selection, and the view with it. */
+const MOVES = /^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/
+
 /** How long the width stays still before the row's place is taken from where it is again. */
 const SETTLE_MS = 250
 
@@ -76,7 +79,7 @@ export function keepInPlace(opts: KeepInPlace) {
 		const onScroll = () => {
 			if (!frame) note()
 		}
-		/** You scrolled while it settled: your scroll wins, and the row's place is taken again from there. */
+		/** You scrolled, or moved the selection with a key, while it settled: where you went wins, and the row's place is taken again from there. */
 		const onUserScroll = () => {
 			if (!frame) return
 			cancelAnimationFrame(frame)
@@ -96,6 +99,7 @@ export function keepInPlace(opts: KeepInPlace) {
 		// changed by then: that place is already the reflowed one.
 		const onKey = (e: KeyboardEvent) => {
 			pressed = rowOf(e) ?? pressed
+			if (MOVES.test(e.key)) onUserScroll()
 			if (!frame) note()
 			requestAnimationFrame(() => frame || sc.clientWidth !== width || note())
 		}

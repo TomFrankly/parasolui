@@ -118,8 +118,13 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		min-height: var(--parasol-space-10);
-		padding: 0 var(--parasol-space-1) 0 var(--parasol-space-1-5);
+		padding: 0 var(--dv-column-inset, var(--parasol-space-2));
 		white-space: nowrap;
+	}
+	/* The name is a button whose padding and border hang outside the inset, so its pill (not its
+	   hover fill) starts at the cards' edge. */
+	.dv-head :global(.dv-name) {
+		margin-inline-start: calc(-1 * (var(--parasol-space-1-5) + 1px));
 	}
 	.dv-head.grabs {
 		cursor: grab;
@@ -130,7 +135,6 @@
 	.dv-plain {
 		display: flex;
 		min-width: 0;
-		padding-inline: var(--parasol-space-1-5);
 	}
 	/* A Tag keeps its width elsewhere (flex: none); here the name is what gives way. */
 	.dv-head :global(.parasol-tag) {

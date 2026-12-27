@@ -28,7 +28,7 @@ export class GroupNotes {
 	readonly #indexed: number[] = []
 	#behind = false
 	/** Each group's rows' places in `ids`, in the group's order, by its number: a group's rows array reads as many as it holds. */
-	readonly places: number[][] = []
+	readonly places: (number[] | Int32Array)[] = []
 
 	constructor(ids: readonly string[]) {
 		this.ids = ids
@@ -48,6 +48,15 @@ export class GroupNotes {
 		return this.places.length - 1
 	}
 
+	/** A new group of these rows, all there from the start: its number. */
+	hold(rows: readonly string[], places: number[] | Int32Array): number {
+		this.places.push(places)
+		this.#indexed.push(0)
+		this.#behind = true
+		this.name(rows, this.places.length - 1)
+		return this.places.length - 1
+	}
+
 	/** Group g's rows are now `rows`: what's noted for g holds for it, to its length. */
 	name(rows: readonly string[], g: number) {
 		notesIn.set(rows, { notes: this, g })
@@ -55,7 +64,9 @@ export class GroupNotes {
 
 	/** Notes that the row at place `i` of `ids` goes into group g, after the rows it holds. */
 	add(g: number, i: number) {
-		this.places[g].push(i)
+		let places = this.places[g]
+		if (!Array.isArray(places)) this.places[g] = places = Array.from(places)
+		places.push(i)
 		this.#behind = true
 	}
 
@@ -132,6 +143,31 @@ const notesIn = new WeakMap<readonly string[], { notes: GroupNotes; g: number }>
  */
 const placesIn = new WeakMap<readonly string[], { ids: readonly string[]; at: Int32Array } | { notes: GroupNotes; groups: { g: number; n: number; start: number }[] }>()
 
+/** The source's rows a group's rows, or a list made from groups, are some of: undefined for any other list. */
+export function idsBehind(list: readonly string[]): readonly string[] | undefined {
+	const p = placesIn.get(list)
+	return p ? ('at' in p ? p.ids : p.notes.ids) : notesIn.get(list)?.notes.ids
+}
+const behind = new WeakMap<readonly string[], ArrayLike<number>>()
+/** Each row's place in `idsBehind`, in the list's order. A group's can hold more after them: those of rows it got since. */
+export function placesBehind(list: readonly string[]): ArrayLike<number> | undefined {
+	const group = notesIn.get(list)
+	if (group) return group.notes.places[group.g]
+	const p = placesIn.get(list)
+	if (!p) return undefined
+	let out = behind.get(list)
+	if (out) return out
+	const places = new Int32Array(list.length)
+	if ('at' in p) {
+		for (let i = 0; i < p.at.length; i++) if (p.at[i] >= 0) places[p.at[i]] = i
+	} else
+		for (const { g, n, start } of p.groups) {
+			const from = p.notes.places[g]
+			for (let k = 0; k < n; k++) places[start + k] = from[k]
+		}
+	behind.set(list, (out = places))
+	return out
+}
 /** Where `id` is in a list made from groups (onceIn, rowsOf), -1 when it isn't; undefined for any other list. */
 export function placeInList(list: readonly string[]): ((id: string) => number) | undefined {
 	const p = placesIn.get(list)
@@ -180,7 +216,7 @@ function notesOf(groups: readonly Group[]): GroupNotes | null | undefined {
 }
 
 /** Each group's places in the notes' `ids`, as many as its rows. */
-const placesOf = (notes: GroupNotes, g: Group): number[] | undefined => {
+const placesOf = (notes: GroupNotes, g: Group): number[] | Int32Array | undefined => {
 	const n = g.rows.length ? notesIn.get(g.rows) : undefined
 	return n && notes.places[n.g]
 }

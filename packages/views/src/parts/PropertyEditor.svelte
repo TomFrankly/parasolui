@@ -1,6 +1,6 @@
 <!--
   Edit property (Notion's): one property's settings, the same in a popover (PropertyPopover: a
-  column's header menu, a page's property name) and as a page of the view's settings (View settings
+  column's header menu, a page's property name) and as a page of the view's settings (Customize view
   › Properties › the property). Its name, type and description; what its type has of its own
   (a choice's Sort and options, ChoiceOptions, a number's format, decimal places and unit, a date's
   format and clock, a relation's database, Limit and "Show on <database>", a person's Limit, a
@@ -133,6 +133,7 @@
 	// Date: format and clock.
 	const DATE_FORMATS: Pick<DateFormat>[] = [
 		{ id: 'full', label: 'Full date' },
+		{ id: 'hide-year', label: 'Full date, hide this year' },
 		{ id: 'mdy', label: 'Month/Day/Year' },
 		{ id: 'dmy', label: 'Day/Month/Year' },
 		{ id: 'ymd', label: 'Year/Month/Day' },
@@ -192,7 +193,7 @@
 			<Input
 				bind:value={name}
 				class="{panelField} dvpe-name-field min-w-0"
-				aria-label="Property name"
+				aria-label="{vm.words.Property} name"
 				placeholder="Name"
 				disabled={!can}
 				oninput={() => (typing = true)}
@@ -206,7 +207,7 @@
 
 		{#if canType}
 			<SettingRow size="sm" label="Type">
-				<PanelPick items={vm.addChoices} key={(c: AddChoice) => c.key} label={(c: AddChoice) => c.label} icon={(c: AddChoice) => c.icon} selected={typeIs} onSelect={pickType} search={false} listLabel="Property types" align="end" name="Type" value={typeLabel} valueIcon={typeIcon} testid="prop-type" itemTestid={(c: AddChoice) => `prop-type-${c.kind ? `kind-${c.kind.id}` : c.type}`} />
+				<PanelPick items={vm.addChoices} key={(c: AddChoice) => c.key} label={(c: AddChoice) => c.label} icon={(c: AddChoice) => c.icon} selected={typeIs} onSelect={pickType} search={false} listLabel="{vm.words.Property} types" align="end" name="Type" value={typeLabel} valueIcon={typeIcon} testid="prop-type" itemTestid={(c: AddChoice) => `prop-type-${c.kind ? `kind-${c.kind.id}` : c.type}`} />
 			</SettingRow>
 		{:else}
 			<SettingRow size="sm" label="Type"><span class="dvpe-value"><ParasolIcon name={typeIcon} class="size-3.5" />{typeLabel}</span></SettingRow>
@@ -224,7 +225,7 @@
 					id="dvpe-desc-{f.id}"
 					bind:value={description}
 					class={panelField}
-					placeholder="Describe this property’s purpose"
+					placeholder="Describe this {vm.words.property}’s purpose"
 					oninput={() => (typingDesc = true)}
 					onblur={commitDescription}
 					onkeydown={(e) => {
@@ -278,7 +279,7 @@
 		{/if}
 		{#if can && f.type === 'ref'}
 			<SettingRow size="sm" label="Limit">
-				<PanelPick items={LIMITS} key={(o: Pick<'one' | 'many'>) => o.id} label={(o: Pick<'one' | 'many'>) => o.label} selected={(o: Pick<'one' | 'many'>) => o.id === (f.many ? 'many' : 'one')} onSelect={(o: Pick<'one' | 'many'>) => !!f.many !== (o.id === 'many') && s.updateField?.(f.id, { many: o.id === 'many' })} search={false} listLabel="Limit" align="end" name="Limit" value={f.many ? 'No limit' : LIMITS[0].label} testid="prop-limit" itemTestid={(o: Pick<'one' | 'many'>) => `prop-limit-${o.id}`} />
+				<PanelPick items={LIMITS} key={(o: Pick<'one' | 'many'>) => o.id} label={(o: Pick<'one' | 'many'>) => o.label} selected={(o: Pick<'one' | 'many'>) => o.id === (f.many ? 'many' : 'one')} onSelect={(o: Pick<'one' | 'many'>) => vm.setLimit(f.id, o.id === 'many')} search={false} listLabel="Limit" align="end" name="Limit" value={f.many ? 'No limit' : LIMITS[0].label} testid="prop-limit" itemTestid={(o: Pick<'one' | 'many'>) => `prop-limit-${o.id}`} />
 			</SettingRow>
 		{/if}
 		{#if can && isRelation && s.setReverse && (target || f.reverse)}
@@ -304,7 +305,7 @@
 		{/if}
 
 		{#if can && isFormula && s.setFormula}
-			<Button variant="outline" size="sm" class="self-start" onclick={() => ((vm.formulaFor = f.id), ondone?.())} data-testid="prop-edit-formula"><ParasolIcon name="lucide:braces" class="size-3.5" />Edit formula</Button>
+			<Button variant="outline" size="sm" class="self-start" onclick={() => ((vm.formulaFor = f.id), ondone?.())} data-testid="prop-edit-formula"><ParasolIcon name="lucide:braces" class="size-3.5" />{vm.formulaLabel(f)}</Button>
 		{/if}
 
 		</div>
@@ -312,10 +313,10 @@
 		{#if can && ((s.duplicateField && !f.primary) || (s.removeField && !f.primary))}
 			<div class="dvpe-actions">
 				{#if s.duplicateField && !f.primary}
-					<button type="button" class="dvpe-row parasol-focus-inset" onclick={duplicate} data-testid="prop-duplicate"><ParasolIcon name="lucide:copy-plus" />Duplicate property</button>
+					<button type="button" class="dvpe-row parasol-focus-inset" onclick={duplicate} data-testid="prop-duplicate"><ParasolIcon name="lucide:copy-plus" />Duplicate {vm.words.property}</button>
 				{/if}
 				{#if s.removeField && !f.primary}
-					<button type="button" class="dvpe-row dvpe-danger parasol-focus-inset" onclick={remove} data-testid="prop-delete"><ParasolIcon name="lucide:trash-2" />Delete property</button>
+					<button type="button" class="dvpe-row dvpe-danger parasol-focus-inset" onclick={remove} data-testid="prop-delete"><ParasolIcon name="lucide:trash-2" />Delete {vm.words.property}</button>
 				{/if}
 			</div>
 		{/if}
@@ -370,7 +371,7 @@
 	/* A setting's name takes the room it needs, not a fixed 8em, so a long value ("Number with
 	   commas") stays on the name's line in a popover this narrow; a name and value too wide for one
 	   line still put the value under it. */
-	.dvpe :global(.parasol-setting-label) {
+	.dvpe :global(.parasol-setting-text) {
 		flex-basis: auto;
 	}
 	/* Sections (the name and type, Description, Options, a type's own settings, the actions) are
@@ -419,11 +420,15 @@
 		width: var(--parasol-menu-icon, var(--parasol-space-3-5));
 		height: var(--parasol-menu-icon, var(--parasol-space-3-5));
 	}
-	.dvpe-row:hover {
-		background: var(--parasol-tint-hover);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.dvpe-row:hover {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
 	}
-	.dvpe-row.dvpe-danger:hover {
-		color: var(--destructive-text);
+	@media (hover: hover) {
+		.dvpe-row.dvpe-danger:hover {
+			color: var(--destructive-text);
+		}
 	}
 </style>

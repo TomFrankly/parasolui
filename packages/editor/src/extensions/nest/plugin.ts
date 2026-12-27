@@ -6,15 +6,16 @@
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
 import { ReplaceAroundStep } from 'prosemirror-transform';
-import { Decoration, DecorationSet } from 'prosemirror-view';
-import { decorateAll, forView, redecorate } from '../../core/decorations';
+import { Decoration } from 'prosemirror-view';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
+import { nodesIn } from '../../model/blocks';
 import { drawGap } from '../../core/gaps';
 import { depthOf, nests } from '../../model/depth';
 
 /** How far each depth draws a block in, in rem: a list row's indent, so a block nested under a row lines up with its text. */
 export const NEST_INDENT_REM = 1.5;
 
-export const nestKey = new PluginKey<DecorationSet>('nest');
+export const nestKey = new PluginKey<BlockDecorations>('nest');
 
 /** How a nested block is drawn in, as DOM attributes; null for a block at the top or one that draws its own depth (a list row). */
 export function nestedAttrs(node: Node): { class: string; 'data-depth': string; style: string } | null {
@@ -38,7 +39,7 @@ export function drawDepth(node: Node, el: unknown): void {
 /** The nested blocks' decorations in a span of the page (only the blocks a change touched). */
 function build(doc: Node, span: { from: number; to: number }): Decoration[] {
 	const found: Decoration[] = [];
-	doc.nodesBetween(span.from, span.to, (node, pos) => {
+	nodesIn(doc, span.from, span.to, (node, pos) => {
 		if (!node.isBlock) return false;
 		const attrs = nestedAttrs(node);
 		if (attrs) found.push(Decoration.node(pos, pos + node.nodeSize, attrs));
@@ -72,7 +73,7 @@ function typeChanges(trs: readonly Transaction[]): { pos: number; depth: number 
 }
 
 export const nestPlugin = () =>
-	new Plugin<DecorationSet>({
+	new Plugin<BlockDecorations>({
 		key: nestKey,
 		state: {
 			init: (_, state) => decorateAll(state.doc, build),

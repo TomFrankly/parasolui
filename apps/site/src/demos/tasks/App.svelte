@@ -1,29 +1,36 @@
 <!--
   Tasks: a task manager built on the kit. The sidebar has the smart lists (Inbox, Today, Upcoming)
   with their counts, then Projects: the projects list itself, and each active project under it.
-  A list is ViewHost's List layout over every task; a project shows its tasks in four views as
-  tabs (To do, Board, Calendar, All tasks); Projects is a table of the projects with their
-  progress. A task opens in the side pane; a project opens its tasks. Checking a repeating task
+  A list is ViewHost's List layout over every task; a project shows its tasks in five views as
+  tabs (To do, Cards, Board, Calendar, All tasks); Projects is a table of the projects with their
+  progress. A task opens in a center peek; a project opens its tasks. Checking a repeating task
   Done moves it to its next due date (store.svelte.ts). Its commands (commands.ts) run from the
-  command palette (⌘K, or Search in the sidebar). On a phone the shell is a stack: home is the
+  command palette (⌘K, or Search at the sidebar's foot, beside Settings and Theme, as every demo's). On a phone the shell is a stack: home is the
   sidebar, and a list or project is pushed over it.
 -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
 	import { refResolver, setRefResolver, type ViewConfig } from '@parasolui/views/core'
-	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection, shellTooltip, type SidebarButton } from '@parasolui/ui/desktop'
+	import { Button } from '@parasolui/ui/button'
+	import { InlineEdit } from '@parasolui/ui/inline-edit'
+	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
-	import { Toaster, createToaster } from '@parasolui/ui/toast'
+	import { Toaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
-	import type { IconName } from '@parasolui/ui/icon'
 	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, countOf, hueOfProject, linkResolver, projectViews, projects, tasks, watchDone } from './store.svelte'
+	import { ACTIVE, PROJECT_VIEWS, SMART, addProject, countOf, hueOfProject, inDays, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
+	import { lookRoot } from '../shared/appearance.svelte'
+	import { DemoChrome } from '../shared/chrome.svelte'
+	import DemoSettings from '../shared/DemoSettings.svelte'
+	import { FoldedSections } from '../shared/folded.svelte'
+	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import { PERSONAL } from '../shared/workspace'
 
-	const toaster = createToaster()
 	let host = $state<ReturnType<typeof ViewHost>>()
 
 	/** Where the demo is: a smart list's id, `projects`, or `project:<id>`. */
@@ -53,6 +60,8 @@
 	/** The active projects, as the sidebar lists them. */
 	const active = $derived(projects.rows.filter((p) => ACTIVE.includes(String(projects.cell(p, 'status').value))))
 	const counts = $derived(Object.fromEntries([...SMART.map((s) => [s.id, countOf(tasks, s.view)]), ...active.map((p) => [`project:${p}`, countOf(tasks, viewsOf(`project:${p}`)[0])])]))
+
+	const countText = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`
 
 	let width = $state(0)
 	let pushed = $state(false)
@@ -86,8 +95,10 @@
 
 	// Links name their task or project in every view; a click on one goes there.
 	const before = refResolver()
-	setRefResolver(linkResolver((id) => (id.startsWith('project:') ? go(id) : open(id.slice(5)))))
-	onDestroy(() => setRefResolver(before))
+	const links = linkResolver((id) => (id.startsWith('project:') ? go(id) : open(id.slice(5))))
+	setRefResolver(links)
+	// Put back what was there, unless a demo mounted since has set its own.
+	onDestroy(() => refResolver() === links && setRefResolver(before))
 
 	// A repeating task checked Done comes back on its next date: say so.
 	const fmt = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -96,9 +107,17 @@
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	const actions = new ActionRegistry()
+	/** Settings and the Theme menu, as every demo's sidebar foot opens them. General has Reset data. */
+	const chrome = new DemoChrome([{ id: 'general', label: 'General', icon: 'lucide:settings', keywords: ['Reset data', 'Start over'] }])
+	function reset() {
+		resetData()
+		chrome.settingsOpen = false
+	}
 	actions.register(
 		{ id: 'app.palette', label: 'Search commands', group: 'App', keys: ['Mod+K'], inFields: true, hidden: true, run: () => (palette = true) },
-		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at) }),
+		{ id: 'app.resetData', label: 'Reset data', group: 'App', icon: 'lucide:rotate-ccw', aliases: ['restore data', 'start over'], run: reset },
+		...tasksCommands({ current: () => place, go, open, openPalette: (at) => (paletteAt = at), newProject }),
+		...chrome.actions(() => (paletteAt = 'theme.set')),
 	)
 	// The view's own commands, for whichever host is on screen (Tasks or Projects).
 	$effect(() => {
@@ -111,34 +130,94 @@
 	$effect(() => (root ? demoKeys(root, (e) => actions.handleKey(e)) : undefined))
 	const paletteKeys = formatKey('Mod+K', hostPlatform() === 'mac')
 	const search = () => (palette = true)
+	/** Adds a task to the list on screen, due when the list needs it to be to show there; the projects page has no list, so there it goes to the Inbox. */
+	async function newTask() {
+		if (isProjects) await go('inbox')
+		else if (narrow) pushed = true
+		await tick()
+		const due = place === 'today' ? inDays(0) : place === 'upcoming' ? inDays(1) : null
+		let id = ''
+		tasks.transact('New task', () => {
+			id = tasks.addRow()
+			host?.model().fillNew(id)
+			if (due) tasks.write([{ row: id, field: 'due', value: due }])
+		})
+		await tick()
+		host?.rename(id)
+	}
+	const sections = new FoldedSections('tasks')
+	/** The project whose name is being typed in the sidebar. */
+	let naming = $state<string | null>(null)
+	/** Adds a project and names it in its sidebar row; Esc keeps it as New project. */
+	function newProject() {
+		const id = addProject('New project')
+		made[`project:${id}`] = projectViews(id)
+		sections.set('projects', true)
+		// On a phone the sidebar is the stack's home.
+		if (narrow) pushed = false
+		naming = id
+	}
+	function named(id: string, text: string | null) {
+		if (naming !== id) return
+		naming = null
+		if (text) projects.write([{ row: id, field: 'name', value: text }], 'Rename project')
+		void go(`project:${id}`)
+	}
+	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New task', onclick: () => void newTask(), testid: 'tasks-new' }]
 </script>
 
 {#snippet nav()}
-	{#if !narrow}
-		<SidebarSection>
-			<SidebarItem icon="lucide:search" label="Search" title={{ text: 'Search commands', keys: paletteKeys }} onclick={search} />
-		</SidebarSection>
-	{/if}
 	<SidebarSection>
 		{#each SMART as s (s.id)}
-			<SidebarItem icon={s.icon as IconName} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
+			<SidebarItem icon={{ type: 'icon', name: s.icon, color: s.hue }} label={s.name} count={counts[s.id] || undefined} active={place === s.id} onclick={() => go(s.id)} />
 		{/each}
 	</SidebarSection>
-	<SidebarSection label="Projects">
+	<SidebarSection label="Projects" bind:open={() => sections.open('projects'), (v) => sections.set('projects', v)}>
+		{#snippet actions()}
+			<Button variant="ghost" size="icon-xs" aria-label="New project" onclick={newProject} data-testid="tasks-new-project" {@attach shellTooltip('New project')}>
+				<ParasolIcon name="lucide:plus" class="size-4" />
+			</Button>
+		{/snippet}
 		<SidebarItem icon="lucide:folders" label="All projects" active={isProjects} onclick={() => go('projects')} />
 		{#each active as p (p)}
-			<SidebarItem hue={hueOfProject(p) as Hue} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} />
+			{#if naming === p}
+				<li>
+					<InlineEdit editing value={String(projects.cell(p, 'name').value ?? '')} label="Project name" placeholder="New project" fieldClass="m-0 h-7 w-full px-2 py-0" oncommit={(text) => named(p, text)} oncancel={() => named(p, null)} data-testid="tasks-project-name" />
+				</li>
+			{:else}
+				<SidebarItem hue={hueOfProject(p) as Hue} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} />
+			{/if}
 		{/each}
 	</SidebarSection>
 {/snippet}
 
-<div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} data-testid="tasks">
+<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
+{#snippet foot()}
+	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and tasks" testid="tasks" workspace={PERSONAL} />
+{/snippet}
+
+<!-- A smart list's title and how many tasks it has, at the top of its column. -->
+{#snippet heading()}
+	<h2 class="tk-title text-foreground-strong">{title}</h2>
+	<p class="tk-count text-muted-foreground">{countText(counts[place] ?? 0)}</p>
+{/snippet}
+
+<div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="tasks">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search tasks" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
-			<Sidebar title="Tasks" label="Lists and projects" width={SIDEBAR}>{@render nav()}</Sidebar>
+			<Sidebar title={narrow ? 'Tasks' : undefined} toggleAt="start" buttons={sideButtons} label="Lists and projects" width={SIDEBAR} footer={foot}>{@render nav()}</Sidebar>
 		{/snippet}
 		{#snippet overlay()}
 			<Toaster {toaster} undoKey hotkeysWithin={root} />
+			<DemoSettings {chrome} phone={narrow}>
+				{#snippet page(p)}
+					{#if p.id === 'general'}
+						<SettingRow label="Reset data" description="Puts back the tasks and projects the demo ships with. Your edits are lost.">
+							<Button size="sm" variant="secondary" onclick={reset} data-testid="tasks-reset-data">Reset</Button>
+						</SettingRow>
+					{/if}
+				{/snippet}
+			</DemoSettings>
 		{/snippet}
 		{#if width && view}
 			{#if isProjects}
@@ -151,6 +230,8 @@
 						{view}
 						{views}
 						bind:opened
+						heading={projectOf(place) ? undefined : heading}
+						container={root ?? 'parent'}
 						tabs={!!projectOf(place) && !narrow}
 						toolbar={projectOf(place) ? 'full' : 'compact'}
 						history="none"
@@ -159,21 +240,22 @@
 						holdRows
 						viewMin={300}
 						{toaster}>
-						{#snippet lead()}
-							{#if !projectOf(place)}<h2 class="tk-title text-foreground-strong truncate font-semibold">{title}</h2>{/if}
-						{/snippet}
 					</ViewHost>
 				{/key}
 			{/if}
 		{/if}
 	</DesktopShell>
-	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and tasks" container="parent" screen={narrow} />
+	<CommandPalette bind:open={palette} bind:at={paletteAt} {actions} hues={paletteHue} placeholder="Search commands and tasks" container="parent" screen={narrow || undefined} />
 </div>
 
 <style>
 	.tk-title {
-		min-width: 0;
 		margin: 0;
-		font-size: var(--parasol-type-body);
+		font-size: var(--parasol-type-page-h2);
+		font-weight: var(--parasol-font-weight-semibold);
+	}
+	.tk-count {
+		margin: var(--parasol-space-1) 0 0;
+		font-size: var(--parasol-type-label);
 	}
 </style>

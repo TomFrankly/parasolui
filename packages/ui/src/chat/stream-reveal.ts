@@ -36,6 +36,7 @@ export class StreamReveal {
 	#frameAt = 0
 	#frame = 0
 	#finished = false
+	#scan: Scan = newScan()
 
 	/** `paint` gets the text to show, and whether it is the whole, finished text. */
 	constructor(
@@ -62,6 +63,7 @@ export class StreamReveal {
 			this.#arrivals = []
 			this.#rate = START_RATE
 		}
+		if (!text.startsWith(this.#text)) this.#scan = newScan()
 		const grew = text.length > this.#text.length
 		this.#text = text
 		this.#finished = finished
@@ -80,6 +82,7 @@ export class StreamReveal {
 		this.stop()
 		this.#text = ''
 		this.#cursor = this.#shown = 0
+		this.#scan = newScan()
 		this.#arrivals = []
 		this.#rate = START_RATE
 		this.#finished = false
@@ -129,7 +132,7 @@ export class StreamReveal {
 		}
 
 		const reach = Math.floor(this.#cursor)
-		const end = this.#finished && reach >= text.length ? text.length : revealEnd(text, reach)
+		const end = this.#finished && reach >= text.length ? text.length : revealEnd(text, reach, this.#scan)
 		if (this.#finished && end >= text.length) {
 			this.#shown = text.length
 			this.#frameAt = 0
@@ -156,16 +159,26 @@ function skipLinkTarget(text: string, cursor: number): number {
 }
 
 /**
- * How much of `text` to show when the reveal has reached `reach`: back to the last whole word,
- * and before any Markdown that can't render yet.
+ * Where markdownSafeEnd may start on the same text grown longer: a line's start with every mark
+ * before it settled. `open` lists the closing characters a mark before it still waits for: with
+ * none of them since, that mark is read the same way again. `closed` is the last such place that
+ * waits for nothing, and `length` how much text was read (a tab can move the end back a word).
  */
-export function revealEnd(text: string, reach: number): number {
+type Scan = { at: number; open: string; closed: number; length: number }
+const newScan = (): Scan => ({ at: 0, open: '', closed: 0, length: 0 })
+
+/**
+ * How much of `text` to show when the reveal has reached `reach`: back to the last whole word,
+ * and before any Markdown that can't render yet. `scan` carries over from the last call on the
+ * same text, which may only have grown since (StreamReveal starts a new one when it didn't).
+ */
+export function revealEnd(text: string, reach: number, scan?: Scan): number {
 	let end = Math.min(reach, text.length)
 	if (end < text.length && !/\s/.test(text[end])) {
 		const space = Math.max(text.lastIndexOf(' ', end - 1), text.lastIndexOf('\n', end - 1))
 		end = space + 1
 	}
-	return markdownSafeEnd(text.slice(0, end), text)
+	return markdownSafeEnd(text.slice(0, end), text, scan)
 }
 
 const isTableRow = (line: string) => /^\s*\|/.test(line)
@@ -175,15 +188,31 @@ const isTableRow = (line: string) => /^\s*\|/.test(line)
  * bold, italics and links are held back (up to a limit, past which they show as they are), as is
  * a bare list or heading marker and a table row or table still forming.
  */
-export function markdownSafeEnd(text: string, full = text): number {
+export function markdownSafeEnd(text: string, full = text, scan: Scan = newScan()): number {
 	const n = text.length
-	let i = 0
+	if (n < scan.length) Object.assign(scan, newScan())
+	scan.length = n
+	let i = scan.at
+	let open = scan.open
+	for (const close of open)
+		if (text.includes(close, i)) {
+			i = scan.closed
+			open = ''
+			break
+		}
+	/** A mark with no close yet, read as plain text: a close that comes later changes that. */
+	const wait = (close: string) => {
+		if (!open.includes(close)) open += close
+	}
 	const hold = (at: number, limit: number) => (n - at > limit ? -1 : at)
 
 	while (i < n) {
 		const lineEnd = text.indexOf('\n', i)
 		const atLine = i === 0 || text[i - 1] === '\n'
 		if (atLine) {
+			scan.at = i
+			scan.open = open
+			if (!open) scan.closed = i
 			const line = lineEnd === -1 ? text.slice(i) : text.slice(i, lineEnd)
 			if (isTableRow(line)) {
 				// A row shows once it's whole; a table once its header has its divider line.
@@ -213,6 +242,7 @@ export function markdownSafeEnd(text: string, full = text): number {
 			if (close === -1) {
 				const cut = hold(i, 160)
 				if (cut === -1) {
+					wait('`')
 					i++
 					continue
 				}
@@ -231,7 +261,9 @@ export function markdownSafeEnd(text: string, full = text): number {
 					continue
 				}
 				const cut = hold(i, 180)
-				if (cut === -1 || rest.includes(ch)) {
+				const next = rest.indexOf(ch)
+				if (cut === -1 || next !== -1) {
+					if (next === -1 || next === rest.length - 1) wait(ch)
 					i++
 					continue
 				}
@@ -264,6 +296,7 @@ export function markdownSafeEnd(text: string, full = text): number {
 			if (labelEnd === -1) {
 				const cut = hold(i, 300)
 				if (cut === -1) {
+					wait(']')
 					i++
 					continue
 				}
@@ -278,6 +311,7 @@ export function markdownSafeEnd(text: string, full = text): number {
 			if (close === -1) {
 				const cut = hold(i, 300)
 				if (cut === -1) {
+					wait(')')
 					i++
 					continue
 				}

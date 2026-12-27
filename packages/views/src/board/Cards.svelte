@@ -9,10 +9,13 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import Card from '../gallery/Card.svelte'
 	import { pressItem } from '../parts/items'
-	import { RowWindow, edgeFadeOptions, listFade } from '@parasolui/ui/list'
+	import { RowWindow, edgeFadeOptions, listFade, searchScrollsToTop } from '@parasolui/ui/list'
+	import { markScrolls } from '@parasolui/ui/desktop'
 	import { isGrown } from '../core/columns'
 	import { placeInGroup } from '../core/group-places'
 	import { windowWhileFilling } from '../parts/hold-top.svelte'
+	import { subgroupColumn } from './subgroups'
+	import { joinPlace, keepPlace } from '../parts/view-place.svelte'
 
 	let {
 		vm,
@@ -48,32 +51,31 @@
 	 * card and a place for every row of the column.
 	 */
 	const placed = $derived(vm.filling || isGrown(vm.source.rows))
-	let made = new Map<string, { key: string }>()
-	function cardAt(i: number) {
-		const id = group.rows[i]
-		let it = made.get(id)
-		if (!it) {
-			// Only ever the cards drawn lately.
-			if (made.size > 4000) made = new Map()
-			made.set(id, (it = { key: id }))
-		}
-		return it
-	}
+	/** The column's cards by place, so a card added to a long column costs what's drawn, not every card. */
+	const list = $derived({ count: group.rows.length, at: (i: number) => ({ key: group.rows[i] }), indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 })
 	// While the rows come in parts, a column draws the cards near its screen however few it holds:
 	// a part would otherwise draw every card of a short column again.
 	const whileFilling = windowWhileFilling(() => vm, () => win)
-	const win = new RowWindow(
-		() => group.rows.map((id) => ({ key: id })),
-		() => 120,
+	const win: RowWindow<{ key: string }> = new RowWindow(
+		() => [],
+		() => 0,
 		{
 			threshold: 60,
 			windowed: whileFilling.windowed,
 			overscanNow: whileFilling.overscan,
 			// The card being renamed stays drawn while the column scrolls, so its title keeps the text.
 			pins: () => [vm.renaming],
-			positional: () => (placed ? { count: group.rows.length, at: cardAt, indexOf: (key: string) => placeInGroup(group.rows, key), estimate: 120 } : null),
+			positional: () => (placed ? list : null),
+			whole: () => list,
+			// A column that scrolls itself. One with every card drawn has no gap for the browser's own anchoring to hold, and sub-grouped columns share a scroller.
+			anchor: () => subgroup === undefined && win.on,
 		},
 	)
+
+	// svelte-ignore state_referenced_locally (a column is drawn for one group and sub-group)
+	const place = subgroup === undefined ? keepPlace(() => vm, `column:${group.key}`, () => ({ win, keys: (id) => [id] })) : null
+	// svelte-ignore state_referenced_locally
+	if (subgroup !== undefined) joinPlace(() => vm, 'board', win, (id, g) => (g === null || g === subgroupColumn(subgroup, group.key) ? [id] : []), () => el)
 
 	// In a sub-group the column is as tall as its cards and the board scrolls, not the column: the
 	// cards drawn are those near the board's screen, from where the column sits in it. Without this a
@@ -93,13 +95,16 @@
 	})
 </script>
 
-<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach subgroup === undefined && win.scroller} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={el} class="dv-cards" data-drop-group={group.key} data-drop-subgroup={subgroup} {@attach markScrolls()} {@attach subgroup === undefined && win.scroller} {@attach place} {@attach subgroup === undefined && searchScrollsToTop(vm.view.search)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	<div class="dv-origin" {@attach win.body}></div>
 	{#if win.range.top}<div style:height="{win.range.top}px" aria-hidden="true"></div>{/if}
-	{#each win.visible as it, k (it.key)}
-		<div role="row" aria-rowindex={first + win.range.start + k} {@attach win.on && win.measure(it.key, gap)}>
-			<Card {vm} id={it.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, it.key, root, 'y')} />
-		</div>
+	{#each win.drawn as p (p.key)}
+		{#if 'gap' in p}<div style:height="{Math.max(0, p.gap - gap)}px" aria-hidden="true"></div>
+		{:else}
+			<div role="row" aria-rowindex={first + win.keyIndex(p.key)} {@attach win.on && win.measure(p.key, gap)}>
+				<Card {vm} id={p.key} group={group.key} fields={vm.fields} flow onpick={(e) => pressItem(e, vm, p.key, root, 'y')} />
+			</div>
+		{/if}
 	{/each}
 	{#if win.range.bottom}<div style:height="{win.range.bottom}px" aria-hidden="true"></div>{/if}
 	{@render children?.()}
@@ -116,6 +121,9 @@
 		min-height: calc(2 * var(--parasol-space-8));
 		padding: 0 var(--parasol-space-2) var(--parasol-space-2);
 		overflow-y: auto;
+	}
+	/* No rubber band, only while the column scrolls (markScrolls). */
+	.dv-cards:global([data-scrolls-y]) {
 		overscroll-behavior-y: none;
 	}
 	/* A column that scrolls keeps its cards centred: the scrollbar's gutter (14px, scrollbars.css)

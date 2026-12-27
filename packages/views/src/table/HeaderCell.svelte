@@ -23,16 +23,18 @@
 		col,
 		ongrab,
 		onpin,
+		onsizing,
 	}: {
 		vm: ViewModel
 		col: Column
 		ongrab: (e: PointerEvent) => void
 		/** Sizes every column as it shows (grown to fill the pane), so the one dragged is the only one that moves. */
 		onpin?: () => void
+		/** Its edge was taken to drag it wider or narrower (true), or let go. */
+		onsizing?: (on: boolean) => void
 	} = $props()
 
 	const f = $derived(col.field)
-	const sort = $derived(vm.view.sorts.find((s) => s.field === f.id))
 	const overrides = $derived(f.formula ? vm.overrides(f.id) : 0)
 	const editable = $derived(!!vm.source.can.editFields)
 	/** The app's own items for this property's menu (ViewHost's `fieldMenu`). */
@@ -82,6 +84,7 @@
 		const el = e.currentTarget as HTMLElement
 		el.setPointerCapture(e.pointerId)
 		resizing = true
+		onsizing?.(true)
 		measureLine(el)
 		const move = (ev: PointerEvent) => {
 			setWidth(vm.view, f.id, w + ev.clientX - start)
@@ -94,6 +97,7 @@
 		watchPointerEnd(window, () => {
 			el.removeEventListener('pointermove', move)
 			resizing = false
+			onsizing?.(false)
 		})
 	}
 
@@ -114,7 +118,7 @@
 	}
 </script>
 
-<div class="dv-head" class:sorted={!!sort} data-testid="header-{f.id}">
+<div class="dv-head" data-testid="header-{f.id}">
 	{#if renaming}
 		<InlineEdit editing value={f.name} label="Name of {f.name}" placeholder="Name" fieldClass="mx-1 my-0 h-6 w-auto flex-1 px-1.5 py-0 text-label" oncommit={rename} oncancel={() => (renaming = false)} />
 	{:else if typingUnit}
@@ -150,7 +154,6 @@
 						<ParasolIcon name={vm.icon(f)} class="size-3.5 shrink-0 opacity-60" />
 						<span class="dv-head-name" {@attach f.description ? shellTooltip({ text: f.description }) : undefined}>{f.name}</span>
 						{#if f.formula}<ParasolIcon name="lucide:braces" class="size-3 shrink-0 opacity-50" />{/if}
-						{#if sort}<ParasolIcon name={sort.dir === 'asc' ? 'lucide:arrow-up' : 'lucide:arrow-down'} class="size-3 shrink-0 text-primary" />{/if}
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
@@ -178,9 +181,10 @@
 				{#if !f.primary}
 					<DropdownMenu.Item onSelect={() => setHidden(vm.view, f.id, true)} data-testid="hide-{f.id}"><ParasolIcon name="lucide:eye-off" />Hide in this view</DropdownMenu.Item>
 				{/if}
-				{#if (!f.readOnly || (f.formula && vm.formulaEditor)) && vm.source.setFormula}
+				<!-- A formula property (read-only, with a `formula`) offers its editor even while its formula is still empty. -->
+				{#if (!f.readOnly || (f.formula !== undefined && vm.formulaEditor)) && vm.source.setFormula}
 					<DropdownMenu.Separator />
-					<DropdownMenu.Item onSelect={() => (vm.formulaFor = f.id)} data-testid="formula-{f.id}"><ParasolIcon name="lucide:braces" />{f.formula ? 'Edit formula…' : 'Fill from a formula…'}</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => (vm.formulaFor = f.id)} data-testid="formula-{f.id}"><ParasolIcon name="lucide:braces" />{f.formula || f.readOnly ? `${vm.formulaLabel(f)}…` : 'Fill from a formula…'}</DropdownMenu.Item>
 					{#if overrides}
 						<DropdownMenu.Item onSelect={() => vm.selectOverrides(f.id)} data-testid="select-overrides-{f.id}"><ParasolIcon name="lucide:square-dashed" />Select typed-over values ({overrides})</DropdownMenu.Item>
 						<DropdownMenu.Item onSelect={() => vm.clear(vm.source.rows.map((row) => ({ row, field: f.id })))}><ParasolIcon name="lucide:eraser" />Back to the formula everywhere</DropdownMenu.Item>
@@ -196,7 +200,7 @@
 				{#if editable}
 					<DropdownMenu.Separator />
 					<!-- After the menu has closed and handed focus back, so the popover keeps it. -->
-					<DropdownMenu.Item onSelect={() => setTimeout(() => vm.editProperty(f.id))} data-testid="edit-property-{f.id}"><ParasolIcon name="lucide:settings-2" />Edit property</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => setTimeout(() => vm.editProperty(f.id))} data-testid="edit-property-{f.id}"><ParasolIcon name="lucide:settings-2" />Edit {vm.words.property}</DropdownMenu.Item>
 					<DropdownMenu.Item onSelect={() => (renaming = true)}><ParasolIcon name="lucide:pencil" />Rename</DropdownMenu.Item>
 					{#if !f.readOnly && !f.primary}
 						<DropdownMenu.Sub>
@@ -238,7 +242,7 @@
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 					{#if !f.primary}
-						<DropdownMenu.Item variant="destructive" onSelect={() => vm.deleteProperty(f.id)} data-testid="delete-property-{f.id}"><ParasolIcon name="lucide:trash-2" />Delete property</DropdownMenu.Item>
+						<DropdownMenu.Item variant="destructive" onSelect={() => vm.deleteProperty(f.id)} data-testid="delete-property-{f.id}"><ParasolIcon name="lucide:trash-2" />Delete {vm.words.property}</DropdownMenu.Item>
 					{/if}
 				{/if}
 			</DropdownMenu.Content>
@@ -263,9 +267,23 @@
 		padding-inline-end: var(--parasol-space-1-5);
 	}
 	/* The whole header cell lights up, not just its button. */
-	.dv-head:hover,
 	.dv-head:has(:global([data-state='open'])) {
 		background: var(--parasol-tint-hover);
+	}
+	@media (hover: hover) {
+		.dv-head:hover {
+			background: var(--parasol-tint-hover);
+		}
+	}
+	/* A bare row gutter (nothing in it: a read-only table's margin) is the first column's own edge,
+	   so the first header lights up across it too, and its fill reaches the table's left edge. */
+	:global(.dv-all.bare:has(+ .dv-hcell .dv-head [data-state='open'])) {
+		background: linear-gradient(var(--parasol-tint-hover) 0 0), var(--background);
+	}
+	@media (hover: hover) {
+		:global(.dv-all.bare:has(+ .dv-hcell .dv-head:hover)) {
+			background: linear-gradient(var(--parasol-tint-hover) 0 0), var(--background);
+		}
 	}
 	.dv-head-name {
 		overflow: hidden;

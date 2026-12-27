@@ -13,7 +13,7 @@
 <Compare dontNote="The field shows a scrollbar on two lines, though it has room to grow." okNote="Type more lines: it grows to five with no scrollbar, then scrolls.">
 	{#snippet dont()}
 		<!-- The rule's own "don't": a field that always scrolls. -->
-		<textarea class="loose" aria-label="Message (don't)" rows="2" value={TEXT}></textarea>
+		<textarea class="loose parasol-field-text" aria-label="Message (don't)" rows="2" value={TEXT}></textarea>
 	{/snippet}
 	{#snippet ok()}
 		<div class="w-full"><ChatComposer bind:value onsubmit={() => {}} label="Message (do)" /></div>
@@ -25,6 +25,7 @@
 		width: 100%;
 		resize: none;
 		overflow-y: scroll;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-2);
 		border: 1px solid var(--border);
 		border-radius: var(--parasol-radius-8);

@@ -12,7 +12,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": true,
-			"description": "The Markdown text. A new value from outside (another version came in) replaces the text."
+			"description": "The Markdown text. A new value from outside (another version came in) merges in, keeping what was typed since; another file's replaces the text. Use `{#key id}` around it for each file."
 		},
 		{
 			"name": "label",
@@ -27,6 +27,13 @@
 			"type": "(text: string) => void",
 			"required": false,
 			"description": "Gets the whole text after each change."
+		},
+		{
+			"name": "onedit",
+			"kind": "event",
+			"type": "(edits: MarkdownSourceEdit[], text: () => string) => void",
+			"required": false,
+			"description": "Gets what each change changed, for a long file: the whole text isn't made until the app asks for it with `text()`, when it saves. Positions are in the text before the change; put several in from the last to the first."
 		},
 		{
 			"name": "onready",
@@ -49,7 +56,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "Turns on the browser's spell check. Default: true."
+			"description": "Turns on the browser's spell check, and on a touch screen the keyboard's autocorrect and capitals too. Default: true."
 		},
 		{
 			"name": "readOnly",
@@ -73,6 +80,28 @@
 			"required": false,
 			"default": "'mono'",
 			"description": "Monospaced (default) or the page's own font."
+		},
+		{
+			"name": "shared",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The text is edited in another editor too: a new value merges in, keeping this one's caret, scroll and undo."
+		},
+		{
+			"name": "language",
+			"kind": "prop",
+			"type": "Extension",
+			"required": false,
+			"description": "The language in place of Markdown, to edit a code file: a CodeMirror language (`javascript()`), colored with the theme's code syntax tokens unless it brings its own; `[]` for plain text. Default: Markdown. A new one swaps in place."
+		},
+		{
+			"name": "extensions",
+			"kind": "prop",
+			"type": "Extension",
+			"required": false,
+			"description": "The app's own CodeMirror extensions, after the editor's (line numbers, a minimap). A new list swaps in place, keeping the text, caret, scroll and undo."
 		},
 		{
 			"name": "class",

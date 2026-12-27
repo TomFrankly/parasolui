@@ -1,13 +1,12 @@
 /**
  * Code blocks' keys: Enter is a new line, Shift+Enter or ⌘Enter leaves the block (taking the text
- * after the caret along, Bifocal's), Backspace at the start makes it a paragraph; and ``` makes one.
- * Tab and Shift+Tab indent and outdent lines (Bifocal's `insertTabInCodeBlock` and
- * `outdentCodeBlockSelection`), unless the app's defaults turn Tab indentation off.
+ * after the caret along), Backspace at the start makes it a paragraph; and ``` makes one.
+ * Tab and Shift+Tab indent and outdent lines, unless the app's defaults turn Tab indentation off.
  */
 import { InputRule } from 'prosemirror-inputrules';
 import { ruleRefused } from '../../core/input-rules';
 import { TextSelection, type Command } from 'prosemirror-state';
-import { keptBlockAttrs, setBlockKeeping } from '../../model/blocks';
+import { keptBlockAttrs, setBlockKeeping, turnBlocks } from '../../model/blocks';
 import { depthOf, keepDepth } from '../../model/depth';
 import { outdentWhenLeavingFlatList } from '../list';
 import { codeDefaultsOf } from './defaults';
@@ -51,7 +50,8 @@ export const codeRule = () =>
 		const $start = state.doc.resolve(start);
 		if (ruleRefused(state, start, end) || !$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), type)) return null;
 		// The block's colour stays, as Turn into keeps it.
-		const tr = state.tr.delete(start, end).setBlockType(start, start, type, keptBlockAttrs($start.parent));
+		const tr = state.tr.delete(start, end);
+		turnBlocks(tr, start, start, type, keptBlockAttrs($start.parent));
 		outdentWhenLeavingFlatList(tr, state.doc, start);
 		return tr;
 	});

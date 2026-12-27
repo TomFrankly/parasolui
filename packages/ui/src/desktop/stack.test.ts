@@ -36,9 +36,13 @@ const main = () => document.querySelector<HTMLElement>('.parasol-desktop-main')!
 const nav = () => document.querySelector<HTMLElement>('nav.parasol-sidebar')!
 /** Inert, as an attribute or (Svelte sets it so, and jsdom has no such property) a property. */
 const inert = (el: Element) => el.hasAttribute('inert') || (el as { inert?: boolean }).inert === true
+const frame = () => new Promise((r) => requestAnimationFrame(r))
+/** Drawn, and two frames on: the screens slide in a frame of their own (`data-stack` follows then). */
 const settle = async () => {
 	await tick()
 	await tick()
+	await frame()
+	await frame()
 }
 
 describe('DesktopShell stack', () => {
@@ -55,6 +59,18 @@ describe('DesktopShell stack', () => {
 		expect(screen.queryByRole('separator')).toBeNull()
 		expect(screen.getByRole('navigation', { name: 'Tabs' })).toBeTruthy()
 		expect(screen.getByTestId('stack-search').textContent).toContain('Search')
+	})
+
+	it('getSidebarMode: a sidebar collapsed to a rail draws open as a phone’s home, and as a rail when wide', async () => {
+		shellWidth(390)
+		render(Fixture, { mode: 'rail' })
+		await settle()
+		expect(screen.getByTestId('mode-probe').textContent).toBe('open')
+		cleanup()
+		shellWidth(1200)
+		render(Fixture, { mode: 'rail' })
+		await settle()
+		expect(screen.getByTestId('mode-probe').textContent).toBe('rail')
 	})
 
 	it('a row pushes its page, with Back that goes home', async () => {
@@ -89,6 +105,17 @@ describe('DesktopShell stack', () => {
 		expect(shell().dataset.stack).toBe('home')
 	})
 
+	it('a page picked in a Settings dialog over home leaves home in front', async () => {
+		shellWidth(390)
+		render(Fixture, { settings: true })
+		await settle()
+		await fireEvent.click(document.querySelector('[data-settings-page-row="appearance"]')!)
+		await settle()
+		expect(document.body.textContent).toContain('Appearance settings')
+		expect(screen.getByTestId('state').textContent).toBe('home narrow')
+		expect(shell().dataset.stack).toBe('home')
+	})
+
 	it('an app shows a page by setting pushed (the tab bar’s New)', async () => {
 		shellWidth(390)
 		render(Fixture)
@@ -102,6 +129,25 @@ describe('DesktopShell stack', () => {
 		await settle()
 		expect(shell().dataset.stack).toBe('home')
 		expect(screen.getByTestId('probe').textContent).toBe('narrow home')
+	})
+
+	it('a push slides two frames after pushed, going home at once, and inert follows at once both ways', async () => {
+		shellWidth(390)
+		render(Fixture)
+		await settle()
+		await fireEvent.click(screen.getByRole('button', { name: 'New' }))
+		await tick()
+		// The page is in reach already; the slide waits for the frame after the page is drawn.
+		expect(inert(main())).toBe(false)
+		expect(shell().dataset.stack).toBe('home')
+		await frame()
+		await frame()
+		expect(shell().dataset.stack).toBe('page')
+		// Home is drawn already: it starts back in with the tap.
+		await fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+		expect(shell().dataset.stack).toBe('home')
+		expect(inert(main())).toBe(true)
+		expect(inert(nav())).toBe(false)
 	})
 
 	it('wide: no stack, no tab bar, no search field, no Back', async () => {
@@ -142,5 +188,18 @@ describe('DesktopShell stack', () => {
 		window.dispatchEvent(new PopStateEvent('popstate', { state: {} }))
 		await settle()
 		expect(shell().dataset.stack).toBe('home')
+	})
+})
+
+describe('DesktopShell density', () => {
+	it('puts Large density on the shell with density="large", and none by default', async () => {
+		shellWidth(390)
+		const { unmount } = render(Fixture)
+		expect(shell().hasAttribute('data-parasol-density')).toBe(false)
+		unmount()
+		render(Fixture, { density: 'large' })
+		expect(shell().getAttribute('data-parasol-density')).toBe('large')
+		// The kit's parts read it from the nearest element that has it.
+		expect(main().closest("[data-parasol-density='large']")).toBe(shell())
 	})
 })

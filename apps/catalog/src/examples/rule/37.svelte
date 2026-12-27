@@ -96,6 +96,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding-inline-start: var(--parasol-space-1);
 	}
 	.slop-row {

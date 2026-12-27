@@ -17,6 +17,34 @@ async function openPage(page: Page, row: string) {
 	await title.getByTestId('open-row').click()
 	await expect(page.getByTestId('item-page')).toBeVisible()
 }
+test('a mouse’s click in the page’s side margin, beside its text or under its end, puts no caret and adds no line', async ({ page }) => {
+	await page.setViewportSize({ width: 1500, height: 900 })
+	await fresh(page)
+	await openPage(page, 'f2')
+	const pane = page.getByTestId('item-page')
+	await pane.getByTestId('page-mode').click()
+	const text = pane.locator('.ProseMirror')
+	await expect(text).toBeVisible()
+	const before = await text.innerHTML()
+	const scroll = pane.locator('.dv-scroll')
+	// Under the end in the text's own column, a click does add a line: the editor's (paragraph/click-below.ts).
+	for (const spot of ['beside', 'under'] as const) {
+		const at = await scroll.evaluate(async (scroll, spot) => {
+			await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+			scroll.scrollTop = scroll.scrollHeight
+			const box = scroll.getBoundingClientRect()
+			const text = scroll.querySelector('.ProseMirror')!.getBoundingClientRect()
+			return { x: box.left + 12, y: spot === 'beside' ? (Math.max(text.top, box.top) + text.bottom) / 2 : box.bottom - 12 }
+		}, spot)
+		expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, at), spot).toMatch(/dv-scroll|dv-inner/)
+		await page.mouse.click(at.x, at.y)
+		// Time for a caret or a line that shouldn't come.
+		await page.waitForTimeout(200)
+		await expect.soft(text, spot).not.toBeFocused({ timeout: 1000 })
+		expect.soft(await text.innerHTML(), spot).toBe(before)
+	}
+})
+
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
 for (const [width, height] of [

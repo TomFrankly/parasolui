@@ -4,6 +4,7 @@
  * GET /__catalog/code-checks runs the lints again, so the Checks entries follow the code.
  */
 import { check } from '@parasolui/checks'
+import { guarded } from '@parasolui/ui/dev-guard'
 
 /** Per lint: the findings that fail a run, and the ones the baseline holds. */
 export function snapshot(repo) {
@@ -25,7 +26,7 @@ export function codeChecksPlugin(repo) {
 		resolveId: (id) => (id === ID ? `\0${ID}` : null),
 		load: (id) => (id === `\0${ID}` ? `export default ${JSON.stringify(snapshot(repo))}` : null),
 		configureServer(server) {
-			server.middlewares.use('/__catalog/code-checks', (_req, res) => {
+			const answer = (_req, res) => {
 				res.setHeader('content-type', 'application/json')
 				try {
 					res.end(JSON.stringify(snapshot(repo)))
@@ -33,7 +34,9 @@ export function codeChecksPlugin(repo) {
 					res.statusCode = 500
 					res.end(JSON.stringify({ error: e.message }))
 				}
-			})
+			}
+			// A run takes seconds and holds the server, so only the catalog's own pages can start one.
+			server.middlewares.use('/__catalog/code-checks', guarded(server, answer, { ownPages: true }))
 		},
 	}
 }

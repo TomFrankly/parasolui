@@ -52,8 +52,15 @@ function scriptOf(file, instance = false) {
 		.join('\n')
 }
 
+/** @type {Map<string, ts.SourceFile>} each script parsed once, by its text: the checks ask for the same files several times */
+const parsed = new Map()
+
 /** @param {string} file @param {string} text */
-const parse = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+function parse(file, text) {
+	let sf = parsed.get(text)
+	if (!sf) parsed.set(text, (sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)))
+	return sf
+}
 
 const has = (/** @type {ts.Node} */ node, /** @type {ts.SyntaxKind} */ kind) => ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === kind)
 
@@ -110,7 +117,10 @@ function bindingNames(name) {
 /** Specifiers a module imports: static imports and re-exports, and `import()` of a string. @param {string} file */
 export function importsOf(file) {
 	if (!/\.(ts|js|mjs|svelte)$/.test(file)) return []
-	const sf = parse(file, scriptOf(file, true))
+	const text = scriptOf(file, true)
+	const sf = parse(file, text)
+	// Imports and re-exports are top-level statements: only an `import()` can be deeper.
+	const deep = /\bimport\s*\(/.test(text)
 	/** @type {string[]} */
 	const out = []
 	const visit = (/** @type {ts.Node} */ node) => {
@@ -118,7 +128,7 @@ export function importsOf(file) {
 			const typeOnly = ts.isImportDeclaration(node) ? node.importClause?.isTypeOnly : node.isTypeOnly
 			if (!typeOnly) out.push(node.moduleSpecifier.text)
 		} else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) out.push(node.arguments[0].text)
-		ts.forEachChild(node, visit)
+		if (deep || node === sf) ts.forEachChild(node, visit)
 	}
 	visit(sf)
 	if (file.endsWith('.svelte')) for (const m of readFileSync(file, 'utf8').matchAll(/<style[^>]*>[\s\S]*?@import\s+['"]([^'"]+)['"]/g)) out.push(m[1])
@@ -180,9 +190,9 @@ export function loadEffects(file) {
 	for (const s of sf.statements) {
 		if (ts.isImportDeclaration(s)) {
 			const spec = ts.isStringLiteral(s.moduleSpecifier) ? s.moduleSpecifier.text : ''
-			if (!s.importClause && !/\.css(\?|$)/.test(spec)) out.push(s.getText())
+			if (!s.importClause && !/\.css(\?|$)/.test(spec)) out.push(s.getText(sf))
 		} else if (ts.isExpressionStatement(s) || ts.isIfStatement(s) || ts.isForStatement(s) || ts.isForOfStatement(s) || ts.isForInStatement(s) || ts.isWhileStatement(s) || ts.isTryStatement(s) || ts.isBlock(s))
-			out.push(s.getText().split('\n')[0])
+			out.push(s.getText(sf).split('\n')[0])
 		else if (ts.isClassDeclaration(s) && s.members.some((m) => ts.isClassStaticBlockDeclaration(m) || (ts.isPropertyDeclaration(m) && has(m, ts.SyntaxKind.StaticKeyword) && !builds(m.initializer))))
 			out.push(`class ${s.name?.text}: a static initializer`)
 	}

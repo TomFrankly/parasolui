@@ -14,6 +14,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
 	import { Tag } from '@parasolui/ui/tag'
+	import { placeInGroup } from '../core/group-places'
 	import { choiceHue } from '../hue'
 	import SortOnceItems from './SortOnceItems.svelte'
 
@@ -21,7 +22,7 @@
 
 	const targets = $derived(vm.rowsFor(row))
 	/** "Delete 3 items": the count in the layout's word (a row, an item, a card). */
-	const many = $derived(targets.length > 1 ? ` ${targets.length} ${vm.noun}s` : '')
+	const many = $derived(targets.length > 1 ? ` ${targets.length} ${vm.words.items}` : '')
 	const hidden = $derived(targets.every((id) => vm.view.hiddenRows.includes(id)))
 	const f = $derived(field ? vm.field(field) : undefined)
 	const range = $derived(vm.sel.cells.length > 1)
@@ -39,7 +40,7 @@
 	const moveTo = $derived.by(() => {
 		const groups = vm.result.groups
 		if (!groups || !vm.canRegroup) return []
-		const home = groups.find((g) => targets.every((id) => g.rows.includes(id)))
+		const home = groups.find((g) => targets.every((id) => placeInGroup(g.rows, id) >= 0))
 		return groups.filter((g) => g !== home)
 	})
 	// Edit property's editor hangs where the menu was: from its item, else the point it opened at.
@@ -53,14 +54,7 @@
 	const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
 	const mod = isMac ? '⌘' : 'Ctrl+'
 
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(vm.copy())
-			vm.tell('Copied', null)
-		} catch {
-			vm.tell(`Copy didn't go through; use ${mod}C`, null)
-		}
-	}
+	const copy = () => vm.copyTo(null)
 </script>
 
 <!-- In a read-only source the app's actions are what a row is for: they come first. -->
@@ -69,19 +63,19 @@
 	<DropdownMenu.Separator />
 {/if}
 {#if partial}
-	<DropdownMenu.Label class="font-normal text-muted-foreground" data-testid="menu-partial">Can't change all {vm.sel.count.toLocaleString()} {vm.noun}s at once here. Pick the {vm.noun}s to change.</DropdownMenu.Label>
+	<DropdownMenu.Label class="font-normal text-muted-foreground" data-testid="menu-partial">Can't change all {vm.sel.count.toLocaleString()} {vm.words.items} at once here. Pick the {vm.words.items} to change.</DropdownMenu.Label>
 	<DropdownMenu.Separator />
 {/if}
 {#if selectAll}
 	<DropdownMenu.Item onSelect={() => vm.sel.selectAllRows()} data-testid="menu-select-all"><ParasolIcon name="lucide:list-checks" />Select all {vm.rowCount.toLocaleString()}<DropdownMenu.Shortcut keys="{mod}A" /></DropdownMenu.Item>
 	<DropdownMenu.Separator />
 {/if}
-{#if targets.length === 1 && (vm.canOpen || (vm.primary && !vm.primary.readOnly))}
+{#if targets.length === 1 && (vm.canOpen || vm.canRename)}
 	{#if vm.canOpen}
 	<DropdownMenu.Item onSelect={() => vm.open(row, 'side')} data-testid="menu-open"><ParasolIcon name="lucide:panel-right-open" />Open<DropdownMenu.Shortcut keys="{mod}↵" /></DropdownMenu.Item>
 	{#if vm.rowIn !== 'app'}<DropdownMenu.Item onSelect={() => vm.open(row, 'page')}><ParasolIcon name="lucide:maximize-2" />Open as a page</DropdownMenu.Item>{/if}
 	{/if}
-	{#if vm.primary && !vm.primary.readOnly}
+	{#if vm.canRename}
 		<DropdownMenu.Item onSelect={() => (vm.layout === 'table' ? vm.sel.edit({ row, field: vm.primary!.id }) : (vm.renaming = row))} data-testid="menu-rename"><ParasolIcon name="lucide:pencil" />Rename<DropdownMenu.Shortcut keys="F2" /></DropdownMenu.Item>
 	{/if}
 	<DropdownMenu.Separator />
@@ -91,11 +85,11 @@
 	{#if vm.canSortOnce && sortsKids}<SortOnceItems {vm} scope={{ parent: row }} label="Sort sub-items" testid="menu-sort-subitems" />{/if}
 	<DropdownMenu.Separator />
 {/if}
-{#if f && !f.primary && !f.readOnly && !range}
+{#if f && !f.primary && vm.writes(f) && !range}
 	{#if targets.length > 1}
 		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} after={many} /></DropdownMenu.Item>
 	{:else}
-		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => vm.startEdit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
 {/if}
 {#if moveTo.length && !range}
@@ -110,7 +104,7 @@
 {/if}
 {#if settable.length && !range}
 	<DropdownMenu.Sub>
-		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit property</DropdownMenu.SubTrigger>
+		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit {vm.words.property}</DropdownMenu.SubTrigger>
 		<DropdownMenu.SubContent class="min-w-52">
 			{#each settable as p (p.id)}
 				<DropdownMenu.Item onSelect={() => setLater(p.id)} data-testid="menu-edit-{p.id}"><ParasolIcon name={vm.icon(p)} /><DropdownMenu.ItemText text={p.name} /></DropdownMenu.Item>
@@ -142,7 +136,7 @@
 	<DropdownMenu.Separator />
 	{@render vm.rowMenu({ row, rows: targets, field })}
 {/if}
-{#if vm.source.removeRows}
+{#if vm.canRemove}
 	<DropdownMenu.Separator />
-	<DropdownMenu.Item variant="destructive" disabled={partial} onSelect={() => vm.removeRows(targets)} data-testid="menu-delete"><ParasolIcon name="lucide:trash-2" />Delete{many}{#if !field}<DropdownMenu.Shortcut keys="⌫" />{/if}</DropdownMenu.Item>
+	<DropdownMenu.Item variant="destructive" disabled={partial} onSelect={() => vm.removeRows(targets)} data-testid="menu-delete"><ParasolIcon name="lucide:trash-2" />{vm.deleteWords?.label ?? `Delete${many}`}{#if !field}<DropdownMenu.Shortcut keys="⌫" />{/if}</DropdownMenu.Item>
 {/if}

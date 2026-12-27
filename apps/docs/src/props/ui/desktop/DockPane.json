@@ -140,6 +140,13 @@
 			"description": "Opening and shutting ease the width. False: they happen at once, as when what the pane\nshows has just gone somewhere else already drawn in full (its page opened as a full page\nbeside it): nothing is left in it to slide away, and the area beside it settles once."
 		},
 		{
+			"name": "slide",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The pane slides over the row, which isn't laid out while it moves, and what this selector\nfinds beside it slides to its new place with it. An `end` pane's only."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

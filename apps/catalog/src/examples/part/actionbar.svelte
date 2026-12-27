@@ -1,13 +1,13 @@
-<!-- ActionBar: select words in the paragraph and a SelectionBar shows over them, with actions bound to that text. Point at a picture (or Tab to it) and its bar of registered actions shows in the corner. ← → move between the buttons; Download is off on the one picture that has no file. The small thumbnail is under the bar's full width (twice the bar), so its actions fold into one ⋯ menu. -->
+<!-- ActionBar: select words in the paragraph and a SelectionBar shows over them, with actions bound to that text. Point at a picture (or Tab to it) and its bar of registered actions shows in the corner. ← → move between the buttons; Download is off on the one picture that has no file; the harbor's ⋯ menu lists every action, then Alt text (`menuAll`). The small thumbnail is under the bar's full width (twice the bar), so its actions fold into one ⋯ menu. -->
 <script lang="ts">
 	import { ActionBar, SelectionBar, type BarAction } from '@parasolui/ui/action-bar'
 	import { ActionRegistry } from '@parasolui/ui/actions'
 	import type { Hue } from '@parasolui/tokens/hues'
 
-	type Pic = { id: string; name: string; hue: Hue; file: boolean }
+	type Pic = { id: string; name: string; hue: Hue; file: boolean; all?: boolean }
 	const PICS: Pic[] = [
 		{ id: 'dunes', name: 'Dunes', hue: 'amber', file: true },
-		{ id: 'harbour', name: 'Harbor', hue: 'blue', file: true },
+		{ id: 'harbour', name: 'Harbor', hue: 'blue', file: true, all: true },
 		{ id: 'fern', name: 'Fern', hue: 'green', file: false },
 	]
 	let last = $state('nothing yet')
@@ -24,6 +24,7 @@
 			const a = registry.get(id)!
 			return { ...a, enabled: id === 'image.download' ? () => p.file : undefined, run: () => (last = `${a.label}: ${p.name}`) }
 		})
+	const altText = (p: Pic): BarAction => ({ id: 'image.alt', label: 'Alt text', icon: 'lucide:text-quote', run: () => (last = `Alt text: ${p.name}`) })
 </script>
 
 <div class="flex flex-col gap-3">
@@ -38,9 +39,10 @@
 	<div class="flex flex-wrap gap-3">
 		{#each PICS as p (p.id)}
 			<!-- Tab into the bar and it shows for the keyboard too (focus-within). -->
-			<figure class="relative m-0 h-28 w-40 overflow-hidden rounded-lg" aria-label={p.name} style:background="linear-gradient(135deg, var(--parasol-hue-{p.hue}-tint), var(--parasol-hue-{p.hue}))">
+			<figure class="relative m-0 h-28 {p.all ? 'w-56' : 'w-40'} overflow-hidden rounded-lg" aria-label={p.name} style:background="linear-gradient(135deg, var(--parasol-hue-{p.hue}-tint), var(--parasol-hue-{p.hue}))">
 				<figcaption class="absolute bottom-1.5 left-2 text-caption text-foreground">{p.name}</figcaption>
-				<ActionBar label="{p.name} image" actions={forPic(p)} data-testid="action-bar-{p.id}" />
+				<!-- The harbor's ⋯ menu lists every action (`menuAll`), then Alt text, as Notion's picture menu does. -->
+				<ActionBar label="{p.name} image" actions={forPic(p)} more={p.all ? [altText(p)] : []} menuAll={p.all} data-testid="action-bar-{p.id}" />
 			</figure>
 		{/each}
 		<figure class="relative m-0 h-28 w-24 overflow-hidden rounded-lg" aria-label="Thumbnail" style:background="linear-gradient(135deg, var(--parasol-hue-violet-tint), var(--parasol-hue-violet))">

@@ -252,7 +252,10 @@ test.describe(`a ${ROWS.toLocaleString('en-US')}-row table with no wrapped colum
 		const name = scroller.locator('#dv-p3-name')
 		await name.click({ position: { x: 20, y: 10 } })
 		await page.keyboard.type(' and a title long enough to need several lines in its column'.repeat(4))
+		// A click on another value keeps the name and types into that value (rule 89); Esc leaves it.
 		await scroller.locator('#dv-p6-no').click()
+		await expect(name.locator('.dv-edit')).toHaveCount(0)
+		await page.keyboard.press('Escape')
 		await expect(page.locator('.dv-edit')).toHaveCount(0)
 		expect(await misplaced(scroller)).toEqual([])
 		await setWrap(page, 'Name', true)

@@ -213,6 +213,62 @@ test('Upload takes a pasted Commons file page URL, with its credit', async ({ pa
 	await expect(page.getByTestId('picture-picker-upload-error')).toHaveText('Paste an image or an image URL')
 })
 
+test('Upload with no onupload keeps a picture as a data URL, and turns away an SVG and a page named .png', async ({ page }) => {
+	await page.goto('/#/solo/part:picturepicker')
+	await page.getByTestId('picture-picker-tab-upload').click()
+	await expect(page.getByTestId('picture-picker')).toContainText('Supported formats: JPG, PNG, WebP, GIF, up to 1 MB')
+	const file = page.getByTestId('picture-picker-file')
+	await file.setInputFiles({ name: 'drawing.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>') })
+	await expect(page.getByTestId('picture-picker-upload-error')).toContainText('“drawing.svg” can’t be added here')
+	await file.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('<!doctype html><script>parent.ran = 1</script>') })
+	await expect(page.getByTestId('picture-picker-upload-error')).toContainText('“photo.png”')
+	await expect(page.getByTestId('picker-picked')).toHaveText('Picked: nothing yet')
+	// A real PNG: kept in the page itself, so it's there after a reload (an object URL wouldn't be).
+	await file.setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PIXEL })
+	await expect(page.getByTestId('picker-picked')).toHaveText('Picked: cover.png')
+	await expect(page.getByTestId('picker-picked')).toHaveAttribute('data-src', `data:image/png;base64,${PIXEL.toString('base64')}`)
+})
+
+test('the picker\'s View Options picks a layout, closes, and is kept; Masonry shows each picture at its own shape', async ({ page }) => {
+	// Three Commons pictures: wide, tall and square.
+	const shapes: [number, number][] = [[4000, 2000], [2000, 4000], [3000, 3000]]
+	const reply = {
+		query: {
+			pages: shapes.map(([width, height], index) => {
+				const p = structuredClone(COMMONS_REPLY.query.pages[0])
+				p.title = `File:Shape_${index}.jpg`
+				p.index = index
+				Object.assign(p.imageinfo[0], { width, height, thumburl: `https://upload.wikimedia.org/thumb/${index}.jpg` })
+				return p
+			}),
+		},
+	}
+	await page.route('https://commons.wikimedia.org/w/api.php**', (r) => r.fulfill({ json: reply, headers: { 'access-control-allow-origin': '*' } }))
+	await page.route('https://upload.wikimedia.org/**', (r) => r.fulfill({ body: PIXEL, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }))
+	await page.goto('/#/solo/part:picturepicker')
+	await page.getByRole('tab', { name: 'Commons' }).click()
+	await expect(page.locator('.parasol-source-tile')).toHaveCount(3)
+	const heights = () => page.locator('.parasol-source-tile').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
+	// Cards of one shape at first.
+	expect(new Set(await heights()).size).toBe(1)
+
+	await page.getByTestId('picture-picker-views').click()
+	const menu = page.getByTestId('picture-picker-views-menu')
+	await expect(menu.getByRole('menuitemradio')).toHaveText(['Landscape (4:3)', 'Wide (16:9)', 'Square (1:1)', 'Portrait (3:4)', 'Masonry'])
+	await expect(menu.getByRole('menuitemradio', { name: 'Landscape (4:3)' })).toHaveAttribute('aria-checked', 'true')
+	await menu.getByRole('menuitemradio', { name: 'Masonry' }).click()
+	await expect(menu).toBeHidden()
+	const [wide, tall, square] = await heights()
+	expect(wide).toBeLessThan(square)
+	expect(square).toBeLessThan(tall)
+
+	// Kept on this device: it opens in Masonry again.
+	await page.reload()
+	await page.getByRole('tab', { name: 'Commons' }).click()
+	await page.getByTestId('picture-picker-views').click()
+	await expect(page.getByTestId('picture-picker-views-menu').getByRole('menuitemradio', { name: 'Masonry' })).toHaveAttribute('aria-checked', 'true')
+})
+
 /** Waits until the example's cover is saved (kept.ts), empty or not. */
 async function kept(page: Page, empty = false) {
 	await expect

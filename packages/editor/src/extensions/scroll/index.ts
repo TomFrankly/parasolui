@@ -4,8 +4,6 @@
  * caret's whole block shows with 48px to spare, in a 150ms ease-out that retargets while a key is
  * held. The same scroller serves undo (a jump that only happens off screen, history), centring for
  * jumps, and anything else that scrolls: see scroll.ts and animator.ts.
- *
- * From Bifocal (main at 2004c62): src/editor-scroll.ts and its `handleScrollToSelection` use.
  */
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
@@ -13,7 +11,7 @@ import type { Extension } from '../../core/extension';
 import { scrollToCaret } from './scroll';
 import { revealPlugin } from './reveal';
 
-export { scrollToCaret, scrollToPos, scrollToElement, scrollToSpan, scrollerOf, type ScrollMode, type ScrollOptions } from './scroll';
+export { scrollToCaret, scrollToPos, scrollToElement, scrollToSpan, paneOf, scrollerOf, setCover, type ScrollMode, type ScrollOptions } from './scroll';
 export { findTarget, markPlace, registerRevealable, revealPlugin, reveal, revealIn, REVEAL_MS, type Found, type RevealTarget } from './reveal';
 export { animateBy, ahead, nudge, reducedMotion, scrolling, stopScroll } from './animator';
 export { REVEAL_INSET, STEP_MARGIN, STEP_MS, centreDelta, centreDuration, revealDelta, stepDelta, type Span } from './geometry';

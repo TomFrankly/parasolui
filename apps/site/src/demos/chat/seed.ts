@@ -46,7 +46,7 @@ ifs(
 				question: 'Does the rest of the page follow the theme too?',
 				answer: `Yes. The theme goes on \`<html>\` as a class, so anything styled with the tokens follows it, this landing page included.
 
-Pick one from **Theme** at the foot of the sidebar, or choose **Set theme…** in ⌘K and pick one there. **System** follows your computer's light or dark mode.`,
+To pick one, open **Settings** and choose **Appearance**. **System** follows your device's light or dark mode.`,
 			},
 		],
 	},
@@ -79,7 +79,7 @@ Every card opens as a page, so a book can hold your notes too. The same rows can
 				question: 'Can people change the keys themselves?',
 				answer: `Yes. \`ShortcutSettings\` is a Settings page with every action in a table: its name, its shortcut and any conflicts.
 
-- Click a row to record a new shortcut, and press **Esc** to cancel
+- Choose a row to record a new shortcut, and press **Esc** to cancel
 - ⌘, Ctrl or Alt is required, so a stray letter can't take over a key
 - Keys the browser keeps (⌘T, ⌘W, ⌘Q) and keys another action already has are refused, with the reason under the row
 
@@ -104,7 +104,7 @@ There's a Mac / Windows switch, too, since each platform keeps its own shortcuts
 - The line you're typing stays at one height on the screen, and the page scrolls under it
 - You can turn off Backspace and Delete, and moving the caret back, so the only way is forward
 
-Turn it on from a note's ⋯ menu in the **Notes** demo, or with ⌘K.`,
+Turn it on from a note's ⋯ menu in the **Notes** demo.`,
 			},
 		],
 	},

@@ -13,7 +13,7 @@
   The kit's date panel and reader load the first time a date rule is edited (lazy, like a date cell's).
 -->
 <script lang="ts" module>
-	import { lazy } from '../parts/lazy.svelte'
+	import { lazy } from '@parasolui/ui/lazy'
 
 	/** The kit's reader of typed dates and its day format, with chrono-node in (a date typed in words reads only once it has loaded). */
 	const dateTools = lazy(() => import('@parasolui/ui/date-picker'), 'The date reader', {
@@ -43,7 +43,7 @@
 
 	let { rule, f, op, kinds, onclose }: { rule: FilterRule; f: Field; op: FilterOp; kinds?: KindDefs; onclose?: () => void } = $props()
 
-	const DatePanel = $derived(datePanel.current)
+	const DatePanel = $derived(datePanel.current?.Panel)
 	$effect.pre(() => {
 		datePanel.preload()
 		dateTools.preload()
@@ -143,7 +143,7 @@
 		class="min-w-64"
 	>
 		{#snippet trigger({ props })}
-			<Button {...props} variant="outline" size="sm" class="rounded-lg {pick} w-full" aria-label="Value: {valueText || 'Select or type a date…'}" data-testid="filter-value-choice">
+			<Button {...props} variant="outline" class="rounded-lg {pick} w-full" aria-label="Value: {valueText || 'Select or type a date…'}" data-testid="filter-value-choice">
 				{#if valueText}<span>{valueText}</span>{:else}<span class="text-muted-foreground">Select or type a date…</span>{/if}
 				<ParasolIcon name="lucide:chevron-down" class="ms-auto size-3.5 shrink-0 text-muted-foreground" />
 			</Button>

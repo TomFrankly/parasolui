@@ -16,6 +16,7 @@
 		"@parasolui/markup": "*",
 		"@parasolui/site": "0.1.0",
 		"@parasolui/tokens": "*",
-		"@parasolui/ui": "*"
+		"@parasolui/ui": "*",
+		"@parasolui/views": "*"
 	}
 }

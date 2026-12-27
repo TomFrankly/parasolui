@@ -19,8 +19,14 @@
   `titleBarStyle: 'hiddenInset'`, Tauri's overlay title bar): a strip across the top that drags the
   window (`app-region: drag`; its buttons and fields still click), room at its start for the
   window's traffic lights (`trafficLights`, on by default), and, as a snippet, what sits in its
-  middle (the document's name). The sidebar runs up behind it, as in Finder and Notes. While the
-  window doesn't have focus the bar's text and the sidebar's icons go grey, as macOS dims them.
+  middle (the document's name). The sidebar runs up behind it, as in Finder and Notes; with
+  `titleBarOver="all"` the bar runs over every pane instead and the sidebar starts under it, as a
+  browser's tab strip or Slack's and VS Code's title bars do. With `onsearch` the bar holds a search
+  field in its middle (Slack, VS Code, Spotify) that runs it, `searchKeys` shown on it. The bar's
+  height and the room at its ends are `--parasol-title-bar-h`, `--parasol-traffic-lights-w` and
+  `--parasol-title-bar-end`, for an app whose window buttons are elsewhere (a web app's Window
+  Controls Overlay). While the window doesn't have focus the bar's text and the sidebar's icons go
+  grey, as macOS dims them.
 
   Landmarks: the main area is the page's main landmark (`role="main"`), unless what's in it
   brings its own `<main>`; the Sidebar is a `<nav>`. The first Tab stop is a "Skip to content" link,
@@ -33,7 +39,8 @@
 
   `embedded`, for an app shown inside a larger page (a demo on a landing page) that has its own
   `<main>`: the main area is no landmark, there is no skip link, and the parts inside keep nothing
-  in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`.
+  in localStorage (a Sidebar's width, a DockPane's size) unless the app passes `remember`. A swipe or
+  wheel that reaches the end of a ListPane or a SourceGrid scrolls the page on.
 
   `stack`, for phones (the narrow-shell gallery's E): once the shell itself is narrower than 560px
   (or the width `stack` gives), measured on the shell, not the window, so a docs example and a phone
@@ -41,14 +48,28 @@
   a SidebarItem pushes the main area over it, and the main area's header shows Back where a hidden
   sidebar's button goes (SidebarToggle: a PageHeader's or ListHeader's `sidebarToggle`, a view's
   toolbar). The page slides in from the end edge as home shifts 30% the other way, on the page clock
-  (--parasol-duration-page on --parasol-ease-sheet); with reduced motion the screens just swap.
+  (--parasol-duration-page on --parasol-ease-sheet), starting two frames after `pushed` so the new
+  page is painted first (`data-stack` follows then; `inert` at once). Going home starts at once: the
+  screen that is away stays drawn, inert, so Tab and a screen reader stay on the one you see. With
+  reduced motion the screens just swap.
   `pushed` says, and sets, which screen is in front: an app's New sets it to show the new page.
   Parts inside read it with `shellStack()`. `tabBar` is a TabBar at the bottom of home (a pushed
   page covers it); `onsearch` puts a search field at the top of home that runs it (open the
   CommandPalette with `screen`). In a full-window app (`fill="window"`, not `embedded`) each push
   adds a history entry, so the browser's Back and a phone's back gesture go home too; inside a
-  larger page (`embedded`) Back is the shell's own and never touches the page's history.
+  larger page (`embedded`) Back is the shell's own and never touches the page's history. A
+  MasterDetail in the pushed page adds an entry of its own while its detail is open, so a third
+  level goes back detail → list → home. A SidebarItem that opens a menu or a dialog rather than a
+  page takes `push={false}`. The sidebar, main area and stack's screens pad for the safe areas
+  (a notch, the home bar) when the app sets `viewport-fit=cover`.
+  A full-window shell ends `--parasol-shell-bottom` above the window's foot (0 by default): a
+  native shell that reports its keyboard (setKeyboardInset, @parasolui/ui/viewport) sets it to
+  `var(--parasol-keyboard-inset, 0px)` so the app ends where the keyboard starts.
   `narrow` is bindable, for an app that lays out its own parts by it. Wide, nothing changes.
+  `density="large"` puts the kit's Large density on the shell (bigger type, 36px rows); Large on
+  the page (`data-parasol-density="large"` on `<html>`) reaches inside it too. On a touch screen
+  (`pointer: coarse`), a phone or a tablet either way up, what a finger presses is 44px at any
+  density: rows, icon buttons, buttons and controls (Apple's 44pt; --parasol-finger, kit.css).
 
     <DesktopShell stack bind:pushed embedded onsearch={() => (search = true)}>
       {#snippet sidebar()}<Sidebar title="Acme">…</Sidebar>{/snippet}
@@ -60,15 +81,25 @@
   popup's scaled card (CLAUDE.md, popup scale).
 -->
 <script lang="ts">
+	import { holdRoot } from '../root-hold'
 	import type { Snippet } from 'svelte'
 	import type { HTMLAttributes } from 'svelte/elements'
 	import { installFocusFit } from '../focus-fit'
 	import { setPopupBoundary, setShadcnPortalTarget } from '../portal'
 	import ShellTooltipHost from './ShellTooltipHost.svelte'
 	import { getContext, setContext, tick, untrack } from 'svelte'
+	import { watchOwnMain } from './own-main'
 	import { provideSidebarLink } from './sidebar-link.svelte'
+	import { backLayer } from '../back-layer.svelte'
+	import { ownsHistory } from '../back-layers'
+	import { viewport } from '../viewport.svelte'
 	import { provideShellEmbedded, provideShellRemember, shellEmbedded, shellRemembers } from './shell-remember'
 	import { tokenMs } from '../motion/flip'
+	import { framesLater } from '../motion/frames-later.svelte'
+	import ParasolIcon from '../icon.svelte'
+	import ShortcutKeys from '../ShortcutKeys.svelte'
+	import { bindingKeys } from '../actions'
+	import { isMacOs } from '../shortcut-keys'
 
 	let {
 		sidebar,
@@ -77,6 +108,7 @@
 		fill = 'parent',
 		titleBar = false,
 		trafficLights = true,
+		titleBarOver = 'main',
 		skipLink = true,
 		embedded = false,
 		remember,
@@ -88,6 +120,7 @@
 		searchLabel = 'Search',
 		searchKeys,
 		history,
+		density = 'desktop',
 		class: className = '',
 		...rest
 	}: HTMLAttributes<HTMLDivElement> & {
@@ -103,9 +136,11 @@
 		titleBar?: boolean | Snippet
 		/** Room at the title bar's start for the window's own buttons (macOS's traffic lights). */
 		trafficLights?: boolean
+		/** `main`: the sidebar runs up behind the title bar (Finder). `all`: the bar runs over every pane, the sidebar under it (Slack, VS Code). */
+		titleBarOver?: 'main' | 'all'
 		/** The "Skip to content" link, the first Tab stop. Off for an app that draws its own. */
 		skipLink?: boolean
-		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`. */
+		/** Inside a larger page with its own main landmark: no main role, no skip link, nothing kept in localStorage unless `remember`, and a list scrolled past its end scrolls the page. */
 		embedded?: boolean
 		/** Let the parts inside keep their layout in localStorage under their `id` (default: true, false when `embedded`). */
 		remember?: boolean
@@ -117,7 +152,7 @@
 		narrow?: boolean
 		/** A TabBar at the bottom of the stack's home screen. Never drawn wide. */
 		tabBar?: Snippet
-		/** A search field at the top of the stack's home screen, which runs this (open the CommandPalette with `screen`). */
+		/** A search field at the top of the stack's home screen, and in the title bar's middle, which runs this (open the CommandPalette). */
 		onsearch?: () => void
 		/** The search field's placeholder. */
 		searchLabel?: string
@@ -125,6 +160,8 @@
 		searchKeys?: string
 		/** Each push adds a history entry, so the browser's Back goes home: on by default for `fill="window"` when not `embedded`. */
 		history?: boolean
+		/** `large`: the kit's Large density inside the shell (bigger type and rows); stacked on a touch screen, 44px targets. */
+		density?: 'desktop' | 'large'
 	} = $props()
 	const uid = $props.id()
 	const mainId = `parasol-main-${uid}`
@@ -188,7 +225,8 @@
 		clearTimeout(moveTimer)
 		if (ms > 0) {
 			moving = true
-			moveTimer = setTimeout(() => (moving = false), ms + 50)
+			// A push starts two frames after `pushed` (`front`): those are in the 100.
+			moveTimer = setTimeout(() => (moving = false), ms + 100)
 		}
 		focusBefore = document.activeElement as HTMLElement | null
 		untrack(() => turned++)
@@ -218,32 +256,20 @@
 		})
 	})
 	$effect(() => () => clearTimeout(moveTimer))
+	// A push slides two frames after `pushed`, in a frame of its own, so what the new screen drew (a
+	// page of text) is painted and the slide shows whole; home is drawn already, so going back to it
+	// starts at once. Inert follows `pushed` at once either way.
+	const front = framesLater(() => pushed)
 
 	// History: a full-window app's push is an entry, so the browser's Back (and a phone's back
 	// gesture) goes home. An embedded one never touches the page's history.
 	const usesHistory = $derived(history ?? (fill === 'window' && !embedded))
-	let entry = false
-	$effect(() => {
-		if (!usesHistory || !stacking) return
-		const now = pushed
-		if (now && !entry) {
-			entry = true
-			window.history.pushState({ ...(window.history.state ?? {}), parasolStack: mainId }, '')
-		} else if (!now && entry) {
-			entry = false
-			if (window.history.state?.parasolStack === mainId) window.history.back()
-		}
+	$effect.pre(() => {
+		link.history = usesHistory
 	})
-	$effect(() => {
-		if (!usesHistory) return
-		const popped = () => {
-			if (!entry || window.history.state?.parasolStack === mainId) return
-			entry = false
-			pushed = false
-		}
-		window.addEventListener('popstate', popped)
-		return () => window.removeEventListener('popstate', popped)
-	})
+	backLayer({ open: () => stacking && pushed, close: () => (pushed = false), when: () => usesHistory })
+	// So a dialog outside the shell (beside it in the app's markup) knows Back is the app's to use.
+	$effect.pre(() => (usesHistory ? ownsHistory() : undefined))
 	// A shell inside another (a catalog example) leaves tooltips to the outer one's host, which
 	// already draws every tip inside it: two hosts would draw each tip twice.
 	const NESTED = 'parasol-desktop-shell-host'
@@ -263,21 +289,7 @@
 	// The main landmark: the area, unless the app put its own <main> (or role="main") in it, since a
 	// page has one main and it isn't nested in another (axe landmark-no-duplicate-main).
 	let ownMain = $state(false)
-	$effect(() => (area && !nested && !embedded ? watchOwnMain(area) : undefined))
-	function watchOwnMain(el: HTMLElement) {
-		let frame = 0
-		const check = () => {
-			frame = 0
-			ownMain = !!el.querySelector('main, [role="main"]')
-		}
-		check()
-		const changed = new MutationObserver(() => (frame ||= requestAnimationFrame(check)))
-		changed.observe(el, { childList: true, subtree: true })
-		return () => {
-			changed.disconnect()
-			cancelAnimationFrame(frame)
-		}
-	}
+	$effect(() => (area && !nested && !embedded ? watchOwnMain(area, (own) => (ownMain = own)) : undefined))
 
 	// The popup layer is a landmark only while something is open in it (axe `region`).
 	let layerUsed = $state(false)
@@ -332,13 +344,17 @@
 		const els = [document.documentElement, document.body]
 		const was = els.map((el) => Object.keys(LOCK).map((p) => el.style.getPropertyValue(p)))
 		for (const el of els) for (const [p, v] of Object.entries(LOCK)) el.style.setProperty(p, v)
-		return () =>
+		// The kit's dialogs leave Bits' scroll lock off while the page is held (root-hold.ts).
+		const release = holdRoot()
+		return () => {
+			release()
 			els.forEach((el, i) =>
 				Object.keys(LOCK).forEach((p, j) => {
 					if (was[i][j]) el.style.setProperty(p, was[i][j])
 					else el.style.removeProperty(p)
 				}),
 			)
+		}
 	}
 </script>
 
@@ -346,10 +362,13 @@
 	class="parasol-desktop parasol-desktop-shell {className}"
 	data-parasol-desktop-shell
 	data-fill={fill}
-	data-title-bar={titleBar && !stacking ? '' : undefined}
+	data-title-bar={titleBar && !stacking ? titleBarOver : undefined}
 	data-inactive={inactive || undefined}
-	data-stack={stacking ? (pushed ? 'page' : 'home') : undefined}
+	data-phone={viewport.phone || undefined}
+	data-stack={stacking ? (pushed && front.current ? 'page' : 'home') : undefined}
 	data-moving={(stacking && moving) || undefined}
+	data-parasol-density={density === 'large' ? 'large' : undefined}
+	data-embedded={embedded || undefined}
 	bind:this={shell}
 	{...rest}
 >
@@ -364,6 +383,13 @@
 	{#if titleBar && !stacking}
 		<div class="parasol-titlebar" data-traffic-lights={trafficLights || undefined}>
 			{#if typeof titleBar === 'function'}<div class="parasol-titlebar-content">{@render titleBar()}</div>{/if}
+			{#if onsearch}
+				<button type="button" class="parasol-titlebar-search" data-testid="titlebar-search" onclick={() => onsearch()}>
+					<ParasolIcon name="lucide:search" class="size-4" />
+					<span class="parasol-titlebar-search-text">{searchLabel}</span>
+					{#if searchKeys}<span class="parasol-titlebar-search-keys"><ShortcutKeys keys={bindingKeys(searchKeys, isMacOs())} /></span>{/if}
+				</button>
+			{/if}
 		</div>
 	{/if}
 	{#if link.mode === 'hidden' && link.flyout}
@@ -388,9 +414,23 @@
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
 	}
+	/* A phone's sides are 16px at every density, as its apps' are: a wider density's 24 and 40 are a
+	   desktop's, and take a fifth of a phone's width. */
+	.parasol-desktop-shell[data-phone] {
+		--parasol-gutter: var(--parasol-space-4);
+		--parasol-page-pad: var(--parasol-space-4);
+	}
+	/* Inside a larger page, a swipe that reaches the end of a list carries on scrolling that page
+	   (ListPane and SourceGrid read this). A page that holds still under it, showing the shell full
+	   screen, sets --parasol-embed-overscroll: none. */
+	.parasol-desktop-shell[data-embedded] {
+		--parasol-overscroll: var(--parasol-embed-overscroll, auto);
+	}
 	.parasol-desktop-shell[data-fill='window'] {
 		position: fixed;
-		inset: 0;
+		/* An app can end it above something at the window's foot: a native shell's keyboard
+		   (--parasol-shell-bottom: var(--parasol-keyboard-inset, 0px)). */
+		inset: 0 0 var(--parasol-shell-bottom, 0px);
 		width: auto;
 		height: auto;
 	}
@@ -401,6 +441,38 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
+		/* The bars at the top of a page (a Notice bar, PageHeader, PageTabs, a data view's toolbar) pad
+		   by this and line up on it, first glyph and last control alike (barEdges). */
+		--parasol-bar-gutter: var(--parasol-gutter);
+	}
+	/* The whole window on a phone or tablet that draws under its notch, status bar and home indicator
+	   (the app's viewport-fit=cover): each region keeps its content inside the safe area, and its own
+	   background runs under the edges. Elsewhere the insets are 0. */
+	.parasol-desktop-shell[data-fill='window'] > :global(.parasol-sidebar) {
+		padding-top: env(safe-area-inset-top, 0px);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-inline-start: env(safe-area-inset-left, 0px);
+	}
+	.parasol-desktop-shell[data-fill='window'] > .parasol-desktop-main {
+		padding-top: env(safe-area-inset-top, 0px);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-inline-end: env(safe-area-inset-right, 0px);
+	}
+	/* Stacked, each screen is the full width: both sides. A tab bar under home keeps the bottom itself. */
+	.parasol-desktop-shell[data-fill='window'][data-stack] > :global(.parasol-sidebar) {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
+	}
+	.parasol-desktop-shell[data-fill='window'][data-stack]:has(> .parasol-stack-tabs) > :global(.parasol-sidebar) {
+		padding-bottom: 0;
+	}
+	.parasol-desktop-shell[data-fill='window'][data-stack] > .parasol-desktop-main {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
+	}
+	.parasol-stack-tabs {
+		padding-left: env(safe-area-inset-left, 0px);
+		padding-right: env(safe-area-inset-right, 0px);
 	}
 	/* The narrow stack: home (the sidebar, and a tab bar under it) and the page (the main area) share
 	   one cell; the page sits off the end edge until pushed, then home shifts 30% the other way
@@ -410,11 +482,12 @@
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr) auto;
 		--parasol-stack-shift: -30%;
-		--parasol-stack-in: 100%;
+		/* Past the edge by the room its shadow needs, so the shadow can stay on: put on as the slide starts, it draws the whole page again. */
+		--parasol-stack-in: calc(100% + var(--parasol-space-12));
 	}
 	.parasol-desktop-shell[data-stack]:dir(rtl) {
 		--parasol-stack-shift: 30%;
-		--parasol-stack-in: -100%;
+		--parasol-stack-in: calc(-100% - var(--parasol-space-12));
 	}
 	.parasol-desktop-shell[data-stack] > :global(.parasol-sidebar) {
 		grid-area: 1 / 1;
@@ -431,32 +504,41 @@
 		z-index: 1;
 		background: var(--background);
 		transform: translateX(var(--parasol-stack-in));
-		visibility: hidden;
+		box-shadow: var(--shadow-parasol-lg);
 	}
 	.parasol-desktop-shell[data-stack='page'] > .parasol-desktop-main {
 		transform: none;
-		visibility: visible;
 	}
 	.parasol-desktop-shell[data-stack='page'] > :global(.parasol-sidebar),
 	.parasol-desktop-shell[data-stack='page'] > .parasol-stack-tabs {
 		transform: translateX(var(--parasol-stack-shift));
-		visibility: hidden;
+	}
+	/* The screen that is away is off the side or under the page, inert, and stays drawn: hidden, it
+	   would be drawn all over again before it could slide back in, a tenth of a second on a phone. */
+	.parasol-desktop-shell[data-stack] > :global(.parasol-sidebar),
+	.parasol-desktop-shell[data-stack] > .parasol-stack-tabs,
+	.parasol-desktop-shell[data-stack] > .parasol-desktop-main {
+		will-change: transform;
 	}
 	.parasol-desktop-shell[data-moving] > :global(.parasol-sidebar),
 	.parasol-desktop-shell[data-moving] > .parasol-stack-tabs,
 	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
-		visibility: visible;
-		transition:
-			transform var(--parasol-duration-page) var(--parasol-ease-sheet),
-			filter var(--parasol-duration-page) var(--parasol-ease-sheet);
+		transition: transform var(--parasol-duration-page) var(--parasol-ease-sheet);
 	}
-	.parasol-desktop-shell[data-moving] > .parasol-desktop-main {
-		box-shadow: var(--shadow-parasol-lg);
+	/* Home dims a little as the page covers it: a scrim over it, since a filter would draw all of it again each frame. */
+	.parasol-desktop-shell[data-stack]::before {
+		content: '';
+		grid-area: 1 / 1 / -1 / -1;
+		z-index: 1;
+		background: var(--color-parasol-dialog-scrim);
+		opacity: 0;
+		pointer-events: none;
 	}
-	/* Home dims a little as the page covers it. */
-	.parasol-desktop-shell[data-moving][data-stack='page'] > :global(.parasol-sidebar),
-	.parasol-desktop-shell[data-moving][data-stack='page'] > .parasol-stack-tabs {
-		filter: brightness(0.94);
+	.parasol-desktop-shell[data-stack='page']::before {
+		opacity: 0.2;
+	}
+	.parasol-desktop-shell[data-moving]::before {
+		transition: opacity var(--parasol-duration-page) var(--parasol-ease-sheet);
 	}
 	/* The title bar: a row across the top; the sidebar runs up behind it, the main area starts under it. */
 	.parasol-desktop-shell[data-title-bar] {
@@ -470,6 +552,11 @@
 		grid-column: 1;
 		grid-row: 1 / -1;
 		padding-top: var(--parasol-title-bar-h);
+	}
+	/* Over every pane: the sidebar starts under the bar too. */
+	.parasol-desktop-shell[data-title-bar='all'] > :global(.parasol-sidebar) {
+		grid-row: 2;
+		padding-top: 0;
 	}
 	/* Flown out, it already starts under the bar. */
 	.parasol-desktop-shell[data-title-bar] > :global(.parasol-sidebar[data-peek]) {
@@ -487,12 +574,54 @@
 		align-items: center;
 		justify-content: center;
 		min-width: 0;
-		padding-inline: var(--parasol-inset);
+		padding-inline: var(--parasol-inset) var(--parasol-title-bar-end, var(--parasol-inset));
 		-webkit-app-region: drag;
 		user-select: none;
 	}
 	.parasol-titlebar[data-traffic-lights] {
 		padding-inline-start: var(--parasol-traffic-lights-w);
+	}
+	/* Its search field: as wide as a search box in Slack's or VS Code's title bar, narrower with the window. */
+	.parasol-titlebar-search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(22rem, 100%);
+		min-width: 8rem;
+		height: var(--parasol-control-h-sm);
+		padding: 0 0.625rem;
+		border-radius: var(--parasol-radius-8);
+		/* An input's look, so it reads as a field on any strip: the page's fill and the input's edge.
+		   Its key caps take the active tint, a step clear of that fill. */
+		background: var(--background);
+		box-shadow: inset 0 0 0 1px var(--input);
+		color: var(--subtle-foreground);
+		font-size: var(--parasol-type-body);
+		text-align: start;
+		--parasol-kbd-bg: var(--parasol-tint-active);
+		transition: box-shadow var(--parasol-duration-fast) var(--parasol-ease-standard);
+		@media (hover: hover) {
+			&:hover {
+				box-shadow: inset 0 0 0 1px var(--input-hover);
+			}
+		}
+		&:focus-visible {
+			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+			outline-offset: var(--parasol-focus-ring-offset);
+		}
+	}
+	.parasol-titlebar-search-text {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* A shortcut means nothing without a keyboard. */
+	@media (hover: none) and (pointer: coarse) {
+		.parasol-titlebar-search-keys {
+			display: none;
+		}
 	}
 	/* What's in the bar still takes clicks. */
 	.parasol-titlebar :global(:is(button, a, input, select, textarea, [role='button'], [tabindex])) {
@@ -510,12 +639,13 @@
 		color: var(--foreground-strong);
 		transition: color var(--parasol-duration-fast) var(--parasol-ease-standard);
 	}
-	/* Another window has focus: the bar's text and the sidebar's icons go grey, as macOS dims them. */
+	/* Another window has focus: the bar's text and the sidebar's icons go grey, as macOS dims them.
+	   A one-hue theme (Hacker) sets the filter to none: its icons keep their hue and only fade. */
 	.parasol-desktop-shell[data-inactive] .parasol-titlebar-content {
 		color: var(--muted-foreground);
 	}
 	.parasol-desktop-shell[data-inactive] > :global(.parasol-sidebar svg) {
-		filter: grayscale(1);
+		filter: var(--parasol-inactive-icon-filter, grayscale(1));
 		opacity: 0.7;
 	}
 	/* A strip at the window's start edge, over the main area, for the hidden sidebar's parasol-out. */

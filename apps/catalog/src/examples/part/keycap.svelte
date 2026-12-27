@@ -30,7 +30,7 @@
 	</div>
 	<div class="grid grid-cols-1 items-center gap-x-4 gap-y-1.5 @lg:grid-cols-[auto_1fr] text-label">
 		<code>shortcutKeys('{combo}')</code>
-		<span class="flex flex-wrap items-center gap-2"><code>{show(caps)}</code><ShortcutKeys keys={combo} /></span>
+		<span class="flex flex-wrap items-center gap-2"><code>{show(caps)}</code><ShortcutKeys always keys={combo} /></span>
 		<code>keyCap('r'), keyCap('enter'), keyCap('escape')</code>
 		<code>'{keyCap('r')}', '{keyCap('enter')}', '{keyCap('escape')}'</code>
 		<code>chordKeys('p', isMacOs())</code>

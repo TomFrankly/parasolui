@@ -4,7 +4,8 @@
 	import { Button } from "../button/index.js";
 	import { cn, type WithoutChildrenOrChild } from "../../utils.js";
 	import * as Dialog from "./index.js";
-	import DialogPortal from "./dialog-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type DialogPortal from "./dialog-portal.svelte";
 	import DialogCardContent from "./dialog-card-content.svelte";
 	import type { DialogLook, DialogSize, ParasolDialogVariant, SheetSide } from "./dialog-look";
 	import type { Snippet } from "svelte";
@@ -16,6 +17,8 @@
 	import { dialogMotionClass } from "./dialog-rules";
 	import { modalRoom, releaseModalRoom } from "../../modalRoom";
 	import { keepScrollGutter } from "../../scroll-gutter";
+	import { dialogScrollLock } from "../../root-hold";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -80,6 +83,7 @@
 		overlayClass?: string;
 	} = $props();
 	keepScrollGutter();
+	const isOpen = rootOpen("Dialog.Root | AlertDialog.Root");
 
 	// Parasol UI: the shared dialog keys (design rule 18) in the centred placement too.
 	const mac = () => isMacOs(kitHost().os?.());
@@ -116,7 +120,7 @@
 		{@render children?.()}
 	</DialogCardContent>
 {:else}
-<DialogPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<Dialog.Overlay />
 	<!-- focus-ok: the dialog box is not a control; focus moves to its first control, which draws the ring -->
 	<DialogPrimitive.Content
@@ -127,6 +131,7 @@
 			"bg-popover text-popover-foreground data-closed:zoom-out-96 data-open:zoom-in-96 ring-foreground/10 grid max-w-[calc(100%_-_2rem)] gap-4 rounded-xl p-4 text-body ring-1 sm:max-w-sm fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",
 			className
 		)}
+		preventScroll={dialogScrollLock()}
 		{...restProps}
 		{@attach dialogKeys(mac)}
 		{@attach modalRoom()}
@@ -146,5 +151,5 @@
 			</DialogPrimitive.Close>
 		{/if}
 	</DialogPrimitive.Content>
-</DialogPortal>
+</LatePortal>
 {/if}

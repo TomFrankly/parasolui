@@ -24,26 +24,43 @@ export function fadeMask(el: HTMLElement, px = FADE_TRUNCATE_PX) {
 	return `linear-gradient(to ${rtl ? 'left' : 'right'}, var(--parasol-mask-opaque, #000) calc(100% - ${px}px), transparent)`
 }
 
+/** Fades each of `els` that is cut off, and clears the others: every box is read before any mask is drawn, so a list of titles is one layout, not one each. */
+function fade(els: Iterable<HTMLElement>) {
+	const drawn = [...els].map((el) => ({ el, mask: isTruncated(el) ? fadeMask(el, widths.get(el)) : '' }))
+	for (const { el, mask } of drawn) {
+		el.toggleAttribute('data-truncated', mask !== '')
+		el.style.maskImage = mask
+		el.style.setProperty('-webkit-mask-image', mask)
+	}
+}
+
+/** Each fading element's fade width. */
+const widths = new WeakMap<HTMLElement, number>()
+/** One observer for every title, by the class that made it (a test swaps the class). */
+const observers = new WeakMap<typeof ResizeObserver, ResizeObserver>()
+function resizes(): ResizeObserver {
+	let shared = observers.get(ResizeObserver)
+	if (!shared) observers.set(ResizeObserver, (shared = new ResizeObserver((entries) => fade(new Set(entries.map((e) => e.target as HTMLElement).filter((el) => widths.has(el)))))))
+	return shared
+}
+
 export function fadeTruncate(px = FADE_TRUNCATE_PX): Attachment<HTMLElement> {
 	return (el) => {
 		el.style.whiteSpace = 'nowrap'
 		el.style.overflow = 'hidden'
 		el.style.textOverflow = 'clip'
-		const update = () => {
-			const cut = isTruncated(el)
-			el.toggleAttribute('data-truncated', cut)
-			const mask = cut ? fadeMask(el, px) : ''
-			el.style.maskImage = mask
-			el.style.setProperty('-webkit-mask-image', mask)
-		}
-		update()
-		// Its box changes (a column narrows), or its text does (a rename).
-		const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-		resized?.observe(el)
-		const changed = new MutationObserver(update)
+		widths.set(el, px)
+		// Its box changes (a column narrows), or its text does (a rename). The size observer's first call
+		// comes after layout and before the first paint: measuring here too laid the page out again for
+		// every title as a list drew.
+		const resized = typeof ResizeObserver === 'undefined' ? null : resizes()
+		if (resized) resized.observe(el)
+		else fade([el])
+		const changed = new MutationObserver(() => fade([el]))
 		changed.observe(el, { childList: true, characterData: true, subtree: true })
 		return () => {
-			resized?.disconnect()
+			widths.delete(el)
+			resized?.unobserve(el)
 			changed.disconnect()
 			el.removeAttribute('data-truncated')
 			el.style.maskImage = ''

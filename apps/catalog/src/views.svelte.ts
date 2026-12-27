@@ -96,6 +96,8 @@ const BY_DAY_ADDED = 'parasol-catalog-views-calendar-added'
 function byDay(): ViewConfig {
 	const v = makeView(FIELDS, { name: BY_DAY, kind: 'calendar' })
 	v.calendar = { field: 'added' }
+	// The properties an event shows under its title (the view's Properties page).
+	for (const p of v.fields) if (!['feature', 'added', 'status', 'area'].includes(p.id)) p.hidden = true
 	return hideScreenshot(v)
 }
 
@@ -104,7 +106,9 @@ function starters(): ViewConfig[] {
 	const show = (v: ViewConfig, ids: string[]) => {
 		for (const p of v.fields) if (!ids.includes(p.id)) p.hidden = true
 	}
-	const all = showScreenshot(makeView(FIELDS, { name: 'All features' }))
+	// The catalog's own table freezes its title column and shows as a list beside an open side peek, so
+	// both settings have a view to try (a new view does neither until asked).
+	const all = showScreenshot(makeView(FIELDS, { name: 'All features', frozen: 1, sidePeek: { show: 'list' } }))
 	const byArea = makeView(FIELDS, { name: 'By area', sorts: [{ field: 'priority', dir: 'asc' }] })
 	groupBy(byArea, field('area'))
 	const list = makeView(FIELDS, { name: 'Feature list', kind: 'list' })
@@ -194,6 +198,13 @@ class Views {
 		if (this.all.length < 2) return
 		this.all = this.all.filter((x) => x.id !== v.id)
 		if (this.current === v.id) this.current = this.all[0].id
+	}
+	select(id: string) {
+		this.current = id
+	}
+	/** Undo after a delete (SavedViews.restore). */
+	restore(v: ViewConfig, at: number) {
+		this.all = this.all.toSpliced(at, 0, v)
 	}
 	resetSample() {
 		this.source = sampleSource()

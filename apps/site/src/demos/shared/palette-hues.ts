@@ -12,12 +12,16 @@ import type { Hue } from '@parasolui/tokens/hues'
 const KINDS: Record<string, Hue> = {
 	// Going somewhere
 	'Go to': 'blue',
+	// The Database demo's saved views, under their database's name
+	Artworks: 'blue',
+	Artists: 'blue',
 	// Acting on what's open or selected
 	Rows: 'green',
 	Conversation: 'green',
 	Note: 'green',
 	Notes: 'green',
 	Folders: 'blue',
+	Tags: 'blue',
 	// Changing what the view shows
 	Sort: 'violet',
 	Group: 'violet',

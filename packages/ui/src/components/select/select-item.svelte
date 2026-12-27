@@ -40,7 +40,7 @@
 		menuOptionTextClass,
 		menuIndicatorPadClass,
 		"*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-(--parasol-menu-item-gap)",
-		description && "h-auto py-(--parasol-space-1-5)",
+		description && "h-auto",
 		className
 	)}
 	{...restProps}

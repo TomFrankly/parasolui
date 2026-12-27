@@ -155,9 +155,15 @@ breadcrumb and the folder headers had a hard square box)*.
   text color (`--foreground`, `--muted-foreground`, `currentColor`): next to a hairline that reads
   as a heavy box. Hover is the fill; a text field's hover edge is its own token (`--input-hover`).
   *(2026-12-11: the landing page's secondary buttons went near-black on hover.)*
+- **A hover fill only where there is a pointer.** A rule that paints on `:hover` sits inside
+  `@media (hover: hover)` (Tailwind's `hover:` already does), so on a touch screen a tap or a
+  drag across a list doesn't leave a row lit. A hover that reveals something (a row's ⋯, a
+  folded table of contents) stays outside it: there, a tap's hover is how a finger shows it.
+  *(2026-12-19: on a phone, a row stayed lit after a drag.)*
 
 **Enforced by:** `parasol-check` (`hover-over-selected`) for hover over a selected row, and
-`hover-text-edge` for a hover edge in the text color; the rest is review.
+`hover-text-edge` for a hover edge in the text color; the rest, the hover media query included, is
+review.
 
 ## 7. A setting that can wrap to two lines is a dropdown
 
@@ -281,15 +287,29 @@ we'll ever use it."
 **Do instead:** `lucide:wand-2` for autofill, suggestions from page data and "From the page";
 `lucide:sparkles` only where an AI model does the work.
 
-## 12. Animate transform, opacity and clip-path, never layout
+## 12. Animate the room, never the content
 
-Motion changes `transform` / `translate` / `scale`, `opacity` and `clip-path`. It never transitions
+Motion changes `transform` / `translate` / `scale`, `opacity` and `clip-path`. It doesn't transition
 `width`, `height`, `padding`, `margin`, `left` / `top` / `right` / `bottom` or `grid-template-*`,
 and never uses Svelte's `slide`. Set the final layout once; when other content has to move, FLIP
 it (measure, change the layout, animate `translate` from the old place to none). A drawer, list or
-panel that opens inside the popup is laid out once at its full height and revealed with a clip
-plus transforms on what it pushes. *(2026-10-16, the options list, design gallery direction 2
-"Tidy in place"; generalized 2026-10-22 from height to all layout properties)*
+panel that opens inside a popup is laid out once at its full height and revealed with a clip plus
+transforms on what it pushes. *(2026-10-16, the options list, design gallery direction 2 "Tidy in
+place"; generalized 2026-10-22 from height to all layout properties)*
+
+**The exception: a window column.** A column of the window that opens, closes or changes width (the
+Sidebar, a DockPane) may ease the room it takes, so the panes beside it reflow while it moves, as
+macOS and Notion do. Three things make it safe:
+
+- what's inside the column is laid out at its final width, and uncovered or clipped away with
+  `clip-path`, so its own text never rewraps;
+- the panes beside it are meant to reflow: they would change width at the end anyway;
+- it's in the window, not a popup or anything that sizes itself to its content.
+
+The same holds for a part positioned out of the page's flow, whose size changes lay out only itself
+(the toast stack's height). Each one says so in a `layout-ok: <reason>` comment. Anything inside a
+popup, a menu, a dialog or a block of text keeps the rule. *(2026-12-15: sliding the page over an
+open side pane looked broken; the panes now give way.)*
 
 **Kit parts** (`@parasolui/ui`, listed in `packages/ui/COMPONENTS.md`):
 
@@ -309,14 +329,15 @@ Durations and curves are `--parasol-duration-reveal`, `--parasol-ease-in` and `-
 Bars grow with `scaleX`, not `width`. Corners of a pill or card never stretch: slide a pill of the
 final size and crossfade a ghost of the old one.
 
+
 **Why:** a layout animation lays the whole popup out every frame, resizes the iframe step by step
 and shifts every row below; the audit (`design/options-list-audit/`) measured 8 height steps, 2
 to 6 iframe resizes and frames where the card was cut off at the frame's edge.
 
 **Enforced by:** `parasol-check` (`layout-transition`) flags layout properties in a `transition`,
 `transition: all` / `transition-all` / a shorthand with no property (they animate layout too),
-and any `slide` import. Today's deliberate exceptions are in the repo's baseline
-(`parasol-check-baseline.json`); the count may only go down.
+and any `slide` import. A window column or an out-of-flow part skips it with a `layout-ok: <reason>`
+comment on the transition or the three lines above.
 
 **In the popup:**
 
@@ -357,7 +378,8 @@ cards or in subcomponents." The docs' panels showed Chrome's classic scrollbar w
   from the scroller's edge (`--parasol-scrollbar-inset`), in a 14px gutter (`--parasol-scrollbar-gutter`)
   that takes the pointer, on a transparent track; the thumb widens by 2px under the pointer. A
   thumb is the same distance from its edge in every pane, menu and dialog, never flush against
-  one and never floating away from it. Firefox gets the same trackless look, thin.
+  one and never floating away from it. Firefox gets the same trackless look, thin. Under a finger
+  the system draws its own over the page, and the gutter is 0.
   *(2026-11-22, from Notion: the thumbs were too thin, and some touched their pane's edge
   while others sat away from it.)*
 - **Don't set `scrollbar-width` or `scrollbar-color` on a scroller.** In Chrome either one
@@ -428,6 +450,12 @@ down Bits UI's own hover and focus closes, the SubTrigger closes it after `SUBME
 another row, and the SubContent lays a scrim under the menus that takes the dismissing click.
 Don't hand-roll a flyout.
 
+On a phone (below 720px) a menu is a sheet from the bottom of the screen and a submenu is a page
+over it, opened by a tap or click, never by hover, with Back on its head. The kit does this for
+every DropdownMenu, ContextMenu, Select, Combobox and Popover, and for the data views' choice and
+date editors. Only what must stay beside its anchor opts out (`sheet={false}` on `Popover.Content`):
+a card shown on hover, help beside a field being typed in.
+
 ## 16. Shortcuts are one chip per key
 
 Every keyboard shortcut the app shows is drawn as small rounded chips, one per key: ⌃ ⇧ P is
@@ -451,6 +479,11 @@ Actions menus one gray chip for the whole combo.
 - **Launcher action rows:** `keys` on the LauncherAction, not `hint`.
 - Don't hand-roll a `<kbd>` or style one locally. A surface that needs another fill (the
   tooltip's inverted surface) sets `--parasol-kbd-bg` / `--parasol-kbd-fg` on the component.
+
+**On a touch screen** (`(hover: none) and (pointer: coarse)`) the chips hide by themselves, in menus,
+toasts, tooltips, buttons and the command palette: there are no such keys to press. `always` on
+ShortcutKeys keeps them where the keys are the subject (shortcut settings, the shortcut sheet, a page
+explaining them). A tablet with a trackpad hovers, so it shows them.
 
 **Enforced by:** `parasol-check` (`shortcut-keys`) flags a hand-made `<kbd>` outside
 ShortcutKeys.svelte; `packages/ui/src/ShortcutKeys.test.ts` covers the splitting.
@@ -667,8 +700,8 @@ ring in the theme's focus color (`--parasol-focus-ring-color`; in the default th
 `--primary-text`, a soft blue-white in dark), 2 px outside the element
 (2 px inside when the element touches a clipping edge). A text toggle has 2 px × 4 px of padding
 so the ring never touches its glyphs. One ring, never stacked with a halo; never cut off; its corners follow the
-element. *(2026-10-21, keyboard-a11y project: "3 · Bifocal, tuned for the
-extension" was picked in a focus gallery; one ring, never cut off and round corners from a review
+element. *(2026-10-21, keyboard-a11y project: preset 3, tuned for the
+extension, was picked in a focus gallery; one ring, never cut off and round corners from a review
 in Chrome, feedback 1. 2026-10-24, designer critique 31: the ring took the brand tone and a 2 px
 gap instead of the stark strong foreground at 1 px.)*
 
@@ -963,7 +996,7 @@ effect: shared, offered by a theme, picked as a preset (Off · Subtle · Full) w
 underneath. *(2026-10-21: "have the contrast floors and blur rules, but allow
 overrides in specific cases.")*
 
-**Why:** Bifocal's hacker extras were free 0–100 sliders that could blur text and drop contrast
+**Why:** free 0–100 sliders for the hacker extras that could blur text and drop contrast
 below anything readable. A named level is a point we can check.
 
 **Do instead:**
@@ -1501,7 +1534,7 @@ is caption, `text-sm` body, `text-base` title, `text-xl` heading.)
 
 **A page's own text** (rule 98) is a reading size a step over the interface around it:
 `--parasol-type-page-body` 16 on a 26px line, headings `--parasol-type-page-h1` 30, `-h2` 24, `-h3` 20,
-and the page's title `--parasol-type-page-h1` beside a view or `--parasol-type-page-title` 40 when the page
+and the page's title `--parasol-type-page-h1` beside a view or `--parasol-type-page-title` 32 when the page
 fills the view.
 
 **Not interface text:** a capture's own content (the content editor, the Notion page preview),
@@ -1657,23 +1690,21 @@ comment on the tag or the three lines above it.
 
 In a dark theme a code block, and code inside running text, is one step lighter than the page
 (`--parasol-code-bg`, `surface.raised-1`), never darker. A near-black page (OKLCH lightness under
-0.2: High Contrast Dark, Hacker, Terminal Amber) keeps the page color and shows the block by its
-edge (`--parasol-code-edge`; `--parasol-code-well-edge` round Reader blocks and `--parasol-code-inline-edge`
-round inline code). In every dark theme a Reader block's border is `--parasol-code-edge`, the chat
+0.2: Warm Studio Dark, Yin, High Contrast Dark, Hacker, Terminal Amber) takes a bigger step, and its
+inline code also has an edge (`--parasol-code-inline-edge`). In every dark theme a Reader block's border is `--parasol-code-edge`, the chat
 block's hairline (`tone.edge` all but vanished on the raised fill). Light
 themes keep their quiet `bg-1` well. *(2026-10-25: code blocks should sit lighter than
 the page, the way Dark does it.)*
 
 **Why:** the generator stepped `bg-2` below the page, so most dark themes sank their code into a
-darker hole, unlike Dark. On a near-black page a lighter step barely shows, so the edge carries
-it.
+darker hole, unlike Dark. Dark's own step barely shows on a near-black page, hence the bigger one.
 
 **Do instead:** paint code with `--parasol-code-bg` (blocks) or `--parasol-code-well` (code in running
 text; inline code adds `box-shadow: inset 0 0 0 1px var(--parasol-code-inline-edge)`), never `--color-parasol-bg-1`
 or `bg-2`. Details: [design-tokens.md](design-tokens.md#code-blocks-in-dark-themes).
 
 **Enforced by:** `packages/tokens/build/theme/codeWells.test.ts` (every dark theme: never darker
-than the page; one step up, or the page and a visible edge when near-black; code text 4.5:1) and
+than the page; one step up, a bigger one when near-black; code text 4.5:1) and
 the theme check's `code` (`packages/tokens/build/theme/checks.json`).
 
 ## 72. Every text is solved on the fill it sits on
@@ -1783,8 +1814,8 @@ any of them.
 - **Attributes:** `type="search"`, `autocomplete="off"`, `spellcheck="false"`, and an `aria-label`
   naming what it searches (rule 43). Hide the browser's own ×
   (`::-webkit-search-cancel-button { appearance: none }`), so only the app's × shows.
-- **Text size:** at least 16px on touch screens (`@media (pointer: coarse)`, or below the `md`
-  breakpoint), or iOS zooms the page when the field takes focus.
+- **Text size:** at least 16px on touch screens (`parasol-field-text`, rule 113), or iOS zooms the
+  page when the field takes focus.
 - **Placeholder:** muted, and still 4.5:1 against the field (it is text). It names what is searched
   and ends without "…" (rule 43).
 - **A slow search:** a spinner may sit where the × goes while the first results load; once there is
@@ -1858,8 +1889,8 @@ kit's data view like any records, read-only: a `CalculatedSource`, never a hand-
 looks like every other table in the app. Read-only says plainly that nothing there is typed: to
 change a value, change what it comes from.
 
-**Do:** `new CalculatedSource(fields)` (`@parasolui/views`), and `source.load(rows, fields)` in an effect
-whenever the data it comes from changes. It turns off editing, New row, deleting, moving, adding
+**Do:** `new CalculatedSource(fields)` (`@parasolui/views`), and `source.refresh(rows, fields)` in an effect
+whenever the data it comes from changes, which draws again only what came out different. It turns off editing, New row, deleting, moving, adding
 or editing properties and Open (a row has no page). Give every field `computed`, saying what it is
 worked out from: the header marks it calculated and the tooltip says how. Rows are the things
 measured and columns the ways they're split (one per group), so a new group adds a column. Show an
@@ -2063,34 +2094,44 @@ text, pushes into the gutter (it was clipped in the item pane) and looks heavier
 moves. A narrow pill the height of a line lines up with the text and still gives a 16 px wide
 target in the direction you grab it.
 
+A finger has no hover, so a touch screen shows no block grip: holding a block lifts it, dragging then
+moves it, and letting go opens its menu. What the grip's menu does is also in the keyboard toolbar
+(Block options), so no action needs the hold.
+
 **Do:** the page editor's grip (`blockHandles.ts`, `.pm-grip`) and the table's row grip
 (`RowGutter.svelte`) are the reference; copy their size and the dots icon.
 
 **Checked by:** review.
 
-## 89. A click outside an open editor or popup only closes it
+## 89. A click outside an open popup only closes it; a click away from typed text also acts
 
-While a value is being edited (a table cell's field, a choice list, a rename, a link field) or a
-popup is open (a popover, a combobox's list, a toolbar panel), the first press outside it closes it,
-keeping what was typed, and does nothing else: it doesn't select the row under it, press the button,
-start a drag or open the next editor. The next press is an ordinary one. Menus already work this
-way. *(2026-11-20, from the data views: a click away from a cell's editor also edited or
-selected what it landed on.)*
+While a popup is open (a popover, a combobox's list, a toolbar panel, a choice or date list), the
+first press outside it closes it and does nothing else: it doesn't select the row under it, press
+the button, start a drag or open the next editor. The next press is an ordinary one. Menus already
+work this way. Text typed in place (a table cell's value, a row's name, a rename) is different: a
+press outside keeps what was typed and goes on to what it landed on, so one click on another row,
+a sidebar item or a button does that at once. *(2026-11-20, from the data views: a click away from
+a choice list also ticked or selected what it landed on. 2026-12-18: the first click after naming
+a new row was spent on ending the name.)*
 
-**Why:** the press that ends an edit is aimed at leaving it, not at what happens to be under the
+**Why:** the press that ends a popup is aimed at leaving it, not at what happens to be under the
 pointer. When it also acts, a click away from a choice list ticks a row, starts a drag or opens a
 second editor, and the user has to undo something they never meant. Notion, Linear and Figma all
-spend that first press on closing.
+spend that first press on closing. Typed text has nothing to undo: Google Sheets and Notion keep it
+and let the click through, and a click that only ends the typing reads as a missed click.
 
 **Do:** put the kit's `clickAway(onAway)` (`@parasolui/ui/pointer`) on the element that's open; it
 takes the press (and its click), calls `onAway`, and stacks, so a list opened from a popover closes
-first. The kit's Popover content, Combobox list and InlineEdit, the data views' CellEditor and the
-page editor's link field already use it. A press inside another layer above the page (a menu or
-list the element opened, a toast, anything marked `data-parasol-click-through`) is that layer's own.
+first. On a field of typed text use `clickAway(onAway, { through: true })`: it keeps the text and
+the press goes on (to the popover the field sits in, if one is open, which takes it as usual). The
+kit's Popover content and Combobox list, the data views' choice and date editors and the page
+editor's link field take the press; InlineEdit and the data views' text, number and rich-text
+editors let it through. A press inside another layer above the page (a menu or list the element
+opened, a toast, anything marked `data-parasol-click-through`) is that layer's own.
 
-**Checked by:** `apps/catalog/tests/table.spec.ts` (a click away from a cell's editor keeps the text
-and selects nothing), which runs on main and on a pull request labeled `full-e2e`, and review: an
-editor that ends on `blur` alone lets the press through.
+**Checked by:** `packages/ui/src/click-away.test.ts`, and `apps/catalog/tests/table.spec.ts` (a
+click away from an open toolbar panel only closes it; a click away from a new row's name keeps the
+name and runs the click), which runs on main and on a pull request labeled `full-e2e`.
 
 ## 90. Pane bars are one height, so their lines run straight
 
@@ -2102,8 +2143,7 @@ open task's bar was 4 px shorter than the list's toolbar beside it.)*
 
 Bottom bars too: a pane's footer (a row of small buttons) and a status bar beside it are one
 height, `--parasol-pane-foot-h` (`calc(var(--parasol-control-h-sm) + var(--parasol-inset))`), so their top
-lines run straight. The top bars' height is `--parasol-pane-head-h`. *(2026-11-22, from the
-Bifocal build: the navigator's footer and the writing pane's status bar were different heights.)*
+lines run straight. The top bars' height is `--parasol-pane-head-h`. *(2026-11-22: the navigator's footer and the writing pane's status bar were different heights.)*
 
 **Why:** the bars' bottom edges read as one rule across the app; a step of a few pixels between
 panes looks like a mistake and makes the panes look unrelated. Bars built with their own height
@@ -2126,7 +2166,8 @@ its padding.
 A data view with no rows that can add one shows an "Add row" row (a card in a gallery) where the
 first row will go, not a "No rows yet" message above a separate New row button. Once there's a
 row, the usual "New row" sits under the rows. A view that is empty because of its filter or search
-still says so ("No rows match this view"). *(2026-11-20, from the catalog's empty Projects
+still says so, with a way to clear it, and shows nothing else: one message at a time. An app's own
+empty state goes above "Add row" (ViewHost's `empty`), not over the view. *(2026-11-20, from the catalog's empty Projects
 page.)*
 
 **Why:** an empty message and a button below it say the same thing twice and put the action out
@@ -2224,12 +2265,14 @@ pane. A rubber-band on a trackpad makes the whole app wobble like a web page.
 **Do:** use DesktopShell with `fill="window"`: while it is mounted it sets `overflow: hidden`,
 `overscroll-behavior: none` and `height: 100%` on html and body. The app's root stylesheet says the
 same (`html, body { height: 100%; overflow: hidden; overscroll-behavior: none }`), so the first
-paint is right too. DockPane keeps its grip inside the window when shut. A document page meant to
+paint is right too. A pane that scrolls stops dead at its ends: `overscroll-behavior: none` on the
+axis it scrolls (`contain` still stretches on iOS). DockPane keeps its grip inside the window when shut. A document page meant to
 scroll (a docs site) is not an app root; it says so with a `root-ok: <reason>` comment.
 
 **Enforced by:** `parasol-check` (`locked-root`, which warns and never fails a run), in any repo: a
 root stylesheet that makes html or body fill the window without `overflow: hidden` and
-`overscroll-behavior: none`.
+`overscroll-behavior: none`. And `scroll-bounce`, which warns too: a rule with `overflow: auto` or
+`scroll` that sets no `overscroll-behavior`, or `contain`.
 
 ## 96. A double-click opens a picture large, unless the picture stands for a row
 
@@ -2238,7 +2281,9 @@ image property (a table cell, a page's property list, a picture slot), a page's 
 (ItemPage's, a DetailPanel hero) and a picture block in the page editor. A double-click on a
 gallery card, a board card or a list row opens its page, picture included, and never the
 lightbox: there the picture only stands for the row. A single click never opens the lightbox; it
-does what a click does on any other value (selects it, or edits it). *(2026-11-21,
+does what a click does on any other value (selects it, or edits it). Under a finger, a tap on a
+picture in a page opens it: there is no pointer to select it with first, and holding it opens its
+menu. *(2026-11-21,
 from a model-built test app: a hero opened on a click, a picture slot on a click, a table cell on a
 double-click, and a DetailPanel hero or an editor picture not at all.)*
 
@@ -2274,9 +2319,16 @@ safer when you didn't, because the way back is right there and says what it brin
 - Undo puts it back where it was, with everything it held. When a newer change means Undo would no
   longer undo the delete, the toast goes.
 - Clearing a value is an edit, not a delete: no toast; ⌘Z undoes it.
+- A delete is final once its toast has closed, unless the history of where it was made still holds
+  it: a data view, a page's editor and a `CommandStack` undo it with ⌘Z for as long as it's in their
+  history. For any other delete, remove the thing for good (the file, the row on a server) only when
+  the toast has closed (`onDismiss`), and after that ⌘Z does nothing there: it never undoes an older
+  change somewhere out of sight.
 - A delete that truly can't be undone keeps its confirm (rule 18: ⌘↵ only).
-- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` shows the toast
-  in ViewHost's `toaster` (the app's), or in the view's own when the app passes none.
+- In the data views (`@parasolui/views`) every delete does this already: `vm.removeRows` (rows) and
+  `deleteView` (a saved view) show the toast in ViewHost's `toaster` (the app's), or in the view's own
+  when the app passes none. With a source that has a trash (`restoreRows`), the toast stays after a
+  newer change, and its Undo brings the rows back from there.
 
 **Enforced by:** `apps/catalog/tests/views-keyboard.spec.ts` (Delete on selected rows, the row
 menu's Delete, the bulk bar's Delete and a page's Delete each show the toast, and Undo restores; it
@@ -2289,7 +2341,8 @@ A page (a row opened beside its view or as the whole view, a task, a note) is la
 Notion page, not like a panel of settings:
 
 - **Sides:** the column's room at each side grows with the pane, a tenth of its width, at least 24
-  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64.
+  and at most 96 (`clamp(24px, 10cqi, 96px)`), so a 640px side pane has about 64. On a phone (under
+  720px) it's 24 at any width.
 - **Title:** the page's biggest text, 700: 30 beside a view, 40 as the whole view. 32 above it.
 - **Properties:** the fold heading is body size on a row-high target (28), not a caption. Each
   property is a row tall (32 on the desktop) with 2 between rows, so the list reads as Notion's 34.
@@ -2366,7 +2419,8 @@ and sorts; you pick a view, and you change a view's layout inside it.
   layouts in the menu read as a quick toggle.)*
 - The view's menu opens from its own tab, as Notion's does: a click on the view you're in (Enter or
   Space on it), or a right-click on any tab. A click on another view only switches to it. No ⌄
-  button beside the tabs, except in the bar's narrowest form, where the tabs are one menu of views.
+  button beside the tabs. In the bar's narrowest form one button (the view's icon and a ⌄) stands
+  for the tabs: its menu lists every view, then the view's own items.
   *(2026-12-08.)*
 - The toolbar has Filter and Sort buttons, not Properties or Group: those two are in the view's
   settings, with Layout. *(2026-12-08.)*
@@ -2510,15 +2564,14 @@ labeled `full-e2e`.
 
 Where two panes meet there is one 1px line between them, never two side by side. The kit draws
 it: the start pane's edge (a Sidebar's, a start DockPane's), or the container's divider
-(SplitPane's). A pane inside another never draws its own edge against its neighbor. *(2026-11-22,
-from the Bifocal sonnet-1 build.)*
+(SplitPane's). A pane inside another never draws its own edge against its neighbor. *(2026-11-22.)*
 
 **Why:** two hairlines touching read as one thick, darker line, so that seam looks heavier than
 every other seam in the window, and the eye catches on it.
 
 **Do:** leave pane edges to the kit. A Sidebar that fills a start DockPane or a SplitPane's start
-pane drops its own edge and takes the pane's width. Columns of your own inside one pane (Bifocal's
-docs column beside its Sidebar) draw no edge on the side a kit part already draws one.
+pane drops its own edge and takes the pane's width. Columns of your own inside one pane (a
+docs column beside a Sidebar) draw no edge on the side a kit part already draws one.
 
 **Enforced by:** `apps/catalog/tests/pane-lines.spec.ts`, which runs on main and on a pull request
 labeled `full-e2e`, and an app's own screenshot run can warn on any double line in its shots with
@@ -2528,7 +2581,7 @@ labeled `full-e2e`, and an app's own screenshot run can warn on any double line 
 
 Chrome (headings, labels, buttons, rows, bars, menus, tabs) can't be selected: a drag across it
 highlights nothing. Content stays selectable: text fields, editors, prose, code. A read-only value
-the user may want to copy is selectable by opt-in. *(2026-11-22, from the Bifocal build:
+the user may want to copy is selectable by opt-in. *(2026-11-22:
 the Collections heading could be selected.)*
 
 **Why:** chrome that highlights like a document makes a desktop app look like a web page, and a
@@ -2660,11 +2713,19 @@ Button in that row. A field that edits in place inside a dense row (a table cell
 a caption list) matches its row instead, and says so with a `field-ok: <reason>` comment. A bar's
 search field follows the bar (rule 101).
 
+**On a touch screen** (`@media (pointer: coarse)`) the field is 44px tall and its text at least
+16px: iOS zooms the page in when a smaller field takes focus and never zooms back out. The kit's
+fields do both. A bare `<input>` or `<textarea>` takes the class `parasol-field-text`, which does
+nothing with a mouse; one whose text is already bigger (a page's title) sets `--parasol-field-size`
+to that size, and one typed in over its own text sets it to `1em`.
+
 **Enforced by:** parasol-check's `field-height`, which warns (never failing a run) on a text field
 (an `<input>`, `Input`, `SearchField`, `TimeField`, `NumberField`, `Select.Trigger`, `Combobox`, or
 a class that one of them carries, or a selector named like a field) whose height is
 `--parasol-control-h-sm` / `-xs`, a raw value under 32px, or a Tailwind `h-5` / `h-6` / `h-7`. A
-real exception takes a `field-ok: <reason>` comment.
+real exception takes a `field-ok: <reason>` comment. Its `field-text-size` fails a run on a bare
+`<input>` or `<textarea>` without `parasol-field-text`; a real exception takes a
+`field-text-ok: <reason>` comment.
 
 ## 114. No line between a page's title and its text
 
@@ -2699,7 +2760,13 @@ Notion's menus.)*
 a cut placeholder reads as a bug. A menu as wide as a long name pushes off a narrow window, and
 the name can be read whole in its tooltip.
 
+A row that shows its current value ("Font Size  Medium", a submenu's trigger) takes the room of its
+longest value, so the menu keeps one width whatever is picked, as a macOS menu does. *(2026-12-15:
+the page's text menu grew and shrank as the font size changed.)*
+
 **Do instead:** give a menu a minimum width (`min-w-56`) if it should not look thin, never `w-56`.
+For a row with a value, stack every choice in the value's cell and hide all but the current one
+(the text menu's `fit` snippet, `packages/ui/src/components/writing/text-menu.svelte`).
 PanelPick has no width prop. The kit's menus grow to their content and cap at 20rem; the rare menu
 whose rows must show long text whole (Image details) takes `wide`, which lets it grow to the
 window, never its own `max-w-*`. Put user-created text in a row through `DropdownMenu.ItemText`
@@ -2821,9 +2888,11 @@ selection) (`npm run catalog -- check`, in `check:design`), in all 35 themes.
 
 ## 120. Menu rows nest in their menu
 
-A menu reads down one text column: once any row has a leading icon, every row and section heading
-without one starts its text where the icon rows' text starts, as macOS, Figma and Notion line up
-their menus. A row's highlight is concentric with the menu: its corner is the menu's corner less
+A menu reads down one text column: once any row has a leading icon, every row without one starts
+its text where the icon rows' text starts, as macOS, Figma and Notion line up their menus. A section
+heading has no icon of its own and starts at the rows' leading edge, over their icons, as Notion's
+headings do: it heads the whole row, icon included. *(2026-12-14: "New view" over Table, List and
+Gallery started at their text, so it read as one more row.)* A row's highlight is concentric with the menu: its corner is the menu's corner less
 the inset the row sits in (6 − 4 = 2px at the default radius). A row with a shortcut is as tall as
 one without, and a disabled option dims as a whole, its description with its label. *(2026-12-13,
 from the visual polish audit: in the Flow menu, Rename and Delete started at 33px and Pinned to the
@@ -2837,12 +2906,12 @@ second line stays dark reads as half available.
 
 **Do instead:** nothing per menu. The kit's DropdownMenu and ContextMenu find a leading icon (an
 `<svg>` first in a row, after a check row's indicator, or first in a switch or submenu row's name)
-and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`). An icon that trails the
+and set `--parasol-menu-lead` for the rest (`packages/ui/styles/app.css`); headings ignore it. An icon that trails the
 row's text (a submenu's chevron) takes `data-menu-trailing` so it isn't read as a leading one.
 `inset` still lines up a row by hand. Change the corners with `--parasol-menu-radius` or the inset,
 never `--parasol-menu-item-radius` on its own.
 
-**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column, equal
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: one text column with headings at the leading edge, equal
 row heights, concentric corners; Select: a disabled option's description dims with its label), in
 the `e2e-smoke` check on every pull request.
 
@@ -2869,3 +2938,45 @@ sets `--parasol-shape-pill` (`shape.css`), which rounds buttons, chips and switc
 
 **Enforced by:** `packages/ui/src/components/button/pill-padding.test.ts` (no variant or size of the
 Button rounds into a pill or a circle), in the `check` job on every pull request.
+
+## 122. A row's icons sit on its first line
+
+When a row's text runs to a second line (a long name that wraps, or a description under it), its
+leading icon, its check and its trailing icon stay on the first line, centered in that line, as
+Notion's and macOS's menus and pickers do. A one-line row looks the same as before: the first line
+is the middle. *(2026-12-14: in the theme picker, Warm Studio Light's sun icon sat between its two
+lines, and a Select option with a description put its check halfway down.)*
+
+**Why:** the icon labels the name, so it belongs beside the name's first word. Centered on two
+lines it lines up with nothing and reads as loose.
+
+**Do instead:** nothing per row in the kit's menus, Select, Combobox and GalleryPicker: a row's
+icon is one line tall and starts at the top (`packages/ui/styles/app.css`,
+`gallery-picker.svelte`), and the check's box is one row tall from the top (`menuIndicatorClass`).
+A hand-built row with an icon beside text that can wrap uses `align-items: flex-start` and gives
+the icon `height: 1lh`.
+
+**Enforced by:** `apps/catalog/tests/qa-components.spec.ts` (DropdownMenu: a row whose name wraps
+keeps its check on the first line), in the `e2e-smoke` check on every pull request.
+
+## 123. A dialog never throws away what was typed
+
+A dialog, sheet or drawer that holds something a person wrote or changed, and that saves only when
+they press its button, asks before it drops it: Esc, a click outside, its close and Cancel buttons,
+a swipe down and the browser's Back open "Discard changes?" with Keep editing (focused, and what Esc
+picks) and Discard. Back goes to the dialog on top, so one opened over it closes first. With nothing
+typed it closes at once, and saving never asks. A dialog that saves as you go has nothing to ask
+about. *(2026-12-22, from a check for lost work: one click beside a feedback dialog dropped
+everything written in it.)*
+
+**Why:** Esc and a click outside are easy to do by accident, and a swipe on a phone more so. Linear
+asks to keep a draft and macOS sheets ignore clicks outside; losing the text is what neither does.
+
+**Do instead:** set `unsaved` on the `Root` of a Dialog, Sheet or Drawer: `unsaved={text !== ''}`, or
+a function that says so. Once the app has saved, set `open` to false: that never asks. Where the
+text can be kept instead (a draft that is still there when the dialog opens again), keep it and
+don't ask.
+
+**Enforced by:** judgment, for setting it. What it does: `packages/ui/src/components/dialog/dialog-unsaved.test.ts`
+and `dialog-back.svelte.test.ts` beside it, in the `check` job on every pull request, and
+`apps/catalog/tests/data-loss.spec.ts`, on main and with the `full-e2e` label.

@@ -320,7 +320,7 @@
 	--parasol-menu-item-radius: max(0px, calc(var(--parasol-menu-radius) - var(--parasol-menu-item-inset)));
 	--parasol-menu-icon: calc(var(--spacing) * 3.5);
 	/* Where a row's text starts when the row has a leading icon: the menu's one text column. In a
-	   menu where any row has a leading icon, rows and labels without one start here too
+	   menu where any row has a leading icon, rows without one start here too
 	   (--parasol-menu-lead, app.css), as macOS, Figma and Notion menus line up. */
 	--parasol-menu-text-start: calc(var(--parasol-menu-item-px) + var(--parasol-menu-icon) + var(--parasol-menu-item-gap));
 	--parasol-menu-lead: var(--parasol-menu-item-px);
@@ -367,6 +367,30 @@
  * don't end in "…" sooner. After the density rules, so it wins in either.
  */
 @media (pointer: coarse) {
+	/* What a finger presses is 44px (Apple's 44pt) at any window width and any density, in a DesktopShell
+	   or outside one, popups included. Kit controls read --parasol-finger, the least a target measures, unset
+	   with a mouse; the density's own sizes (tokens.css) grow to it. */
+	:root,
+	.parasol-desktop,
+	[data-parasol-density],
+	[data-parasol-density='large'] .parasol-desktop {
+		--parasol-finger: var(--parasol-touch-target);
+		--parasol-row-h: var(--parasol-finger);
+		--parasol-icon-button-md: var(--parasol-finger);
+		--parasol-icon-button-sm: var(--parasol-finger);
+		--parasol-control-h-sm: var(--parasol-finger);
+		--parasol-control-h-md: var(--parasol-finger);
+		--parasol-control-h-lg: var(--parasol-finger);
+		--parasol-button-h-sm: var(--parasol-finger);
+		--parasol-button-h-md: var(--parasol-finger);
+		--parasol-footer-h: var(--parasol-finger);
+	}
+	/* The text of every field a person types into: 16px or more, or iOS zooms the page in when the field takes
+	   focus and never zooms back (rule 113). A field whose text is bigger sets --parasol-field-size to its size
+	   (an edit in place, its own text's: 1em). It is a floor, so it wins over any size the field was given. */
+	.parasol-field-text {
+		font-size: max(1rem, var(--parasol-field-size, 1rem)) !important;
+	}
 	/* A finger's tap on a control: no gray flash over it (its own :active state shows the press) and
 	   no wait for a double-tap zoom (a quick second tap is a second tap). :where() keeps it at no
 	   specificity, under any control's own rule. */

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { markKnown } from './known'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // part:commandpalette — rule 20 (edge fades, a keyboard-picked row never flush on the edge) and
 // the launcher's list keys.
@@ -43,6 +43,16 @@ function state(page: Page) {
 }
 
 /** Once revealRow has run: the row is clear of both edges, or the list is at the matching end. */
+/** Where a field's text starts, from the palette's left edge (a page with a preview can make the palette wider). */
+const textStart = (field: Locator) =>
+	field.evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft) - el.closest('.parasol-palette-field')!.getBoundingClientRect().left)
+/** Where the icon before the field (the magnifier, or a page's back arrow) starts, from the palette's left edge. */
+const iconStart = (page: Page) =>
+	page
+		.locator('.parasol-palette-glass, .parasol-palette-back svg')
+		.first()
+		.evaluate((el) => el.getBoundingClientRect().left - el.closest('.parasol-palette-field')!.getBoundingClientRect().left)
+
 async function expectClear(page: Page) {
 	await expect
 		.poll(async () => {
@@ -228,7 +238,8 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 
 	async function openDemo(page: Page) {
 		await page.getByRole('button', { name: 'Open the demo palette' }).click()
-		const field = page.getByPlaceholder(DEMO)
+		// By its name: on a phone's width the placeholder is only "Search".
+		const field = page.getByRole('combobox', { name: DEMO })
 		await expect(field).toBeFocused()
 		return field
 	}
@@ -272,6 +283,25 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(activeRow(page).locator('[data-part="via"]')).toHaveCount(0)
 	})
 
+	test('a long hint is cut before the name, and shows whole in a tooltip', async ({ page }) => {
+		// A narrow window: the row has room for the name and only part of the hints.
+		await page.setViewportSize({ width: 375, height: 812 })
+		const field = await openDemo(page)
+		await field.pressSequentially('onboarding')
+		await expect.poll(() => names(page)).toContain('Onboarding interviews')
+		const row = list(page).locator('[data-id="doc:interviews"]')
+		const sizes = await row.evaluate((el) => {
+			const label = el.querySelector<HTMLElement>('.parasol-palette-label')!
+			const hint = el.querySelector<HTMLElement>('[data-part="hint"]')!
+			return { nameCut: label.scrollWidth > label.clientWidth, hintCut: hint.scrollWidth > hint.clientWidth, hint: hint.offsetWidth, row: el.clientWidth }
+		})
+		expect(sizes.nameCut).toBe(false)
+		expect(sizes.hintCut).toBe(true)
+		expect(sizes.hint).toBeLessThanOrEqual(sizes.row / 2)
+		await row.locator('[data-part="hint"]').hover()
+		await expect(page.getByRole('tooltip')).toContainText('Research / Onboarding study / Round two / Interviews / Transcripts')
+	})
+
 	test('a search that finds nothing offers the no-match rows', async ({ page }) => {
 		const field = await openDemo(page)
 		await field.pressSequentially('zebra')
@@ -291,9 +321,14 @@ test.describe('CommandPalette: search, pages, tiles and what leads', () => {
 		await expect(foot).toContainText('Run')
 		await field.pressSequentially('color')
 		await expect(foot).toContainText('Open')
+		const rootText = await textStart(field)
+		const rootIcon = await iconStart(page)
 		await page.keyboard.press('Enter')
 		await expect(page.getByPlaceholder('Open a color')).toBeFocused()
 		await expect(page.getByRole('button', { name: 'Back to commands' })).toBeVisible()
+		// On a page the back arrow takes the magnifier's place: the text starts where it did on the commands.
+		expect(Math.abs((await textStart(page.getByPlaceholder('Open a color'))) - rootText)).toBeLessThanOrEqual(0.5)
+		expect(Math.abs((await iconStart(page)) - rootIcon)).toBeLessThanOrEqual(0.5)
 		await expect(foot).toContainText('Choose')
 		await expect(foot).toContainText('Back')
 		await expect.poll(() => names(page).then((n) => n.slice(0, 3))).toEqual(['Red', 'Orange', 'Amber'])
@@ -541,6 +576,21 @@ test.describe('CommandPalette: a picker page tries each row live', () => {
 		await expect(root).toHaveClass(/parasol-dark/)
 		await expect.poll(() => page.evaluate(() => localStorage.getItem('parasol-catalog:theme'))).toContain('dark')
 		await page.evaluate(() => localStorage.setItem('parasol-catalog:theme', JSON.stringify({ choice: 'light' })))
+	})
+
+	test('a placeholder too long for the field ends in “…” while the field has focus', async ({ page }) => {
+		await openPalette(page)
+		await page.addStyleTag({ content: ':root { --parasol-palette-width: 14rem }' })
+		const shown = page.locator('.parasol-palette-placeholder')
+		await expect(shown).toHaveText(PLACEHOLDER)
+		await expect(shown).toHaveCSS('text-overflow', 'ellipsis')
+		const box = await shown.evaluate((el) => {
+			const field = el.parentElement!.querySelector('input')!
+			return { cut: el.scrollWidth > el.clientWidth, own: getComputedStyle(field, '::placeholder').opacity, left: el.getBoundingClientRect().left - field.getBoundingClientRect().left, over: el.getBoundingClientRect().right - field.getBoundingClientRect().right }
+		})
+		expect(box).toEqual({ cut: true, own: '0', left: 0, over: 0 })
+		await page.keyboard.type('e')
+		await expect(shown).toHaveCount(0)
 	})
 })
 

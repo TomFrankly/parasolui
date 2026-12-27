@@ -10,6 +10,8 @@
  * - gives up after 15 s and refuses replies over 5 MB.
  * Only in `npm run dev`: a built catalog has no relay, and proxy sources say so.
  */
+import { guarded } from '@parasolui/ui/dev-guard'
+
 const HOSTS = new Set(['openaccess-api.clevelandart.org'])
 const TIMEOUT = 15_000
 const REPLY_MAX = 5_000_000
@@ -22,7 +24,7 @@ export function relayPlugin() {
 		name: 'catalog-relay',
 		apply: 'serve',
 		configureServer(server) {
-			server.middlewares.use('/__catalog/relay', async (req, res) => {
+			const relay = async (req, res) => {
 				const send = (status, body, type = 'application/json') => {
 					res.statusCode = status
 					res.setHeader('content-type', type)
@@ -64,7 +66,8 @@ export function relayPlugin() {
 				} catch {
 					send(502, { error: `Couldn’t reach ${url.hostname}.` })
 				}
-			})
+			}
+			server.middlewares.use('/__catalog/relay', guarded(server, relay))
 		},
 	}
 }

@@ -5,13 +5,13 @@ import { cleanup, render, screen } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
 import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
-import { groupBy, makeView, type ViewKind } from './core'
+import { groupBy, makeView, type ViewConfig, type ViewKind } from './core'
 import { FIELDS, sampleRows } from './sample/features'
 import { FIELDS as BENCH, makeRows } from './bench/fixture'
 import { loadAll } from './load-all'
 import { layoutOf } from './layouts'
 import { pageEditor } from './page/page-editor'
-import { hostDialogs } from './host-later'
+import { hostDialogs, rowPages } from './host-later'
 
 // The layouts, the page's editor and the rich text field load on first use; these tests draw them at once.
 beforeAll(loadAll)
@@ -21,9 +21,9 @@ afterEach(() => {
 	vi.useRealTimers()
 })
 
-const viewOf = (kind: ViewKind) => {
+const viewOf = (kind: ViewKind, patch: Partial<ViewConfig> = {}) => {
 	// Reactive, as an app's view is (the toolbar binds to it).
-	const v = $state(makeView(FIELDS, { kind }))
+	const v = $state(makeView(FIELDS, { kind, ...patch }))
 	if (kind === 'board') groupBy(v, FIELDS.find((f) => f.id === 'status') ?? null)
 	return v
 }
@@ -208,7 +208,7 @@ describe('ViewHost loading', () => {
 				// As an app does: the view drawn first, then the load started.
 				const source = new MemorySource(FIELDS)
 				const all = sampleRows()
-				render(ViewHost, { source, view: viewOf('table') })
+				render(ViewHost, { source, view: viewOf('table', { sidePeek: { show: 'list' } }) })
 				flushSync()
 				source.loading = true
 				source.total = all.length
@@ -240,6 +240,22 @@ describe('ViewHost loading', () => {
 				await vi.waitFor(() => expect(menus).toHaveBeenCalled(), { timeout: 3000 })
 			} finally {
 				menus.mockRestore()
+			}
+		})
+
+		it("fetches a row's page with the row open, and not where the app draws the page itself", () => {
+			const pages = vi.spyOn(rowPages, 'preload')
+			try {
+				const props = { view: viewOf('list'), opened: sampleRows()[0].id }
+				render(ViewHost, { ...props, source: new MemorySource(FIELDS, sampleRows()), rowIn: 'app' })
+				flushSync()
+				expect(pages).not.toHaveBeenCalled()
+				cleanup()
+				render(ViewHost, { ...props, source: new MemorySource(FIELDS, sampleRows()) })
+				flushSync()
+				expect(pages).toHaveBeenCalled()
+			} finally {
+				pages.mockRestore()
 			}
 		})
 

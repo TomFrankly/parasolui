@@ -3,5 +3,5 @@
   - menuitem "Sort descending"
   - menuitem "Filter"
   - separator
-  - menuitem "Unfreeze columns"
+  - menuitem "Freeze up to here"
   - menuitemcheckbox "Wrap text" [checked]

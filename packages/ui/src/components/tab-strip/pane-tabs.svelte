@@ -6,12 +6,14 @@
     that slides (the `sliding-tabs` flourish), no track. "underline" is a dock's tabs: names on
     the bar, the open one in full contrast with a 2px line on the bar's bottom edge; put it in a
     bar (a pane header) so the line lands on the bar's edge.
-  - `icons`: each tab's icon before its name (off by default).
+  - `icons`: each tab's icon before its name (off by default). `'only'` shows the icon alone, as a
+    writing app's side pane does: the name is the tab's accessible name and its tooltip.
   - `overflow`: "menu" (default) folds the tabs that don't fit into "N more" at the row's end, the
     open tab always showing (rule 105). "scroll" scrolls the row sideways with a fade on each side
     that has more, the open tab kept in view with its neighbour peeking (rule 20).
   - A tab with `closable` gets a × (on the open tab and under the pointer), closes on a
-    middle-click and on Delete; `onclose` does the closing.
+    middle-click and on Delete; `onclose` does the closing. Under a finger only the open tab has its
+    ×, 44px.
 
   The WAI-ARIA tabs pattern with automatic activation: one Tab stop (the open tab), ← → Home End
   move to a tab in the row and open it (folded tabs open from "N more"). Pair it with TabPanel
@@ -64,8 +66,8 @@
 		label: string
 		/** 'fill' is the switchers' sliding fill; 'underline' is a dock's tabs, the open one with a 2px line on the bar's bottom edge. Default: 'fill'. */
 		look?: 'fill' | 'underline'
-		/** Shows each tab's icon before its name. */
-		icons?: boolean
+		/** Shows each tab's icon before its name; `'only'` shows the icon alone, with the name as its accessible name and tooltip. */
+		icons?: boolean | 'only'
 		/** When the tabs don't fit: 'menu' folds the rest into "N more" at the end; 'scroll' scrolls the row sideways. Default: 'menu'. */
 		overflow?: 'menu' | 'scroll'
 		/** Called after `value` changes, with the new value. */
@@ -120,6 +122,8 @@
 		void items.map((t) => t.label + (t.icon ?? '') + (t.closable ? 'x' : ''))
 		void look
 		void icons
+		// The open tab's × takes more room than another's under a finger.
+		if (items.some((t) => t.closable)) void value
 		if (overflow !== 'menu') return
 		measureAll()
 		void document.fonts?.ready.then(measureAll)
@@ -188,12 +192,14 @@
 		void pick(row[to].id, true)
 	}
 
-	const tipOf = (t: PaneTab<Id>) => t.tip
+	/** The tab shows its icon alone: its name is in the tooltip and the accessible name. */
+	const bare = (t: PaneTab<Id>) => icons === 'only' && !!t.icon
+	const tipOf = (t: PaneTab<Id>) => t.tip ?? (bare(t) ? t.label : undefined)
 </script>
 
 {#snippet inside(t: PaneTab<Id>)}
 	{#if icons && t.icon}<ParasolIcon name={t.icon} class="parasol-ptab-icon" />{/if}
-	<span class="parasol-ptab-label">{t.label}</span>
+	{#if !bare(t)}<span class="parasol-ptab-label">{t.label}</span>{/if}
 {/snippet}
 
 <div
@@ -220,12 +226,13 @@
 		{#each shown as t (t.id)}
 			{@const on = t.id === value}
 			{@const x = !!(onclose && t.closable)}
-			<span class="parasol-ptab" class:closable={x} data-id={t.id} data-state={on ? 'on' : 'off'} role="presentation">
+			<span class="parasol-ptab" class:closable={x} data-id={t.id} data-state={on ? 'on' : 'off'} data-icon-only={bare(t) || undefined} role="presentation">
 				<button
 					type="button"
 					role="tab"
 					id={ids.tab(t.id)}
 					aria-selected={on}
+					aria-label={bare(t) ? t.label : undefined}
 					aria-controls={on ? ids.panel(t.id) : undefined}
 					aria-keyshortcuts={x ? 'Delete' : undefined}
 					tabindex={on ? 0 : -1}
@@ -279,7 +286,7 @@
 		<!-- Every tab at its own width, off screen, so the row knows what fits. -->
 		<div bind:this={measure} class="parasol-ptabs-measure" aria-hidden="true" inert>
 			{#each items as t (t.id)}
-				<span class="parasol-ptab" class:closable={!!(onclose && t.closable)} data-measure-tab><span class="parasol-ptab-btn">{@render inside(t)}</span>{#if onclose && t.closable}<span class="parasol-ptab-close"></span>{/if}</span>
+				<span class="parasol-ptab" class:closable={!!(onclose && t.closable)} data-state={t.id === value ? 'on' : 'off'} data-icon-only={bare(t) || undefined} data-measure-tab><span class="parasol-ptab-btn">{@render inside(t)}</span>{#if onclose && t.closable}<span class="parasol-ptab-close"></span>{/if}</span>
 			{/each}
 			<span class="parasol-ptabs-more" data-measure-more><span>99 more</span><ParasolIcon name="lucide:chevron-down" class="parasol-ptabs-more-chev" /></span>
 		</div>
@@ -351,6 +358,17 @@
 		cursor: not-allowed;
 		opacity: 0.5;
 	}
+	/* Icon only: a square the bar's control height, as the bar's icon buttons. */
+	.parasol-ptab[data-icon-only] > [role='tab'],
+	.parasol-ptab[data-icon-only] > .parasol-ptab-btn {
+		justify-content: center;
+		width: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
+		padding: 0;
+	}
+	.parasol-ptab[data-icon-only] :global(.parasol-ptab-icon) {
+		width: var(--parasol-icon-md);
+		height: var(--parasol-icon-md);
+	}
 	.parasol-ptab.closable > [role='tab'],
 	.parasol-ptab.closable > .parasol-ptab-btn {
 		padding-right: 1.375rem;
@@ -370,8 +388,10 @@
 	}
 
 	/* Fill: the switchers' look (SegmentedControl): hover fill, the chosen one on tint-active. */
-	[data-look='fill'] .parasol-ptab:hover:not([data-state='on']) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		[data-look='fill'] .parasol-ptab:hover:not([data-state='on']) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	[data-look='fill'] .parasol-ptab[data-state='on'] {
 		background: var(--parasol-tint-active);
@@ -414,13 +434,55 @@
 	.parasol-ptab-close:focus-visible {
 		opacity: 1;
 	}
-	.parasol-ptab-close:hover:not(:active) {
-		background: var(--parasol-tint-hover);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-ptab-close:hover:not(:active) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
 	}
 	.parasol-ptab-close:active {
 		background: var(--parasol-tint-active);
 		color: var(--foreground);
+	}
+
+	/* Under a finger: a 44px × on the open tab, and none on the others, which a tap only opens. */
+	@media (pointer: coarse) {
+		.parasol-ptab.closable > [role='tab'],
+		.parasol-ptab.closable > .parasol-ptab-btn {
+			padding-right: 0.5rem;
+		}
+		.parasol-ptab.closable[data-state='on'] > [role='tab'],
+		.parasol-ptab.closable[data-state='on'] > .parasol-ptab-btn {
+			width: auto;
+			padding-left: 0.5rem;
+			padding-right: var(--parasol-finger);
+		}
+		.parasol-ptab .parasol-ptab-close {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.parasol-ptab[data-state='on'] .parasol-ptab-close {
+			right: 0;
+			width: var(--parasol-finger);
+			height: var(--parasol-finger);
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
+
+	.parasol-ptabs-measure {
+		position: absolute;
+		left: 0;
+		top: 0;
+		display: flex;
+		visibility: hidden;
+		pointer-events: none;
+		height: 0;
+		overflow: hidden;
+		width: max-content;
+	}
+	.parasol-ptabs-measure > * {
+		height: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
 	}
 
 	/* "N more" */
@@ -438,10 +500,15 @@
 		color: var(--muted-foreground);
 		cursor: pointer;
 	}
-	button.parasol-ptabs-more:hover,
 	button.parasol-ptabs-more[data-state='open'] {
 		color: var(--foreground);
 		background: var(--parasol-tint-hover);
+	}
+	@media (hover: hover) {
+		button.parasol-ptabs-more:hover {
+			color: var(--foreground);
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* focus-ok: the ring follows the keyboard (design rule 87): none while the pointer drives. */
 	:global(:root:not([data-focus-source='pointer'])) button.parasol-ptabs-more:focus-visible {
@@ -452,20 +519,5 @@
 		width: 0.75rem;
 		height: 0.75rem;
 		opacity: 0.7;
-	}
-
-	.parasol-ptabs-measure {
-		position: absolute;
-		left: 0;
-		top: 0;
-		display: flex;
-		visibility: hidden;
-		pointer-events: none;
-		height: 0;
-		overflow: hidden;
-		width: max-content;
-	}
-	.parasol-ptabs-measure > * {
-		height: var(--parasol-bar-control-h, calc(var(--parasol-control-h-md) - var(--parasol-space-1)));
 	}
 </style>

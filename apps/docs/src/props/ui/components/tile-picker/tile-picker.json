@@ -93,6 +93,13 @@
 			"description": "The trigger's small picture (default: the preview, scaled down)."
 		},
 		{
+			"name": "thumbIcon",
+			"kind": "prop",
+			"type": "(item: T) => string | undefined",
+			"required": false,
+			"description": "The trigger's picture as an icon (for cards whose picture is one): drawn beside the name at an icon's size, in place of `thumb`'s picture box."
+		},
+		{
 			"name": "footer",
 			"kind": "snippet",
 			"type": "Snippet",

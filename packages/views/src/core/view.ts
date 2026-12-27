@@ -87,7 +87,7 @@ export type ViewConfig = {
 	icon?: string
 	/** Every field in the view's order, shown or not. */
 	fields: FieldPref[]
-	/** How many of the shown fields stay put when the table scrolls sideways. */
+	/** How many of the shown fields stay put when the table scrolls sideways; 0 (a new view's) freezes none. */
 	frozen: number
 	sorts: SortRule[]
 	/** Rules and groups of rules; rows match all or any of them (`match`). */
@@ -239,16 +239,31 @@ export function rememberLayout(view: ViewConfig, kind: ViewKind): boolean {
  * Sunday), Show weekends (on unless turned off), Color by (a choice property whose option colours
  * the rows; the theme's colour when unset) and whether the sidebar listing the rows is open.
  */
-export type CalendarPrefs = { field?: string | null; end?: string | null; span?: 'month' | 'week' | '3day' | 'day'; mondays?: boolean; weekends?: boolean; color?: string | null; sidebar?: boolean }
+export type CalendarPrefs = {
+	field?: string | null
+	end?: string | null
+	span?: 'month' | 'week' | '3day' | 'day'
+	mondays?: boolean
+	weekends?: boolean
+	color?: string | null
+	sidebar?: boolean
+	/**
+	 * The most lines an event's title takes before it ends in "…" (Title lines; one when unset).
+	 * With 2 or 3 every event in the month is as tall; `'auto'` lets each title wrap to the lines it
+	 * needs (up to MAX_TITLE_LINES), and a week's lanes are each as tall as their tallest event.
+	 */
+	titleLines?: 2 | 3 | 'auto'
+}
 
 /** A calendar view's settings, with what's unset or gone filled in: the date and end properties as fields. */
-export function calendarOf(view: ViewConfig, fields: Field[]): { field: Field | null; end: Field | null; span: 'month' | 'week' | '3day' | 'day'; weekStart: 0 | 1; weekends: boolean; color: Field | null; sidebar: boolean } {
+export function calendarOf(view: ViewConfig, fields: Field[]): { field: Field | null; end: Field | null; span: 'month' | 'week' | '3day' | 'day'; weekStart: 0 | 1; weekends: boolean; color: Field | null; sidebar: boolean; titleLines: 1 | 2 | 3 | 'auto' } {
 	const c = view.calendar ?? {}
 	const dates = fields.filter((f) => f.type === 'date')
 	const field = dates.find((f) => f.id === c.field) ?? dates[0] ?? null
 	const end = c.end ? (dates.find((f) => f.id === c.end && f.id !== field?.id) ?? null) : null
 	const color = c.color ? (fields.find((f) => f.id === c.color && (f.type === 'choice' || f.type === 'multi')) ?? null) : null
-	return { field, end, span: c.span ?? 'month', weekStart: c.mondays ? 1 : 0, weekends: c.weekends !== false, color, sidebar: !!c.sidebar }
+	const titleLines = c.titleLines === 2 || c.titleLines === 3 || c.titleLines === 'auto' ? c.titleLines : 1
+	return { field, end, span: c.span ?? 'month', weekStart: c.mondays ? 1 : 0, weekends: c.weekends !== false, color, sidebar: !!c.sidebar, titleLines }
 }
 
 /**
@@ -272,33 +287,112 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  * - `picture`: the picture property (`gallery.cover`) at the row's start, square like an avatar, or
  *   at its end (the default).
  * - `aside`: a property shown at the end of the title line, right-aligned (a date or time, as in Mail).
+ *   `asideDate: 'age'` writes a date there as how long ago it was (`shortAge`: "10m", "1d").
+ *   `asidePlace: 'above'` puts it on a line of its own above the title, at the start (Evernote's date).
+ * - `headline`: a property the row leads with, as a mail list leads with the sender: it's on the first
+ *   line, the shown properties right after it, and the title goes on the line under them. The row is
+ *   those two lines, whatever `lines` says.
+ * - `titleLines`: the most lines a title takes before it ends in "…". With `lines` unset (Auto) it's
+ *   Title lines: 1, 2 or 3, and unset lets a title wrap as far as it needs. With `lines` set, 2 or more
+ *   lets a title wrap to a second line (Wrap titles); a one-line row keeps it to one.
  * - `lines`: how many lines a row takes. 1: the title alone. 2: the properties under it, on one line
  *   cut to fit. 3: then a preview line, `preview`: the page's content (`'content'`) or a text
  *   property, cut to one line (a mail's opening words). Unset: the properties wrap as they need.
+ *   `previewLines` (2 or 3) gives the preview more room, and with it or `titleLines: 2` a row is a
+ *   card of a set height whose lines are shared: the title takes what it wraps to, the properties
+ *   one line when the row has a value among them, and the preview the rest (maybe none). A card has
+ *   no placeholders for empty properties: one would always take the preview's line.
  * - `unread`: a checkbox property that marks a row unread, as Mail and Notion's inbox do: while it's
  *   checked the row's title is bolder and a dot sits at the end of its title. Unset: no mark.
  * - `initials`: the property whose first letter a row with no picture shows in the picture's place
  *   at the row's start (a contact's initial, as Mail and Contacts draw a sender with no photo); a
  *   picture that fails to load shows it too. Unset: such a row keeps a blank slot.
  * - `inline`: one line, the properties at the end of the title's line (Notion's list), so a block of
- *   a page shows many rows.
+ *   a page shows many rows. On a phone's screen (480px and under) the properties go under the title.
+ * - `empty`: what a shown property with no value shows (Layout settings' Empty properties): a faint
+ *   placeholder a click on opens that property's editor, as an empty Due date in Things or Todoist
+ *   is something to click. Unset: an empty property is left out.
+ * - `placeholders`: a property's own placeholder, by its id, over `empty`: its own words
+ *   ("No due date"), or `hide` to leave that one out.
+ * - `check`: a property drawn as a checkbox at the row's start, as Things and Todoist draw a task's
+ *   (Layout settings' Checkbox): a checkbox property, or a choice property with a group that counts
+ *   as Unchecked and one that counts as Checked (ChoiceGroup.counts, `canCheck`). A click ticks it
+ *   or unticks it; on an in-between box (a dash), Option/Alt-click or a long press it opens the choices. Checked rows are struck through, and the
+ *   property isn't shown again among the row's values.
+ * - `column`: the rows in a centered column of a readable width (`--parasol-list-column`), as
+ *   Todoist's list, instead of the width of the view.
  */
-export type ListRows = { picture?: 'start' | 'end'; aside?: string | null; lines?: 1 | 2 | 3; preview?: string | null; unread?: string | null; initials?: string | null; inline?: boolean }
+export type ListRows = {
+	picture?: 'start' | 'end'
+	aside?: string | null
+	asidePlace?: 'end' | 'above'
+	asideDate?: 'short' | 'age'
+	headline?: string | null
+	titleLines?: 1 | 2 | 3
+	lines?: 1 | 2 | 3
+	previewLines?: 1 | 2 | 3
+	preview?: string | null
+	unread?: string | null
+	initials?: string | null
+	inline?: boolean
+	empty?: PlaceholderShow | null
+	placeholders?: Record<string, Placeholder>
+	check?: string | null
+	column?: boolean
+}
+/**
+ * How a placeholder reads: the property's icon (its own `Field.icon`, else its type's), its name,
+ * both, the placeholder's own text, or the icon and that text.
+ */
+export type PlaceholderShow = 'icon' | 'name' | 'icon-name' | 'text' | 'icon-text'
+/** One property's placeholder in a list row (ListRows.placeholders). `text` is the words `text` and `icon-text` show; left out, the property's name. */
+export type Placeholder = { show: PlaceholderShow | 'hide'; text?: string }
+/**
+ * The placeholder a list row shows for a property with no value, or null for none: the property's
+ * own (ListRows.placeholders), else the list's (ListRows.empty). Only for a property a person can
+ * set from the row: not the title, a checkbox (unticked is a value), or one the source fills in.
+ */
+export function listPlaceholder(view: ViewConfig, f: Field): { icon: boolean; text: string } | null {
+	if (f.primary || f.type === 'checkbox' || f.type === 'image' || f.readOnly || f.computed || f.auto || f.pageCover || f.pageIcon) return null
+	const own = view.list?.placeholders?.[f.id]
+	const show = own ? own.show : view.list?.empty
+	if (!show || show === 'hide') return null
+	const icon = show.startsWith('icon')
+	const text = show === 'icon' ? '' : show === 'text' || show === 'icon-text' ? own?.text || f.name : f.name
+	return { icon, text }
+}
 /** A list's row settings, with the defaults filled in. */
 export const listRows = (view: ViewConfig) => ({
 	picture: view.list?.picture ?? 'end',
 	aside: view.list?.aside ?? null,
+	asidePlace: view.list?.asidePlace ?? 'end',
+	// A row of set lines wraps a title to two at most (Wrap titles); on Auto it's the view's own (Title lines).
+	titleLines: view.list?.lines || view.list?.inline ? (Math.min(view.list.titleLines ?? 1, 2) as 1 | 2) : (view.list?.titleLines ?? 1),
 	lines: view.list?.lines ?? null,
+	previewLines: view.list?.previewLines ?? 1,
 	preview: view.list?.preview ?? null,
 	unread: view.list?.unread ?? null,
 	initials: view.list?.initials ?? null,
 	// Only when set: a list that doesn't ask for it reads exactly as before.
 	...(view.list?.inline ? { inline: true as const } : {}),
+	...(view.list?.check ? { check: view.list.check } : {}),
+	...(view.list?.asideDate ? { asideDate: view.list.asideDate } : {}),
+	...(view.list?.headline ? { headline: view.list.headline } : {}),
+	...(view.list?.column ? { column: true as const } : {}),
 })
-/** The properties a list row draws on its own (the title-line one, the preview, the unread mark), so its property line leaves them out. */
+/**
+ * A list row is a card (ListRows.previewLines, .titleLines): three lines with a preview, and either
+ * a preview of more than one line or titles that wrap. Its lines are shared, so it shows no
+ * placeholders for empty properties.
+ */
+export const listCard = (view: ViewConfig): boolean => {
+	const r = view.list
+	return !r?.headline && r?.lines === 3 && !!r.preview && ((r.previewLines ?? 1) > 1 || (r.titleLines ?? 1) > 1)
+}
+/** The properties a list row draws on its own (the title-line one, the headline, the preview, the unread mark, the checkbox), so its property line leaves them out. */
 export const listOwnFields = (view: ViewConfig): Set<string> => {
 	const r = view.list
-	return new Set([r?.aside, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread].filter((x): x is string => !!x))
+	return new Set([r?.aside, r?.headline, r?.lines === 3 && r.preview !== 'content' ? r.preview : null, r?.unread, r?.check].filter((x): x is string => !!x))
 }
 /** The letter a row with no picture shows in its place: the text's first letter or digit, upper case (an emoji or a mark before it is skipped). None: ''. */
 export function initialOf(text: string | null | undefined): string {
@@ -320,6 +414,27 @@ export function shortWhen(v: Value, now = new Date()): string | undefined {
 	return at.toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' })
 }
 
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+/**
+ * How long ago a date was, as short as a mail list can say it: "now", "10m", "3h", "1d", and past a
+ * week (or for a time to come) the date itself, as `shortWhen` writes it. Not a date: undefined.
+ */
+export function shortAge(v: Value, now = new Date()): string | undefined {
+	const day = dayOf(v)
+	if (!day) return undefined
+	const days = Math.round((startOfDay(now).getTime() - startOfDay(new Date(`${day}T00:00`)).getTime()) / DAY)
+	if (!hasTime(v)) return days === 0 ? 'today' : days > 0 && days < 7 ? `${days}d` : shortWhen(v, now)
+	const ago = now.getTime() - new Date(v as string).getTime()
+	if (ago < 0 || ago >= 7 * DAY) return shortWhen(v, now)
+	if (ago < MINUTE) return 'now'
+	if (ago < HOUR) return `${Math.floor(ago / MINUTE)}m`
+	if (ago < DAY) return `${Math.floor(ago / HOUR)}h`
+	return `${Math.floor(ago / DAY)}d`
+}
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+
 export type OpenIn = 'side' | 'center' | 'page'
 export const OPEN_IN: { value: OpenIn; label: string }[] = [
 	{ value: 'side', label: 'Side peek' },
@@ -332,9 +447,9 @@ export const openIn = (view: ViewConfig): OpenIn => view.openIn ?? 'side'
 export const openTip = (view: ViewConfig) => ({ side: 'Open in side peek', center: 'Open in center peek', page: 'Open as full page' })[openIn(view)]
 
 /**
- * What a table shows while a row is open in the side peek: the table, or the view as a list beside
- * the page (`show: 'list'`, the "row to details" pattern), its rows in the same groups, sorts and
- * filters. The list has its own properties (`fields`: the Property visibility panel's List tab),
+ * What a table shows while a row is open in the side peek: the table (the default), or, once the
+ * view says `show: 'list'`, the view as a list beside the page (the "row to details" pattern), its
+ * rows in the same groups, sorts and filters. The list has its own properties (`fields`: the Property visibility panel's List tab),
  * shown, hidden and ordered apart from the table's; unset, `peekListFields` picks them.
  */
 export type SidePeek = { show?: PeekShows; fields?: FieldPref[] }
@@ -344,7 +459,7 @@ export const PEEK_SHOWS: { value: PeekShows; label: string }[] = [
 	{ value: 'list', label: 'Show as list' },
 ]
 /** What a table shows beside an open side peek when the view hasn't said. */
-export const PEEK_SHOWS_DEFAULT: PeekShows = 'list'
+export const PEEK_SHOWS_DEFAULT: PeekShows = 'table'
 /** What the view shows while a row is open in the side peek; only a table can show a list. */
 export const peekShows = (view: ViewConfig): PeekShows => (view.kind === 'table' ? (view.sidePeek?.show ?? PEEK_SHOWS_DEFAULT) : 'table')
 /** How many properties the side peek's list shows under the title until its own are set. */
@@ -428,7 +543,8 @@ export function makeView(fields: Field[], patch: Partial<ViewConfig> = {}): View
 		name: 'Table',
 		kind: 'table',
 		fields: fields.map((f) => ({ id: f.id, hidden: f.pageCover || f.pageIcon || isUnlisted(f) || undefined })),
-		frozen: 1,
+		// No column is frozen until the app or the person freezes one.
+		frozen: 0,
 		sorts: [],
 		filters: [],
 		match: 'all',
@@ -921,13 +1037,30 @@ export function unhideRows(view: ViewConfig, ids: string[]) {
 /** Whether the view changes what shows (so "reset" and badges have something to say). */
 export const isQueried = (view: ViewConfig) => !!(view.sorts.length || canClearFilters(view) || view.group || view.search.trim())
 
+/** An app's own words for what a view shows, one and many (`['note', 'notes']`), lowercase (ViewHost's `nouns`). */
+export interface ViewNouns {
+	/** A row: "New note above", "Hide 2 notes", "No notes match these filters". */
+	row?: readonly [one: string, many: string]
+	/** A property: "Edit detail", "Details". */
+	property?: readonly [one: string, many: string]
+}
+const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1)
+/** "a note", "an entry": a word with its article. */
+const withArticle = (w: string) => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`
+/** The words a view's menus, buttons and messages use: the app's (ViewNouns) where it gave them, else the kit's. `item` is the layout's word for a row (rowNoun). */
+export function viewWords(kind: ViewKind, nouns?: ViewNouns | null) {
+	const [row, rows] = nouns?.row ?? ['row', 'rows']
+	const [item, items] = nouns?.row ?? [rowNoun(kind), `${rowNoun(kind)}s`]
+	const [property, properties] = nouns?.property ?? ['property', 'properties']
+	return { row, rows, Row: capital(row), Rows: capital(rows), aRow: withArticle(row), item, items, property, properties, Property: capital(property), Properties: capital(properties), aProperty: withArticle(property) }
+}
+
 /** What one row is called in a layout, as Notion, Trello and Linear say it: a card on a board, a row in a table, an item in a list, gallery or calendar. */
 export function rowNoun(kind: ViewKind): 'card' | 'row' | 'item' {
 	return kind === 'board' ? 'card' : kind === 'table' ? 'row' : 'item'
 }
 /** `n` rows in a layout's word: "a card", "an item", "3 rows". */
-export function rowsSaid(kind: ViewKind, n: number): string {
-	const noun = rowNoun(kind)
-	if (n !== 1) return `${n.toLocaleString()} ${noun}s`
-	return `${noun === 'item' ? 'an' : 'a'} ${noun}`
+export function rowsSaid(kind: ViewKind, n: number, nouns?: ViewNouns | null): string {
+	const { item, items } = viewWords(kind, nouns)
+	return n === 1 ? withArticle(item) : `${n.toLocaleString()} ${items}`
 }

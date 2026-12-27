@@ -7,20 +7,6 @@ plugin is turned on in `.claude/settings.json`), or
 This file lists only Parasol UI's own rules, and wins where the two disagree. A rule that isn't
 specific to Parasol UI goes to the shared home, not here.
 
-## In a copy of Parasol UI
-
-Most people use this repo as a copy: they clone it and build their own app in `apps/`. If that's
-the repo you're in, this file is still about Parasol UI itself. For the app:
-
-- Make a new app with `npm run new-app -- <name>` (it copies `apps/starter`).
-- The kit in `packages/` belongs to the copy. Change it where the app needs it, and keep its tests
-  passing.
-- `npm test`, `npm run check` and `npm run check:design` cover the app too. The design rules
-  (`docs/design-rules.md`, `parasol-check`) apply to it.
-- The agent loop, the `parasolui-design` folder, the catalog's coverage rules and the `main`
-  ruleset are how Parasol UI itself is run. A copy can drop them.
-- To bring in later fixes from Parasol UI, follow `docs/start/taking-updates.md`.
-
 Each rule says how it's enforced:
 
 - **Checked by** names the tool that fails CI when the rule is broken.
@@ -41,6 +27,11 @@ origin/main` locally).
   in `.claude/settings.json`), for machines without the plugin. Checked by: the hook.
 - **Galleries, mockups and plans go in the sibling folder `parasolui-design`**, never in the repo.
   Checked by: `agent-check` (`outside-repo`).
+- **The repo never names the owner's other projects**, in code, comments, docs, tests or
+  commits: describe the behavior itself instead of the app it came from. The list of names is
+  private and never goes in the repo: CI reads it from the `PRIVATE_WORDS` secret, and a laptop
+  from `~/.config/private-words.txt`. Checked by: `npm run check:private` (in `check:design`), which
+  prints the file and line but never the word.
 - **Every part has a unit test, a catalog example and an ARIA snapshot** (once it has an example),
   or an exemption in `apps/catalog/tests/coverage-known.json` with a reason; a `todo` exemption
   names its issue in `task`. Checked by: `npm run check:coverage`.
@@ -71,6 +62,12 @@ origin/main` locally).
   the comment on each prop. No hand edits. Every public prop needs a `/** … */` comment: one with
   none fails `check:props` (`node apps/docs/scripts/props.mjs --missing` lists them). Checked by:
   `npm run check:design` (`check:props`).
+- **Apps copy the kit.** An app lives in a repo of its own with the kit's packages copied into
+  `parasol/` and the kit commit beside them in `kit-commit.txt`; setup text (docs, README, the site's
+  agent prompt, the chat demo) describes that, not a fork. `apps/starter` must still install, run,
+  type-check and pass `parasol-check` when copied out this way, so it lists every package and
+  library the kit's packages expect, at the root's versions. Checked by:
+  `packages/checks/repo.test.ts` for the starter's dependencies; judgment for the text.
 - **Docs pages live in `docs/`, listed in `docs/nav.json`** (folders `start`, `guides`,
   `components`, `design-system`), with front matter `title`, `summary`, `status` (`ready`, `draft` or
   `stub`) and optional `parts:` and `code:`. Only `ready` pages are built; the dev server
@@ -114,6 +111,9 @@ origin/main` locally).
 
 ## Tests
 
+- **A unit test finishes well inside its time limit**, so a busy CI machine can't fail it: count
+  the work done instead of timing it, and make a slow test do less before giving it more time. Warned
+  by: `npm test`, which lists at the end each test over half of its limit (`vitest-time-limits.ts`).
 - **Extend a shared sweep before writing a new spec**: `sweepBar`
   (`packages/checks/src/bar-sweep.mjs`) for anything in a toolbar, or a `parasol-check` lint.
   Playwright helpers for the catalog's views live in `apps/catalog/tests/views-helpers.ts`; add

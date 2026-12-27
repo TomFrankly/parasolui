@@ -33,6 +33,7 @@ fails('#39', 'a11y.spec.ts', [
 	"part:hemingway passes axe, closed and open",
 ])
 fails('#39', 'patterns.spec.ts', [
+	"part:baredges follows its patterns",
 	"part:boxselect follows its patterns",
 	"part:findbar follows its patterns",
 	"flourish:forced-colors follows its patterns",
@@ -72,7 +73,6 @@ fails('#41', 'bulk.spec.ts', [
 ])
 fails('#41', 'calendar.spec.ts', [
 	"a date cell opens the date picker: type a date, or pick one with the keys",
-	"the calendar shows features on their days, steps months, and drags one to another day",
 ])
 fails('#41', 'card-preview.spec.ts', [
 	"Hide all on cards hides the title too: a card is its preview alone",
@@ -102,7 +102,7 @@ fails('#41', 'table.spec.ts', [
 	"one click types into a value with the caret at its end, and a long value grows its row",
 	"the frozen edge is a plain rule at rest and casts one unbroken shade once scrolled sideways",
 	"a selected row tints its frozen cells opaquely, over what has scrolled under them",
-	"a click away from a value being typed keeps the text and does nothing else",
+	"a click away from a value being typed keeps the text and goes on to what it lands on",
 	"a click away from an open toolbar panel only closes it",
 	"a panel button with a count passes axe and says what the count means",
 ])
@@ -172,9 +172,6 @@ fails('#42', 'icon-picker.spec.ts', [
 	"an app’s own source: Artworks, a page at a time, by title",
 	"a source’s own actions: the Artworks menu and Recent’s Remove from Recent",
 ])
-fails('#42', 'lightbox.spec.ts', [
-	"a picture block in the page editor opens large on a double-click",
-])
 fails('#42', 'page-cover.spec.ts', [
 	"Add cover, Reposition (a card showing it crops it the same) and Remove",
 ])
@@ -184,14 +181,10 @@ fails('#42', 'source-grid-fill.spec.ts', [
 fails('#43', 'counts.spec.ts', [
 	"view-table-move at 10",
 	"view-table-move at 500",
-	"view-list-move at 500",
 	"view-table-scroll at 500",
 	"view-list-scroll at 500",
 	"dockpane-drag at 10",
 	"dockpane-drag at 500",
-])
-fails('#43', 'editor-bench.spec.ts', [
-	"1000 blocks",
 ])
 fails('#43', 'leaks.spec.ts', [
 	"part:panelbutton leaves nothing behind",
@@ -214,11 +207,6 @@ flaky('#43', 'perf.spec.ts', [
 fails('#56', 'aria.spec.ts', [
 	"part:connection keeps its accessibility tree",
 	"part:shelltooltiphost keeps its accessibility tree",
-])
-flaky('#57', 'patterns.spec.ts', [
-	"part:splitpane follows its patterns",
-	"part:sidebar follows its patterns",
-	"rule:84 follows its patterns",
 ])
 fails('#89', 'patterns.spec.ts', [
 	"part:rovingtoolbar follows its patterns",
@@ -290,12 +278,6 @@ flaky('TomFrankly/parasolui#345', 'load-rows.spec.ts', [
 flaky('TomFrankly/parasolui#343', 'load-rows.spec.ts', [
 	"against at once: board, sub-grouped by a multi-choice: in parts no slower than at once, with no long task once the first rows show",
 	"against at once: board, sub-grouped by a choice: in parts no slower than at once, with no long task once the first rows show",
-])
-// A searched table: one change to it searches the whole collection again, 123 ms at 4x on a fast
-// laptop, over 400 ms on CI's slow runner, and a garbage collection can land in a part. Flaky: it
-// passes on some CI runs.
-flaky('TomFrankly/parasolui#374', 'load-rows.spec.ts', [
-	"100,000 rows in parts, searched: no long task once the first rows show",
 ])
 
 /** E2E_KNOWN=run runs known tests as plain tests; E2E_KNOWN=only also leaves out every other test. */

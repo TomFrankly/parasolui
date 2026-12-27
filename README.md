@@ -7,10 +7,10 @@ a formula language, and the design rules that keep them consistent, with a linte
 > **Status: early.** The packages are 0.x and their APIs will change. Issues and discussion are
 > welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-**Fork or clone it.** The supported way to use the kit is to fork or clone this repo and build your
-app in it. The packages aren't on npm today, and new versions aren't promised on any schedule, so
-an app that depended on them would wait on releases here for updates to the libraries under the
-kit. In your own copy, you take those updates yourself (see
+**Copy it into your app.** You use the kit the way you'd use shadcn's components: your app lives
+in a repo of its own and keeps a copy of the packages it uses in a `parasol` folder, with the kit
+commit they came from. The packages aren't on npm. You change a part when your app needs it, and you
+take a newer kit, and the libraries under it, when you choose (see
 [Dependencies and supply chain](#dependencies-and-supply-chain)).
 
 ## Packages
@@ -51,12 +51,22 @@ downloads it; the Collection page says where it goes.
 
 ## An app on the kit
 
-Build it in your fork, as a folder in `apps/`. `npm run new-app -- my-app` copies the starter
-(`apps/starter`) to a new folder in `apps/`, gives it its own name, port, saved-theme key and title, and adds
-it to `package-lock.json`. The repo is an npm workspace, so the app's `"@parasolui/ui": "*"` (and
-so on) resolve to the copies in `packages/`, with your changes to them. Install with `npm ci` from
-then on. To bring in later fixes from Parasol UI, see
-[Taking updates](docs/start/taking-updates.md).
+Start from [`apps/starter`](apps/starter): copy it into a new repo, copy the packages it uses into
+`parasol/` beside it, write the kit commit to `kit-commit.txt` there, and run `npm install`. Its
+`package.json` makes `parasol/*` a workspace, so `"@parasolui/ui": "*"` links your copy.
+[Quick start](docs/start/quick-start.md) has the steps and which packages an app with rich text, a
+page or data views needs. To build it with a coding agent, see
+[Build with an agent](docs/start/build-with-an-agent.md).
+
+The starter comes with Vitest (`npm test`), a `.gitignore` for a public repo, and
+[`apps/starter/scripts/kit-sync.mjs`](apps/starter/scripts/kit-sync.mjs):
+
+- `npm run kit:sync -- ../parasolui` takes a newer kit: a three-way merge of each file the kit changed
+  since the commit in `kit-commit.txt`, which keeps your own changes to `parasol/`.
+- `npm run kit:sync -- ../parasolui --diff` prints your changes to `parasol/` as a patch with the
+  kit's paths, to send back as an issue or a pull request.
+
+[Project setup](docs/start/project-setup.md) explains each file, the tests, and both of those.
 
 ```ts
 // vite.config.ts
@@ -110,21 +120,27 @@ other: see [Checking a repo](docs/checking-a-repo.md).
 - Direct dependencies are pinned to exact versions. Install with `npm ci`, which installs exactly
   what `package-lock.json` names; CI does the same.
 - Install scripts are off for every package (`ignore-scripts=true`).
-- Peer dependencies are ranges. In a fork, the lockfile decides what is installed, and a range
-  lets the fork's owner take a security fix in a library by bumping it in the root `package.json`,
-  without waiting for a release here.
+- Peer dependencies are ranges. In your app, the lockfile decides what is installed, and a range
+  lets you take a security fix in a library by bumping it in your app's `package.json`, without
+  waiting for a release here.
 - Updates arrive as Renovate pull requests no sooner than 7 days after a release, and a person
   merges each one. Nothing merges itself.
 - GitHub Actions are pinned by commit SHA, and workflows get read-only tokens.
 - CI checks registry signatures (`npm audit signatures`) and known vulnerabilities on every change.
 - Nothing publishes to npm: every package is private, and there is no npm token to leak.
 
-A fork keeps these protections, because `.npmrc` and `renovate.json` come with it: exact pins, no
-install scripts, and updates as pull requests at least 7 days after release, merged by a person.
-Turn on Renovate for the fork to get those pull requests. Taking dependency updates is then up to
-whoever owns the fork.
+An app copied from the starter keeps the first two, because the starter's `.npmrc` comes with it:
+exact pins and no install scripts. To get updates as pull requests at least 7 days after release,
+copy this repo's `renovate.json` into the app and turn on Renovate for it. Taking dependency updates
+is then up to whoever owns the app.
 
 Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+## Credits
+
+The monster avatars in the site's demos are made from
+[Kenney](https://kenney.nl)'s [Monster Builder Pack](https://kenney.nl/assets/monster-builder-pack)
+(CC0).
 
 ## License
 

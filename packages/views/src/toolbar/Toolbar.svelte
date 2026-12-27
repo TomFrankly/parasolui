@@ -17,6 +17,8 @@
   support desk's inbox, whose sidebar holds the views): no tabs, panel buttons or ⋯ menu, only
   `lead` (the view's name), search, Settings (where Properties, Filter, Sort and Group live, with
   the rules and sorts counted on its button), ⋯ when it has items, and the app's `end` and New.
+  With `tabs` it has the views' tabs as well, after `lead`: they fold as the full bar's do (into
+  "N more", then one menu), before anything else in it gets smaller.
   A view with hidden rows shows their count on an eye button, whose menu shows them or unhides them all.
 -->
 <script lang="ts">
@@ -26,7 +28,7 @@
 	import { Button } from '@parasolui/ui/button'
 	import { SearchField, SidebarToggle, shellTooltip } from '@parasolui/ui/desktop'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
-	import { fitBar, refitBar, rovingToolbar } from '@parasolui/ui/toolbar'
+	import { barEdges, fitBar, refitBar, rovingToolbar } from '@parasolui/ui/toolbar'
 	import { addAdvancedFilter, addFilter, filterCount, type ViewKind } from '../core/view'
 	import { viewport } from '@parasolui/ui/viewport'
 	import { moreGroups } from './more-items'
@@ -42,7 +44,7 @@
 	import PanelWait from './PanelWait.svelte'
 	import BulkBar from '../parts/BulkBar.svelte'
 	import { toolbarPanels, uploadChecks } from '../host-later'
-	import { RELOAD_SAYS } from '../parts/lazy.svelte'
+	import { reloadPage, reloadSays } from '@parasolui/ui/lazy'
 	import FilterChips from './FilterChips.svelte'
 	// The kinds alone up front; the checks (take, with DOMPurify) come with the first file picked.
 	import { acceptOf } from '@parasolui/uploads/kinds'
@@ -61,8 +63,11 @@
 		end,
 		onnew,
 		newLabel = 'New',
+		searchPlaceholder,
 		toolbar = 'full',
-		tabs = true,
+		tabs,
+		sidebarToggle = true,
+		rule = true,
 	}: {
 		vm: ViewModel
 		views?: SavedViews
@@ -74,26 +79,45 @@
 		onnew?: () => void
 		/** New's label, its tooltip once the bar is narrow and it is an icon. */
 		newLabel?: string
+		/** The search field's placeholder, and the search button's tooltip: what it finds ('Find rows'). */
+		searchPlaceholder?: string
 		/** `full`: the views' tabs, the panel buttons and ⋯. `compact`: only `lead`, search and Settings (which holds the panels and counts the rules), then ⋯, `end` and New. */
 		toolbar?: 'full' | 'compact'
-		/** The views as tabs (rule 100); false for an app whose sidebar lists them: the current view's name only. */
-		tabs?: boolean
+		/** The views as tabs (rule 100; on by default in the full bar, off in the compact one); false for an app whose sidebar lists them: the current view's name only (the full bar), nothing (the compact one). `'none'`: nothing in either bar (the app draws its own switcher). */
+		tabs?: boolean | 'none'
+		/** The button that shows a hidden sidebar (only while it's hidden, in a DesktopShell); false when the app has its own. */
+		sidebarToggle?: boolean
+		/** The line under the bar. Off where the layout starts with a heading of its own. */
+		rule?: boolean
 	} = $props()
 	const compact = $derived(toolbar === 'compact')
+	/** The views' tabs: the full bar's unless turned off, the compact bar's only when asked for. */
+	const showTabs = $derived(tabs === 'none' ? false : (tabs ?? !compact))
+	/** The views' part of the bar (their tabs, or the view's name): none when the app draws its own switcher. */
+	const viewsPart = $derived(tabs !== 'none' && (!compact || showTabs))
 
 	/**
 	 * The bar takes the largest form that fits its own width (rule 58, the kit's fitBar): 0 full
 	 * labels on the views' tabs (Filter and Sort are always icon-only); 1 icons only and a shorter search; 2 a shorter search still; 3 the views' tabs
-	 * become a menu; 4 Filter and Sort fold into one button.
+	 * become a menu; 4 Filter and Sort fold into one button; 5 New view (+) goes into the views' menu.
 	 */
 	let fit = $state(0)
 	/**
 	 * Before any of those, the views' tabs that don't fit fold one by one into their "N more" menu
 	 * (rule 105), so the first `tabsToFold` fits only fold tabs; `step` is the ladder above, after them.
 	 */
-	const tabsToFold = $derived(compact || !tabs ? 0 : Math.max(0, (views?.all.length ?? 1) - 1))
+	const tabsToFold = $derived(!showTabs ? 0 : Math.max(0, (views?.all.length ?? 1) - 1))
 	const fold = $derived(Math.min(fit, tabsToFold))
 	const step = $derived(Math.max(0, fit - tabsToFold))
+	/**
+	 * The views' one button (step 3 on) has its menu open: trying a larger form would take the rows
+	 * out from under the focus, so the bar keeps this form or a smaller one until the menu closes.
+	 */
+	let viewMenu = $state(false)
+	const held = $derived(viewMenu && step >= 3)
+	$effect(() => {
+		if (!held) untrack(() => refitBar(bar))
+	})
 	const labels = $derived<'show' | 'hide'>(step >= 1 ? 'hide' : 'show')
 	const folded = $derived(step >= 4)
 	const ruleCount = $derived(filterCount(vm.view, vm.source.fields, vm.kinds))
@@ -104,9 +128,17 @@
 	 */
 	const counted = $derived(ruleCount + vm.view.sorts.length)
 	const hiddenRows = $derived(vm.view.hiddenRows.length)
-	const unhideAll = $derived(hiddenRows === 1 ? 'Unhide the hidden row' : `Unhide all ${hiddenRows} rows`)
-	const showHiddenLabel = $derived(hiddenRows === 1 ? 'Show the hidden row' : `Show the ${hiddenRows} hidden rows`)
+	const findLabel = $derived(searchPlaceholder ?? `Find ${vm.words.rows}`)
+	const unhideAll = $derived(hiddenRows === 1 ? `Unhide the hidden ${vm.words.row}` : `Unhide all ${hiddenRows} ${vm.words.rows}`)
+	const showHiddenLabel = $derived(hiddenRows === 1 ? `Show the hidden ${vm.words.row}` : `Show the ${hiddenRows} hidden ${vm.words.rows}`)
 	const more = $derived(moreGroups({ more: vm.more, view: vm.view, paged: vm.paged, canImport: !!vm.source.addRow && vm.source.can.edit, canEdit: vm.source.can.edit, phone: viewport.phone, trash: !!vm.source.trashed }))
+
+	/**
+	 * On a phone with nothing of the app's in it, ⋯ holds only Undo and Redo: until one of them can be
+	 * used there's no button. Its room is kept, and it comes first of the end's buttons, where that
+	 * room is part of the bar's empty middle: nothing moves as it comes and goes with an edit.
+	 */
+	const undoOnly = $derived(more.length > 0 && more.every((g) => g.every((m) => m.kind === 'undo' || m.kind === 'redo')))
 
 	let file = $state<HTMLInputElement>()
 	let bar = $state<HTMLElement>()
@@ -144,6 +176,10 @@
 		barWidth = el.clientWidth
 		return () => ro.disconnect()
 	}
+	// A phone's settings are the whole screen under the bar: a search row with nothing in it closes as they open.
+	$effect(() => {
+		if (vm.settings && viewport.phone) untrack(() => !vm.view.search && (searchOpen = false))
+	})
 	async function openRow() {
 		searchOpen = true
 		await tick()
@@ -177,16 +213,18 @@
 	onMount(() => {
 		tick().then(() => refitBar(bar))
 	})
+	/** Safe for spreadsheets, on each time a view opens. */
+	let safeCSV = $state(true)
 	function download() {
 		const a = document.createElement('a')
-		a.href = URL.createObjectURL(new Blob([vm.exportCSV()], { type: 'text/csv' }))
+		a.href = URL.createObjectURL(new Blob([vm.exportCSV({ safe: safeCSV })], { type: 'text/csv' }))
 		a.download = `${vm.view.name || 'view'}.csv`
 		a.click()
 		URL.revokeObjectURL(a.href)
-		vm.tell(`Exported ${allRows(vm.result).length} rows`, null)
+		vm.tell(`Exported ${allRows(vm.result).length} ${vm.words.rows}`, null)
 	}
 	/** A CSV to import, checked by @parasolui/uploads. */
-	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50 * 1024 * 1024, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
+	const CSV: UploadRule = { kinds: [{ id: 'csv', label: 'CSV files', types: ['text/plain'], extensions: ['csv', 'tsv', 'txt'], maxBytes: 50_000_000, accept: ['.csv', 'text/csv'] }], maxFiles: 1 }
 	async function picked() {
 		const chosen = file?.files?.[0]
 		// Cleared now, so picking the same file again is a new pick.
@@ -197,8 +235,8 @@
 	async function importFile(chosen: File): Promise<void> {
 		const take = await uploadChecks.load().catch((): null => null)
 		if (!take) {
-			const action = uploadChecks.reload ? { label: 'Reload', onClick: (): void => location.reload() } : { label: 'Try again', onClick: (): void => void importFile(chosen) }
-			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? RELOAD_SAYS : "The import didn't load.", action })
+			const action = uploadChecks.reload ? { label: 'Reload', onClick: (): void => void reloadPage({ toaster: vm.toaster }) } : { label: 'Try again', onClick: (): void => void importFile(chosen) }
+			vm.toaster?.error(`${chosen.name} wasn't imported`, { description: uploadChecks.reload ? reloadSays() : "The import didn't load.", action })
 			return
 		}
 		const { file: f, rejected } = await take.takeFile([chosen], CSV)
@@ -238,7 +276,8 @@
 	 * (vm.bar is left alone). A compact bar has no view menu, so no Reset or Save either.
 	 */
 	const unsaved = $derived(!compact && !!views?.changed?.(vm.view) && !!(views.revert || views.save))
-	const barShows = $derived(unsaved || (vm.filterBar && (compact ? vm.view.filters.length > 0 || !!vm.view.quickFilters?.length || !!(vm.scopeChip?.label && vm.view.scope?.length) : vm.bar && barHas)))
+	// With viewSettings off the app owns the view's rules, so no bar shows them to change.
+	const barShows = $derived(vm.viewSettings && (unsaved || (vm.filterBar && (compact ? vm.view.filters.length > 0 || !!vm.view.quickFilters?.length || !!(vm.scopeChip?.label && vm.view.scope?.length) : vm.bar && barHas))))
 	let filterPick = $state(false)
 	let sortPick = $state(false)
 	let shownView = ''
@@ -301,7 +340,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} data-testid="show-hidden" aria-label="{hiddenRows} hidden rows" {@attach shellTooltip({ text: 'Hidden rows' })}>
+				<Button {...props} variant="ghost" size="sm" class={[quiet, vm.view.showHidden && 'text-primary hover:text-primary']} data-testid="show-hidden" aria-label="{hiddenRows} hidden {vm.words.rows}" {@attach shellTooltip({ text: `Hidden ${vm.words.rows}` })}>
 					<ParasolIcon name="lucide:eye-off" class="size-4" /><span class="tabular-nums">{hiddenRows}</span>
 				</Button>
 			{/snippet}
@@ -314,18 +353,46 @@
 	</DropdownMenu.Root>
 {/snippet}
 
+<!-- The ⋯ menu (more-items.ts). -->
+{#snippet moreMenu()}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="min-w-48">
+			{#each more as group, i (i)}
+				{#if i}<DropdownMenu.Separator />{/if}
+				{#each group as m (m.kind === 'app' ? `app-${m.item.id}` : m.kind)}
+					{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
+					{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
+					{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
+						<DropdownMenu.CheckboxItem bind:checked={safeCSV} indicator="switch" data-testid="export-csv-safe" {@attach shellTooltip({ text: 'Text that starts with =, +, - or @ is exported with an apostrophe before it, so a spreadsheet doesn’t run it as a formula' })}><ParasolIcon name="lucide:file-check" />Safe for spreadsheets</DropdownMenu.CheckboxItem>
+					{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
+					{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
+					{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut keys={m.item.keys} />{/if}</DropdownMenu.Item>{/if}
+				{/each}
+			{/each}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <!-- One Tab stop for the buttons (rule 30, rovingToolbar): ← → move between them; the views' tabs and the search field keep their own stops and keys. -->
-<div class="dv-toolbar" role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-testid="toolbar" {@attach fitBar({ get steps() { return 4 + tabsToFold }, step: () => fit, set: (n) => (fit = n) })}>
+<div class="dv-toolbar" data-stack-bar role="toolbar" aria-label="View" bind:this={bar} {@attach measure} {@attach rovingToolbar()} data-step={step} data-folded={folded || undefined} data-fold={fold || undefined} data-bulk={bulk || undefined} data-compact={compact || undefined} data-bare={!rule || undefined} data-testid="toolbar" {@attach barEdges()} {@attach fitBar({ get steps() { return 4 + (showTabs && views?.add ? 1 : 0) + tabsToFold }, step: () => fit, set: (n) => (fit = n), min: () => (held ? fit : 0) })}>
 	<!-- A hidden sidebar's button (only while it's hidden, in a DesktopShell). -->
-	<SidebarToggle />
+	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if lead}<div class="dv-lead">{@render lead()}</div>{/if}
-	{#if !compact}<ViewTabs {vm} {views} {labels} {fold} {tabs} collapsed={step >= 3} />{/if}
+	{#if viewsPart}<ViewTabs {vm} {views} {labels} {fold} tabs={showTabs} collapsed={step >= 3} foldAdd={step >= 5} bind:menu={viewMenu} />{/if}
 	<div class="dv-end">
+	{#if undoOnly}
+		{#if vm.canUndo || vm.canRedo}{@render moreMenu()}{:else}<span class="dv-more-room" aria-hidden="true"></span>{/if}
+	{/if}
 	{#if compact}
 		{#if hiddenRows}{@render hiddenMenu()}{/if}
 	{:else}
 	<div class="dv-fold">
-		{#if folded}
+		{#if folded && vm.viewSettings}
 			<!-- The smallest form: one button lists Filter and Sort; each still opens from here (its own button is folded away under this one). -->
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
@@ -345,7 +412,9 @@
 			</DropdownMenu.Root>
 		{/if}
 	<div class="dv-tools" class:folded>
-		{#if barMode}
+		{#if !vm.viewSettings}
+			<!-- ViewHost's viewSettings is off: the app sets the view up, so there's no Filter or Sort. -->
+		{:else if barMode}
 			<FilterBarButton {vm} icon="lucide:list-filter" label="Filter" count={ruleCount} keys="F" testid="panel-filter" has={barHas} bind:open={filterPick} items={filterChoices(vm, true)} key={(c) => (c === ADVANCED ? c : c.id)} name={(c) => (c === ADVANCED ? 'Add advanced filter' : c.name)} itemIcon={(c) => (c === ADVANCED ? 'lucide:plus' : vm.icon(c))} onSelect={addFirstFilter} itemTestid={(c) => (c === ADVANCED ? 'filter-pick-advanced' : `filter-pick-${c.id}`)} />
 			<FilterBarButton {vm} icon="lucide:arrow-down-up" label="Sort" count={vm.view.sorts.length} testid="panel-sort" has={barHas} bind:open={sortPick} items={sortable} key={(f) => f.id} name={(f) => f.name} itemIcon={vm.icon} onSelect={addFirstSort} itemTestid={(f) => `sort-pick-${f.id}`} />
 		{:else}
@@ -359,37 +428,18 @@
 		<!-- Search is the magnifier until it's used (rule 101): it eases open to a bare field, so the bar stays calm. -->
 		{#if vm.canSearch && searchRow}
 			<!-- Narrow: the magnifier opens the search row under the bar (and closes it). -->
-			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : 'Find rows' })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
-		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder="Find rows" label="Search this view" testid="search-button" /></div>{/if}
-		{#if compact}
+			<Button bind:ref={searchButton} variant="ghost" size="icon-sm" class={[quietIcon, !!vm.view.search && 'text-primary hover:text-primary']} aria-label="Search this view" aria-expanded={rowShown} aria-controls={rowShown ? rowId : undefined} onclick={() => (rowShown ? closeRow() : openRow())} data-testid="search-button" {@attach shellTooltip({ text: rowShown ? 'Close search' : findLabel })}><ParasolIcon name="lucide:search" class="size-4" /></Button>
+		{:else if vm.canSearch}<div class={['dv-search', (searchOpen || !!vm.view.search) && 'open', (searchOpen || !!vm.view.search) && (step >= 2 ? 'w-28' : step >= 1 ? 'w-36' : 'w-48')]}><SearchField collapsible bind:this={search} bind:open={searchOpen} bind:value={vm.view.search} placeholder={findLabel} label="Search this view" testid="search-button" /></div>{/if}
+		{#if !vm.viewSettings}
+			<!-- No Settings either (ViewHost's viewSettings). -->
+		{:else if compact}
 			<!-- Compact: Settings holds the panels, so it counts the rules and sorts and takes the colour while any are on, as the folded button does. -->
-			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties, filter, sort and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
+			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties}, filter, sort and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
 		{:else}
-		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : 'Layout, properties and group' })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
+		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties} and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
 		{/if}
-		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone. -->
-		{#if more.length}
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More" data-testid="view-more" {@attach shellTooltip({ text: 'More' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="min-w-48">
-				{#each more as group, i (i)}
-					{#if i}<DropdownMenu.Separator />{/if}
-					{#each group as m (m.kind === 'app' ? `app-${m.item.id}` : m.kind)}
-						{#if m.kind === 'undo'}<DropdownMenu.Item disabled={!vm.canUndo} onSelect={() => vm.undo()} data-testid="view-undo"><ParasolIcon name="lucide:undo-2" />Undo</DropdownMenu.Item>
-						{:else if m.kind === 'redo'}<DropdownMenu.Item disabled={!vm.canRedo} onSelect={() => vm.redo()} data-testid="view-redo"><ParasolIcon name="lucide:redo-2" />Redo</DropdownMenu.Item>
-						{:else if m.kind === 'export-csv'}<DropdownMenu.Item onSelect={download} data-testid="export-csv"><ParasolIcon name="lucide:download" />Export as CSV</DropdownMenu.Item>
-						{:else if m.kind === 'trash'}<DropdownMenu.Item onSelect={() => (vm.trashOpen = true)} data-testid="view-trash"><ParasolIcon name="lucide:trash-2" />Trash</DropdownMenu.Item>
-						{:else if m.kind === 'import-csv'}<DropdownMenu.Item onSelect={() => file?.click()} data-testid="import-csv"><ParasolIcon name="lucide:upload" />Import CSV…</DropdownMenu.Item>
-						{:else}<DropdownMenu.Item disabled={m.item.disabled} onSelect={m.item.run} data-testid="view-more-{m.item.id}">{#if m.item.icon}<ParasolIcon name={m.item.icon} />{/if}<DropdownMenu.ItemText text={m.item.label} />{#if m.item.keys}<DropdownMenu.Shortcut>{m.item.keys}</DropdownMenu.Shortcut>{/if}</DropdownMenu.Item>{/if}
-					{/each}
-				{/each}
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		{/if}
+		<!-- The app's items only (more-items.ts); with none, no button. Undo and Redo are ⌘Z and ⇧⌘Z, in the menu only on a phone; alone in it, they put it first (undoOnly). -->
+		{#if more.length && !undoOnly}{@render moreMenu()}{/if}
 		{#if end}<div class="dv-lead">{@render end()}</div>{/if}
 		{#if onnew}
 			<!-- Its word while there's room, then its icon with the word in the tooltip (the bar never wraps). -->
@@ -402,7 +452,7 @@
 {#if rowShown}
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div class="dv-search-row" id={rowId} role="search" data-testid="search-row" onkeydown={rowKeys}>
-		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder="Find rows" label="Search this view" />
+		<SearchField bind:this={rowSearch} bind:value={vm.view.search} placeholder={findLabel} label="Search this view" />
 		<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Close search" onclick={closeRow} data-testid="search-row-close" {@attach shellTooltip({ text: 'Close search', keys: 'esc' })}><ParasolIcon name="lucide:x" class="size-4" /></Button>
 	</div>
 {/if}
@@ -430,11 +480,31 @@
 		/* A pane's top bar: the same height as every other pane's (design rule 90). */
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		/* Every control in the bar is one height, the icon buttons' (rule 101): tabs, search, menus. */
-		--parasol-bar-control-h: var(--parasol-space-7); /* the icon buttons' size-7 */
-		padding: 0 var(--parasol-space-3);
+		--parasol-bar-control-h: var(--parasol-finger, var(--parasol-space-7)); /* the icon buttons' size-7; under a finger, its target */
+		/* The bar gutter where one is set (a DesktopShell page), less what its first and last controls'
+		   padding hangs out (barEdges), so its glyphs line up with the page's other bars. */
+		padding-block: 0;
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-end, 0px));
 		border-bottom: 1px solid var(--border-subtle);
 		min-width: 0;
 		overflow: hidden;
+	}
+	.dv-toolbar[data-bare] {
+		border-bottom-color: transparent;
+	}
+	/* A phone under a finger: the targets touch, so they all fit. */
+	@media (pointer: coarse) {
+		:global([data-phone]) .dv-toolbar {
+			gap: 0;
+		}
+	}
+	/* A phone's smallest form: the view's name keeps its letters, and its icon goes. */
+	:global([data-phone]) .dv-toolbar[data-folded] :global(.dv-view-title > :first-child) {
+		display: none;
+	}
+	.dv-toolbar :global(button) {
+		min-height: var(--parasol-bar-control-h);
+		min-width: var(--parasol-finger, 0px);
 	}
 	/* Nothing in the bar shrinks under its neighbour: the bar picks smaller forms instead (rule 58). */
 	.dv-tools {
@@ -452,7 +522,7 @@
 	/* Folded, the panels' own buttons sit unseen under the one button, so each panel still opens from there. */
 	/* Icon-only, the panel buttons are square like the ⋯ button (28 × 28); a count widens them. */
 	.dv-tools > :global(button) {
-		min-width: var(--parasol-space-7);
+		min-width: var(--parasol-bar-control-h);
 		padding-inline: var(--parasol-space-1);
 	}
 	.dv-tools.folded {
@@ -474,8 +544,13 @@
 		margin-inline-start: auto;
 		flex-shrink: 0;
 	}
+	/* ⋯'s place while it has nothing to offer: as wide as the button. */
+	.dv-more-room {
+		flex: none;
+		width: var(--parasol-bar-control-h);
+	}
 	.dv-toolbar :global(.dv-settings) {
-		min-width: var(--parasol-space-7);
+		min-width: var(--parasol-bar-control-h);
 		padding-inline: var(--parasol-space-1);
 	}
 	.dv-toolbar :global(.dv-new) {
@@ -488,8 +563,8 @@
 		flex: none;
 		align-items: center;
 		gap: var(--parasol-space-1);
-		--parasol-bar-control-h: var(--parasol-space-7);
-		padding: var(--parasol-space-1-5) var(--parasol-space-3);
+		--parasol-bar-control-h: var(--parasol-finger, var(--parasol-space-7));
+		padding: var(--parasol-space-1-5) var(--parasol-bar-gutter, var(--parasol-space-3));
 		border-bottom: 1px solid var(--border-subtle);
 		min-width: 0;
 		& > :global(.parasol-search) {

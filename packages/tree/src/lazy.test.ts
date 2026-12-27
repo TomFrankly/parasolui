@@ -182,6 +182,40 @@ describe('search beyond what’s loaded', () => {
 		expect(ids(tree.search('garden'))).toEqual(['x', 'y'])
 	})
 
+	it('a filter or a rank that loads pages is asked about each match there was, once, in order', () => {
+		const make = () => {
+			const store: TreeNode[] = ['a', 'b', 'c'].map((id, i): TreeNode => ({ id, parent: null, order: `a${i}`, kind: 'page', title: `Page ${id}` }))
+			// Every page has one inside it, for ever.
+			const fetch = vi.fn((parent: string | null): TreeNode[] => (parent === null ? store : [{ id: `${parent}1`, parent, order: 'a0', kind: 'page', title: 'Page inside' }]))
+			const tree = new Tree<TreeNode>([], { fetch })
+			tree.children(null)
+			fetch.mockClear()
+			return { tree, fetch, asked: () => fetch.mock.calls.map(([parent]) => parent) }
+		}
+		for (const query of ['', 'page']) {
+			for (const limit of [1, 20]) {
+				const { tree, asked } = make()
+				expect(ids(tree.search(query, { limit, filter: (n) => tree.hasChildren(n.id) }))).toEqual(['a', 'b', 'c'].slice(0, limit))
+				expect(asked()).toEqual(['a', 'b', 'c'])
+				expect(tree.size).toBe(6)
+			}
+			const { tree, asked } = make()
+			expect(ids(tree.search(query, { limit: 1, rank: (n) => -tree.children(n.id)[0].id.charCodeAt(0) }))).toEqual(['c'])
+			expect(asked()).toEqual(['a', 'b', 'c'])
+		}
+	})
+
+	it('a search follows what its filter changes', () => {
+		const page = (id: string, parent: string | null) => ({ id, parent, order: 'V', kind: 'page', title: id })
+		// The filter loads the page the others are in, and it's in the trash.
+		const lost = new Tree<TreeNode>([page('x', 'm'), page('y', 'm'), page('m', 'top')], { fetch: () => [{ ...page('top', null), trashed: 1 }] })
+		expect(ids(lost.search('', { filter: (n) => n.id !== 'y' || lost.children(null).length === 0 }))).toEqual(['x'])
+		const tree = new Tree<TreeNode>([page('a', null), page('b', null)])
+		let made = 0
+		expect(ids(tree.search('', { filter: () => (tree.create({ kind: 'page', id: `new${made++}` }), true) }))).toEqual(['a', 'b'])
+		expect(made).toBe(2)
+	})
+
 	it('a later answer is found by the next search', async () => {
 		const { tree } = lazy({ async: true })
 		expect(tree.search('row 7 notes')).toEqual([])

@@ -5,8 +5,10 @@
   the page has focus; with a mouse it never shows, and the format bar and grips work as ever.
 
   The row scrolls sideways: Add block (the `/` menu), Turn into, Bold, Italic, Underline,
-  Strikethrough, Code, Link, Mention (the `@` menu), Indent, Outdent, Move up, Move down, Undo
-  and Redo. Done, pinned at the end, closes the keyboard. Turn into swaps the row for the block
+  Strikethrough, Code, Link, Mention (the `@` menu), Indent, Outdent, Move up, Move down, Block
+  options (the block menu, which a touch screen has no grip for), the
+  extensions' and the app's own tools (`keyboardItems`, `setHostKeyboardItems`), Undo and Redo.
+  Done, pinned at the end, closes the keyboard. Turn into swaps the row for the block
   kinds, with Back to return. Each tool runs the page's own command (keyboard-toolbar.ts), and a
   press never takes focus from the text, so the keyboard stays up.
 
@@ -23,7 +25,9 @@
 	import { rovingToolbar } from '@parasolui/ui/toolbar'
 	import type { BlockKind } from '../extensions/block-commands'
 	import { floating, fixedAt } from './floating'
-	import { caretKind, hasCommand, markActive, pressKey, runCommand, toggleMark, TOOLBAR_MARKS, turnInto, turnKinds, typeTrigger } from './keyboard-toolbar'
+	import { caretKind, hasCommand, markActive, pressKey, runCommand, toggleMark, TOOLBAR_MARKS, turnInto, typeTrigger } from './keyboard-toolbar'
+	import { turnKinds } from './turn-kinds'
+	import { keyboardItemsOf } from '../core/runtime'
 	import { keyboardOverlaid, visibleArea } from './touch-dock.svelte'
 
 	let {
@@ -77,6 +81,7 @@
 	const pm = $derived((void revision, void seen, view.state))
 	const kind = $derived(caretKind(pm))
 	const kinds = $derived(turnKinds(pm))
+	const extra = $derived(keyboardItemsOf(pm))
 	const linkable = $derived((void pm, canLink()))
 	const can = (name: string) => (void pm, hasCommand(pm, name) && runCommand(view, name, true))
 
@@ -157,6 +162,16 @@
 				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Move up" onclick={() => runCommand(view, 'blocks.up')} data-testid="kb-up"><ParasolIcon name="lucide:arrow-up" /></Button>
 				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Move down" onclick={() => runCommand(view, 'blocks.down')} data-testid="kb-down"><ParasolIcon name="lucide:arrow-down" /></Button>
 			{/if}
+			{#if hasCommand(pm, 'blocks.menu')}
+				<Button variant="ghost" size="icon-lg" class={tool} aria-label="Block options" aria-haspopup="menu" onclick={() => runCommand(view, 'blocks.menu')} data-testid="kb-block"><ParasolIcon name="lucide:ellipsis" /></Button>
+			{/if}
+			{#if extra.length}
+				<span class="mx-0.5 h-6 w-px shrink-0 bg-border" aria-hidden="true"></span>
+				{#each extra as item (item.id)}
+					{@const pressed = !!item.isActive?.(pm)}
+					<Button variant="ghost" size="icon-lg" class="{tool} {pressed ? pressedClass : ''}" aria-label={item.label} aria-pressed={item.isActive ? pressed : undefined} onclick={() => item.run(view.state, view.dispatch, view)} data-testid="kb-item-{item.id}"><ParasolIcon name={item.icon} /></Button>
+				{/each}
+			{/if}
 			<span class="mx-0.5 h-6 w-px shrink-0 bg-border" aria-hidden="true"></span>
 			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Undo" disabled={!can('history.undo')} onclick={() => runCommand(view, 'history.undo')} data-testid="kb-undo"><ParasolIcon name="lucide:undo-2" /></Button>
 			<Button variant="ghost" size="icon-lg" class={tool} aria-label="Redo" disabled={!can('history.redo')} onclick={() => runCommand(view, 'history.redo')} data-testid="kb-redo"><ParasolIcon name="lucide:redo-2" /></Button>
@@ -172,7 +187,7 @@
 	/* The row scrolls sideways under a finger; its scrollbar would sit on the tools. */
 	.pm-keyboard-row {
 		scrollbar-width: none;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 		touch-action: pan-x;
 	}
 	.pm-keyboard-row::-webkit-scrollbar {

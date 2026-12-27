@@ -4,6 +4,22 @@
  */
 
 export type SortDir = 'asc' | 'desc'
+
+/** A table's row height, by name: Layout settings' Row height in a data view. */
+export type TableDensity = 'compact' | 'normal' | 'roomy'
+/**
+ * The row heights, lowest first, with each one's height in pixels. The one list both DataTable
+ * (`density`) and the data views' Row height read, so a plain table sits at the same height as
+ * a view beside it.
+ */
+export const ROW_HEIGHTS: { value: TableDensity; label: string; px: number }[] = [
+	{ value: 'compact', label: 'Compact', px: 34 },
+	{ value: 'normal', label: 'Normal', px: 40 },
+	{ value: 'roomy', label: 'Roomy', px: 48 },
+]
+/** A row's height in pixels for a density (Compact for one this doesn't know). */
+export const rowHeightPx = (density: TableDensity): number => (ROW_HEIGHTS.find((h) => h.value === density) ?? ROW_HEIGHTS[0]).px
+
 export type TableSort = { key: string; dir: SortDir } | null
 
 export type TableColumn<T> = {
@@ -19,6 +35,12 @@ export type TableColumn<T> = {
 	compare?: (a: T, b: T) => number
 	/** The header keeps its label for screen readers but shows nothing (an icon or actions column). */
 	hideLabel?: boolean
+	/**
+	 * What the column means, shown as a tooltip when the header is hovered or focused, and read as
+	 * the header's description. The way to explain a column: DataTable's `header` snippet is for a
+	 * real control in the header.
+	 */
+	tip?: string
 }
 
 /** A click on a column's header: ascending, then descending, then back to the given order. */
@@ -32,10 +54,8 @@ export function sortRows<T>(rows: readonly T[], columns: readonly TableColumn<T>
 	const compare = sort && columns.find((c) => c.key === sort.key)?.compare
 	if (!compare) return [...rows]
 	const sign = sort.dir === 'asc' ? 1 : -1
-	return rows
-		.map((row, i) => ({ row, i }))
-		.sort((a, b) => sign * compare(a.row, b.row) || a.i - b.i)
-		.map((x) => x.row)
+	// Array sort is stable, so ties keep the given order.
+	return [...rows].sort((a, b) => sign * compare(a, b) || 0)
 }
 
 /**
@@ -44,17 +64,24 @@ export function sortRows<T>(rows: readonly T[], columns: readonly TableColumn<T>
  * pick the first row, ↑ and End the last.
  */
 export function moveSelection(keys: readonly string[], current: string | null, key: string): string | undefined {
-	if (!keys.length) return undefined
-	const at = current === null ? -1 : keys.indexOf(current)
+	const to = stepTo(keys.length, () => (current === null ? -1 : keys.indexOf(current)), key)
+	return to === undefined ? undefined : keys[to]
+}
+
+/** `moveSelection` by position: `at` gives the selection's (-1 for none), asked only for a key that moves from it. */
+export function stepTo(count: number, at: () => number, key: string): number | undefined {
+	if (!count) return undefined
 	switch (key) {
 		case 'ArrowDown':
-			return keys[at < 0 ? 0 : Math.min(keys.length - 1, at + 1)]
-		case 'ArrowUp':
-			return keys[at < 0 ? keys.length - 1 : Math.max(0, at - 1)]
+			return Math.min(count - 1, at() + 1)
+		case 'ArrowUp': {
+			const from = at()
+			return from < 0 ? count - 1 : Math.max(0, from - 1)
+		}
 		case 'Home':
-			return keys[0]
+			return 0
 		case 'End':
-			return keys[keys.length - 1]
+			return count - 1
 		default:
 			return undefined
 	}

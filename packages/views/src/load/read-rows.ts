@@ -98,16 +98,20 @@ export async function readRows(files: RowFile[], emit: (rows: MemoryRow[]) => vo
 		const checked = !!(file.sha256 || file.size !== undefined)
 		if (isNdjson(file) && !checked && res.body) {
 			const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-			let rest = ''
+			/** The line under way, in the pieces it came in: a long one is put together once, at its end. */
+			let rest: string[] = []
 			let lines: string[] = []
 			for (;;) {
 				const { value, done } = await reader.read()
 				if (value) {
-					const parts = (rest + value).split('\n')
-					rest = parts.pop() ?? ''
-					for (const p of parts) lines.push(p)
+					const end = value.lastIndexOf('\n')
+					if (end >= 0) {
+						for (const line of (rest.join('') + value.slice(0, end)).split('\n')) lines.push(line)
+						rest = []
+					}
+					rest.push(value.slice(end + 1))
 				}
-				if (done) lines.push(rest)
+				if (done) lines.push(rest.join(''))
 				if (lines.length >= BATCH_ROWS || (done && lines.length)) {
 					send(parseNdjsonLines(lines, count))
 					lines = []

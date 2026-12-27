@@ -52,7 +52,7 @@ test('the gap cursor between two page blocks: the second drops to the plain gap,
 	await page.keyboard.press('End')
 	await page.keyboard.press('ArrowDown')
 	const [, first, second] = await boxes(page)
-	expect(second.top - first.bottom, 'two page blocks sit close').toBe(2)
+	expect(second.top - first.bottom, 'two page blocks sit close').toBe(4)
 	await page.keyboard.press('ArrowRight')
 	await expect(page.locator('.ProseMirror-gapcursor')).toHaveCount(1)
 	const shown = await boxes(page)
@@ -71,7 +71,7 @@ test('an empty section’s line after its hidden heading has the gap under a hea
 		g.section.showSection(g.view, [{ level: 1, text: 'Top' }, { level: 3, text: 'Empty' }])
 	})
 	await expect(page.locator('.pm-section-empty')).toHaveCount(1)
-	expect(await page.locator('.pm-section-empty').evaluate((el) => getComputedStyle(el).marginTop)).toBe('6px')
+	expect(await page.locator('.pm-section-empty').evaluate((el) => getComputedStyle(el).marginTop)).toBe('10px')
 })
 
 test('an upload’s placeholder takes the gap the block before gives, and the block after it the plain gap', async ({ page }) => {
@@ -89,4 +89,24 @@ test('an upload’s placeholder takes the gap the block before gives, and the bl
 	await expect(page.locator('.ref-uploading')).toHaveCount(2)
 	const all = await boxes(page)
 	expect(all.map((b) => `${b.el} ${b.mt}`)).toEqual(['flat-list-item 0', 'ref-uploading 6', 'flat-list-item 10', 'font-semibold 32', 'ref-uploading 6', 'P 10'])
+})
+
+test('a picture with no caption ends its block: no empty line under it', async ({ page }) => {
+	await page.goto('/#/solo/part:pictureview')
+	const pictures = page.locator('.pm-doc .ref-picture')
+	await expect(pictures).toHaveCount(2)
+	await expect(page.locator('.pm-doc .ref-picture-frame .parasol-action-bar')).toHaveCount(2)
+	/** How far the block goes on past the picture, and past its caption. */
+	const under = (i: number) =>
+		pictures.nth(i).evaluate((el) => {
+			const end = (of: Element) => Math.round(el.getBoundingClientRect().bottom - of.getBoundingClientRect().bottom)
+			const gap = el.querySelector('.ref-caption')!.getBoundingClientRect().top - el.querySelector('img')!.getBoundingClientRect().bottom
+			return { gap, picture: end(el.querySelector('img')!), caption: end(el.querySelector('.ref-caption')!), spaces: getComputedStyle(el.querySelector('.ref-caption')!).whiteSpace }
+		})
+	expect((await under(0)).picture).toBe(0)
+	const captioned = await under(1)
+	expect(captioned.picture, 'room for the caption').toBeGreaterThan(10)
+	expect(captioned.gap, 'no empty line over the caption either').toBeLessThan(12)
+	expect(captioned.caption).toBe(0)
+	expect(captioned.spaces).toBe('pre-wrap')
 })

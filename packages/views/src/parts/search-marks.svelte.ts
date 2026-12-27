@@ -36,24 +36,32 @@ function outermost(root: Element, item: Element): Element {
 	return item
 }
 
-/** `root`'s drawn items, the outermost ones. */
+/** `root`'s drawn items, the outermost ones: in the page's order, an item inside another comes after it. */
 function itemsOf(root: Element): Element[] {
-	return [...root.querySelectorAll('[data-row-id]')].filter((item) => outermost(root, item) === item)
+	const out: Element[] = []
+	for (const item of root.querySelectorAll('[data-row-id]')) if (!out.length || !out[out.length - 1].contains(item)) out.push(item)
+	return out
 }
 
-/** Where `q` (lowercase) is in one item's text, any case. */
+/** Whether text in `item` is of an element whose text isn't the row's. */
+function skipped(item: Element, node: Node): boolean {
+	const by = node.parentElement?.closest(`[${SEARCH_SKIP_ATTR}]`)
+	return !!by && by !== item && item.contains(by)
+}
+
+/** Where `q` (lowercase) is in one item's text, any case. Walks the text alone, and asks about the elements around it only where it matches. */
 function rangesIn(item: Element, q: string): AbstractRange[] {
 	const out: AbstractRange[] = []
-	const walker = item.ownerDocument.createTreeWalker(item, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-		acceptNode: (n) => (n.nodeType !== Node.ELEMENT_NODE ? NodeFilter.FILTER_ACCEPT : (n as Element).hasAttribute(SEARCH_SKIP_ATTR) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP),
-	})
+	const walker = item.ownerDocument.createTreeWalker(item, NodeFilter.SHOW_TEXT)
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		const raw = node.nodeValue ?? ''
 		if (raw.length < q.length) continue
 		const text = raw.toLowerCase()
 		// A letter whose lowercase is longer (İ) would put the marks off by one: that text goes unmarked.
 		if (text.length !== raw.length) continue
-		for (let at = text.indexOf(q); at >= 0; at = text.indexOf(q, at + q.length)) {
+		let at = text.indexOf(q)
+		if (at < 0 || skipped(item, node)) continue
+		for (; at >= 0; at = text.indexOf(q, at + q.length)) {
 			// A static range: the browser keeps a live one up to date on every change to the page, which made scrolling with a search several times slower.
 			out.push(new StaticRange({ startContainer: node, startOffset: at, endContainer: node, endOffset: at + q.length }))
 		}

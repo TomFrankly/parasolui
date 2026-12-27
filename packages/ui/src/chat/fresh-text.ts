@@ -36,12 +36,15 @@ export class FreshClock {
 		this.#now = now
 	}
 
-	/** The answer's text now. What follows the part it shares with the last text is new. */
-	update(text: string): void {
+	/**
+	 * The answer's text now. What follows the part it shares with the last text is new. `kept` is how
+	 * much of its start the caller knows is the same as last time, so it needn't be compared.
+	 */
+	update(text: string, kept = 0): void {
 		this.#at = this.#now()
 		this.#born = this.#born.filter((b) => this.#at - b.at - (b.end - b.start) * b.gap < FRESH_MS)
 		if (text === this.#text) return
-		let same = 0
+		let same = kept
 		const max = Math.min(text.length, this.#text.length)
 		while (same < max && text.charCodeAt(same) === this.#text.charCodeAt(same)) same++
 		this.#born = this.#born.filter((b) => b.start < same).map((b) => ({ ...b, end: Math.min(b.end, same) }))
@@ -54,6 +57,11 @@ export class FreshClock {
 	settle(text: string): void {
 		this.#text = text
 		this.#born = []
+	}
+
+	/** Where the first text that may still be fading starts: everything before it is in. */
+	get from(): number {
+		return this.#born[0]?.start ?? Infinity
 	}
 
 	/** The age in ms of the character at `offset` (negative: not started yet), or null when it's in. */

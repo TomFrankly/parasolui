@@ -3,7 +3,7 @@
     - text: Mail
     - button "Collapse sidebar" [expanded]
     - group "Library":
-      - text: ""
+      - button "Library" [expanded]
       - list:
         - listitem:
           - button "All mail 48"
@@ -12,14 +12,15 @@
         - listitem:
           - button "Archive 312"
     - group "Labels":
-      - text: ""
+      - button "Labels" [expanded]
+      - button "Label options"
       - list:
         - listitem:
           - button "Work"
         - listitem:
           - button "Family"
     - group "Drafts":
-      - text: ""
+      - button "Drafts" [expanded]
       - list:
         - listitem:
           - button "Trip plan"
@@ -30,7 +31,9 @@
   - paragraph:
     - text: In a rail each section label turns into a divider, a row’s label becomes its tooltip, and the Drafts section (no icons,
     - code: hideInRail
-    - text: ) goes. Hidden, the button slides into the main area’s header as the sidebar closes (a header’s
+    - text: ) goes. Point at the Labels heading for its ⋯ menu (a section’s
+    - code: actions
+    - text: ; always shown on a touch screen, none in a rail). Hidden, the button slides into the main area’s header as the sidebar closes (a header’s
     - code: sidebarToggle
     - text: ", or"
     - code: SidebarToggle

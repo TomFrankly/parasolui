@@ -126,6 +126,12 @@
 	let notesHost = $state<ReturnType<typeof ViewHost>>()
 	let note = $state<string | null>(null)
 	let openedBy = $state('')
+	// `onopen` comes again for a click on the note already open: the count of opens in a row.
+	let opens = $state({ id: '', n: 0 })
+	const opened = (id: string, as: string) => {
+		opens = { id, n: opens.id === id ? opens.n + 1 : 1 }
+		openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})${opens.n > 1 ? `, ${opens.n} times` : ''}`
+	}
 	const pinned = (rows: string[]) => rows.every((r) => notes.cell(r, 'pinned').value === true)
 	// The app's own card cover: a file library whose pictures show as themselves and whose other files
 	// show a tile of their type in the same cover box (a video or audio file would show its player).
@@ -161,7 +167,76 @@
 	// Opens with a sort and a filter not yet saved, so Reset and Save show.
 	narrowViews.view.sorts = [{ field: 'priority', dir: 'desc' }]
 	narrowViews.view.filters = [{ id: 'narrow-status', field: 'status', op: 'is', value: 'building' }]
+	// A read-only list of orders: the rows change elsewhere, so the view only sorts, filters and opens them.
+	const ORDER: Field[] = [
+		{ id: 'order', name: 'Order', type: 'text', primary: true },
+		{ id: 'customer', name: 'Customer', type: 'text' },
+		{ id: 'status', name: 'Status', type: 'choice', options: [{ id: 'open', label: 'Open', hue: 'blue' }, { id: 'shipped', label: 'Shipped', hue: 'green' }] },
+		// `hide-year`: "Mar 4" this year, "Nov 12, 2025" before; `emptyText`: what a missing value shows.
+		{ id: 'placed', name: 'Placed', type: 'date', dateFormat: 'hide-year' },
+		{ id: 'items', name: 'Items', type: 'number', emptyText: '–' },
+		// A read-only checkbox still draws as a checkbox, ticked or not.
+		{ id: 'paid', name: 'Paid', type: 'checkbox' },
+	]
+	const thisYear = new Date().getFullYear()
+	const orders = new MemorySource(ORDER, [
+		['SO-1042', 'Ada Park', 'open', `${thisYear}-03-04`, 3, false],
+		['SO-1041', 'Ben Ortiz', 'shipped', `${thisYear}-02-18`, 1, true],
+		['SO-1040', 'Chloe Hart', 'open', `${thisYear}-01-09`, null, false],
+		['SO-1039', 'Dev Rao', 'shipped', `${thisYear - 1}-11-12`, 5, true],
+	].map(([order, customer, status, placed, items, paid], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items, paid } })))
+	const orderViews = $state([
+		makeView(ORDER, { id: 'all', name: 'All orders' }),
+		makeView(ORDER, { id: 'open', name: 'Open', filters: [{ id: 'open-only', field: 'status', op: 'is', value: 'open' }] }),
+		makeView(ORDER, { id: 'shipped', name: 'Shipped', filters: [{ id: 'shipped-only', field: 'status', op: 'is', value: 'shipped' }] }),
+	])
+	let orderView = $state(orderViews[0])
+	let orderOpened = $state('')
+	/** Each tab's count: the open orders on Open, none on the rest. */
+	const ordersSaved = {
+		get all() {
+			return orderViews
+		},
+		select: (id: string) => (orderView = orderViews.find((v) => v.id === id) ?? orderView),
+		count: (v: { id: string }) => (v.id === 'open' ? orders.rows.filter((r) => orders.cell(r, 'status').value === 'open').length : undefined),
+	}
+	// The app's own New: it names the note and opens it in its pane, so the view starts no rename (`addRow({ rename: false })`).
+	function newNote() {
+		const id = notesHost?.addRow({ rename: false })
+		if (!id) return
+		notes.write([{ row: id, field: 'title', value: `Note ${notes.rows.length}` }])
+		note = id
+	}
+	// Notes dragged out of the list onto the pane's Pinned box are pinned (`rowDrop`); it takes only notes not all pinned yet.
+	const pinDrop = { accepts: (rows: string[]) => !pinned(rows), drop: (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: true })), 'Pin') }
 	const pin = (rows: string[]) => notes.write(rows.map((row) => ({ row, field: 'pinned', value: !pinned(rows) })), pinned(rows) ? 'Unpin' : 'Pin')
+	// Reference rows: a mineral guide's entries, as an API would send them. Each one's description is
+	// its page (`body`), shown locked (`pageText="read"`); only Collected is the reader's to change.
+	const MINERAL: Field[] = [
+		{ id: 'name', name: 'Mineral', type: 'text', primary: true, readOnly: true },
+		{ id: 'luster', name: 'Luster', type: 'choice', readOnly: true, options: [{ id: 'glassy', label: 'Glassy', hue: 'blue' }, { id: 'metallic', label: 'Metallic', hue: 'gray' }, { id: 'pearly', label: 'Pearly', hue: 'violet' }] },
+		{ id: 'hardness', name: 'Hardness', type: 'number', readOnly: true },
+		{ id: 'collected', name: 'Collected', type: 'checkbox' },
+	]
+	const MINERALS = [
+		['Duskspar', 'glassy', 6, 'Violet at dusk and clear by noon. It forms in long blades along old lava tubes.'],
+		['Lumenite', 'pearly', 3, 'Soft enough to scratch with a coin. It glows faintly for an hour after it has been in the sun.'],
+		['Frostquartz', 'glassy', 7, 'Cold to the touch even in summer. Miners once kept it in their packs to keep bread fresh.'],
+		['Emberine', 'metallic', 5, 'Its seams run red when it is wet. Polished, it was traded as a charm against fevers.'],
+		['Hollowstone', 'metallic', 4, ''],
+	] as const
+	/** Plain text as a page: a paragraph, or no page for no text. */
+	const textDoc = (text: string) => (text ? { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } : null)
+	class MineralSource extends MemorySource {
+		#pages = new Map(MINERALS.map(([, , , text], i) => [`m${i + 1}`, textDoc(text)]))
+		body(row: string) {
+			return this.#pages.get(row) ?? null
+		}
+	}
+	const minerals = new MineralSource(MINERAL, MINERALS.map(([name, luster, hardness], i) => ({ id: `m${i + 1}`, values: { name, luster, hardness, collected: false } })))
+	// The entries come from the API: no New row or Duplicate (`can.addRow = false`).
+	minerals.can.addRow = false
+	const mineralView = $state(makeView(MINERAL, { name: 'Minerals' }))
 </script>
 
 <div class="demo">
@@ -178,7 +253,7 @@
 
 	<h3 class="text-title font-medium">Shown by the app</h3>
 	<div class="notes" data-testid="example-app-row">
-		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" beside={!!note} bind:opened={note} onopen={(id, as) => (openedBy = `The view opened ${notes.cell(id, 'title').value} (${as})`)}>
+		<div class="view"><ViewHost bind:this={notesHost} source={notes} view={noteView} paneId="example-notes" rowIn="app" clickToEdit={false} rowDrop={pinDrop} deleteWords={{ label: 'Move to Trash', done: (what) => `Moved ${what} to the Trash` }} beside={!!note} bind:opened={note} onopen={opened}>
 				{#snippet menu(m)}
 					<DropdownMenu.Item onSelect={() => pin(m.rows)} data-testid="menu-pin"><ParasolIcon name={pinned(m.rows) ? 'lucide:pin-off' : 'lucide:pin'} />{pinned(m.rows) ? 'Unpin' : 'Pin'}</DropdownMenu.Item>
 				{/snippet}
@@ -192,9 +267,11 @@
 				<p>{notes.cell(note, 'text').value}</p>
 			{:else}<p class="text-muted-foreground">Open a note (⌘↵ or a double-click) and it shows here.</p>{/if}
 			<p class="text-label text-muted-foreground" data-testid="opened-by">{openedBy}</p>
+			<Button size="sm" variant="secondary" class="self-start" onclick={newNote} data-testid="app-new-note">New note</Button>
+			<div class="pin-drop" data-row-drop="pinned" data-testid="pin-drop"><ParasolIcon name="lucide:pin" class="size-4" />Pinned</div>
 		</section>
 	</div>
-	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). The row menu (right-click or ⌘/) has the app's Pin above Delete (`menu`), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
+	<p class="text-label text-muted-foreground">`rowIn="app"`: the view draws no row page; it marks the open note, and the app shows it in its own pane (`bind:opened`, `onopen`). A note's text is what it says, not a value to edit in the list, so a click anywhere on a note opens it (`clickToEdit={false}`); a click on the note already open calls `onopen` again, for an app that put its page away. The row menu (right-click or ⌘/) has the app's Pin above Move to Trash (`menu`; `deleteWords` names the delete and its toast, for an app whose deleted notes go to a Trash), and the pane's Rename starts the view's own rename in place (`host.rename(id)`). Drag a note out of the list onto Pinned to pin it (`rowDrop`: the app's targets outside the view, marked `data-row-drop`). The pane's New note adds a note named by the app and opens it there (`host.addRow({'{'} rename: false {'}'})`: no rename starts in the list). `beside` says the pane is open beside the view, so a table there keeps its column widths and scrolls sideways.</p>
 
 	<h3 class="text-title font-medium">Rows stay put while you edit them</h3>
 	<div class="views">
@@ -217,11 +294,23 @@
 
 	<h3 class="text-title font-medium">Compact toolbar</h3>
 	<div class="border-border h-[18rem] max-w-md overflow-hidden rounded-lg border" data-testid="example-compact">
-		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" exportCSV>
+		<ViewHost source={files} view={inboxView} paneId="example-compact" toolbar="compact" sidebarToggle={false} exportCSV>
 			{#snippet lead()}<span class="compact-name">Files <span class="text-muted-foreground tabular-nums">{files.rows.length}</span></span>{/snippet}
 		</ViewHost>
 	</div>
-	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts.</p>
+	<p class="text-label text-muted-foreground">`toolbar="compact"`, for one fixed view whose app lists its views in a sidebar: the view's name (`lead`), then search, Settings and ⋯ (here with Export as CSV, from `exportCSV`). Properties, Filter, Sort and Group are in Settings, whose button counts the rules and sorts. In a DesktopShell the toolbar starts with the hidden sidebar's button; `sidebarToggle={false}` leaves it out, for an app with its own way back to the sidebar.</p>
+
+	<h3 class="text-title font-medium">Read-only, with counted tabs</h3>
+	<div class="border-border h-[18rem] max-w-xl overflow-hidden rounded-lg border" data-testid="example-read-only">
+		<ViewHost source={orders} view={orderView} views={ordersSaved} paneId="example-read-only" toolbar="compact" tabs readOnly open="row" rowIn="app" onopen={(id) => (orderOpened = `Opened ${orders.cell(id, 'order').value}`)} />
+	</div>
+	<p class="text-label text-muted-foreground" data-testid="read-only-opened">{orderOpened || 'Click a row to open it.'} `readOnly` leaves out everything that changes the rows (New, Add a property, Delete, editing values and pages) and, in a table, the row numbers and checkboxes (`rowNumbers` and `checkboxes` bring them back); sorting, filtering, search and the layout still work. `open="row"` opens a row on a click anywhere on it, or ↵, with no Open button. The views' `count` puts a number after a tab's name; `tabs` keeps the tabs in the compact toolbar while they fit. Placed reads "Mar 4" for this year (`dateFormat: 'hide-year'`) and Items shows "–" for no value (`emptyText`).</p>
+
+	<h3 class="text-title font-medium">Reference rows: fixed text on each row's page</h3>
+	<div class="border-border h-[28rem] overflow-hidden rounded-lg border" data-testid="example-reference-rows">
+		<ViewHost source={minerals} view={mineralView} paneId="example-reference-rows" pageText="read" />
+	</div>
+	<p class="text-label text-muted-foreground">Rows from an API whose text people read but don't change. Open a mineral: its page shows its properties, then its description, which is the row's page (`source.body`) and not a property. `pageText="read"` locks that text: it can be selected and copied but not changed, there's no "Write, or type / for blocks" line, and Hollowstone, with no description, shows nothing under its properties. Collected stays editable on the page and in the table; the properties from the API are `readOnly`, and `can.addRow = false` leaves out New. With `readOnly` on the ViewHost the text is locked the same way, along with everything else.</p>
 
 	<h3 class="text-title font-medium">A narrow pane</h3>
 	<div class="border-border h-[22rem] w-[300px] max-w-full overflow-hidden rounded-lg border" data-testid="example-narrow">
@@ -287,6 +376,22 @@
 		padding: var(--parasol-space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
+	}
+	.pin-drop {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		padding: var(--parasol-space-2) var(--parasol-space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		/* A note held over it: ringed as a sidebar row's drop inside. */
+		&:global([data-drop-inside]) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+			box-shadow: inset 0 0 0 var(--parasol-focus-ring-width) var(--parasol-focus-ring-color);
+		}
 	}
 	.files-head {
 		margin: 0;

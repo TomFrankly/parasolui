@@ -1,6 +1,7 @@
 /**
  * The Tasks demo's data: two linked collections, Tasks and Projects, each a MemorySource, and the
- * saved views the sidebar lists. Everything is in memory: a reload starts over.
+ * saved views the sidebar lists. The tasks and projects are kept in this browser (persistSource),
+ * so edits come back on a reload; Settings › General › Reset data puts back the seed.
  *
  * A link is `<kind>:<row id>` (`project:kitchen`, `task:t12`): a task's Project and Parent task
  * hold one, and one resolver (`linkResolver`) names them, opens them and lets them be picked.
@@ -11,8 +12,11 @@
  * repeat rule), and a project's Tasks, Progress and Summary are worked out by `ProjectSource`
  * (they become rollups set up from the + column menu).
  */
-import { MemorySource, type MemoryRow } from '@parasolui/views'
+import type { Hue } from '@parasolui/tokens/hues'
+import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
 import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
+import { createToaster } from '@parasolui/ui/toast'
+import { sayUnsaved } from '../shared/save-error'
 import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
 
 export { ME, PEOPLE }
@@ -26,7 +30,7 @@ const fromDay = (day: string) => {
 }
 /** Today, and a day `n` days from it. */
 export const today = () => dayKey(new Date())
-const inDays = (n: number) => {
+export const inDays = (n: number) => {
 	const d = new Date()
 	d.setDate(d.getDate() + n)
 	return dayKey(d)
@@ -78,29 +82,37 @@ export const TASK_FIELDS: Field[] = [
 		type: 'choice',
 		defaultOption: 'todo',
 		options: [
-			{ id: 'todo', label: 'To Do', hue: 'gray' },
-			{ id: 'doing', label: 'Doing', hue: 'blue' },
-			{ id: 'done', label: 'Done', hue: 'green' },
+			{ id: 'todo', label: 'To Do', hue: 'gray', group: 'open' },
+			{ id: 'doing', label: 'Doing', hue: 'blue', group: 'started' },
+			{ id: 'done', label: 'Done', hue: 'green', group: 'finished' },
+		],
+		// Notion's status groups, each saying what it counts as, so the lists draw Status as a checkbox.
+		optionGroups: [
+			{ id: 'open', label: 'To-do', hue: 'gray', counts: 'unchecked' },
+			{ id: 'started', label: 'In progress', hue: 'blue', counts: 'between' },
+			{ id: 'finished', label: 'Complete', hue: 'green', counts: 'checked' },
 		],
 	},
-	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative' },
+	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative', icon: 'lucide:calendar' },
 	{
 		id: 'priority',
 		name: 'Priority',
 		type: 'choice',
+		icon: 'lucide:flag',
 		options: [
 			{ id: 'high', label: 'High', hue: 'red' },
 			{ id: 'medium', label: 'Medium', hue: 'amber' },
 			{ id: 'low', label: 'Low', hue: 'gray' },
 		],
 	},
-	{ id: 'project', name: 'Project', type: 'ref', refKinds: ['project'] },
+	{ id: 'project', name: 'Project', type: 'ref', refKinds: ['project'], icon: 'lucide:folder' },
 	// Stand-in: becomes the kit's person property.
 	{ id: 'assignee', name: 'Assignee', type: 'choice', options: people },
 	{
 		id: 'labels',
 		name: 'Labels',
 		type: 'multi',
+		icon: 'lucide:tag',
 		options: [
 			{ id: 'Deep work', label: 'Deep work', hue: 'violet' },
 			{ id: 'Quick', label: 'Quick', hue: 'teal' },
@@ -109,6 +121,7 @@ export const TASK_FIELDS: Field[] = [
 			{ id: 'Errand', label: 'Errand', hue: 'orange' },
 		],
 	},
+	{ id: 'notes', name: 'Notes', type: 'text', icon: 'lucide:align-left' },
 	{ id: 'myDay', name: 'My Day', type: 'checkbox', icon: 'lucide:sun', description: 'Shows the task in Today, whatever its due date' },
 	{
 		id: 'smartList',
@@ -147,10 +160,24 @@ const taskRows: MemoryRow[] = TASKS.map((t, i) => ({
 		repeatUnit: t.repeat?.[1] ?? null,
 		parent: t.parent ? `task:${taskId.get(t.parent)}` : null,
 		completed: t.doneAgo == null ? null : inDays(-t.doneAgo),
+		notes: t.notes ?? null,
 	},
 }))
 
 export const tasks = new MemorySource(TASK_FIELDS, taskRows)
+/** Where the demo's rows are kept in this browser. */
+const DATA_KEY = 'parasolui-site:tasks-data'
+/** Data saved before version 2 has Alex Rivera as the person using the demo. */
+const KEPT = {
+	version: 2,
+	migrate: (saved: unknown) => JSON.parse(JSON.stringify(saved).replaceAll('"alex"', '"thomas"').replaceAll('"Alex Rivera"', '"Thomas Frank"')),
+}
+/** The demo's toasts; App.svelte draws them. */
+export const toaster = createToaster()
+/** A source as the demo ships it, for Reset data. */
+const shipped = (source: MemorySource) => ({ rows: $state.snapshot(source.data) as MemoryRow[], fields: $state.snapshot(source.fields) as Field[], bodies: $state.snapshot(source.bodies) })
+const taskSeed = shipped(tasks)
+const keptTasks = persistSource(tasks, { ...KEPT, key: `${DATA_KEY}:tasks`, onError: sayUnsaved(toaster) })
 
 // #region projects
 const PROJECT_STATUS = [
@@ -211,8 +238,34 @@ export const projects = new ProjectSource(
 	PROJECT_FIELDS,
 	PROJECTS.map((p) => ({ id: p.id, values: { name: p.name, status: p.status, deadline: p.deadline == null ? null : inDays(p.deadline), owner: p.owner } })),
 )
-/** A project's sidebar dot. */
-export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? 'gray'
+// #region persist
+const projectSeed = shipped(projects)
+const keptProjects = persistSource(projects, { ...KEPT, key: `${DATA_KEY}:projects`, onError: sayUnsaved(toaster) })
+
+/** Settings › General › Reset data: the tasks and projects back to the ones the demo ships with. */
+export function resetData() {
+	for (const [kept, seed] of [
+		[keptTasks, taskSeed],
+		[keptProjects, projectSeed],
+	] as const) {
+		kept.source.load(structuredClone(seed.rows), structuredClone(seed.fields))
+		kept.source.bodies = structuredClone(seed.bodies)
+		kept.save()
+	}
+}
+// #endregion
+/** A project's sidebar dot: its own, or for one made here, one picked from its id so it stays the same. */
+const NEW_HUES = ['pink', 'teal', 'amber', 'sky', 'violet', 'rose']
+export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? NEW_HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % NEW_HUES.length]
+/** Adds a project, under way so the sidebar lists it, and returns its id. */
+export function addProject(name: string): string {
+	let id = ''
+	projects.transact('New project', () => {
+		id = projects.addRow()
+		projects.write([{ row: id, field: 'name', value: name }, { row: id, field: 'status', value: 'doing' }])
+	})
+	return id
+}
 // #endregion
 
 // #region done
@@ -226,8 +279,8 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 		if (change.step) return
 		const done = (change.changes ?? []).filter((c) => c.kind === 'update' && c.fields.includes('status')).map((c) => c.row)
 		if (!done.length) return
-		// After the step that checked it, as its own step: Undo puts the date back, then the Done.
-		queueMicrotask(() => {
+		// Right after the step that checked it, and part of it (followUp): one Undo takes back the Done and the date together.
+		queueMicrotask(() => tasks.followUp(() => {
 			for (const row of done) {
 				const v = (f: string) => tasks.cell(row, f).value
 				if (v('status') === 'done') {
@@ -240,7 +293,7 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 					} else if (!v('completed')) tasks.write([{ row, field: 'completed', value: today() }], 'Complete task')
 				} else if (v('completed')) tasks.write([{ row, field: 'completed', value: null }], 'Reopen task')
 			}
-		})
+		}))
 	})
 }
 // #endregion
@@ -249,9 +302,9 @@ export function watchDone(onRepeat: (name: string, due: string) => void): () => 
 const notDone: FilterItem = { id: 'open', field: 'status', op: 'is-not', value: ['done'] }
 const awake: FilterItem = { id: 'awake', field: 'snooze', op: 'empty' }
 
-/** A view showing these properties in this order, the rest hidden. */
+/** A view showing these properties in this order, the rest hidden. A task opens in a center peek. */
 function view(fields: Field[], show: string[], patch: Partial<ViewConfig>): ViewConfig {
-	const v = makeView(fields, patch)
+	const v = makeView(fields, { ...(fields === TASK_FIELDS && { openIn: 'center' as const }), ...patch })
 	v.fields = [...show.map((id) => ({ id, hidden: false })), ...fields.filter((f) => !show.includes(f.id)).map((f) => ({ id: f.id, hidden: true }))]
 	return v
 }
@@ -262,19 +315,28 @@ function grouped(fields: Field[], by: string, show: string[], patch: Partial<Vie
 }
 const byDue = [{ field: 'due', dir: 'asc' as const }]
 const subtasks = { field: 'parent' }
+/**
+ * A task's empty Due, Priority, Project and Labels show as a faint placeholder in its row, a click on
+ * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
+ */
+const placeholders = { empty: 'icon-name' as const, check: 'status' }
+/** Every list is a centered column; a smart list's is under its title (App.svelte's `heading`). */
+const column = { ...placeholders, column: true }
 
 /** The smart lists at the top of the sidebar: one list view each, over every project. */
-export type SmartList = { id: string; name: string; icon: string; view: ViewConfig }
+export type SmartList = { id: string; name: string; icon: string; hue: Hue; view: ViewConfig }
 export const SMART: SmartList[] = $state([
 	{
 		id: 'inbox',
 		name: 'Inbox',
 		icon: 'lucide:inbox',
+		hue: 'blue',
 		// Caught, not sorted yet: no project, no list, no date.
 		view: view(TASK_FIELDS, ['name', 'priority', 'labels'], {
 			id: 'inbox',
 			name: 'Inbox',
 			kind: 'list',
+			list: column,
 			scope: [notDone, { id: 'loose', field: 'project', op: 'empty' }, { id: 'unlisted', field: 'smartList', op: 'empty' }, { id: 'undated', field: 'due', op: 'empty' }],
 		}),
 	},
@@ -282,11 +344,13 @@ export const SMART: SmartList[] = $state([
 		id: 'today',
 		name: 'Today',
 		icon: 'lucide:sun',
+		hue: 'amber',
 		// Due today or before, or picked for today with My Day.
 		view: view(TASK_FIELDS, ['name', 'due', 'project', 'priority', 'status'], {
 			id: 'today',
 			name: 'Today',
 			kind: 'list',
+			list: column,
 			sorts: byDue,
 			scope: [notDone, awake, { id: 'when', match: 'any', rules: [{ id: 'due', field: 'due', op: 'on-or-before', value: 'today' }, { id: 'myday', field: 'myDay', op: 'checked' }] }],
 		}),
@@ -295,10 +359,12 @@ export const SMART: SmartList[] = $state([
 		id: 'upcoming',
 		name: 'Upcoming',
 		icon: 'lucide:calendar-days',
+		hue: 'rose',
 		view: view(TASK_FIELDS, ['name', 'due', 'project', 'priority'], {
 			id: 'upcoming',
 			name: 'Upcoming',
 			kind: 'list',
+			list: column,
 			sorts: byDue,
 			scope: [notDone, { id: 'soon', field: 'due', op: 'after', value: 'today' }],
 		}),
@@ -308,11 +374,21 @@ export const SMART: SmartList[] = $state([
 /** A project's own views of its tasks, the tabs above them. */
 export function projectViews(project: string): ViewConfig[] {
 	const scope: FilterItem[] = [{ id: 'project', field: 'project', op: 'is', value: [`project:${project}`] }]
+	// Cards, as a notes app lists notes: the due date above a title that may wrap, its labels, and
+	// its notes in the room left (ListRows titleLines, asidePlace, previewLines).
+	const cards = view(TASK_FIELDS, ['name', 'due', 'labels'], {
+		id: `${project}-cards`,
+		name: 'Cards',
+		kind: 'list',
+		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status', column: true },
+		scope: [...scope, notDone],
+		sorts: byDue,
+	})
 	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
-	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
+	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: column, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
 	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
-	return [list, board, calendar, table]
+	return [list, cards, board, calendar, table]
 }
 
 /** The canonical list of projects: every project, its status and its progress. */

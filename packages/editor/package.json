@@ -6,7 +6,9 @@
 	"type": "module",
 	"sideEffects": [
 		"*.css",
-		"./src/extensions/media/paths.ts"
+		"./src/extensions/media/paths.ts",
+		"./src/extensions/media/upload.ts",
+		"./src/model/together.ts"
 	],
 	"exports": {
 		".": "./src/index.ts",
@@ -18,7 +20,9 @@
 		"./markdown": "./src/markdown/index.ts",
 		"./import": "./src/import/index.ts",
 		"./media": "./src/compat/media.ts",
+		"./merge": "./src/core/merge.ts",
 		"./mention-core": "./src/extensions/mention/core.ts",
+		"./keyboard": "./src/ui/keyboard.ts",
 		"./preview": "./src/ui/preview.ts",
 		"./preview-json": "./src/ui/preview-json.ts",
 		"./title-flow": "./src/ui/title-flow.ts",
@@ -33,6 +37,7 @@
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.2",
 		"@lezer/highlight": "1.2.5",
+		"@parasolui/uploads": "*",
 		"chrono-node": "2.10.2",
 		"prosemirror-commands": "1.7.2",
 		"prosemirror-dropcursor": "1.8.4",

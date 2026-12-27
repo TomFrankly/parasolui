@@ -89,6 +89,7 @@
 <label class="parasol-search">
 	<ParasolIcon name="lucide:search" class="size-3.5" />
 	<input
+		class="parasol-field-text"
 		type="search"
 		bind:this={input}
 		bind:value
@@ -135,8 +136,10 @@
 		background: transparent;
 		color: var(--subtle-foreground);
 		transition: border-color var(--parasol-duration-fast) ease-out;
-		&:hover {
-			border-color: var(--input-hover);
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--input-hover);
+			}
 		}
 		&:focus-within {
 			border-color: var(--input-focus);
@@ -153,9 +156,11 @@
 		border-radius: var(--parasol-radius-4);
 		color: var(--muted-foreground);
 		background: transparent;
-		&:hover {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 	}
 	input {
@@ -175,10 +180,6 @@
 		}
 		&::-webkit-search-cancel-button {
 			display: none;
-		}
-		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-		@media (pointer: coarse) {
-			font-size: max(1rem, var(--parasol-type-body));
 		}
 	}
 </style>

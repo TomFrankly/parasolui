@@ -250,16 +250,16 @@ test.describe('touch screen', () => {
 		expect(Math.abs(box.x + box.width / 2 - vv.width / 2)).toBeLessThan(2)
 	})
 
-	test('the grip takes a tap 44px square', async ({ page }) => {
+	test('no block grip shows, and a tap beside the block opens nothing', async ({ page }) => {
 		await open(page)
-		await block(page, 'A row takes').tap()
-		const grip = page.getByTestId('block-grip')
-		await expect(grip).toBeVisible()
-		const box = (await grip.boundingBox())!
-		// Just outside the grip's own 16 × 22, still inside the tap.
-		const x = box.x - 12, y = box.y + box.height + 9
-		expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="block-grip"]'), [x, y])).toBe(true)
+		const line = block(page, 'A row takes')
+		await line.tap()
+		await expect(page.getByTestId('keyboard-toolbar')).toBeVisible()
+		const box = (await line.boundingBox())!
+		const x = Math.max(2, box.x - 12), y = box.y + box.height / 2
+		expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="block-grip"]'), [x, y])).toBe(false)
+		await expect(page.locator('.pm-grip').first()).toHaveCSS('opacity', '0')
 		await page.touchscreen.tap(x, y)
-		await expect(page.getByTestId('block-menu')).toBeVisible()
+		await expect(page.getByTestId('block-menu')).toHaveCount(0)
 	})
 })

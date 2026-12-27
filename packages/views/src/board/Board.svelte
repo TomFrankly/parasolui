@@ -12,7 +12,8 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Tag } from '@parasolui/ui/tag'
-	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { markScrolls, shellTooltip } from '@parasolui/ui/desktop'
+	import { searchScrollsToTop } from '@parasolui/ui/list'
 	import { choiceHue } from '../hue'
 	import { tick } from 'svelte'
 	import type { ViewModel } from '../view-model.svelte'
@@ -22,12 +23,15 @@
 	import { dragFrom, dropIndex, holdsTouch } from '@parasolui/ui/drag'
 	import { liftGhost } from '../parts/ghost'
 	import Subgroups from './Subgroups.svelte'
-	import { subgroupRows } from './subgroups'
+	import { subgroupColumn, subgroupRows } from './subgroups'
+	import { keepPlace } from '../parts/view-place.svelte'
 	import { allRows, rowCount, type RowGroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { marquee } from '../parts/marquee'
-	import { itemCopy, itemKey, lineStep } from '../parts/items'
+	import { itemCopy, itemKey } from '../parts/items'
+	import { columnStep } from '../parts/line-step'
+	import { placeInGroup } from '../core/group-places'
 	import { layoutMotion } from '../parts/reorder.svelte'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -37,13 +41,15 @@
 	layoutMotion(() => vm, () => root)
 	// Where focus goes back to after a menu or the bulk bar acts (vm.refocus).
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		// Its keys, for a key pressed while focus was nowhere (ViewHost hands it here).
 		const keys = (e: KeyboardEvent) => itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	const width = $derived({ s: 220, m: 272, l: 320 }[vm.view.gallery.size])
@@ -145,6 +151,16 @@
 		}
 		return at
 	})
+	// Without sub-groups the board only scrolls across, and each column keeps its own place (Cards).
+	const place = keepPlace(() => vm, 'board', () => ({
+		by: root?.querySelector('.dv-subgroups') ? undefined : null,
+		heads: '.dv-sub-title',
+		group: (el) => {
+			const at = el.closest<HTMLElement>('[data-drop-subgroup]')?.dataset
+			return at ? subgroupColumn(at.dropSubgroup!, at.dropGroup!) : (el.closest<HTMLElement>('.dv-subgroup')?.dataset.key ?? '')
+		},
+		under: () => root?.querySelector<HTMLElement>('.dv-sub-heads')?.offsetHeight ?? 0,
+	}))
 	let farWas = new Set<string>()
 	/** The open columns more than a screen's width off it either side; none before the board has a width. */
 	const far = $derived.by(() => {
@@ -162,6 +178,8 @@
 	/** Each column's way to scroll an undrawn card into view (design rule 86), by group key. */
 	const reveals = new Map<string, (id: string) => Promise<void> | false>()
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		const claim = (id: string) => {
 			for (const r of reveals.values()) {
 				const shown = r(id)
@@ -170,7 +188,7 @@
 		}
 		// A card in a column off the screen across: the board scrolls to the column, which then draws.
 		const toColumn = async (id: string) => {
-			const g = columns.find((c) => !c.collapsed && far.has(c.key) && c.rows.includes(id))
+			const g = columns.find((c) => !c.collapsed && far.has(c.key) && placeInGroup(c.rows, id) >= 0)
 			if (!g || !root) return
 			root.scrollLeft = (lefts.get(g.key) ?? 0) - room.start
 			across = root.scrollLeft
@@ -179,27 +197,31 @@
 		}
 		// A row just added is in no column until the columns' next update: then its column takes it.
 		vm.reveal = (id) => claim(id) ?? tick().then(() => claim(id) ?? toColumn(id))
-		return () => (vm.reveal = null)
+		return () => (m.reveal = null)
 	})
 	// ← → go to the card beside in the next column, skipping folded and empty ones; ↓ ↑ walk
 	// down the column and stop at its end.
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		if (subgroups) return
 		const arrow = (from: string, key: string) => {
 			const cols = groups.map((g) => (g.collapsed ? [] : g.rows))
-			if (key === 'ArrowRight' || key === 'ArrowLeft') return lineStep(cols, from, key === 'ArrowRight' ? 1 : -1)
-			const col = cols.find((c) => c.includes(from))
-			return col?.[Math.max(0, Math.min(col.length - 1, col.indexOf(from) + (key === 'ArrowDown' ? 1 : -1)))]
+			if (key === 'ArrowRight' || key === 'ArrowLeft') return columnStep(cols, from, key === 'ArrowRight' ? 1 : -1, placeInGroup)
+			for (const col of cols) {
+				const at = placeInGroup(col, from)
+				if (at >= 0) return col[Math.max(0, Math.min(col.length - 1, at + (key === 'ArrowDown' ? 1 : -1)))]
+			}
 		}
 		vm.arrow = arrow
 		return () => {
-			if (vm.arrow === arrow) vm.arrow = null
+			if (m.arrow === arrow) m.arrow = null
 		}
 	})
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach marquee(vm)} {@attach holdsTouch}>
+<div bind:this={root} class="dv-board parasol-scroll-inset" role="grid" aria-label="Board" aria-multiselectable="true" aria-rowcount={rowTotal} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="board" {@attach searchScrollsToTop(vm.view.search)} {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach place}>
 	{#if subgroups}<Subgroups {vm} {root} {reveals} {groups} {subgroups} {width} />{/if}
 	{#each columns as g (g.key)}
 		{#if g.collapsed}
@@ -268,7 +290,15 @@
 <BulkEditor {vm} />
 
 <style>
-	/* The board holds the focus for its keys (data-focus-park: no ring); the selected cards show where they are. */
+	/* The board holds the focus for its keys (data-focus-park): the selected cards show where they are, and the keyboard ring goes on them (views.css). */
+	/* No rubber band, only on an axis it scrolls (markScrolls): grown to fit inside a page that
+	   scrolls, it must not end the wheel there. */
+	.dv-board:global([data-scrolls-y]) {
+		overscroll-behavior-y: none;
+	}
+	.dv-board:global([data-scrolls-x]) {
+		overscroll-behavior-x: none;
+	}
 	.dv-board {
 		/* Holds the copies of items that leave as they fade (motion/reorder). */
 		position: relative;
@@ -277,8 +307,16 @@
 		gap: var(--parasol-space-3);
 		height: 100%;
 		overflow: auto;
-		overscroll-behavior: none;
 		padding: var(--parasol-space-3) var(--parasol-space-4);
+		/* How far a column's cards sit in from its sides (Cards.svelte's padding, with its scrollbar
+		   gutter where the kit draws the scrollbar). A column's head keeps the same inset, so its
+		   name starts where the cards start and its buttons end where they end. */
+		--dv-column-inset: var(--parasol-space-2);
+	}
+	@supports selector(::-webkit-scrollbar) {
+		.dv-board {
+			--dv-column-inset: calc(var(--parasol-scrollbar-gutter) + var(--parasol-focus-ring-width));
+		}
 	}
 	.dv-column {
 		display: flex;

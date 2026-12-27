@@ -5,6 +5,7 @@
   for the picker's Customize look page. `page` is the page it opens on; it goes back to the themes
   each time the popover closes. A pick closes it, as a pick-one menu does on macOS and in Notion,
   and focus goes back to the trigger, so ⌘Z right after is the app's, not the search field's.
+  On a phone it is a screen of its own (phone-sheet.ts): a pick stays, to try another, and Back leaves.
 
   The picker's code loads apart from the button (picker-code): once the app's first content has
   drawn and the browser is idle (whenFirstContent), or sooner as the pointer rests on the button,
@@ -36,6 +37,11 @@
 	import { stepFocus } from '../../restore-focus'
 	import type { ThemeState } from '../../theme.svelte'
 	import type { LookState } from '../../look.svelte'
+	import { loadThemeSheet } from '../../theme-sheets'
+	import { themeInfo, themes } from '@parasolui/tokens/themes'
+	import { viewport } from '../../viewport.svelte'
+	import { backLayer } from '../../back-layer.svelte'
+	import { onPhoneSheet } from '../../phone-sheet'
 	import { focusSettingRow, settingRowToFocus } from '../../desktop/setting-keys'
 
 	let {
@@ -67,6 +73,9 @@
 	$effect(() => {
 		if (!open) page = 'themes'
 	})
+	// On a phone it's a screen of its own, and the look a screen over it: the browser's Back closes each.
+	backLayer({ open: () => open, close: () => (open = false) })
+	backLayer({ open: () => open && page === 'look', close: () => (page = 'themes') })
 	const Picker = $derived(themePicker.current)
 	let button = $state<HTMLElement | null>(null)
 	/** On the trigger, whichever draws it: fetches the picker's code ahead of the click, and keeps the trigger for `pending`. */
@@ -79,6 +88,28 @@
 	}
 	// In before anyone can reach for it: once the app's first content has drawn.
 	$effect(() => whenFirstContent(themePicker.preload))
+	/**
+	 * The themes whose cards are on a phone's screen as the picker opens: the first ones, group by group.
+	 * From the tokens, not `themeGroups`, whose module brings the picker's swatches into the button's code.
+	 */
+	const firstThemes = () => {
+		const groups = [...new Set(themes.map((t) => themeInfo[t].category))]
+		return groups.flatMap((c) => themes.filter((t) => themeInfo[t].category === c)).slice(0, 14)
+	}
+	// On a phone the first cards' colors too: each theme's file that arrives styles the whole page again,
+	// which would hold up the picker as it opens. One at a time, so none of it is felt.
+	$effect(() => {
+		if (!viewport.phone) return
+		let gone = false
+		const stop = whenFirstContent(async () => {
+			for (const id of firstThemes()) {
+				if (gone) return
+				await loadThemeSheet(id)
+				await new Promise((next) => setTimeout(next, 120))
+			}
+		})
+		return () => ((gone = true), stop())
+	})
 	// Opened from code (an app's Customize…) before it was in: fetched now. Opened again after it
 	// failed: fetched again (the wait then shows as a first open does, not the old failure).
 	$effect(() => {
@@ -106,6 +137,7 @@
 	 * never reaches it: it's typed into the search, below, as it is with the popover there.)
 	 */
 	const waiting = {
+		'aria-haspopup': 'dialog' as const,
 		'aria-expanded': true,
 		'data-state': 'open',
 		onclick: (): void => void (open = false),
@@ -221,9 +253,9 @@
 			{/if}
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Content bind:ref={content} {onOpenAutoFocus} {onEscapeKeydown} {side} {align} sideOffset={6} collisionPadding={8} class="flex h-[min(34rem,var(--bits-popover-content-available-height))] w-auto flex-col p-0" data-testid="theme-menu">
+	<Popover.Content bind:ref={content} {onOpenAutoFocus} {onEscapeKeydown} {side} {align} sideOffset={6} collisionPadding={8} aria-label="Theme" data-phone-sheet-size="page" class="flex h-[min(34rem,var(--bits-popover-content-available-height))] w-auto flex-col p-0" data-testid="theme-menu">
 		{#if Drawn}
-			<Drawn {theme} {look} bind:page class="h-full" onpick={() => (open = false)} />
+			<Drawn {theme} {look} bind:page class="h-full" onpick={() => onPhoneSheet() || (open = false)} />
 		{:else}
 			<div class="parasol-theme-wait">
 				<BrowserWait code={themePicker} bind:typed bind:caret bind:composing delay={0} label="Theme" search={page !== 'look'} data-testid="theme-picker-wait" />

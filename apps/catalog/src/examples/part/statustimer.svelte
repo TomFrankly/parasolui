@@ -1,4 +1,4 @@
-<!-- StatusTimer and the writing timer's store: the timer at the end of WritingStatus. Press 25:00 to set the length on the dial (drag the hand, or arrows on it), Start, then Pause, Resume or Stop. Each session that ends goes into the log below, as an app would store it on the document. "Reload" goes away and comes back mid-session, so the timer asks to pick it up. The demo's sounds are two short tones made here (the end one starts 1 second before zero); the kit ships none. -->
+<!-- StatusTimer and the writing timer's store: the timer at the end of WritingStatus. Press 25:00 to set the length on the dial (drag the hand, or arrows on it), Start, then Pause, Resume or Stop. Each session that ends goes into the log below, as an app would store it on the document. "Reload" goes away and comes back mid-session, so the timer asks to pick it up. A session is this browser tab's (perTab): the catalog open in another tab starts its own, with the same length and Play sounds. The demo's sounds are two short tones made here (the end one starts 1 second before zero); the kit ships none. -->
 <script lang="ts" module>
 	export const also = ['part:createwritingtimer', 'part:timerprompt', 'part:sessiontext']
 </script>
@@ -32,6 +32,7 @@
 	let log = $state<TimerSession[]>([])
 	const options: TimerOptions = {
 		storageKey: 'catalog:writing-timer',
+		perTab: true,
 		sounds: { start: tone([660, 880], 0.5), end: tone([880, 660, 990], 1), endLead: 1 },
 		onfinish: (s) => (log = [s, ...log]),
 	}

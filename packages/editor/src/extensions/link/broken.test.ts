@@ -1,6 +1,6 @@
 // Links the app marks broken: drawn, never stored; follow the text; tooltips through the page UI's hook.
 import { describe, expect, it, vi } from 'vitest';
-import { doc, editorWith, link, p, strong } from '../../testing';
+import { doc, editorWith, img, link, p, strong } from '../../testing';
 import { toMarkdown } from '../../markdown';
 import { docJSON } from '../../model/read';
 import { undoDepth } from 'prosemirror-history';
@@ -31,6 +31,17 @@ describe('broken links', () => {
 		expect(brokenReason(view.state, '/gone/')).toBe('The post was deleted');
 		expect(brokenReason(view.state, '/here/')).toBeNull();
 		expect({ json: JSON.stringify(docJSON(view.state.doc)), md: toMarkdown(view.state.doc), depth: undoDepth(view.state) }).toEqual(before);
+	});
+
+	it('show nothing on a page with none of them: a picture at its start isn’t drawn as selected', () => {
+		const view = editorWith(doc(img(), p('See ', link('/here/', 'this'))));
+		const before = view.dom.innerHTML;
+		setBrokenLinks(view, { '/gone/': '' });
+		expect(view.dom.innerHTML).toBe(before);
+		expect(view.dom.querySelector('.ProseMirror-selectednode')).toBeNull();
+		// One typed later is found all the same.
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size - 1, view.state.schema.text('that', [view.state.schema.marks.link.create({ href: '/gone/' })])));
+		expect(icons(view.dom)).toHaveLength(1);
 	});
 
 	it('follow typing, and go when the app clears them', () => {

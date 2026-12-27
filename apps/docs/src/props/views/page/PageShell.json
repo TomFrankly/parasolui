@@ -74,6 +74,13 @@
 			"description": "A file from Change → Upload."
 		},
 		{
+			"name": "coverMetadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"description": "What a cover photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
+		},
+		{
 			"name": "coverHeight",
 			"kind": "prop",
 			"type": "CoverHeight",
@@ -185,6 +192,13 @@
 			"description": "Keys on the page as a whole (Esc to close, say)."
 		},
 		{
+			"name": "onblank",
+			"kind": "event",
+			"type": "(e: MouseEvent) => void",
+			"required": false,
+			"description": "A click on the page's own blank room (its margins, and under its end), not on anything in it."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",
@@ -230,6 +244,22 @@
 			"description": "Paper mode: the column on a sheet of paper over a desk (writingSetting.paper)."
 		},
 		{
+			"name": "desk",
+			"kind": "prop",
+			"type": "{ color: string; image: string | null }",
+			"required": false,
+			"description": "Paper mode's desk for this page (its own Paper Background, pageDesk.desk(id)). Default the app's, writingSetting.paper."
+		},
+		{
+			"name": "deskRepositioning",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"bindable": true,
+			"description": "Paper mode: the desk picture's Reposition is open over the desk (paperFocus keeps what's saved)."
+		},
+		{
 			"name": "paperMenus",
 			"kind": "prop",
 			"type": "'app' | 'paper'",
@@ -246,12 +276,35 @@
 			"description": "Focus mode: the bar and the table of contents step away; the bar returns near the top."
 		},
 		{
+			"name": "focusLead",
+			"kind": "prop",
+			"type": "(page: HTMLElement) => HTMLElement | null | undefined",
+			"required": false,
+			"description": "A bar just above the page, outside it (the pane's tab bar), that Focus mode slides away\nwith the page's own bar, the two as one block. Given the page; read as Focus turns on."
+		},
+		{
 			"name": "barHidden",
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
 			"default": "false",
 			"description": "The bar is hidden outside Focus mode too (Hide Toolbar): it slides away and comes back near the top, as in Focus mode."
+		},
+		{
+			"name": "titleHidden",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "No title over the text (an editor of a file's whole text, as VS Code's): the page's `label` still names it."
+		},
+		{
+			"name": "margins",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The room round the column. False: a small inset, the text close to the pane's sides and top, as a code editor's."
 		},
 		{
 			"name": "text",
