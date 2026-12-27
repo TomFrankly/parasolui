@@ -20,7 +20,9 @@ for (const id of exampleIds.filter((id) => !id.startsWith('theme:'))) {
 		await page.clock.setFixedTime(DAY)
 		await page.goto(`/#/solo/${id}`)
 		const solo = page.getByTestId('solo')
-		await expect(solo).toHaveAttribute('data-entry', id)
+		// The first example that reads the checks waits for the dev server to lint the repo once
+		// (virtual:code-checks, about 5s on a CI runner), so this wait allows for that.
+		await expect(solo).toHaveAttribute('data-entry', id, { timeout: 20_000 })
 		await page.waitForTimeout(250)
 		const base = slug(id)
 		await expect(solo).toMatchAriaSnapshot({ name: `${base}.aria.yml` })

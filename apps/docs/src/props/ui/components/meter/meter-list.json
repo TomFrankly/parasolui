@@ -43,7 +43,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Colour each bar by how high it is in the range (`gradedHue`); `hueOf` still wins."
+			"description": "Color each bar by how high it is in the range (`gradedHue`); `hueOf` still wins."
 		},
 		{
 			"name": "total",

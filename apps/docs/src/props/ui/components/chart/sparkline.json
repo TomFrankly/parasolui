@@ -19,7 +19,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Defaults to the first series colour."
+			"description": "Defaults to the first series color."
 		},
 		{
 			"name": "height",

@@ -28,12 +28,6 @@
 					"css": "--parasol-font-size"
 				}
 			},
-			"11": {
-				"$value": {
-					"value": 0.6875,
-					"unit": "rem"
-				}
-			},
 			"12": {
 				"$value": {
 					"value": 0.75,

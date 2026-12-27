@@ -7,7 +7,6 @@
   selects. Read-only shows the same graph with no linking.
 -->
 <script lang="ts">
-	import { SvelteMap } from 'svelte/reactivity'
 	import { Button } from '@parasolui/ui/button'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
@@ -15,9 +14,10 @@
 	import BulkEditor from '../parts/BulkEditor.svelte'
 	import { itemCopy, itemKey, pressItem } from '../parts/items'
 	import { marquee } from '../parts/marquee'
+	import { keepPlace } from '../parts/view-place.svelte'
 	import { graphOf } from '../core/view'
 	import Card from '../gallery/Card.svelte'
-	import { arrowPath, edgesOf, placeAll, refsOf, withLink, withoutLink, type Edge, type Point } from './place'
+	import { arrowPath, depthsOf, edgesOf, keepEdges, placeAll, refsOf, withLink, withoutLink, type Edge, type Point } from './place'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -29,22 +29,70 @@
 	const linkable = $derived(!!field && vm.source.can.edit !== false && !field.readOnly)
 	const card = $derived({ s: 200, m: 240, l: 300 }[vm.view.gallery.size])
 	const rows = $derived(vm.result.rows)
-	const edges = $derived(field ? edgesOf(rows, (id) => refsOf(vm.cell(id, field.id).value)) : [])
+	// The same arrows stay the same objects, so a value written elsewhere in a row draws none of them again.
+	let drawnEdges: Edge[] = []
+	const edges = $derived.by(() => {
+		const f = field
+		if (!f) return (drawnEdges = [])
+		return (drawnEdges = keepEdges(drawnEdges, edgesOf(rows, (id) => refsOf(vm.cell(id, f.id).value))))
+	})
+	const depth = $derived(depthsOf(rows, edges))
 
-	/** Each card's drawn height, as it lays out. */
-	const heights = new SvelteMap<string, number>()
+	/** Each card's drawn height, as it lays out; `measured` counts the changes. */
+	const heights = new Map<string, number>()
+	let measured = $state(0)
+	const cards = new Map<Element, string>()
+	// One observer for every card: the first layout tells them all at once, and the cards are placed
+	// once, not once a card (at 1,000 cards that was a million cards placed).
+	let sizes: ResizeObserver | undefined
+	const sized = (entries: ResizeObserverEntry[]) => {
+		let changed = false
+		for (const { target } of entries) {
+			const id = cards.get(target)
+			const h = (target as HTMLElement).offsetHeight
+			if (id === undefined || heights.get(id) === h) continue
+			heights.set(id, h)
+			changed = true
+		}
+		if (changed) measured++
+	}
+	$effect(() => () => sizes?.disconnect())
 	const measure = (id: string) => (el: HTMLElement) => {
-		const ro = new ResizeObserver(() => heights.set(id, el.offsetHeight))
+		cards.set(el, id)
+		const ro = (sizes ??= new ResizeObserver(sized))
 		ro.observe(el)
-		return () => ro.disconnect()
+		return () => {
+			cards.delete(el)
+			ro.unobserve(el)
+		}
 	}
-	/** The card being dragged and where it is now (saved when it's let go). */
-	let moving = $state<{ id: string; at: Point } | null>(null)
-	const placed = $derived(placeAll(rows, edges, { card, colGap: 96, gap: 16, heightOf: (id) => heights.get(id) ?? 96, saved: moving ? { ...g.positions, [moving.id]: moving.at } : g.positions }))
-	const box = (id: string) => {
-		const p = placed.at.get(id) ?? { x: 0, y: 0 }
-		return { ...p, w: card, h: heights.get(id) ?? 96 }
-	}
+	/** The card being dragged, and where it is now (saved when it's let go): apart, so a move wakes that card alone. */
+	let movingId = $state<string | null>(null)
+	let movingAt = $state.raw<Point>({ x: 0, y: 0 })
+	let points: ReadonlyMap<string, Point> | undefined
+	/** Every card's place but the dragged one's, which counts as placed by hand. */
+	const placed = $derived.by(() => {
+		void measured
+		// As plain points, since every card looks for its own, and read each time: the view may be a plain object.
+		const saved: Record<string, Point> = $state.snapshot(g.positions)
+		const p = placeAll(rows, edges, { card, colGap: 96, gap: 16, heightOf: (id) => heights.get(id) ?? 96, saved: movingId === null ? saved : { ...saved, [movingId]: { x: 0, y: 0 } }, depth, was: points })
+		points = p.at
+		return p
+	})
+	const placeOf = (id: string): Point => (movingId === id ? movingAt : (placed.at.get(id) ?? { x: 0, y: 0 }))
+	const heightOf = (id: string) => (void measured, heights.get(id) ?? 96)
+	const box = (id: string) => ({ ...placeOf(id), w: card, h: heightOf(id) })
+	/** The room the cards take. */
+	const room = $derived(movingId === null || !placed.at.has(movingId) ? placed : { width: Math.max(placed.width, movingAt.x + card), height: Math.max(placed.height, movingAt.y + heightOf(movingId)) })
+
+	const place = keepPlace(() => vm, 'graph', () => ({
+		by: 'data-node',
+		// Where a card is placed, not where it has got to on its way there.
+		at: (el) => {
+			const { x, y } = placeOf(el.dataset.node!)
+			return { x: x + (canvas?.offsetLeft ?? 0), y: y + (canvas?.offsetTop ?? 0) }
+		},
+	}))
 
 	/** The arrow picked with a click (Delete unlinks it). */
 	let picked = $state<Edge | null>(null)
@@ -53,12 +101,14 @@
 	let drawing = $state<{ from: string; to: Point; over: string | null } | null>(null)
 
 	$effect(() => {
+		// The cleanup clears this model, not the next one the prop already gives.
+		const m = vm
 		vm.root = root ?? null
 		const keys = (e: KeyboardEvent) => arrowKey(e) || itemKey(e, vm)
 		vm.keys = keys
 		return () => {
-			if (vm.root === root) vm.root = null
-			if (vm.keys === keys) vm.keys = null
+			if (m.root === root) m.root = null
+			if (m.keys === keys) m.keys = null
 		}
 	})
 	// A picked arrow whose link has gone (undone, unlinked elsewhere) isn't picked any more.
@@ -72,7 +122,8 @@
 		if (e.key === 'Escape') picked = null
 		else if ((e.key === 'Delete' || e.key === 'Backspace') && linkable && field) {
 			const { from, to } = picked
-			vm.source.write([{ row: to, field: field.id, value: withoutLink(field, vm.cell(to, field.id).value, from) }], 'Unlink')
+			const f = field
+			vm.held([to], [f.id], () => vm.source.write([{ row: to, field: f.id, value: withoutLink(f, vm.cell(to, f.id).value, from) }], 'Unlink'))
 			picked = null
 		} else return false
 		return true
@@ -101,19 +152,20 @@
 			moved = true
 			// Snapped to an 8 px grid, so cards line up by eye; never off the canvas's top or left.
 			const snap = (n: number) => Math.max(0, Math.round(n / 8) * 8)
-			moving = { id, at: { x: snap(from.x + p.x - start.x), y: snap(from.y + p.y - start.y) } }
+			movingAt = { x: snap(from.x + p.x - start.x), y: snap(from.y + p.y - start.y) }
+			movingId = id
 		}
 		const up = () => {
 			window.removeEventListener('pointermove', move)
 			window.removeEventListener('pointerup', up)
 			window.removeEventListener('pointercancel', up)
-			if (moved && moving) vm.moveNode(id, moving.at)
+			if (moved && movingId !== null) vm.moveNode(id, movingAt)
 			else {
 				vm.sel.clear()
 				vm.sel.rowAnchor = id
 				vm.open(id)
 			}
-			moving = null
+			movingId = null
 		}
 		window.addEventListener('pointermove', move)
 		window.addEventListener('pointerup', up)
@@ -140,8 +192,11 @@
 			const to = over(m)
 			drawing = null
 			if (!to || !field) return
-			const value = withLink(field, vm.cell(to, field.id).value, from)
-			if (value !== null) vm.source.write([{ row: to, field: field.id, value }], 'Link')
+			const f = field
+			vm.held([to], [f.id], () => {
+				const value = withLink(f, vm.cell(to, f.id).value, from)
+				if (value !== null) vm.source.write([{ row: to, field: f.id, value }], 'Link')
+			})
 		}
 		window.addEventListener('pointermove', move)
 		window.addEventListener('pointerup', up)
@@ -159,16 +214,16 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-graph parasol-scroll-inset" role="grid" aria-label="Graph" aria-multiselectable="true" tabindex="0" data-focus-park onkeydown={(e) => (arrowKey(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="graph" {@attach marquee(vm)}>
+<div bind:this={root} class="dv-graph parasol-scroll-inset" role="grid" aria-label="Graph" aria-multiselectable="true" tabindex="0" data-focus-park onkeydown={(e) => (arrowKey(e) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="graph" {@attach place} {@attach marquee(vm)}>
 	{#if vm.empty}
 		<div class="dv-graph-empty">
-			<Button variant="ghost" class="dv-mock font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="graph-new"><ParasolIcon name="lucide:plus" class="size-3.5" />Add row</Button>
+			<Button variant="ghost" class="dv-mock font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="graph-new"><ParasolIcon name="lucide:plus" class="size-3.5" />Add {vm.words.row}</Button>
 		</div>
 	{:else if !rows.length}
 		<div class="dv-empty"><NoMatches {vm} /></div>
 	{:else}
-		<div bind:this={canvas} class="dv-canvas" style:width="{placed.width + PAD}px" style:height="{placed.height + PAD}px">
-			<svg class="dv-arrows" width={placed.width + PAD} height={placed.height + PAD} aria-hidden="true">
+		<div bind:this={canvas} class="dv-canvas" style:width="{room.width + PAD}px" style:height="{room.height + PAD}px">
+			<svg class="dv-arrows" width={room.width + PAD} height={room.height + PAD} aria-hidden="true">
 				<defs>
 					<marker id="dv-graph-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
 						<path d="M0,1 L9,5 L0,9 z" fill="context-stroke" />
@@ -185,8 +240,8 @@
 				{#if drawn}<path class="dv-arrow-line drawing" d={drawn} marker-end="url(#dv-graph-head)" />{/if}
 			</svg>
 			{#each rows as id (id)}
-				{@const p = placed.at.get(id) ?? { x: 0, y: 0 }}
-				<div class="dv-node" class:moving={moving?.id === id} class:target={drawing?.over === id} data-node={id} style:width="{card}px" style:transform="translate({p.x}px, {p.y}px)" {@attach measure(id)}>
+				{@const p = placeOf(id)}
+				<div class="dv-node" class:moving={movingId === id} class:target={drawing?.over === id} data-node={id} style:width="{card}px" style:transform="translate({p.x}px, {p.y}px)" {@attach measure(id)}>
 					<!-- Each card is a row of the grid: the card, then the dot a link is drawn from (a cell of its own). -->
 					<div class="dv-node-row" role="row">
 						<Card {vm} {id} fields={vm.fields} onpick={(e) => press(e, id)} />
@@ -234,8 +289,10 @@
 		pointer-events: stroke;
 		cursor: pointer;
 	}
-	.dv-arrow:hover .dv-arrow-line {
-		stroke: var(--foreground);
+	@media (hover: hover) {
+		.dv-arrow:hover .dv-arrow-line {
+			stroke: var(--foreground);
+		}
 	}
 	.dv-arrow.picked .dv-arrow-line {
 		stroke: var(--primary);
@@ -279,8 +336,10 @@
 	.dv-dot:focus-visible {
 		opacity: 1;
 	}
-	.dv-dot:hover {
-		box-shadow: 0 0 0 2px var(--primary);
+	@media (hover: hover) {
+		.dv-dot:hover {
+			box-shadow: 0 0 0 2px var(--primary);
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dv-node {

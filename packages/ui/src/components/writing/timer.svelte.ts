@@ -1,5 +1,5 @@
 /**
- * The writing timer (a Pomodoro timer), headless, after Bifocal's (src/features/pomodoro).
+ * The writing timer, headless.
  * StatusTimer, FloatingTimer and TimerDial draw it; this holds the time.
  *
  *   const timer = createWritingTimer({
@@ -15,33 +15,33 @@
  *   time left is always `endsAt − now`. A Mac that sleeps past the end finishes the session on
  *   waking (completed, ended when it ran out), without the chime.
  * - A reload (or closing the tab) in the middle of a session is an interruption. `onReload`
- *   decides what happens on return: `'pause'` (Bifocal's default) pauses it at what was left when
+ *   decides what happens on return: `'pause'` (the default) pauses it at what was left when
  *   the page went away and sets `interrupted`, so StatusTimer asks "Pick up where you left off?";
  *   `'continue'` keeps it running as if nothing happened (it ends while you're away if it runs
  *   out); `'stop'` ends it as not completed.
  * - Each session that ends calls `onfinish({ startedAt, endedAt, minutes, seconds, completed })`:
  *   `completed` when it ran to zero, not when stopped. The app stores it (on the document).
  * - Sounds are the app's: `sounds.start` plays on Start, `sounds.end` starts `endLead` seconds
- *   (8, Bifocal's) before zero so it lands on the finish, and stops if the session is stopped or
+ *   (8) before zero so it lands on the finish, and stops if the session is stopped or
  *   paused. A resume inside those seconds plays it from the matching point. They play only while
  *   `sound` is on (off at first; StatusTimer's Play sounds switch). The kit ships no sounds.
  * - Without `storageKey` nothing is remembered. With it, the length, Play sounds and a session in
  *   progress are kept in localStorage under that key.
  */
 
-/** The timer's range, in minutes (Bifocal's dial: 1 to 180). */
+/** The timer's range, in minutes (the dial's: 1 to 180). */
 export const TIMER_MIN_MINUTES = 1
 export const TIMER_MAX_MINUTES = 180
-/** The length before one is set: 25 minutes, a Pomodoro. */
+/** The length before one is set: 25 minutes. */
 export const TIMER_DEFAULT_MINUTES = 25
-/** Seconds before zero that the end sound starts (Bifocal's POMO_END_SOUND_THRESHOLD_SECONDS). */
+/** Seconds before zero that the end sound starts. */
 export const TIMER_END_LEAD = 8
 /** A finish noticed this long after the end (ms) was slept or reloaded through: no end sound. */
 const LATE_MS = 2000
 
 export type TimerState = 'idle' | 'running' | 'paused'
 
-/** One timed session, as the app stores it on the document (Bifocal's session log). */
+/** One timed session, as the app stores it on the document (a session log). */
 export type TimerSession = {
 	/** When Start was pressed (ISO). */
 	startedAt: string
@@ -75,6 +75,12 @@ export type TimerOptions = {
 	sounds?: TimerSounds
 	/** What a reload in the middle of a session does: pause and ask (default), carry on, or stop. */
 	onReload?: 'pause' | 'continue' | 'stop'
+	/**
+	 * A session in progress belongs to the browser tab it started in (kept in sessionStorage): another
+	 * tab of the app has its own timer, and isn't asked to pick this one up. The length and Play
+	 * sounds are still shared (localStorage). A reload of the tab keeps its session.
+	 */
+	perTab?: boolean
 	/** Every session that ends, completed or stopped. */
 	onfinish?: (session: TimerSession) => void
 	/** The clock, for tests. Date.now by default. */
@@ -178,7 +184,8 @@ export class WritingTimer {
 				this.#refresh()
 				if (this.state === 'running') this.#save()
 			}
-			const away = () => this.#save(true)
+			// (Nothing to note without a session here, and another tab's may be the one saved.)
+			const away = () => this.state === 'running' && this.#save(true)
 			const shown = () => (document.visibilityState === 'hidden' ? away() : wake())
 			document.addEventListener('visibilitychange', shown)
 			window.addEventListener('pageshow', wake)
@@ -217,14 +224,14 @@ export class WritingTimer {
 	/** Sets the next session's length (kept within 1 to 180 minutes). */
 	setDuration(seconds: number) {
 		this.duration = clampSeconds(seconds)
-		this.#save()
+		this.#save(false, true)
 	}
 
 	/** Turns the sounds on or off (remembered). */
 	setSound(on: boolean) {
 		this.sound = on
 		if (!on) this.#stopEnd()
-		this.#save()
+		this.#save(false, true)
 	}
 
 	/** Starts a session of `seconds` (the set length by default); a paused one resumes instead. */
@@ -362,7 +369,8 @@ export class WritingTimer {
 		this.#opts.onfinish?.(session)
 	}
 
-	#save(leaving = false) {
+	/** `setting`: only the length or the sounds changed, so with no session here, one another tab saved stays. */
+	#save(leaving = false, setting = false) {
 		const key = this.#opts.storageKey
 		if (!key) return
 		const saved: Saved = { duration: this.duration, sound: this.sound, state: this.state }
@@ -371,7 +379,14 @@ export class WritingTimer {
 		if (this.state === 'paused') saved.left = this.#left
 		if (leaving && this.state === 'running') saved.leftAt = this.#clock()
 		try {
-			localStorage.setItem(key, JSON.stringify(saved))
+			if (setting && this.state === 'idle' && !this.#opts.perTab) {
+				const there = JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null
+				if (there?.state === 'running' || there?.state === 'paused') Object.assign(saved, there, { duration: saved.duration, sound: saved.sound })
+			}
+			if (this.#opts.perTab) {
+				sessionStorage.setItem(key, JSON.stringify(saved))
+				localStorage.setItem(key, JSON.stringify({ duration: this.duration, sound: this.sound, state: 'idle' } satisfies Saved))
+			} else localStorage.setItem(key, JSON.stringify(saved))
 		} catch {
 			// Private windows, a full quota: the timer works, it just isn't kept.
 		}
@@ -382,10 +397,13 @@ export class WritingTimer {
 		if (!key) return
 		let saved: Saved
 		try {
-			const raw = localStorage.getItem(key)
+			const own = this.#opts.perTab ? sessionStorage.getItem(key) : null
+			const raw = own ?? localStorage.getItem(key)
 			if (!raw) return
 			saved = JSON.parse(raw) as Saved
 			if (!saved || typeof saved !== 'object') return
+			// A new tab takes the shared length and sounds, never another tab's session.
+			if (this.#opts.perTab && own === null) saved = { duration: saved.duration, sound: saved.sound, state: 'idle' }
 		} catch {
 			return
 		}

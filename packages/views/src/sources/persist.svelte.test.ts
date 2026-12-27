@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import { persistSource, type StorageLike } from './persist.svelte'
 import type { Field, SourceChange } from '../core/model'
@@ -82,6 +82,28 @@ describe('persistSource', () => {
 		expect(again.source.canUndo).toBe(false)
 	})
 
+	it.each(['load', 'refresh', 'put', 'put one'] as const)('with `only`, rows read again keep their saved values, sent or not (%s)', async (how) => {
+		vi.useFakeTimers()
+		const storage = new MapStorage()
+		persistSource(make(), { key: 'dex', storage, only: ['caught'] }).source.write([{ row: 'b', field: 'caught', value: true }])
+		const { source } = persistSource(make(), { key: 'dex', storage, only: ['caught'] })
+		const again = (name: string) => {
+			// What the server says: it knows nothing of `caught`.
+			const rows = seed().map((r) => ({ id: r.id, values: { name: `${name} ${r.id}` } }))
+			if (how === 'put one') for (const r of rows) source.put(r)
+			else source[how](rows)
+		}
+		again('Fresh')
+		expect(source.cell('b', 'caught').value).toBe(true)
+		source.write([{ row: 'a', field: 'caught', value: true }, { row: 'b', field: 'caught', value: false }])
+		again('Fresher')
+		expect(source.data.map((r) => [r.values.name, r.values.caught ?? false]).slice(0, 2)).toEqual([['Fresher a', true], ['Fresher b', false]])
+		await vi.advanceTimersByTimeAsync(5000)
+		const last = persistSource(make(), { key: 'dex', storage, only: ['caught'] }).source
+		expect(['a', 'b'].map((id) => last.cell(id, 'caught').value)).toEqual([true, false])
+		vi.useRealTimers()
+	})
+
 	it('migrates data saved by an older version, and drops it without migrate', () => {
 		const storage = new MapStorage()
 		// Version 1 kept caught as 'yes' / 'no' text.
@@ -119,7 +141,7 @@ describe('persistSource', () => {
 		expect(p.source.cell('a', 'caught').value).toBe(false)
 	})
 
-	it('copes with storage that throws or is blocked', () => {
+	it('copes with storage that throws or is blocked', async () => {
 		const broken: StorageLike = {
 			getItem: () => {
 				throw new Error('SecurityError')
@@ -136,12 +158,14 @@ describe('persistSource', () => {
 		expect(p.restored).toBe(false)
 		expect(p.source.rows).toEqual(['a', 'b', 'c'])
 		expect((p.error as Error).message).toBe('SecurityError')
-		// Edits still work in memory; the failure is reported once, not on every change.
+		// Edits still work in memory; the failure is reported once, not on every change. What's there couldn't be
+		// read, so nothing is written over it, and that stays the error (told once the app has `p` to act on).
+		await Promise.resolve()
 		p.source.write([{ row: 'a', field: 'caught', value: true }])
 		p.source.write([{ row: 'b', field: 'caught', value: true }])
 		expect(p.source.cell('b', 'caught').value).toBe(true)
 		expect(onError).toHaveBeenCalledOnce()
-		expect((p.error as Error).message).toBe('QuotaExceededError')
+		expect((p.error as Error).message).toBe('SecurityError')
 		expect(() => p.clear()).not.toThrow()
 
 		// Bad JSON starts from the seed too.
@@ -167,6 +191,276 @@ describe('persistSource', () => {
 		p.stop()
 		p.source.write([{ row: 'b', field: 'caught', value: true }])
 		expect(storage.getItem('dex')).toBe(null)
+	})
+})
+
+describe('persistSource with a store', () => {
+	/** An app's own store (a file, SQLite over IPC) that answers a moment later. */
+	const memoryStore = (kept: Record<string, unknown> = {}) => ({
+		kept,
+		load: vi.fn(async (key: string) => kept[key]),
+		save: vi.fn(async (key: string, saved: unknown) => void (kept[key] = structuredClone(saved))),
+		remove: vi.fn(async (key: string) => void delete kept[key]),
+	})
+
+	it('restores from the store once it answers, and saves there after a quiet moment', async () => {
+		vi.useFakeTimers()
+		try {
+			const store = memoryStore()
+			const first = persistSource(make(), { key: 'dex', store })
+			await first.ready
+			first.source.write([{ row: 'a', field: 'caught', value: true }])
+			expect(store.save).not.toHaveBeenCalled()
+			await vi.advanceTimersByTimeAsync(300)
+			expect(store.save).toHaveBeenCalledTimes(1)
+			const second = persistSource(make(), { key: 'dex', store })
+			expect(second.restored).toBe(false)
+			await second.ready
+			expect(second.restored).toBe(true)
+			expect(second.source.cell('a', 'caught').value).toBe(true)
+			// Restoring isn't a change of its own: nothing is sent back.
+			await vi.advanceTimersByTimeAsync(300)
+			expect(store.save).toHaveBeenCalledTimes(1)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('lays an edit made before the store answered over what the store had', async () => {
+		const store = memoryStore({ dex: { v: 1, rows: [{ id: 'a', values: { name: 'Old', caught: false } }], fields } })
+		const p = persistSource(make(), { key: 'dex', store })
+		p.source.write([{ row: 'b', field: 'caught', value: true }])
+		await p.ready
+		expect(p.restored).toBe(true)
+		expect(p.source.cell('a', 'name').value).toBe('Old')
+		expect(p.source.cell('b', 'caught').value).toBe(true)
+		await vi.waitFor(() => expect(store.save).toHaveBeenCalled())
+		expect((store.kept.dex as { rows: MemoryRow[] }).rows.map((r) => r.id)).toEqual(['a', 'b'])
+	})
+
+	it.each([undefined, 'settings', ['caught']] as const)('never saves over a store it couldn’t read (only: %s)', async (only) => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const store = memoryStore({ dex: 'what was there' })
+		store.load.mockRejectedValueOnce(new Error('locked'))
+		const onError = vi.fn()
+		const p = persistSource(make(), { key: 'dex', store, saveAfter: 0, onError, only: only as 'settings' })
+		// One edit before the answer, and more after.
+		p.source.write([{ row: 'b', field: 'caught', value: true }])
+		await p.ready
+		expect(p.error).toEqual(new Error('locked'))
+		expect(onError).toHaveBeenCalledTimes(1)
+		expect(logged).toHaveBeenCalledTimes(1)
+		p.source.write([{ row: 'a', field: 'caught', value: true }])
+		p.source.updateField('caught', { name: 'Got it' })
+		p.save()
+		await new Promise((done) => setTimeout(done, 20))
+		await expect(p.flush()).rejects.toThrow('locked')
+		expect(store.save).not.toHaveBeenCalled()
+		expect(store.kept.dex).toBe('what was there')
+		// The next visit reads it; forgetting it on purpose lets this one save.
+		p.clear()
+		p.source.write([{ row: 'c', field: 'caught', value: true }])
+		p.source.updateField('caught', { name: 'Caught it' })
+		await p.flush()
+		expect(store.save).toHaveBeenCalled()
+		logged.mockRestore()
+	})
+
+	describe('a tab closed before the store confirmed', () => {
+		afterEach(() => localStorage.clear())
+		const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+		/** Opens the source, edits it, and closes the tab: nothing sent after `ready` arrives. */
+		const visit = async (kept: Record<string, unknown>, edit: (s: MemorySource) => void, more = {}) => {
+			const store = memoryStore(kept)
+			const p = persistSource(make(), { key: 'dex', store, saveAfter: 60_000, ...more })
+			await p.ready
+			await p.flush()
+			store.save.mockImplementation(() => new Promise(() => {}))
+			edit(p.source)
+			window.dispatchEvent(new Event('pagehide'))
+			p.stop()
+		}
+		const next = async (kept: Record<string, unknown>, more = {}) => {
+			const store = memoryStore(kept)
+			const p = persistSource(make(), { key: 'dex', store, saveAfter: 60_000, ...more })
+			await p.ready
+			await p.flush()
+			return { ...p, store }
+		}
+
+		it.each(['nothing yet', 'an earlier save'])('keeps what was typed for the next visit, over %s', async (was) => {
+			const kept: Record<string, unknown> = {}
+			if (was === 'an earlier save') {
+				const p = persistSource(make(), { key: 'dex', store: memoryStore(kept) })
+				await p.ready
+				p.source.setBody('a', doc('Before'))
+				p.source.setBody('b', doc('Untouched'))
+				await p.flush()
+				p.stop()
+			}
+			let added = ''
+			await visit(kept, (s) => {
+				s.setBody('a', doc('Last words'))
+				s.write([{ row: 'b', field: 'caught', value: true }])
+				s.removeRows(['c'])
+				added = s.addRow(0)
+				s.updateField('caught', { name: 'Got it' })
+			})
+			const { source, store } = await next(kept)
+			expect(source.body('a')).toEqual(doc('Last words'))
+			expect(source.cell('b', 'caught').value).toBe(true)
+			if (was === 'an earlier save') expect(source.body('b')).toEqual(doc('Untouched'))
+			expect(source.rows).toEqual([added, 'a', 'b'])
+			expect(source.fields.find((f) => f.id === 'caught')?.name).toBe('Got it')
+			// The store has it now, so nothing stays behind.
+			expect((store.kept.dex as { rows: MemoryRow[] }).rows).toHaveLength(3)
+			expect(Object.keys(localStorage)).toEqual([])
+		})
+
+		it('keeps only the rows that changed, not the whole source', async () => {
+			await visit({}, (s) => s.setBody('a', doc('Last words')))
+			expect(JSON.parse(localStorage.getItem(Object.keys(localStorage)[0])!).map((c: { id: string }) => c.id)).toEqual(['row:a'])
+		})
+
+		it('never goes over a later save, and is kept as a copy', async () => {
+			const kept: Record<string, unknown> = {}
+			await visit(kept, (s) => s.setBody('a', doc('Older')))
+			const left = { ...localStorage }
+			// Another tab, open all along, saved the same page after this one closed.
+			localStorage.clear()
+			const other = persistSource(make(), { key: 'dex', store: memoryStore(kept) })
+			await other.ready
+			await new Promise((done) => setTimeout(done, 5))
+			other.source.setBody('a', doc('Newer'))
+			await other.flush()
+			other.stop()
+			for (const [k, v] of Object.entries(left)) localStorage.setItem(k, v)
+			const { source, copies } = await next(kept)
+			expect(source.body('a')).toEqual(doc('Newer'))
+			expect(copies.list.map((c) => [c.of, c.label, c.why, (c.value as { body: unknown }).body])).toEqual([['a', 'A', 'changed', doc('Older')]])
+			copies.discard()
+			expect(Object.keys(localStorage)).toEqual([])
+		})
+
+		it('stays for a later visit when the store can’t be read', async () => {
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+			const kept: Record<string, unknown> = {}
+			await visit(kept, (s) => s.setBody('a', doc('Last words')))
+			const store = memoryStore(kept)
+			store.load.mockRejectedValueOnce(new Error('locked'))
+			const p = persistSource(make(), { key: 'dex', store })
+			await p.ready
+			p.source.setBody('a', doc('Typed over the seed'))
+			window.dispatchEvent(new Event('pagehide'))
+			p.stop()
+			expect((await next(kept)).source.body('a')).toEqual(doc('Last words'))
+			logged.mockRestore()
+		})
+
+		it('works with only some fields, and with only the settings', async () => {
+			const some: Record<string, unknown> = {}
+			await visit(some, (s) => s.write([{ row: 'b', field: 'caught', value: true }]), { only: ['caught'] })
+			const { source } = await next(some, { only: ['caught'] })
+			expect(source.cell('b', 'caught').value).toBe(true)
+			expect(source.cell('a', 'name').value).toBe(make().cell('a', 'name').value)
+			const settings: Record<string, unknown> = {}
+			await visit(settings, (s) => s.updateField('caught', { name: 'Got it' }), { only: 'settings' })
+			const again = await next(settings, { only: 'settings' })
+			expect(again.source.fields.find((f) => f.id === 'caught')?.name).toBe('Got it')
+			expect(settings.dex).toMatchObject({ settings: { caught: { name: 'Got it' } } })
+		})
+	})
+
+	describe('flush', () => {
+		/** A store whose saves wait to be let through. */
+		const slowStore = () => {
+			const waiting: { done: () => void; fail: (e: Error) => void }[] = []
+			const save = vi.fn((_key: string, _saved: unknown) => new Promise<void>((done, fail) => void waiting.push({ done, fail })))
+			return { load: vi.fn(async () => undefined), save, waiting }
+		}
+		const settled = (p: Promise<void>) => {
+			const state = { now: 'waiting' }
+			p.then(
+				() => (state.now = 'kept'),
+				() => (state.now = 'failed'),
+			)
+			return state
+		}
+		const check = (p: { source: MemorySource }, row: string) => p.source.write([{ row, field: 'caught', value: true }])
+		const later = () => new Promise((done) => setTimeout(done))
+
+		it('sends the change still waiting for a quiet moment, and settles once the store has it', async () => {
+			const store = slowStore()
+			const p = persistSource(make(), { key: 'dex', store, saveAfter: 60_000 })
+			await p.ready
+			check(p, 'a')
+			const state = settled(p.flush())
+			await vi.waitFor(() => expect(store.save).toHaveBeenCalledTimes(1))
+			await later()
+			expect(state.now).toBe('waiting')
+			// One more made meanwhile goes too: the page is about to leave.
+			check(p, 'b')
+			store.waiting[0].done()
+			await vi.waitFor(() => expect(store.save).toHaveBeenCalledTimes(2))
+			expect(state.now).toBe('waiting')
+			store.waiting[1].done()
+			await vi.waitFor(() => expect(state.now).toBe('kept'))
+			expect((store.save.mock.calls[1][1] as { rows: MemoryRow[] }).rows.filter((r) => r.values.caught).map((r) => r.id)).toEqual(['a', 'b'])
+		})
+
+		it('waits for a save already on its way, and sends nothing when nothing changed', async () => {
+			const store = slowStore()
+			const p = persistSource(make(), { key: 'dex', store })
+			await p.flush()
+			expect(store.save).not.toHaveBeenCalled()
+			check(p, 'a')
+			p.save()
+			const state = settled(p.flush())
+			await later()
+			expect(state.now).toBe('waiting')
+			store.waiting[0].done()
+			await vi.waitFor(() => expect(state.now).toBe('kept'))
+			expect(store.save).toHaveBeenCalledTimes(1)
+		})
+
+		it('waits for the store to answer first', async () => {
+			const store = memoryStore()
+			const p = persistSource(make(), { key: 'dex', store })
+			check(p, 'b')
+			await p.flush()
+			expect((store.kept.dex as { rows: MemoryRow[] }).rows.find((r) => r.id === 'b')?.values.caught).toBe(true)
+		})
+
+		it.each([undefined, 'settings' as const])('rejects when the store fails, reports it as any save does, and sends again on the next call (only: %s)', async (only) => {
+			const store = memoryStore()
+			const onError = vi.fn()
+			const p = persistSource(make(), { key: 'dex', store, onError, saveAfter: 60_000, only })
+			await p.ready
+			store.save.mockRejectedValueOnce(new Error('offline'))
+			p.source.updateField('name', { name: 'Title' })
+			await expect(p.flush()).rejects.toThrow('offline')
+			expect(p.error).toBeInstanceOf(Error)
+			expect(onError).toHaveBeenCalledTimes(1)
+			await p.flush()
+			expect(store.save).toHaveBeenCalledTimes(2)
+			expect(store.kept.dex).toBeTruthy()
+			expect(p.error).toBe(null)
+		})
+
+		it('without a store, each change is saved already: it only says when that failed', async () => {
+			const storage = new MapStorage()
+			const p = persistSource(make(), { key: 'dex', storage })
+			check(p, 'a')
+			await p.flush()
+			const full = vi.spyOn(storage, 'setItem').mockImplementation(() => {
+				throw new Error('full')
+			})
+			check(p, 'b')
+			await expect(p.flush()).rejects.toThrow('full')
+			full.mockRestore()
+			await p.flush()
+			expect(storage.getItem('dex')).toContain('"id":"b","values":{"name":"B","caught":true}')
+		})
 	})
 })
 
@@ -265,6 +559,32 @@ describe('MemorySource change events name rows and fields', () => {
 		const s = make()
 		const seen = watch(s)
 		s.setBody('a', { type: 'doc' })
-		expect(seen.at(-1)).toEqual({ rows: ['a'], changes: [{ row: 'a', kind: 'update', fields: [], body: true }] })
+		expect(seen.at(-1)).toEqual({ rows: ['a'], step: 'none', changes: [{ row: 'a', kind: 'update', fields: [], body: true }] })
+	})
+})
+
+describe('a source that reads its pages when they open', () => {
+	class LatePages extends MemorySource {
+		loadBody = async () => {}
+	}
+	class SaysLoaded extends MemorySource {
+		bodyLoaded = () => false
+	}
+	const late = [new LatePages(fields, seed()), new SaysLoaded(fields, seed())]
+
+	it('is refused before anything is read or saved, as a page not loaded would be saved as deleted', () => {
+		const storage = new MapStorage()
+		const kept = JSON.stringify({ v: 1, rows: seed(), fields, bodies: { a: { type: 'doc' } } })
+		storage.setItem('late', kept)
+		for (const source of late) {
+			expect(() => persistSource(source, { key: 'late', storage })).toThrow(/key "late".*reads its pages when they open/)
+			expect(() => persistSource(source, { key: 'late', storage, only: ['caught'] })).toThrow(/reads its pages/)
+			source.write([{ row: 'a', field: 'caught', value: true }])
+		}
+		expect(storage.getItem('late')).toBe(kept)
+	})
+
+	it("is taken with only: 'settings', which keeps no pages", () => {
+		for (const source of late) expect(() => persistSource(source, { key: 'late', storage: new MapStorage(), only: 'settings' })).not.toThrow()
 	})
 })

@@ -154,8 +154,88 @@ describe('installFocusFit', () => {
 
 describe('layoutIsMoving', () => {
 	it('is false where the browser has no Web Animations (jsdom)', () => {
-		document.body.innerHTML = '<button id="b">b</button>'
-		expect(layoutIsMoving(document.getElementById('b')!)).toBe(false)
+		document.body.innerHTML = '<div><button id="b">b</button></div>'
+		expect(layoutIsMoving(document.getElementById('b')!, document.querySelector('div'))).toBe(false)
+	})
+	it('asks the control and its ancestors up to the outermost that clips it, never the page', () => {
+		document.body.innerHTML = '<main><div id="clip"><span id="mid"><button id="b">b</button></span></div></main>'
+		const running = { playState: 'running', pending: false, effect: { getComputedTiming: () => ({ endTime: 150 }) } } as unknown as Animation
+		const [clip, mid, b] = ['clip', 'mid', 'b'].map((id) => document.getElementById(id)!)
+		const asked: Element[] = []
+		let moving: Element | null = null
+		for (const el of [document.querySelector('main')!, clip, mid, b]) el.getAnimations = () => (asked.push(el), el === moving ? [running] : [])
+		expect(layoutIsMoving(b, clip)).toBe(false)
+		expect(asked).toEqual([b, mid, clip])
+		for (moving of [b, mid, clip]) expect(layoutIsMoving(b, clip)).toBe(true)
+		moving = document.querySelector('main')!
+		expect(layoutIsMoving(b, clip)).toBe(false)
+		expect(layoutIsMoving(b, null)).toBe(false)
+	})
+})
+
+describe('focus that shows no ring', () => {
+	const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)))
+	/** A button whose ring a clip cuts, which shows its ring only once `keys` is on, as after a click. */
+	function pointed() {
+		const { b } = setup({ left: 100, top: 108, width: 80, height: 24 })
+		const real = b.matches.bind(b)
+		const state = { keys: false }
+		b.matches = (s: string) => (s === ':focus-visible' ? state.keys : real(s))
+		Object.defineProperty(geo.get(b)!.style!, 'outlineStyle', { get: () => (state.keys && document.documentElement.getAttribute(FOCUS_SOURCE_ATTR) !== 'pointer' ? 'solid' : 'none') })
+		const style = vi.mocked(window.getComputedStyle)
+		style.mockClear()
+		return { b, state, reads: () => style.mock.calls.length }
+	}
+
+	it('is never measured', async () => {
+		const uninstall = installFocusFit(document)
+		const { b, reads } = pointed()
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		b.focus()
+		await frame()
+		await frame()
+		expect(reads()).toBe(0)
+		uninstall()
+	})
+	it('is fitted when a key turns its ring on, and once', async () => {
+		const uninstall = installFocusFit(document)
+		const { b, state, reads } = pointed()
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		b.focus()
+		await frame()
+		state.keys = true
+		b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+		expect(b.hasAttribute(FOCUS_FIT_ATTR)).toBe(true)
+		await frame()
+		const measured = reads()
+		b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+		await frame()
+		expect(reads()).toBe(measured)
+		uninstall()
+	})
+	it('is fitted by the next frame when a Tab turns its ring on and stays there', async () => {
+		const uninstall = installFocusFit(document)
+		const { b, state } = pointed()
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		b.focus()
+		state.keys = true
+		b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
+		await frame()
+		expect(b.hasAttribute(FOCUS_FIT_ATTR)).toBe(true)
+		uninstall()
+	})
+	it('stays unmeasured after a key a list or shortcut takes', async () => {
+		const uninstall = installFocusFit(document)
+		const { b, state, reads } = pointed()
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		b.focus()
+		state.keys = true
+		b.addEventListener('keydown', (e) => e.preventDefault())
+		b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+		await frame()
+		await frame()
+		expect(reads()).toBe(0)
+		uninstall()
 	})
 })
 
@@ -172,6 +252,55 @@ describe('focus source', () => {
 		expect(root.getAttribute(FOCUS_SOURCE_ATTR)).toBe('pointer')
 		uninstall()
 		expect(root.hasAttribute(FOCUS_SOURCE_ATTR)).toBe(false)
+	})
+	it('is written once per key: not at all for one a menu, list or shortcut takes', async () => {
+		const uninstall = installFocusFit(document)
+		const root = document.documentElement
+		document.body.innerHTML = '<div role="menu"><div role="menuitem" tabindex="-1" id="one">1</div><div role="menuitem" tabindex="-1" id="two">2</div></div><button id="b">b</button>'
+		const [one, two, b] = ['one', 'two', 'b'].map((id) => document.getElementById(id)!)
+		const seen: (string | null)[] = []
+		const watch = new MutationObserver((list) => seen.push(...list.map((m) => m.oldValue)))
+		watch.observe(root, { attributes: true, attributeFilter: [FOCUS_SOURCE_ATTR], attributeOldValue: true })
+		const writes = () => (watch.takeRecords().forEach((m) => seen.push(m.oldValue)), seen.splice(0).length)
+		const key = (el: Element, key: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		one.focus()
+		expect(writes()).toBe(1)
+		// A menu: the arrow moves the focus and is taken.
+		const move = (e: Event) => (e.preventDefault(), two.focus())
+		one.addEventListener('keydown', move)
+		key(one, 'ArrowDown')
+		expect(root.getAttribute(FOCUS_SOURCE_ATTR)).toBe('pointer')
+		expect(document.activeElement).toBe(two)
+		expect(writes()).toBe(0)
+		// One whose propagation stops still counts, before the next paint.
+		b.addEventListener('keydown', (e) => e.stopPropagation())
+		key(b, 'Enter')
+		await new Promise((r) => requestAnimationFrame(r))
+		expect(root.getAttribute(FOCUS_SOURCE_ATTR)).toBe('keyboard')
+		expect(writes()).toBe(1)
+		// A press during the wait wins over the key before it.
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		key(b, 'Enter')
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		await new Promise((r) => setTimeout(r, 20))
+		expect(root.getAttribute(FOCUS_SOURCE_ATTR)).toBe('pointer')
+		watch.disconnect()
+		uninstall()
+		document.body.innerHTML = ''
+	})
+	it('a key that moves the focus and is not taken fits the ring of what it focused', () => {
+		const uninstall = installFocusFit(document)
+		const { b } = setup({ left: 100, top: 108, width: 80, height: 24 })
+		// The ring shows only while the keyboard drives, as app.css has it.
+		Object.defineProperty(geo.get(b)!.style!, 'outlineStyle', { get: () => (document.documentElement.getAttribute(FOCUS_SOURCE_ATTR) === 'pointer' ? 'none' : 'solid') })
+		document.dispatchEvent(new MouseEvent('mousedown'))
+		const from = document.body.appendChild(document.createElement('button'))
+		from.focus()
+		from.addEventListener('keydown', () => b.focus())
+		from.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+		expect(b.hasAttribute(FOCUS_FIT_ATTR)).toBe(true)
+		uninstall()
 	})
 	it('stays pointer when an app shortcut takes Space or Enter, before or after it hears the key', () => {
 		const uninstall = installFocusFit(document)

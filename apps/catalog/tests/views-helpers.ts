@@ -10,8 +10,14 @@ export async function pickLayout(page: Page, label: string, within?: Locator) {
 	const panel = scope.getByTestId('settings-panel').first()
 	if (!(await panel.isVisible())) await scope.getByTestId('settings-toggle').first().click()
 	await panel.getByTestId('settings-layout').click()
-	await panel.getByTestId(`layout-kind-${label.toLowerCase()}`).click()
+	await chooseLayout(page, panel, label)
 	await panel.getByTestId('settings-close').click()
+}
+
+/** Picks a layout from Layout settings' Layout type dropdown (open on the Layout page): its cards are in a popover. */
+export async function chooseLayout(page: Page, panel: Locator, label: string) {
+	await panel.getByTestId('layout-kind').click()
+	await page.getByTestId('layout-kind-popup').locator(`[data-gallery-card="${label.toLowerCase()}"]`).click()
 }
 
 /** Opens the current view's settings on a page (Properties and Group have no toolbar buttons: they're in Settings). */
@@ -276,6 +282,11 @@ export async function countBareCardFrames(page: Page) {
 	}
 }
 
+/** Waits until the page takes the pointer again: a menu that just closed holds it off for a moment, so a click right after lands on nothing. */
+export async function pointerFree(page: Page) {
+	await page.waitForFunction(() => getComputedStyle(document.body).pointerEvents !== 'none')
+}
+
 /** Waits for every animation that ends (a reorder's glide, a chevron's turn) to finish. */
 export async function settled(page: Page) {
 	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity))
@@ -284,9 +295,21 @@ export async function settled(page: Page) {
 /** Folds and unfolds each group in turn and lists each heading that didn't stay put or, below a stacked group, didn't move by exactly the height of the rows it shows. */
 export async function headingShifts(headings: Locator) {
 	const page = headings.page()
+	// Each heading's place in its scrolled content, not on screen: a click that scrolls to reach a toggle isn't a shift.
 	const corners = async () => {
 		await settled(page)
-		return headings.evaluateAll((els) => els.map((el) => ({ left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) })))
+		return headings.evaluateAll((els) =>
+			els.map((el) => {
+				const box = el.getBoundingClientRect()
+				let left = box.left
+				let top = box.top
+				for (let up = el.parentElement; up; up = up.parentElement) {
+					left += up.scrollLeft
+					top += up.scrollTop
+				}
+				return { left: Math.round(left), top: Math.round(top) }
+			}),
+		)
 	}
 	// From the first row under a heading to the last, before the next heading: what folding takes away.
 	const shownHeights = () =>
@@ -314,7 +337,7 @@ export async function headingShifts(headings: Locator) {
 		}
 	}
 	for (let group = 0; group < open.length; group++) {
-		const toggle = () => headings.nth(group).locator('[aria-expanded], [aria-label^="Collapse"]').first().click()
+		const toggle = () => headings.nth(group).locator('[aria-expanded]:not([aria-haspopup]), [aria-label^="Collapse"]').first().click()
 		await toggle()
 		await compare('folded', group, shown[group])
 		await toggle()
@@ -341,7 +364,9 @@ export async function overlayScrollbars(page: Page) {
  */
 export async function pageEdges(scroll: Locator, { column = '.dv-inner', bleed = '.dv-hero' } = {}) {
 	return scroll.evaluate(
-		(el, [column, bleed]) => {
+		async (el, [column, bleed]) => {
+			// Two frames, so what the page sets from its new size (a ResizeObserver's work) is in.
+			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
 			const pane = el.getBoundingClientRect()
 			const col = el.querySelector(column)!.getBoundingClientRect()
 			const hero = el.querySelector(bleed)?.getBoundingClientRect()
@@ -365,4 +390,42 @@ export function expectPageCentered(edges: Awaited<ReturnType<typeof pageEdges>>,
 		expect(edges.bleedStart, 'full-bleed child to the start edge').toBeLessThanOrEqual(0.5)
 		expect(Math.abs(edges.bleedEnd! - edges.bars), 'full-bleed child to the scrollbar').toBeLessThanOrEqual(0.5)
 	}
+}
+
+/**
+ * A finger on the page, through Chromium's touch input (Playwright's touchscreen only taps): `down`
+ * puts it at a point, `rest` holds it there, `move` slides it to another point in small steps (as a
+ * finger moves, so a drag sees each step), `up` lifts it.
+ */
+export async function finger(page: Page) {
+	const cdp = await page.context().newCDPSession(page)
+	let at = { x: 0, y: 0 }
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+	return {
+		async down(x: number, y: number) {
+			at = { x, y }
+			await send('touchStart', x, y)
+		},
+		/** Rests where it is: past the long press (500ms) by default. */
+		rest: (ms = 650) => page.waitForTimeout(ms),
+		async move(x: number, y: number, steps = 12) {
+			const from = at
+			for (let i = 1; i <= steps; i++) {
+				at = { x: from.x + ((x - from.x) * i) / steps, y: from.y + ((y - from.y) * i) / steps }
+				await send('touchMove', at.x, at.y)
+				await page.waitForTimeout(16)
+			}
+		},
+		async up() {
+			await send('touchEnd', at.x, at.y)
+			await cdp.detach()
+		},
+	}
+}
+
+/** The middle of an element, for a finger to press (`finger`). */
+export async function middleOf(el: Locator) {
+	const box = (await el.boundingBox())!
+	return { x: box.x + box.width / 2, y: box.y + Math.min(box.height / 2, 20) }
 }

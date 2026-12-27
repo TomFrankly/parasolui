@@ -1,0 +1,6 @@
+- menu:
+  - menuitem "Expand Space"
+  - menuitem "Download Ctrl Shift S"
+  - menuitem "Copy image Ctrl C"
+  - separator
+  - menuitem "Alt text"

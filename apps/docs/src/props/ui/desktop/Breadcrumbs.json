@@ -22,6 +22,13 @@
 			"description": "Go to a place above (every item but the last); the click's event says how (⌘, middle button)."
 		},
 		{
+			"name": "onrename",
+			"kind": "event",
+			"type": "(name: string) => void | boolean | Promise<void | boolean>",
+			"required": false,
+			"description": "Rename where you are: the last item opens a field for its name. Gets the trimmed new name; return false to keep the field open (a name that can't be used)."
+		},
+		{
 			"name": "label",
 			"kind": "prop",
 			"type": "string",
@@ -35,7 +42,7 @@
 			"type": "string",
 			"required": false,
 			"default": "'breadcrumbs'",
-			"description": "The nav's test id; each item's is `${testid}-item`."
+			"description": "The nav's test id; each item's is `${testid}-item`, the rename field's `${testid}-rename`."
 		}
 	],
 	"extends": []

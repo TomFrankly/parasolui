@@ -39,6 +39,9 @@
 		"AppearanceSettings": "ui/components/appearance-settings/appearance-settings.json",
 		"LookSettings": "ui/components/appearance-settings/look-settings.json"
 	},
+	"@parasolui/ui/attachment-viewer": {
+		"AttachmentViewer": "ui/components/attachment-viewer/attachment-viewer.json"
+	},
 	"@parasolui/ui/badge": {
 		"Badge": "ui/components/badge/badge.json"
 	},
@@ -220,8 +223,10 @@
 		"StatusBadge": "ui/desktop/StatusBadge.json",
 		"SyncStatus": "ui/desktop/SyncStatus.json",
 		"TabBar": "ui/desktop/TabBar.json",
+		"TabCount": "ui/desktop/TabCount.json",
 		"Tile": "ui/desktop/Tile.json",
-		"TipList": "ui/desktop/TipList.json"
+		"TipList": "ui/desktop/TipList.json",
+		"TreeList": "ui/desktop/TreeList.json"
 	},
 	"@parasolui/ui/dev-tools": {
 		"DevToolbar": "ui/dev-tools/DevToolbar.json",
@@ -388,7 +393,10 @@
 		"PanelButton": "ui/components/panel-button/panel-button.json"
 	},
 	"@parasolui/ui/paper": {
-		"PaperDesk": "ui/components/paper/paper-desk.json"
+		"PaperBackgroundField": "ui/components/paper/paper-background-field.json",
+		"PaperBackgroundPicker": "ui/components/paper/paper-background-picker.json",
+		"PaperDesk": "ui/components/paper/paper-desk.json",
+		"PaperReposition": "ui/components/paper/paper-reposition.json"
 	},
 	"@parasolui/ui/picture-browser": {
 		"PictureBrowser": "ui/components/picture-browser/picture-browser.json"
@@ -427,6 +435,9 @@
 	},
 	"@parasolui/ui/record-card": {
 		"RecordCard": "ui/components/record-card/record-card.json"
+	},
+	"@parasolui/ui/save-notice": {
+		"SaveNotice": "ui/components/save-notice/save-notice.json"
 	},
 	"@parasolui/ui/scroll-area": {
 		"Root": "ui/components/scroll-area/scroll-area.json",
@@ -627,9 +638,11 @@
 		"PageShell": "views/page/PageShell.json",
 		"PageTabs": "views/page/PageTabs.json",
 		"PageTabsBody": "views/page/PageTabsBody.json",
+		"PageTitleField": "views/page/PageTitleField.json",
 		"RelationTab": "views/page/RelationTab.json",
 		"SortOnceDialog": "views/SortOnceDialog.json",
 		"SortOnceItems": "views/parts/SortOnceItems.json",
+		"SortPanel": "views/toolbar/SortPanel.json",
 		"ViewBody": "views/ViewBody.json",
 		"ViewHost": "views/ViewHost.json"
 	},

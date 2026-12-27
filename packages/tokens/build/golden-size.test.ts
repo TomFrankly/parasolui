@@ -14,6 +14,10 @@
  * at 6c799f50, before t024 removed their token blocks. Refresh it (only when a size is meant to
  * change, and only from stylesheets that still hold the values):
  *   UPDATE_SIZE_GOLDEN=1 npx vitest run packages/tokens/build/golden-size.test.ts
+ * Edited by hand on 2026-12-13, when the sizes were meant to change and no stylesheet held them: the
+ * parasol-look button heights are the control scale (20 / 28 / 32 / 36), heading is 20 on a 28px
+ * line at every density but large, and the older radius names (--radius_xs … xxl,
+ * --parasol-button-radius-lg) are gone.
  *
  * Tests may read files outside the package (boundary.test.ts exempts them from R1).
  */
@@ -374,6 +378,8 @@ describe('t023 size, space, radius, type and shadow tokens', () => {
 				if (t.path.startsWith('font.floor.')) continue
 				// The frozen-edge shade and the scrollbar sizes are new in 2026-11: nothing to compare with.
 				if (t.path === 'elevation.edge.shade' || t.path.startsWith('size.scrollbar.')) continue
+				// The chat box's shadow has no stylesheet value to compare with.
+				if (t.path === 'elevation.chat-box') continue
 				// The footer height (--parasol-footer-h: a table's summary row and a page's status bar) is new in 2026-12: nothing to compare with.
 				if (t.path === 'size.footer') continue
 				// The touch target (--parasol-touch-target: a finger's hit size on a coarse pointer) has no stylesheet value to compare with.

@@ -9,8 +9,18 @@
   be, in the same font and lines, so nothing jumps.
 
   - `value` is the Markdown; `onchange` gets the whole text after each change. A new `value` from
-    outside (another version came in) replaces the text; the parent handing back what it was given
-    changes nothing.
+    outside (another version came in) comes in as what it changes, keeping what was typed since; the
+    parent handing back what it was given, late or not, changes nothing. Another file's text replaces
+    the text and its undo: give each file its own editor (`{#key id}`) so nothing of one reaches another.
+    Lines end as the file's do (Windows line endings stay).
+  - `onedit` gets only what changed (`{ from, to, insert }`), for a long file or one saved now and
+    then: nothing makes the whole text until the app calls the `text()` it comes with.
+  - `shared`: the same text is edited in another editor too (a second pane). Its edits come in as
+    just what changed: this editor's caret, selection, scroll and undo stay put.
+  - `language` edits another language in place of Markdown (a code file): a CodeMirror language such
+    as `javascript()`, colored with the theme's code syntax tokens unless it brings its own colors;
+    `[]` is plain text. `extensions` adds the app's own CodeMirror extensions (line numbers, a
+    minimap). A new value of either swaps in place, keeping the text, caret, scroll and undo.
   - Colours are the kit's tokens (the page's text and background, the code syntax colours), in
     every theme. The size and line spacing follow the app's text settings for the page
     (`--parasol-editor-scale`, `--parasol-editor-line`), and the column is the host's (PageShell's text
@@ -24,32 +34,40 @@
 -->
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte'
-	import type { MarkdownSourceHandle } from './types'
+	import type { Extension } from '@codemirror/state'
+	import { lineEndOf, plainLines, textChange } from './text-change'
+	import type { MarkdownSourceEdit, MarkdownSourceHandle } from './types'
 
 	let {
 		value,
 		label,
 		onchange,
+		onedit,
 		onready,
 		wrap = true,
 		spellcheck = true,
 		readOnly = false,
 		placeholder,
 		font = 'mono',
+		shared = false,
+		language,
+		extensions,
 		class: className = '',
 		...rest
 	}: {
-		/** The Markdown text. A new value from outside (another version came in) replaces the text. */
+		/** The Markdown text. A new value from outside (another version came in) merges in, keeping what was typed since; another file's replaces the text. Use `{#key id}` around it for each file. */
 		value: string
 		/** The editor's accessible name. */
 		label: string
 		/** Gets the whole text after each change. */
 		onchange?: (text: string) => void
+		/** Gets what each change changed, for a long file: the whole text isn't made until the app asks for it with `text()`, when it saves. Positions are in the text before the change; put several in from the last to the first. */
+		onedit?: (edits: MarkdownSourceEdit[], text: () => string) => void
 		/** Gets the editor's handle once it has loaded: `find()`, `focus()`, `lineAtY(y)`, `lineBox(line)` and `select(line)`. */
 		onready?: (handle: MarkdownSourceHandle) => void
 		/** Wraps long lines. Default: true. */
 		wrap?: boolean
-		/** Turns on the browser's spell check. Default: true. */
+		/** Turns on the browser's spell check, and on a touch screen the keyboard's autocorrect and capitals too. Default: true. */
 		spellcheck?: boolean
 		/** The text can be read, selected and copied, not changed. */
 		readOnly?: boolean
@@ -57,13 +75,19 @@
 		placeholder?: string
 		/** Monospaced (default) or the page's own font. */
 		font?: 'mono' | 'text'
+		/** The text is edited in another editor too: a new value merges in, keeping this one's caret, scroll and undo. */
+		shared?: boolean
+		/** The language in place of Markdown, to edit a code file: a CodeMirror language (`javascript()`), colored with the theme's code syntax tokens unless it brings its own; `[]` for plain text. Default: Markdown. A new one swaps in place. */
+		language?: Extension
+		/** The app's own CodeMirror extensions, after the editor's (line numbers, a minimap). A new list swaps in place, keeping the text, caret, scroll and undo. */
+		extensions?: Extension
 		/** Classes added to the root element. */
 		class?: string
 		[attr: `data-${string}`]: unknown
 	} = $props()
 
 	let host = $state<HTMLDivElement>()
-	let made: { setText(text: string): void; destroy(): void } | null = null
+	let made: { setText(text: string): void; setLanguage(language: Extension | undefined): void; setExtensions(extensions: Extension | undefined): void; destroy(): void } | null = null
 	let failed = $state(false)
 	let ready = $state(false)
 	let gone = false
@@ -88,7 +112,21 @@
 		get placeholder() {
 			return placeholder
 		},
-		onchange: (text: string) => onchange?.(text),
+		get shared() {
+			return shared
+		},
+		get language() {
+			return language
+		},
+		get extensions() {
+			return extensions
+		},
+		get onchange() {
+			return onchange
+		},
+		get onedit() {
+			return onedit
+		},
 	}
 
 	$effect(() => {
@@ -110,11 +148,36 @@
 		})
 	})
 
-	// A new text from outside (another version came in) replaces the editor's.
+	// A new text from outside (another version came in) reaches the editor's.
 	$effect(() => {
 		const text = value
 		if (ready) untrack(() => made?.setText(text))
 	})
+
+	// A new language or new extensions from the app swap in place (the same ones change nothing).
+	$effect(() => {
+		const next = language
+		if (ready) untrack(() => made?.setLanguage(next))
+	})
+	$effect(() => {
+		const next = extensions
+		if (ready) untrack(() => made?.setExtensions(next))
+	})
+
+	/** The plain text field's lines end in `\n`, whatever the file's do. */
+	const plain = $derived(plainLines(value))
+	/** Its text before what's being typed in it. */
+	let before = $derived(plain)
+	function typed(field: HTMLTextAreaElement) {
+		const eol = lineEndOf(value)
+		const inFile = (text: string) => (eol === '\n' ? text : text.replaceAll('\n', eol))
+		const { from, to, insert } = textChange(before, field.value)
+		const at = (pos: number) => inFile(before.slice(0, pos)).length
+		const edit = onedit && { from: at(from), to: at(to), insert: inFile(insert) }
+		before = field.value
+		onchange?.(inFile(field.value))
+		if (edit) onedit?.([edit], () => inFile(field.value))
+	}
 
 	onDestroy(() => {
 		gone = true
@@ -123,9 +186,9 @@
 	})
 </script>
 
-<div class="parasol-source {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
+<div class="parasol-source parasol-field-text {className}" class:parasol-source-text={font === 'text'} aria-busy={!ready && !failed} data-ready={ready || undefined} {...rest}>
 	{#if failed}
-		<textarea class="parasol-source-fallback" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} {value} oninput={(e) => onchange?.(e.currentTarget.value)}></textarea>
+		<textarea class="parasol-source-fallback parasol-field-text" aria-label={label} {spellcheck} readonly={readOnly} {placeholder} value={plain} onbeforeinput={(e) => (before = e.currentTarget.value)} oninput={(e) => typed(e.currentTarget)}></textarea>
 	{:else}
 		<div bind:this={host} class="parasol-source-host"></div>
 		{#if !ready}
@@ -141,7 +204,9 @@
 		--parasol-source-line: var(--parasol-editor-line, calc(var(--parasol-leading-page-body, 26px) * var(--parasol-editor-scale, 1)));
 		min-width: 0;
 		color: var(--foreground);
-		font-size: calc(var(--parasol-type-page-body, 16px) * var(--parasol-editor-scale, 1) * 0.9);
+		/* .parasol-field-text's floor under a finger, here too, so the text waiting for the editor is the same size. */
+		--parasol-field-size: calc(var(--parasol-type-page-body, 16px) * var(--parasol-editor-scale, 1) * 0.9);
+		font-size: var(--parasol-field-size);
 	}
 	.parasol-source-text {
 		--parasol-source-font: var(--parasol-editor-font, inherit);

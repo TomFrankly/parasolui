@@ -14,6 +14,7 @@
 		"./icons": "./src/icons.ts",
 		"./sample": "./src/sample/index.ts",
 		"./load-rows": "./src/load/load-rows.ts",
+		"./row-store": "./src/sources/row-store.ts",
 		"./styles/views.css": "./styles/views.css"
 	},
 	"dependencies": {

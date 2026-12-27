@@ -16,7 +16,8 @@
 	import Cards from './Cards.svelte'
 	import { rowCount, type RowGroup, type Subgroup } from '../core/query'
 	import LoadMore from '../parts/LoadMore.svelte'
-	import { subgroupArrow, subgroupRows } from './subgroups'
+	import { placeInGroup } from '../core/group-places'
+	import { subgroupRows, subgroupStep } from './subgroups'
 
 	let {
 		vm,
@@ -63,7 +64,7 @@
 	})
 	// The board's arrow keys, walked sub-group by sub-group (./subgroups).
 	$effect(() => {
-		const arrow = (from: string, key: string) => subgroupArrow(subgroups, from, key)
+		const arrow = (from: string, key: string) => subgroupStep(subgroups, from, key, placeInGroup)
 		vm.arrow = arrow
 		return () => {
 			if (vm.arrow === arrow) vm.arrow = null
@@ -156,7 +157,8 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		min-height: var(--parasol-space-10);
-		padding: 0 var(--parasol-space-1) 0 var(--parasol-space-3);
+		/* The cards' inset (Board.svelte): the name starts at their edge, Collapse ends at theirs. */
+		padding: 0 var(--dv-column-inset, var(--parasol-space-2));
 		white-space: nowrap;
 	}
 	/* A Tag keeps its width elsewhere (flex: none); here the name is what gives way. */
@@ -204,7 +206,7 @@
 		flex-direction: column;
 		flex-shrink: 0;
 		padding-top: var(--parasol-space-2);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 		--card: var(--dv-well-card);
 	}

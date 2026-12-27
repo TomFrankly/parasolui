@@ -8,7 +8,7 @@
     <RadarChart axes={['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed']} series={[{ name: 'Sparky', values: [35, 55, 40, 50, 50, 90] }]} max={150} />
 -->
 <script lang="ts">
-	import { chartFocus, formatValue, seriesTable, shareTable, shownSeries, STYLE, type ChartFormat, type ChartSeries } from './chart-scale.svelte.js'
+	import { axisMax, chartFocus, formatValue, seriesTable, shareTable, shownSeries, STYLE, type ChartFormat, type ChartSeries } from './chart-scale.svelte.js'
 	import ChartTooltip from './chart-tooltip.svelte'
 	import './chart.css'
 
@@ -28,7 +28,7 @@
 		max?: number
 		/** How values read: 'number', 'compact' (1.2K), 'currency', 'percent', 'duration' (seconds as 3m 12s) or your own function. Default: 'number'. */
 		format?: ChartFormat
-		/** The chart's height in px; it centres in the width. */
+		/** The chart's height in px; it centers in the width. */
 		size?: number
 		/** What the chart shows, for screen readers (default: a summary of its values). */
 		label?: string
@@ -40,7 +40,7 @@
 	// What a ChartCard's Legend left showing; the outer ring fits only these.
 	const shown = $derived(shownSeries(series, focus))
 	shareTable(focus, () => seriesTable('', axes, shown, format))
-	const top = $derived(max ?? Math.max(1, ...shown.flatMap((s) => s.values)))
+	const top = $derived(max ?? axisMax(shown.flatMap((s) => s.values)))
 	const n = $derived(axes.length)
 	const R = $derived(Math.max(20, Math.min(size / 2 - 22, width / 2 - 56)))
 	const c = $derived([width / 2, size / 2])

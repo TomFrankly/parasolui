@@ -1,6 +1,6 @@
 ---
 title: Introduction
-summary: What Parasol UI is, what's in it, and why you build your app in a copy of the repo.
+summary: What Parasol UI is, what's in it, and why your app keeps its own copy of the kit.
 code: [README.md, packages/ui/COMPONENTS.md]
 status: ready
 ---
@@ -27,17 +27,17 @@ Parasol UI is a kit for desktop-style web apps on Svelte 5. It has the parts an 
 
 [All components](../../packages/ui/COMPONENTS.md) lists every part the kit exports and what to use it for.
 
-## Build in a copy of the repo
+## Your app keeps its own copy
 
-You use the kit by forking or cloning this repo and adding your app as a folder in `apps/`. The packages aren't on npm, and the repo's workspaces link your app to the copies in `packages/`. That has two effects:
+You use the kit by copying it, the way you'd use shadcn's components. Your app lives in a repo of its own, with the kit's packages copied into a `parasol` folder and the kit commit they came from written beside them. The packages aren't on npm. That has two effects:
 
-- When a part doesn't do what your app needs, change it in `packages/` and your app has the change at once.
-- You take updates to the libraries under the kit when you choose, by merging from the repo or updating them yourself.
+- When a part doesn't do what your app needs, you change it in `parasol/` and your app has the change at once.
+- You take a newer kit, and updates to the libraries under it, when you choose.
 
-[Quick start](quick-start.md) runs the starter app and makes it yours.
+[Quick start](quick-start.md) copies the starter app and makes it yours.
 
 ## Where to look things up
 
 - These docs explain how the parts fit into an app, one task at a time.
-- The catalog (`npm run dev` in the repo) shows every component, rule, theme and token, each with a live example.
-- `npm run catalog -- find <words>` searches the catalog from a terminal, which is how an agent finds the right part.
+- The catalog (`npm run dev` in a clone of the kit) shows every component, rule, theme and token, each with a live example.
+- `npm run catalog -- find <words>` searches the catalog from a terminal in the kit's clone, which is how an agent finds the right part.

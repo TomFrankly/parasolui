@@ -30,7 +30,7 @@
 		slot: StackSlot
 		/** The stack's edge: a new toast comes in from it and stacks toward the middle. Default: 'bottom'. */
 		edge?: 'top' | 'bottom'
-		/** `plain`: a coloured icon. `chip`: the icon on a soft tint of its colour. */
+		/** `plain`: a colored icon. `chip`: the icon on a soft tint of its color. */
 		look?: 'plain' | 'chip'
 		/** Reduced motion: no enter, exit or swipe movement. */
 		reduced?: boolean
@@ -185,7 +185,7 @@
 		{/key}
 		{#key said}
 			<div class="parasol-toast-text" data-changed={said !== firstSaid || undefined}>
-				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
+				<div class="parasol-toast-title" data-toast-title>{item.title}{#if item.keys?.length}<ShortcutKeys always keys={item.keys} class="parasol-toast-title-keys" data-toast-title-keys="" />{/if}</div>
 				{#if parts && item.link}
 					<div class="parasol-toast-description">
 						{parts.before}<a
@@ -267,6 +267,8 @@
 		box-shadow: var(--parasol-elevation-popover-ring);
 		touch-action: pan-y;
 		user-select: none;
+		/* layout-ok: the toast is positioned out of the page's flow, so its height lays out only
+		   itself; its text keeps its width. */
 		transition:
 			transform var(--parasol-duration-page) var(--parasol-ease-enter),
 			opacity var(--parasol-duration-slow) var(--parasol-ease-standard),
@@ -302,7 +304,7 @@
 		--parasol-toast-tone: var(--warning-text);
 	}
 	.parasol-toast[data-status='info'] {
-		--parasol-toast-tone: var(--primary-text);
+		--parasol-toast-tone: var(--info-text);
 	}
 
 	.parasol-toast-body {
@@ -392,9 +394,13 @@
 		border-radius: var(--parasol-radius-2);
 		transition: text-decoration-color var(--parasol-duration-fast) var(--parasol-ease-standard);
 	}
-	.parasol-toast-link:hover,
 	.parasol-toast-link:focus-visible {
 		text-decoration-color: currentColor;
+	}
+	@media (hover: hover) {
+		.parasol-toast-link:hover {
+			text-decoration-color: currentColor;
+		}
 	}
 	.parasol-toast-link:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -419,6 +425,24 @@
 	.parasol-toast :global(.parasol-toast-close) {
 		flex: none;
 		margin: -2px -2px -2px -4px;
+	}
+
+	/* Under a finger the buttons are 44px: they stand on one line with the text, in a toast no taller than they need. */
+	@media (pointer: coarse) {
+		.parasol-toast-body {
+			align-items: center;
+			padding-block: var(--parasol-space-1);
+			padding-inline-end: var(--parasol-space-1);
+		}
+		.parasol-toast-text {
+			padding-block: var(--parasol-space-2);
+		}
+		.parasol-toast-icon {
+			margin-top: 0;
+		}
+		.parasol-toast :global(:is(.parasol-toast-action, .parasol-toast-close)) {
+			margin: 0;
+		}
 	}
 
 	/* A narrow toast (side panel, small columns), or a stacked one (several buttons, a long
@@ -482,7 +506,7 @@
 		inset-inline: 12px;
 		bottom: 0;
 		height: 2px;
-		border-radius: var(--parasol-radius-part-1);
+		border-radius: var(--parasol-radius-full);
 		overflow: hidden;
 		background: var(--parasol-tint-hover);
 	}

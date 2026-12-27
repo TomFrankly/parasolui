@@ -2,8 +2,9 @@
 	import ParasolIcon from "../../icon.svelte";
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { menuActionTextClass, menuItemClass, menuRowNameClass, menuRowValueClass } from "../menu/menu.variants.js";
+	import { menuActionTextClass, menuItemClass, menuRowNameClass, menuRowValueClass, menuInsetClass } from "../menu/menu.variants.js";
 	import type { Snippet } from "svelte";
+	import { onPhoneSheet } from "../../phone-sheet.js";
 	import { SUBMENU_GRACE_MS, SUBMENU_OPENED_EVENT, getSubmenu, registerSubmenuRow, submenuOfRow, type SubmenuControl } from "./submenu.js";
 
 	let {
@@ -12,6 +13,7 @@
 		inset,
 		children,
 		value,
+		openDelay,
 		onpointermove,
 		...restProps
 	}: DropdownMenuPrimitive.SubTriggerProps & {
@@ -24,6 +26,12 @@
 		 */
 		value?: string | Snippet;
 	} = $props();
+
+	/**
+	 * On a phone's sheet a submenu is a page that slides over its menu, so it opens on a press, a tap
+	 * or a key, never because a mouse rested on its row (a delay as long as a timer goes: 24 days).
+	 */
+	const NEVER_MS = 2 ** 31 - 1;
 
 	// Parasol UI: the submenu returns focus here when a click outside or Escape closes it.
 	const submenu = getSubmenu();
@@ -104,9 +112,11 @@
 	class={cn(
 		menuItemClass,
 		menuActionTextClass,
-		"data-open:bg-(--parasol-tint-active) data-open:text-foreground data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		"data-open:bg-(--parasol-tint-active) data-open:text-foreground",
+		menuInsetClass,
 		className
 	)}
+	openDelay={onPhoneSheet() ? NEVER_MS : openDelay}
 	{onpointermove}
 	{...restProps}
 >
@@ -116,5 +126,5 @@
 	{:else}
 		{@render children?.()}
 	{/if}
-	<ParasolIcon name="lucide:chevron-right" class="cn-rtl-flip ml-auto" />
+	<ParasolIcon name="lucide:chevron-right" class="cn-rtl-flip ml-auto" data-menu-trailing="" />
 </DropdownMenuPrimitive.SubTrigger>

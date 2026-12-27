@@ -6,6 +6,6 @@ import { parasol } from '@parasolui/ui/vite'
 
 export default defineConfig({
 	base: './',
-	plugins: [svelte(), tailwindcss(), parasol()],
+	plugins: [svelte(), tailwindcss(), parasol({ icons: false })],
 	build: { target: 'esnext', modulePreload: { polyfill: false } },
 })

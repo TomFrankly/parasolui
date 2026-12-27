@@ -1,9 +1,9 @@
 /**
  * Blocks as HTML for other apps, written as a string from the schema's own `toDOM` specs
- * (Bifocal's idea: every block that isn't a list row pastes back exactly), so it needs no DOM.
+ * (every block that isn't a list row pastes back exactly), so it needs no DOM.
  * Flat list rows become real nested lists, which other apps (Notion, Google Docs, mail) understand.
  *
- * Compared with Bifocal's `flat-list-clipboard.ts`. Pictures and clips carry their stored path in
+ * Pictures and clips carry their stored path in
  * `data-src`, a loop clip is a muted autoplaying video, and blocks that hold blocks (a quote, a callout, a toggle)
  * write the blocks inside them. Containers are found by shape, not by name, so a host's own
  * container works too; one that needs more can give its node spec a `clipboardHTML(node, inner)`.
@@ -76,7 +76,7 @@ function mediaHtml(node: PMNode): string {
 		const width = node.attrs.width == null ? '' : ` data-width="${escapeAttr(String(node.attrs.width))}"`;
 		const caption = node.attrs.caption ? ` data-caption="${escapeAttr(String(node.attrs.caption))}"` : '';
 		const block = typeof node.attrs.attributes === 'string' ? ` data-attributes="${escapeAttr(node.attrs.attributes.trim())}"` : '';
-		return `<img ${at} alt="${alt}"${width}${caption}${block}>`;
+		return `<img ${at} alt="${alt}"${width}${caption}${block} referrerpolicy="no-referrer">`;
 	}
 	// A loop clip plays like a moving picture, as it does on the page.
 	if (node.attrs.loop) return `<video ${at} aria-label="${alt}" autoplay loop muted playsinline></video>`;
@@ -105,7 +105,7 @@ const childrenOf = (node: PMNode) => {
 	return out;
 };
 
-type Level = { tag: 'ul' | 'ol'; kind: string; items: { html: string; sub: Level[] }[] };
+type Level = { tag: 'ul' | 'ol'; kind: string; start?: number; items: { html: string; sub: Level[] }[] };
 
 /**
  * A run of flat rows as nested lists. A row one level deeper goes in a list inside the row above
@@ -137,9 +137,11 @@ export function listRunHtml(run: PMNode[]): string {
 		open.length = Math.min(open.length, depth + 1);
 		const kind = flatKind(node);
 		const box = kind === 'todo' ? `<input type="checkbox"${node.attrs.checked ? ' checked' : ''}>` : '';
-		listAt(depth, kind).items.push({ html: box + inlineHtml(node), sub: [] });
+		const list = listAt(depth, kind);
+		if (!list.items.length && kind === 'ordered' && typeof node.attrs.start === 'number') list.start = node.attrs.start;
+		list.items.push({ html: box + inlineHtml(node), sub: [] });
 	}
-	const write = (levels: Level[]): string => levels.map((l) => `<${l.tag}>${l.items.map((it) => `<li>${it.html}${write(it.sub)}</li>`).join('')}</${l.tag}>`).join('');
+	const write = (levels: Level[]): string => levels.map((l) => `<${l.tag}${l.start === undefined ? '' : ` start="${l.start}"`}>${l.items.map((it) => `<li>${it.html}${write(it.sub)}</li>`).join('')}</${l.tag}>`).join('');
 	return write(top);
 }
 

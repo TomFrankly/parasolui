@@ -11,12 +11,15 @@ import { keymap } from 'prosemirror-keymap';
 import type { Node, Schema } from 'prosemirror-model';
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { EditorView, type NodeViewConstructor } from 'prosemirror-view';
+import { readyDoc } from '../model/ids';
 import type { CommandSpec, EditorContext, Extension, RuleEntry } from './extension';
 import { blockGapsPlugin } from './gaps';
+import { hideSelection } from './hidden-selection';
 import { mergeKeys } from './keys';
 import type { EditorOptions } from './options';
+import { drawByBlock } from './page-update';
 import { orderPlugins, type PlacedPlugin } from './plugins';
-import { runtimePlugin } from './runtime';
+import { RELOAD, runtimePlugin } from './runtime';
 import { buildSchema } from './schema';
 import { withoutReplaced } from './replaces';
 import { resolveServices } from './services';
@@ -54,13 +57,16 @@ export function buildEditor(given: readonly Extension[], options: Partial<Editor
 	const sortedRules = rules.map((r, i) => ({ r, i })).sort((a, b) => rulePriority(b.r) - rulePriority(a.r) || a.i - b.i).map(({ r }) => ruleOf(r));
 	const core: PlacedPlugin[] = [
 		// Carries the context, menu items and UI (no props, so its place changes nothing); first so it's easy to find.
-		{ plugin: runtimePlugin({ ctx, extensions, slashItems: extensions.flatMap((e) => e.slashItems?.(ctx) ?? []), barItems: extensions.flatMap((e) => e.barItems?.(ctx) ?? []), ui: extensions.flatMap((e) => e.ui ?? []) }), priority: Infinity, from: 'core:runtime' },
+		{ plugin: runtimePlugin({ ctx, extensions, slashItems: extensions.flatMap((e) => e.slashItems?.(ctx) ?? []), barItems: extensions.flatMap((e) => e.barItems?.(ctx) ?? []), keyboardItems: extensions.flatMap((e) => e.keyboardItems?.(ctx) ?? []), ui: extensions.flatMap((e) => e.ui ?? []) }), priority: Infinity, from: 'core:runtime' },
 		// 150: after the paste handlers and the mention space (200), before the keymap: a typed `# ` is a rule's before it's a key's.
 		{ plugin: inputRules({ rules: sortedRules }), priority: 150, from: 'core:input-rules' },
 		// 100: the one merged keymap, then the base keymap inside it (keys.ts).
 		{ plugin: keymap(mergeKeys(extensions, ctx)), priority: 100, from: 'core:keymap' },
-		// A view that draws classes only, so its place changes nothing.
-		{ plugin: blockGapsPlugin(), priority: 0, from: 'core:gaps' },
+		// 2000: a view that draws classes only (no props), first of the views to update, so the gaps
+		// a change moves blocks by are in place before any later view measures (the grip, the column handles).
+		{ plugin: blockGapsPlugin(), priority: 2000, from: 'core:gaps' },
+		// Decorations only, so its place changes nothing.
+		{ plugin: hideSelection((state) => !state.selection.visible), priority: 30, from: 'core:hidden-selection' },
 	];
 	const nodeViews: Record<string, NodeViewConstructor> = {};
 	for (const e of extensions) Object.assign(nodeViews, e.nodeViews?.(ctx));
@@ -72,7 +78,7 @@ export function mountEditor(mount: HTMLElement, extensions: readonly Extension[]
 	const built = buildEditor(extensions, o, o.doc.type.schema);
 	const { plugins, nodeViews } = built;
 	// An extension that owns the document (a collaborative one) gives the one to open with.
-	const doc = openingDoc(built) ?? o.doc;
+	const doc = openingDoc(built) ?? readyDoc(o.doc);
 	const view: EditorView = new EditorView(mount, {
 		state: EditorState.create({ doc, plugins: plugins.map((p) => p.plugin) }),
 		// data-focus-park: a text editor shows focus with its caret and selection, as text fields' insides do.
@@ -82,10 +88,12 @@ export function mountEditor(mount: HTMLElement, extensions: readonly Extension[]
 			const before = view.state;
 			const next = before.apply(tr);
 			view.updateState(next);
+			drawByBlock(view);
 			o.ontransaction?.(tr, before, next);
-			if (tr.docChanged) o.onchange(next.doc);
+			if (tr.docChanged && !tr.getMeta(RELOAD)) o.onchange(next.doc);
 		},
 	});
+	drawByBlock(view);
 	return view;
 }
 
@@ -100,7 +108,8 @@ function openingDoc(built: BuiltEditor): Node | null {
 
 /** Shows another document (another piece, or an edit made elsewhere) without calling `onchange`, with a fresh undo history. */
 export function loadDoc(view: EditorView, doc: Node): void {
-	view.updateState(EditorState.create({ doc, plugins: view.state.plugins }));
+	view.updateState(EditorState.create({ doc: readyDoc(doc), plugins: view.state.plugins }));
+	drawByBlock(view);
 }
 
 /** The plugins alone, in order. */

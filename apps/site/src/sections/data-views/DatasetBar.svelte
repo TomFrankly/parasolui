@@ -64,6 +64,10 @@
 		gap: var(--parasol-space-3);
 		min-width: 0;
 	}
+	/* The menu keeps its name and arrow; the count gives way. */
+	.dv-datasets > :global([data-slot='select-trigger']) {
+		flex: none;
+	}
 	.dv-all {
 		display: flex;
 		flex: none;
@@ -84,6 +88,12 @@
 		font-variant-numeric: tabular-nums;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* The smallest phones: no room for the whole count, and a cut number says the wrong one. */
+	@container (max-width: 330px) {
+		.dv-count:not([data-failed]) {
+			display: none;
+		}
 	}
 	.dv-count[data-failed] {
 		color: var(--destructive-text, var(--destructive));

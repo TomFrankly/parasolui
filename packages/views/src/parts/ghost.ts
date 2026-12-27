@@ -4,7 +4,7 @@
  */
 import { liftGhost as lift, type Ghost, type GhostOptions } from '@parasolui/ui/drag'
 
-const MARKS = ['data-row-id', 'data-cell', 'data-col-head', 'data-field-row']
+const MARKS = ['data-row-id', 'data-cell', 'data-col-head', 'data-field-row', 'data-hidden-row']
 
 /** A ghost of `els` (a row, a column's cells, a card) that follows the pointer until `drop()`. */
 export function liftGhost(els: HTMLElement[], start: PointerEvent, opts: Omit<GhostOptions, 'strip'> = {}): Ghost {

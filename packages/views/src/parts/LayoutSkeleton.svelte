@@ -15,7 +15,8 @@
 	import { holdFirstContent } from '@parasolui/ui/host'
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
-	import { columns, template } from '../table/layout'
+	import { BARE_GUTTER, columns, GUTTER, template } from '../table/layout'
+	import { rowHeightOf } from '../core/view'
 
 	let { vm, shown = true }: { vm: ViewModel; shown?: boolean } = $props()
 
@@ -25,9 +26,11 @@
 
 	// Table: the real columns at their widths, as the table lays them out.
 	let room = $state(0)
-	const cols = $derived(columns(vm.view, vm.fields, room))
-	const tpl = $derived(template(cols))
-	const rowH = $derived(vm.view.density === 'roomy' ? 44 : 34)
+	// The table's gutter as it will be: bare without row numbers and checkboxes.
+	const gutter = $derived(vm.rowNumbers || vm.checkboxes ? GUTTER : BARE_GUTTER)
+	const cols = $derived(columns(vm.view, vm.fields, room, gutter))
+	const tpl = $derived(template(cols, gutter))
+	const rowH = $derived(rowHeightOf(vm.view))
 
 	// List: a properties line when there's more than the title; the picture box when the view has a cover.
 	const subline = $derived(vm.fields.length > 1)
@@ -144,6 +147,17 @@
 		padding: var(--parasol-space-8) var(--parasol-space-1) 0;
 		background: var(--background);
 	}
+	/* A phone's month is its days with no lines (Calendar.svelte). */
+	@media (max-width: 719.98px) {
+		.dv-sk-calendar {
+			grid-auto-rows: var(--parasol-space-12);
+			gap: 0;
+			height: auto;
+			margin-inline: var(--parasol-space-2);
+			border: 0;
+			background: none;
+		}
+	}
 	/* Hidden until it is shown, then it fades in (opacity only, rule 12). */
 	.dv-sk {
 		height: 100%;
@@ -172,7 +186,7 @@
 		border-bottom: 1px solid var(--border);
 	}
 	.dv-sk-headrow {
-		height: var(--parasol-space-9);
+		height: max(var(--parasol-space-9), var(--parasol-finger, 0px));
 		color: var(--muted-foreground);
 	}
 	.dv-sk-hcell {
@@ -250,7 +264,7 @@
 	.dv-sk-card {
 		overflow: hidden;
 		border: 1px solid var(--border);
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-8);
 		background: var(--card, var(--background));
 	}
 	.dv-sk-cover {
@@ -280,7 +294,7 @@
 		display: flex;
 		flex-direction: column;
 		flex-shrink: 0;
-		border-radius: var(--parasol-radius-part-rem-0-625);
+		border-radius: var(--parasol-radius-12);
 		background: var(--color-parasol-drawer-well);
 		--card: var(--dv-well-card);
 	}

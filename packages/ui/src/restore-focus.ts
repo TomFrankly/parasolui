@@ -19,7 +19,7 @@
 //
 // - `focusAfterRemoval(list, index, fallback)`: after deleting item `index` from a list, focus the
 //   item now at that index (the next one; the last when the last was deleted), or the fallback
-//   (the add field) when the list is empty. Bifocal's dictionary rule. Call it after the DOM has
+//   (the add field) when the list is empty. Call it after the DOM has
 //   updated (`await tick()`).
 //
 // `focusVisible: false` puts focus back without a ring (a pointer closed it); leave it unset after
@@ -119,6 +119,16 @@ function resolve(fallback: FocusReturnOptions['fallback']): HTMLElement | null {
 function isLost(doc: Document): boolean {
 	const active = doc.activeElement
 	return !active || active === doc.body || active === doc.documentElement
+}
+
+/**
+ * Whether something outside the closing `menu` has focus: what a picked row focused on purpose, which
+ * keeps it. Focus on a row of a submenu is still in the menu: submenus are portaled outside it, so
+ * they are found by their surface.
+ */
+export function focusPlacedOutside(menu: HTMLElement | null): boolean {
+	const now = document.activeElement
+	return now instanceof HTMLElement && now !== document.body && now.isConnected && !menu?.contains(now) && !now.closest('[data-parasol-menu]')
 }
 
 /**

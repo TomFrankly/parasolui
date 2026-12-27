@@ -5,11 +5,13 @@
  */
 
 import { storedCalendarDay } from './calendar-date'
+import { Kept } from './kept'
+import { QuietError } from './values'
 
 const PATTERN_LIMIT = 200
 const LOCALE = 'en-US'
 
-export class FormatDateError extends Error {
+export class FormatDateError extends QuietError {
 	constructor(message: string) {
 		super(message)
 		this.name = 'FormatDateError'
@@ -28,6 +30,8 @@ type Clock = {
 }
 
 type Zone =
+	/** The computer's own zone, whose name costs more to ask for than the clock: only asked when it's shown. */
+	| { kind: 'local' }
 	| { kind: 'iana'; timeZone: string }
 	| { kind: 'offset'; minutes: number; label: string }
 
@@ -57,9 +61,30 @@ function localZone(): string {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 }
 
+/** Room for every zone there is, twice over. */
+const ZONES = 1000
+
+/** What a zone's text names, or why it isn't one. */
+const zones = new Kept<Zone | FormatDateError>(ZONES)
+
 function resolveZone(input: string | undefined): Zone {
 	const trimmed = input?.trim() ?? ''
-	if (!trimmed) return { kind: 'iana', timeZone: localZone() }
+	if (!trimmed) return { kind: 'local' }
+	// No zone's name is this long, so it isn't worth keeping.
+	if (trimmed.length > 100) return namedZone(trimmed)
+	const zone = zones.get(trimmed, () => {
+		try {
+			return namedZone(trimmed)
+		} catch (error) {
+			if (error instanceof FormatDateError) return error
+			throw error
+		}
+	})
+	if (zone instanceof FormatDateError) throw new FormatDateError(zone.message)
+	return zone
+}
+
+function namedZone(trimmed: string): Zone {
 	if (/^(?:UTC|GMT|Z)$/i.test(trimmed)) return { kind: 'iana', timeZone: 'UTC' }
 	try {
 		Intl.DateTimeFormat(LOCALE, { timeZone: trimmed })
@@ -85,19 +110,29 @@ function resolveZone(input: string | undefined): Zone {
 	return { kind: 'offset', minutes, label }
 }
 
-function wallClock(date: Date, timeZone: string): Clock {
-	const fmt = new Intl.DateTimeFormat(LOCALE, {
-		timeZone,
-		hourCycle: 'h23',
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-	})
+const formatters = new Kept<Intl.DateTimeFormat>(ZONES)
+
+/** Making a formatter costs far more than using one, and one takes about 3 KB. */
+function formatter(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+	return formatters.get(timeZone + JSON.stringify(options), () => new Intl.DateTimeFormat(LOCALE, { timeZone, ...options }))
+}
+
+const CLOCK: Intl.DateTimeFormatOptions = {
+	hourCycle: 'h23',
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit',
+	hour: '2-digit',
+	minute: '2-digit',
+	second: '2-digit',
+}
+
+const asUTC = (clock: Clock) => Date.UTC(clock.year, clock.month - 1, clock.day, clock.hour, clock.minute, clock.second, clock.ms)
+
+/** The clock as Intl reads it: right for every date and zone, and slow. */
+function readClock(date: Date, timeZone: string): Clock {
 	const bag: Record<string, string> = {}
-	for (const part of fmt.formatToParts(date)) {
+	for (const part of formatter(timeZone, CLOCK).formatToParts(date)) {
 		if (part.type !== 'literal') bag[part.type] = part.value
 	}
 	let hour = Number(bag.hour)
@@ -112,16 +147,102 @@ function wallClock(date: Date, timeZone: string): Clock {
 		ms: date.getUTCMilliseconds(),
 		offsetMinutes: 0,
 	}
-	const asUTC = Date.UTC(
-		clock.year,
-		clock.month - 1,
-		clock.day,
-		clock.hour,
-		clock.minute,
-		clock.second,
-		clock.ms,
-	)
-	clock.offsetMinutes = Math.round((asUTC - date.getTime()) / 60000)
+	clock.offsetMinutes = Math.round((asUTC(clock) - date.getTime()) / 60000)
+	return clock
+}
+
+/** The clock of a zone that is `seconds` from UTC at this moment. */
+function shiftedClock(date: Date, seconds: number): Clock {
+	const at = seconds ? new Date(date.getTime() + seconds * 1000) : date
+	return {
+		year: at.getUTCFullYear(),
+		month: at.getUTCMonth() + 1,
+		day: at.getUTCDate(),
+		hour: at.getUTCHours(),
+		minute: at.getUTCMinutes(),
+		second: at.getUTCSeconds(),
+		ms: at.getUTCMilliseconds(),
+		offsetMinutes: Math.round(seconds / 60),
+	}
+}
+
+const DAY = 86_400_000
+/** 1970 to 2100, where clocks are kept by whole zones and not each town's sun. Other dates go through Intl. */
+const DAYS = Date.UTC(2100, 0) / DAY
+const modern = (date: Date) => date.getTime() >= 0 && date.getTime() < DAYS * DAY
+
+/** A day's offset is kept as seconds from here, so 0 is a day not looked at yet. */
+const LOOKED = 100_000
+/** A day the clocks change on: each moment is asked for. */
+const CHANGES = 1
+
+/** Each zone's offset from UTC by day, in blocks of 128 days: a sheet's dates are in few of them. 2 MB at most. */
+const offsets = new Kept<Int32Array>(3000)
+
+function dayOffset(timeZone: string, day: number): number {
+	const days = offsets.get(`${timeZone} ${day >> 7}`, () => new Int32Array(128))
+	const at = day & 127
+	if (!days[at]) {
+		const offset = (time: number) => {
+			const date = new Date(time)
+			return (asUTC(readClock(date, timeZone)) - time) / 1000
+		}
+		const start = offset(day * DAY)
+		days[at] = start === offset((day + 1) * DAY) ? LOOKED + start : CHANGES
+	}
+	return days[at]
+}
+
+function wallClock(date: Date, timeZone: string): Clock {
+	// Intl counts years before 1 up from 1 again, and Date.UTC reads 0 to 99 as 1900 to 1999.
+	if (timeZone === 'UTC' && date.getUTCFullYear() > 99) return shiftedClock(date, 0)
+	if (!modern(date)) return readClock(date, timeZone)
+	const offset = dayOffset(timeZone, Math.floor(date.getTime() / DAY))
+	return offset === CHANGES ? readClock(date, timeZone) : shiftedClock(date, offset - LOOKED)
+}
+
+const GETTERS = ['getFullYear', 'getMonth', 'getDate', 'getHours', 'getMinutes', 'getSeconds', 'getMilliseconds'] as const
+
+/** The browser's own functions, read at the first date: null when Date can't stand in for Intl. */
+let own: { format: unknown; resolved: unknown; getters: unknown[] } | null | undefined
+
+function readOwn(): typeof own {
+	const isOwn = (value: unknown, name: string) =>
+		new RegExp(`^function ${name}\\(\\)\\s*\\{\\s*\\[native code\\]\\s*\\}$`).test(Function.prototype.toString.call(value))
+	const format = Intl.DateTimeFormat
+	const resolved = format.prototype.resolvedOptions
+	const getters = GETTERS.map((name) => Date.prototype[name])
+	if (!isOwn(format, 'DateTimeFormat') || !isOwn(resolved, 'resolvedOptions') || !getters.every((getter, i) => isOwn(getter, GETTERS[i]))) return null
+	try {
+		// A computer that doesn't know its zone has a name for that, which Intl refuses.
+		formatter(localZone(), CLOCK)
+	} catch {
+		return null
+	}
+	return { format, resolved, getters }
+}
+
+/** Whether Date's clock is in the zone Intl names: a test or a server that pretends to be in another replaces one of these. */
+function dateHasZone(): boolean {
+	if (own === undefined) own = readOwn()
+	if (!own || own.format !== Intl.DateTimeFormat || own.resolved !== Intl.DateTimeFormat.prototype.resolvedOptions) return false
+	for (let i = 0; i < GETTERS.length; i++) if (own.getters[i] !== Date.prototype[GETTERS[i]]) return false
+	return true
+}
+
+function localClock(date: Date): Clock {
+	if (!modern(date) || !dateHasZone()) return wallClock(date, localZone())
+	const clock: Clock = {
+		year: date.getFullYear(),
+		month: date.getMonth() + 1,
+		day: date.getDate(),
+		hour: date.getHours(),
+		minute: date.getMinutes(),
+		second: date.getSeconds(),
+		ms: date.getMilliseconds(),
+		offsetMinutes: 0,
+	}
+	clock.offsetMinutes = Math.round((asUTC(clock) - date.getTime()) / 60000)
 	return clock
 }
 
@@ -135,18 +256,20 @@ function offsetClock(date: Date, minutes: number): Clock {
 function clockFor(
 	value: string,
 	zone: Zone,
+	calendar: ReturnType<typeof storedCalendarDay>,
 ): { clock: Clock; zoneDate: Date; stamp: Date } {
 	const instant = new Date(value)
 	if (Number.isNaN(instant.getTime())) {
 		throw new FormatDateError('That date is not valid.')
 	}
-	const calendar = storedCalendarDay(value)
 	const probe =
 		calendar ?
 			new Date(Date.UTC(calendar.year, calendar.month - 1, calendar.day, 12))
 		:	instant
 	const zoned =
-		zone.kind === 'offset' ? offsetClock(probe, zone.minutes) : wallClock(probe, zone.timeZone)
+		zone.kind === 'offset' ? offsetClock(probe, zone.minutes)
+		: zone.kind === 'local' ? localClock(probe)
+		: wallClock(probe, zone.timeZone)
 	if (!calendar) return { clock: zoned, zoneDate: instant, stamp: instant }
 	return {
 		clock: {
@@ -191,14 +314,21 @@ function fieldPart(
 	options: Intl.DateTimeFormatOptions,
 	type: Intl.DateTimeFormatPartTypes,
 ): string {
-	const parts = new Intl.DateTimeFormat(LOCALE, { timeZone, ...options }).formatToParts(
-		date,
-	)
-	return parts.find((part) => part.type === type)?.value ?? ''
+	return formatter(timeZone, options).formatToParts(date).find((part) => part.type === type)?.value ?? ''
 }
 
-function textOf(date: Date, timeZone: string, options: Intl.DateTimeFormatOptions): string {
-	return new Intl.DateTimeFormat(LOCALE, { timeZone, ...options }).format(date)
+type NameWidth = 'short' | 'long' | 'narrow'
+const names: Record<string, string[]> = {}
+
+/** The month's or weekday's name. There are 7 and 12 of each, so they're asked for once. */
+function nameOf(date: Date, field: 'month' | 'weekday', width: NameWidth): string {
+	const list = (names[`${field} ${width}`] ??= Array.from({ length: field === 'month' ? 12 : 7 }, (_, i) =>
+		// January 1, 2023 is a Sunday.
+		formatter('UTC', { [field]: width }).format(field === 'month' ? Date.UTC(2023, i, 1) : Date.UTC(2023, 0, 1 + i)),
+	))
+	const name = list[field === 'month' ? date.getUTCMonth() : date.getUTCDay()]
+	// A moment past the calendar's end has no name: Intl throws, in its own words.
+	return name ?? formatter('UTC', { [field]: width }).format(date)
 }
 
 function offsetText(minutes: number, width: number): string {
@@ -226,38 +356,36 @@ function render(
 ): string {
 	const kind = token[0]
 	const width = token.length
-	const timeZone = zone.kind === 'iana' ? zone.timeZone : 'UTC'
-	const week = isoWeek(clock.year, clock.month, clock.day)
 	switch (kind) {
 		case 'y':
 			return yearText(clock.year, width)
 		case 'Y':
-			return yearText(week.year, width)
+			return yearText(isoWeek(clock.year, clock.month, clock.day).year, width)
 		case 'M':
 		case 'L':
 			if (width === 1) return String(clock.month)
 			if (width === 2) return pad(clock.month, 2)
-			if (width === 3) return textOf(nameDate, 'UTC', { month: 'short' })
-			if (width === 4) return textOf(nameDate, 'UTC', { month: 'long' })
-			if (width === 5) return textOf(nameDate, 'UTC', { month: 'narrow' })
+			if (width === 3) return nameOf(nameDate, 'month', 'short')
+			if (width === 4) return nameOf(nameDate, 'month', 'long')
+			if (width === 5) return nameOf(nameDate, 'month', 'narrow')
 			break
 		case 'd':
 			return pad(clock.day, width)
 		case 'D':
 			return pad(dayOfYear(clock.year, clock.month, clock.day), width)
 		case 'E':
-			if (width <= 3) return textOf(nameDate, 'UTC', { weekday: 'short' })
-			if (width === 4) return textOf(nameDate, 'UTC', { weekday: 'long' })
-			if (width === 5) return textOf(nameDate, 'UTC', { weekday: 'narrow' })
+			if (width <= 3) return nameOf(nameDate, 'weekday', 'short')
+			if (width === 4) return nameOf(nameDate, 'weekday', 'long')
+			if (width === 5) return nameOf(nameDate, 'weekday', 'narrow')
 			break
 		case 'e':
 			if (width <= 2) {
 				const local = nameDate.getUTCDay() + 1
 				return width === 2 ? pad(local, 2) : String(local)
 			}
-			if (width === 3) return textOf(nameDate, 'UTC', { weekday: 'short' })
-			if (width === 4) return textOf(nameDate, 'UTC', { weekday: 'long' })
-			if (width === 5) return textOf(nameDate, 'UTC', { weekday: 'narrow' })
+			if (width === 3) return nameOf(nameDate, 'weekday', 'short')
+			if (width === 4) return nameOf(nameDate, 'weekday', 'long')
+			if (width === 5) return nameOf(nameDate, 'weekday', 'narrow')
 			break
 		case 'a':
 			// AM or PM (a to aaaa), A or P (aaaaa), as in Unicode date patterns.
@@ -296,13 +424,15 @@ function render(
 			if (width === 4) return `${ordinal(quarter)} quarter`
 			break
 		}
-		case 'w':
-			return width >= 2 ? pad(week.week, 2) : String(week.week)
+		case 'w': {
+			const { week } = isoWeek(clock.year, clock.month, clock.day)
+			return width >= 2 ? pad(week, 2) : String(week)
+		}
 		case 'z':
 			if (zone.kind === 'offset') return zone.label
 			return fieldPart(
 				zoneDate,
-				timeZone,
+				zone.kind === 'local' ? localZone() : zone.timeZone,
 				{
 					year: 'numeric',
 					timeZoneName: width >= 4 ? 'long' : 'short',
@@ -329,24 +459,13 @@ function render(
 	throw new FormatDateError(`Unknown date field "${token}".`)
 }
 
-function applyPattern(
-	pattern: string,
-	clock: Clock,
-	zoneDate: Date,
-	stamp: Date,
-	zone: Zone,
-): string {
-	const nameDate = new Date(
-		Date.UTC(
-			clock.year,
-			clock.month - 1,
-			clock.day,
-			clock.hour,
-			clock.minute,
-			clock.second,
-		),
-	)
-	let out = ''
+/** A pattern read once: text to copy, and the fields between. `open` when a quote never closes. */
+type Pattern = { parts: { field: boolean; text: string }[]; open: boolean }
+
+const patterns = new Kept<Pattern>(200)
+
+function readPattern(pattern: string): Pattern {
+	const parts: Pattern['parts'] = []
 	let i = 0
 	while (i < pattern.length) {
 		const ch = pattern[i]
@@ -368,21 +487,45 @@ function applyPattern(
 				literal += pattern[j]
 				j += 1
 			}
-			if (!closed) throw new FormatDateError("This pattern has an unclosed '.")
-			out += literal
+			if (!closed) return { parts, open: true }
+			parts.push({ field: false, text: literal })
 			i = j
 			continue
 		}
 		if (/[A-Za-z]/.test(ch)) {
 			let j = i + 1
 			while (j < pattern.length && pattern[j] === ch) j += 1
-			out += render(pattern.slice(i, j), clock, nameDate, zoneDate, stamp, zone)
+			parts.push({ field: true, text: pattern.slice(i, j) })
 			i = j
 			continue
 		}
-		out += ch
+		parts.push({ field: false, text: ch })
 		i += 1
 	}
+	return { parts, open: false }
+}
+
+function applyPattern(
+	pattern: string,
+	clock: Clock,
+	zoneDate: Date,
+	stamp: Date,
+	zone: Zone,
+): string {
+	const nameDate = new Date(
+		Date.UTC(
+			clock.year,
+			clock.month - 1,
+			clock.day,
+			clock.hour,
+			clock.minute,
+			clock.second,
+		),
+	)
+	const { parts, open } = patterns.get(pattern, readPattern)
+	let out = ''
+	for (const { field, text } of parts) out += field ? render(text, clock, nameDate, zoneDate, stamp, zone) : text
+	if (open) throw new FormatDateError("This pattern has an unclosed '.")
 	return out
 }
 
@@ -397,10 +540,11 @@ export function formatDatePattern(
 	}
 	const asked = Boolean(timeZone?.trim())
 	const zone = resolveZone(timeZone)
+	const calendar = storedCalendarDay(value)
 	const effective =
-		!asked && storedCalendarDay(value) ?
+		!asked && calendar ?
 			({ kind: 'iana', timeZone: 'UTC' } satisfies Zone)
 		:	zone
-	const { clock, zoneDate, stamp } = clockFor(value, effective)
+	const { clock, zoneDate, stamp } = clockFor(value, effective, calendar)
 	return applyPattern(pattern, clock, zoneDate, stamp, effective)
 }

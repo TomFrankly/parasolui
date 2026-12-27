@@ -82,6 +82,7 @@ describe('formula evaluator', () => {
 
 	it('fails repeat, pad, and replaceAll before they allocate without a bound', () => {
 		expect(run('repeat("x", 100000000)').errors[0]?.kind).toBe('runtime')
+		expect(run('repeat("", 9007199254740991)').value).toEqual({ type: 'text', value: '' })
 		expect(run('padStart("x", 1000000, "y")').errors[0]?.message).toMatch(
 			/100,000/,
 		)

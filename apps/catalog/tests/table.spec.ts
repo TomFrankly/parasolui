@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { markKnown } from './known'
 import { expect, test, type Page } from '@playwright/test'
-import { pickLayout, settingsPage } from './views-helpers'
+import { chooseLayout, pickLayout, settingsPage } from './views-helpers'
 
 /** A fresh page: no saved views, the sample data. */
 async function open(page: Page) {
@@ -133,7 +133,7 @@ test('the gallery shares the view and its selection', async ({ page }) => {
 	await page.getByTestId('card').first().click({ modifiers: ['Meta'] })
 	await page.getByTestId('card').nth(1).click({ modifiers: ['Meta'] })
 	await expect(page.locator('[data-testid="card"][aria-selected="true"]')).toHaveCount(2)
-	await page.getByTestId('layout-kind-table').click()
+	await chooseLayout(page, page.getByTestId('settings-panel'), 'Table')
 	await expect(page.getByTestId('table')).toBeVisible()
 	await expect(page.getByTestId('bulk-count')).toHaveText('2 selected')
 })
@@ -339,20 +339,42 @@ test('a selected row tints its frozen cells opaquely, over what has scrolled und
 	expect(Number(z)).toBeGreaterThan(Number(await cell(page, 'f4', 'area').evaluate((el) => getComputedStyle(el).zIndex)) || 0)
 })
 
-// Rule 89: the press that ends an edit only ends it.
-test('a click away from a value being typed keeps the text and does nothing else', async ({ page }) => {
+// Rule 89: a value typed in place is kept by the click away, and the click goes on (Google Sheets,
+// Notion): it types into the value it lands on.
+test('a click away from a value being typed keeps the text and goes on to what it lands on', async ({ page }) => {
 	await open(page)
 	const title = cell(page, 'f5', 'feature')
 	await title.click({ position: { x: 20, y: 10 } })
 	await page.keyboard.type(' (kept)')
 	const other = cell(page, 'f8', 'feature')
 	await other.click({ position: { x: 20, y: 10 } })
-	await expect(page.locator('.dv-edit')).toHaveCount(0)
 	await expect(title).toContainText('(kept)')
-	await expect(other).not.toHaveClass(/focus/)
-	// The next click is an ordinary one: it types into the value it lands on.
-	await other.click({ position: { x: 20, y: 10 } })
 	await expect(other.locator('textarea')).toBeFocused()
+	await expect(page.locator('.dv-edit')).toHaveCount(1)
+})
+
+// A new row's name, typed in place: one click on anything else keeps it and does what it was aimed at.
+test('a click away from a new row’s name keeps the name and runs the click', async ({ page }) => {
+	await page.goto('/#/views')
+	await page.evaluate(() => localStorage.removeItem('parasol-catalog:views'))
+	await page.reload()
+	await page.locator('.parasol-desktop').getByText('Feature list', { exact: true }).first().click()
+	await page.getByTestId('list-new').click()
+	await expect(page.locator(':focus')).toBeEditable()
+	await page.keyboard.type('Named in place')
+	// A sidebar row: one click opens that view.
+	await page.locator('.parasol-desktop').getByText('Pictures', { exact: true }).first().click()
+	await expect(page.getByTestId('toolbar').getByRole('tab', { selected: true }).or(page.getByTestId('toolbar').getByRole('button', { pressed: true })).first()).toContainText('Pictures')
+	await expect(page.getByText('Named in place').first()).toBeVisible()
+	// A toolbar button: one click opens its panel.
+	await page.locator('.parasol-desktop').getByText('Feature list', { exact: true }).first().click()
+	await page.getByTestId('list-new').click()
+	await expect(page.locator(':focus')).toBeEditable()
+	await page.keyboard.type('Named again')
+	const sort = page.getByTestId('toolbar').getByRole('button', { name: /sort/i }).first()
+	await sort.click()
+	await expect(sort).toHaveAttribute('aria-expanded', 'true')
+	await expect(page.getByTestId('list-item').filter({ hasText: 'Named again' })).toHaveCount(1)
 })
 
 test('a click away from an open toolbar panel only closes it', async ({ page }) => {

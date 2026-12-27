@@ -54,7 +54,8 @@ for (const layout of ['Gallery', 'List'] as const) {
 	test(`Every picker in a ${layout.toLowerCase()}'s Layout settings fits its options and placeholder`, async ({ page }) => {
 		await layoutSettings(page, layout)
 		const panel = page.getByTestId('settings-panel').first()
-		const triggers = panel.locator('button[aria-haspopup]')
+		// Layout type opens a gallery of cards (TilePicker), not a menu of rows: its cards' names are GalleryPicker's to fit.
+		const triggers = panel.locator('button[aria-haspopup]:not([data-testid="layout-kind"])')
 		const count = await triggers.count()
 		expect(count).toBeGreaterThan(2)
 		const problems: string[] = []
@@ -157,4 +158,24 @@ test("A menu of radio rows (a column's summary) fits its options, within the men
 	await expect(menu.getByRole('menuitemradio').first()).toBeVisible()
 	expect(await cut(menu)).toEqual([])
 	expect((await menu.boundingBox())!.width).toBeLessThanOrEqual((await menuCap(page)) + 1)
+})
+
+test("A Select's list is as wide as its options up to the menu cap; an option cut there ends in \"…\" and shows whole in a tooltip", async ({ page }) => {
+	const long = 'Five things to try in your first week, and where to find each one'
+	await page.goto('/#/solo/part:select')
+	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', 'part:select', { timeout: 20_000 })
+	const trigger = page.getByTestId('select-long')
+	const menu = await openMenu(page, trigger)
+	const width = (await menu.boundingBox())!.width
+	expect(width).toBeGreaterThan((await trigger.boundingBox())!.width)
+	expect(width).toBeLessThanOrEqual((await menuCap(page)) + 1)
+	expect(await cut(menu)).toEqual([`row "${long}"`])
+	const name = menu.getByRole('option', { name: long }).locator('[data-slot="menu-item-text"]')
+	expect(await name.evaluate((el) => getComputedStyle(el).textOverflow), 'cut with "…"').toBe('ellipsis')
+	const tooltip = page.getByRole('tooltip')
+	await menu.getByRole('option', { name: 'Welcome aboard' }).locator('[data-slot="menu-item-text"]').hover()
+	await page.waitForTimeout(1000)
+	await expect(tooltip, 'an option that fits has no tooltip').toHaveCount(0)
+	await name.hover()
+	await expect(tooltip).toHaveText(long, { timeout: 3000 })
 })

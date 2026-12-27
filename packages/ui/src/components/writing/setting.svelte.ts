@@ -1,5 +1,5 @@
 /**
- * The writing modes' settings, after Bifocal's: Focus, Hemingway, Paper and Teleprompter. One set
+ * The writing modes' settings: Focus, Hemingway, Paper and Teleprompter. One set
  * for the whole app, remembered in this browser (persisted). WritingSettings shows them as rows;
  * WritingMenu turns the modes on and off; PageShell, PageEditor and Teleprompter read them.
  *
@@ -11,10 +11,10 @@
  *   and indent guides.
  * - `writingModes.focus`: Focus mode is one for the whole window, on or off now (not remembered:
  *   a reload brings the app back as it was).
- * - `writingModes.of(id)` / `.set(id, mode, on)`: Paper and Hemingway are per page, as in Bifocal,
+ * - `writingModes.of(id)` / `.set(id, mode, on)`: Paper and Hemingway are per page,
  *   remembered for each page id. A page never turned either way gets Paper from `paper.newDocs`.
  * - `pageText.text(id)` / `.set(id, { size, font, width })`: Font Size, Font Style and Text Width
- *   per page, as Bifocal keeps them on each document, over `writingSetting.text` (a page never set
+ *   per page, kept for each document, over `writingSetting.text` (a page never set
  *   follows the app's). Kept in this browser; an app can keep them on the page instead with its
  *   own `PageTextStore` (`pageTextValue`, `withPageText` and `pageTextOver` do the work).
  */
@@ -31,6 +31,8 @@ export type FocusOptions = {
 	hemingway: boolean
 	/** The page's details (properties) stay in Focus mode. */
 	details: boolean
+	/** The writing timer floats in the corner while it runs (FloatingTimer). */
+	timer: boolean
 }
 
 export type HemingwayOptions = {
@@ -89,7 +91,7 @@ export const TELEPROMPTER_SIZE = SIZE_RANGE
 export const WRITING_DEFAULTS: WritingOptions = {
 	text: { ...TEXT_DEFAULTS },
 	view: { toolbar: true, statusBar: true, indentGuides: false },
-	focus: { fullscreen: false, hemingway: false, details: false },
+	focus: { fullscreen: false, hemingway: false, details: false, timer: true },
 	hemingway: { navigation: true, backspace: true, dim: true, anchor: true },
 	paper: { color: PAPER_DESK_DEFAULT_COLOR, image: null, motion: true, effects: { ...PAPER_MOTION_DEFAULTS }, tone: 'white', newDocs: false },
 	teleprompter: { ...TELEPROMPTER_DEFAULTS },
@@ -263,7 +265,7 @@ export function pageTextOver(own: PageText | undefined): TextOptions {
 const texts = persisted<Record<string, PageText>>(WRITING_PAGE_TEXT_KEY, {}, { valid: plain, store: 'changes' })
 
 /**
- * Font Size, Font Style and Text Width per page, as Bifocal keeps its size and font on each
+ * Font Size, Font Style and Text Width per page, kept on each
  * document: a page someone set keeps them; one never set (or set back to Default) follows the
  * app's (writingSetting.text, Settings › Writing). This store keeps them in this browser per page
  * id, like Paper and Hemingway; an app that can keep them on the page itself passes its own
@@ -292,5 +294,43 @@ export const pageText: PageTextStore & {
 	},
 	drop(id) {
 		if (texts.current[id]) delete texts.current[id]
+	},
+}
+
+/** A page's own desk (its ⋯ menu's Paper Background), over the app's default (Settings' Default Paper Background). */
+export type PageDesk = { color: string; image: string | null }
+export const WRITING_PAGE_DESK_KEY = 'parasol:writing-page-desk'
+const isDesk = (v: unknown): v is PageDesk => plain(v) && typeof v.color === 'string' && (v.image === null || typeof v.image === 'string')
+const desks = persisted<Record<string, PageDesk>>(WRITING_PAGE_DESK_KEY, {}, { valid: (v): v is Record<string, PageDesk> => plain(v) && Object.values(v).every(isDesk), store: 'changes' })
+
+/**
+ * Paper Background per page, kept in this browser by page id like pageText: a page that picked its
+ * own keeps it; one that didn't (or went back to Default) shows the app's, writingSetting.paper.
+ */
+export const pageDesk = {
+	/** The page's own desk, or null when it follows the default. */
+	of(id: string | null | undefined): PageDesk | null {
+		return (id && desks.current[id]) || null
+	},
+	/** The desk the page shows: its own, else the default. */
+	desk(id: string | null | undefined): PageDesk {
+		const own = id ? desks.current[id] : undefined
+		return own ?? { color: saved.current.paper.color, image: saved.current.paper.image }
+	},
+	/** Sets the page's own desk; null goes back to the default. */
+	set(id: string, desk: PageDesk | null) {
+		if (desk) desks.current[id] = { color: desk.color, image: desk.image }
+		else delete desks.current[id]
+	},
+	/** Every page with a desk of its own. */
+	saved(): Record<string, PageDesk> {
+		return { ...desks.current }
+	},
+	/** A page's desk moves with it (renamed, moved to another folder). */
+	move(from: string, to: string) {
+		const own = desks.current[from]
+		if (!own) return
+		desks.current[to] = own
+		delete desks.current[from]
 	},
 }

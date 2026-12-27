@@ -1,0 +1,4 @@
+- listbox:
+  - option "Welcome aboard" [selected]
+  - option "Five things to try in your first week, and where to find each one"
+  - option "Your plan renews soon"

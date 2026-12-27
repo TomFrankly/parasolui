@@ -31,7 +31,8 @@
 	import ParasolIcon from '../../icon.svelte'
 	import { kitHost } from '../../host'
 	import type { Root } from 'hast'
-	import { codeLines, highlightCode } from './highlight'
+	import { codeLines, highlightCode, type CodeRun } from './highlight'
+	import { keepLines } from './keep-lines'
 
 	let {
 		code,
@@ -53,7 +54,7 @@
 		collapsed?: boolean
 		/** What the block is called when it has no language, and the bar's name. */
 		label?: string
-		/** Colour the code by its language. Off while it is still streaming in. */
+		/** Color the code by its language. Off while it is still streaming in. */
 		highlight?: boolean
 		/** Number the lines (a one-line block never shows its 1). */
 		lineNumbers?: boolean
@@ -62,7 +63,7 @@
 	} = $props()
 
 	/** The highlighted code, for exactly `code` (a stale tree never shows over new text). */
-	let tree = $state<{ code: string; root: Root } | null>(null)
+	let tree = $state.raw<{ code: string; root: Root } | null>(null)
 	$effect(() => {
 		const source = code
 		const lang = language
@@ -103,8 +104,27 @@
 	})
 
 	const clipped = $derived(collapsed && tall)
-	/** The code as lines of runs, highlighted when the tree is ready. */
-	const rows = $derived(codeLines(code, shown))
+	let drawn: CodeRun[][] = []
+	/** The code as lines of runs, highlighted when the tree is ready. Code that streams in draws only the lines that changed. */
+	const rows = $derived((drawn = keepLines(drawn, codeLines(code, shown))))
+	const colored = (row: CodeRun[]) => row.some((run) => run.cls)
+	/** The colored nodes a line holds now. */
+	const spans = new WeakMap<Element, ChildNode[]>()
+	/** Draws a line's colored runs as plain nodes: a file has thousands, and none changes on its own. A line with no colors is text in the markup. */
+	const colorRuns = (row: CodeRun[]) => (line: HTMLElement) => {
+		for (const node of spans.get(line) ?? []) node.remove()
+		spans.delete(line)
+		if (!colored(row)) return
+		const nodes = row.map((run) => {
+			if (!run.cls) return document.createTextNode(run.text)
+			const span = document.createElement('span')
+			span.className = run.cls
+			span.textContent = run.text
+			return span
+		})
+		for (const node of nodes) line.append(node)
+		spans.set(line, nodes)
+	}
 	const lines = $derived(rows.length)
 	const numbered = $derived(lineNumbers && lines > 1)
 	const testid = 'code-block-actions'
@@ -116,7 +136,8 @@
 		} catch {
 			ok = false
 		}
-		const button = root?.querySelector<HTMLElement>(`[data-testid="${testid}-copy"]`)
+		// Copied from the ⋯ menu, which has closed: said at its button.
+		const button = root?.querySelector<HTMLElement>(`[data-testid="${testid}-copy"], [data-testid="${testid}-more"]`)
 		if (ok && button) kitHost().confirmTooltip?.(button, 'Copied')
 		copied = ok
 		clearTimeout(timer)
@@ -163,7 +184,7 @@
 			>{#each rows as row, n (n)}<span
 					class="parasol-code-line"
 					data-line={n + 1}
-					>{#each row as run, r (r)}{#if run.cls}<span class={run.cls}>{run.text}</span>{:else}{run.text}{/if}{/each}</span
+					{@attach colorRuns(row)}>{colored(row) ? '' : row.map((run) => run.text).join('')}</span
 				>{/each}</code
 		></pre>
 	{#if clipped}
@@ -187,6 +208,8 @@
 <style>
 	.parasol-code-block {
 		position: relative;
+		/* A little taller under a finger. */
+		--code-head-h: max(2rem, calc(var(--parasol-finger, 0px) - 0.5rem));
 		border-radius: var(--radius-lg);
 		background: var(--parasol-code-bg);
 		color: var(--parasol-code-fg, var(--foreground));
@@ -204,11 +227,21 @@
 	.parasol-code-block-head {
 		display: flex;
 		align-items: center;
-		height: 2rem;
+		height: var(--code-head-h);
 		padding: 0 var(--parasol-inset);
 		font-size: var(--parasol-type-caption);
 		color: var(--muted-foreground);
 		user-select: none;
+	}
+	/* The bar sits in the head, on its line: no box of its own over the code. */
+	.parasol-code-block > :global(.parasol-action-bar) {
+		top: 0;
+		right: var(--parasol-space-1);
+		height: var(--code-head-h);
+		padding: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
 	}
 	.parasol-code-block pre {
 		margin: 0;
@@ -251,8 +284,10 @@
 		min-height: 1lh;
 		padding-inline: var(--parasol-inset);
 	}
-	.parasol-code-block :global(.parasol-code-line:hover) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-code-block :global(.parasol-code-line:hover) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* Numbers: drawn by CSS, so selecting or copying the code never picks them up. No rule between
 	   them and the code: the gap and their muted colour set them apart. */
@@ -309,7 +344,7 @@
 	/* The clip is the pre's content edge, not its padding edge, so no part of the next line shows
 	   in the padding under the fade. */
 	.parasol-code-block[data-collapsed] pre {
-		max-height: calc(240px - 2rem);
+		max-height: calc(240px - var(--code-head-h));
 		overflow-y: hidden;
 		clip-path: inset(0 0 var(--parasol-inset) 0);
 	}

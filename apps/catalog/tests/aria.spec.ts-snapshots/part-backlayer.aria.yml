@@ -1,0 +1,3 @@
+- main:
+  - button "Show the note"
+  - paragraph: Open the note, then press the browser’s Back, or swipe back on a phone. Close shuts it too, and takes its history entry off again.

@@ -107,15 +107,32 @@
 	let menuAt = $state<ContextMenu.ContextMenuOpen | null>(null)
 	/** The row the menu is open for (its key is the menu's value). */
 	let menuKey = $state<unknown>(undefined)
-	/** Where a drag would land. */
-	let dropOn = $state<{ key: string; zone: 'inside' } | null>(null)
+	/** The row a drag would land in. */
+	let dropKey = $state<string | null>(null)
 	let dragging = $state<string | null>(null)
 
 	const DRAFT_KEY = '__draft'
-	const baseRows = $derived(treeRows(tree, isOpen))
+	/** What a row draws of what it holds, which an app may have changed in place. */
+	const holding = (r: TreeRow) => (r.kind === 'section' ? [r.section.label, r.section.nodes.length] : [r.node.label, r.node.icon, r.node.children?.length, r.section.label])
+	/** The rows as last worked out. One that says the same is the same object again, so only the rows a change touches are drawn again. */
+	let made = new Map<string, { row: TreeRow; held: unknown[] }>()
+	const baseRows = $derived.by(() => {
+		const next = new Map<string, { row: TreeRow; held: unknown[] }>()
+		const out = treeRows(tree, isOpen).map((row) => {
+			const was = made.get(row.key)
+			// Untracked: a tree that is deep state wakes what drew the label by itself.
+			const held = untrack(() => holding(row))
+			const same = !!was && (Object.keys(row) as (keyof TreeRow)[]).every((k) => row[k] === was.row[k]) && held.every((x, i) => x === was.held[i])
+			next.set(row.key, same ? was : { row, held })
+			return same ? was.row : row
+		})
+		made = next
+		return out
+	})
 	/** The rows, with the draft row where its item will go. */
+	type Row = TreeRow | { kind: 'draft'; key: string; level: number }
 	const rows = $derived.by(() => {
-		const out: (TreeRow | { kind: 'draft'; key: string; level: number })[] = [...baseRows]
+		const out: Row[] = [...baseRows]
 		const d = draft
 		if (!d) return out
 		if (d.kind === 'section') {
@@ -141,10 +158,38 @@
 		out.splice(i, 0, { kind: 'draft', key: DRAFT_KEY, level })
 		return out
 	})
-	const tabKey = $derived(rows.some((r) => r.key === focusKey) ? focusKey : (rows.find((r) => r.key === current)?.key ?? rows[0]?.key))
+	/** Where each row is, by its key. */
+	const rowAt = $derived.by(() => {
+		const at = new Map<string | null | undefined, number>()
+		rows.forEach((r, i) => at.has(r.key) || at.set(r.key, i))
+		return at
+	})
+	const tabKey = $derived(rowAt.has(focusKey) ? focusKey : rowAt.has(current) ? current : rows[0]?.key)
+	/** A row with all that's drawn of it. As with the rows, the same object while it says the same: an arrow key wakes the row it leaves and the row it reaches. */
+	type Drawn = { r: Row; key: string; open?: boolean; tab: boolean; now: boolean; typing: boolean; held: boolean; drop: boolean }
+	let last: Drawn[] = []
+	const drawn = $derived.by(() => {
+		const was = last
+		let byKey: Map<string, Drawn> | undefined
+		return (last = rows.map((r, i) => {
+			const key = r.key
+			const old = was[i]?.key === key ? was[i] : (byKey ??= new Map(was.map((d) => [d.key, d]))).get(key)
+			const open = r.kind !== 'draft' && hasKids(r) ? isOpen(key) : undefined
+			const tab = key === tabKey
+			const now = key === current
+			const typing = key === renaming
+			const held = key === dragging
+			const drop = key === dropKey
+			if (old && old.r === r && old.open === open && old.tab === tab && old.now === now && old.typing === typing && old.held === held && old.drop === drop) return old
+			return { r, key, open, tab, now, typing, held, drop }
+		}))
+	})
 	const headed = $derived(tree.filter((s) => s.label !== undefined))
 
-	const rowByKey = (key: unknown) => baseRows.find((x) => x.key === key)
+	const rowByKey = (key: unknown) => {
+		const r = rows[rowAt.get(key as string) ?? -1]
+		return r?.kind === 'draft' ? undefined : r
+	}
 	const menuRow = $derived(rowByKey(menuKey) ?? null)
 	const rowId = (key: string) => `${uid}-${key.replace(/[^\w-]/g, '_')}`
 	const rowEl = (key: string) => root?.querySelector<HTMLElement>(`#${CSS.escape(rowId(key))}`) ?? null
@@ -253,7 +298,7 @@
 
 	/** Where focus goes when a row goes: the next row, else the one before. */
 	function neighbour(key: string) {
-		const i = rows.findIndex((r) => r.key === key)
+		const i = rowAt.get(key) ?? -1
 		return rows[i + 1]?.key ?? rows[i - 1]?.key
 	}
 	async function remove(r: TreeRow) {
@@ -279,7 +324,7 @@
 	let typed = ''
 	let typedAt = 0
 	function onkeydown(e: KeyboardEvent, r: TreeRow) {
-		const i = rows.findIndex((x) => x.key === r.key)
+		const i = rowAt.get(r.key) ?? -1
 		const go = (key: string | undefined) => {
 			e.preventDefault()
 			void focusRow(key)
@@ -375,7 +420,7 @@
 			move: (ev) => {
 				ghost?.move(ev)
 				spot = spotAt(r, ev.clientY)
-				dropOn = spot?.zone === 'inside' ? { key: spot.key, zone: 'inside' } : null
+				dropKey = spot?.zone === 'inside' ? spot.key : null
 				if (spot?.line) line?.show({ ...spot.line, h: 2 })
 				else line?.hide()
 			},
@@ -385,38 +430,50 @@
 				line?.remove()
 				el.classList.remove(LIFTED)
 				dragging = null
-				dropOn = null
+				dropKey = null
 				if (dragged && spot && !cancelled) void dropAt(r, spot)
 			},
 		})
 	}
 
-	const rowEls = () => [...(root?.querySelectorAll<HTMLElement>('[data-tree-row]') ?? [])].filter((el) => el.dataset.treeRow !== DRAFT_KEY)
+	const rowEls = () => [...(root?.querySelectorAll<HTMLElement>(`[data-tree-row]:not([data-tree-row="${DRAFT_KEY}"])`) ?? [])]
 
 	function spotAt(from: TreeRow, y: number): Spot | null {
 		const els = rowEls()
 		if (!els.length) return null
-		const boxes = els.map((el) => ({ el, key: el.dataset.treeRow!, r: el.getBoundingClientRect() }))
-		const lineAt = (b: (typeof boxes)[number], atY: number, level: number) => {
-			const indent = (level - 1) * 12
+		const boxOf = (i: number) => ({ el: els[i], key: els[i].dataset.treeRow!, r: els[i].getBoundingClientRect() })
+		// The line starts where the row's own content does: its level's indent (--parasol-tree-step each).
+		const lineAt = (b: ReturnType<typeof boxOf>, atY: number) => {
+			const item = b.el.querySelector<HTMLElement>('.parasol-tree-item')
+			const indent = item ? parseFloat(getComputedStyle(item).paddingInlineStart) || 0 : 0
 			return { x: b.r.left + indent, y: atY - 1, w: b.r.width - indent }
 		}
 		if (from.kind === 'section') {
 			// Sections land before or after another section's block (its heading and rows).
-			const heads = boxes.filter((b) => rowByKey(b.key)?.kind === 'section')
+			const heads = els.flatMap((el, i) => (rowByKey(el.dataset.treeRow)?.kind === 'section' ? [i] : []))
 			let best: Spot | null = null
-			heads.forEach((h, n) => {
-				const end = heads[n + 1] ? boxes[boxes.indexOf(heads[n + 1]) - 1] : boxes.at(-1)!
+			heads.forEach((at, n) => {
+				const h = boxOf(at)
+				const end = boxOf((heads[n + 1] ?? els.length) - 1)
 				const top = h.r.top
 				const bottom = end.r.bottom
 				if (y < top && n > 0) return
 				if (y > bottom && n < heads.length - 1) return
 				const after = y > top + h.r.height / 2
-				best = { key: h.key, zone: after ? 'after' : 'before', line: lineAt(h, after ? bottom : top, 1) }
+				best = { key: h.key, zone: after ? 'after' : 'before', line: lineAt(h, after ? bottom : top) }
 			})
 			return best
 		}
-		const b = boxes.find((x) => y >= x.r.top && y < x.r.bottom) ?? (y < boxes[0].r.top ? boxes[0] : boxes.at(-1)!)
+		// The rows stand one under another: the last that starts at or above `y`, found by halves.
+		let i = 0
+		for (let past = els.length; past - i > 1; ) {
+			const mid = (i + past) >> 1
+			if (els[mid].getBoundingClientRect().top <= y) i = mid
+			else past = mid
+		}
+		let b = boxOf(i)
+		// Under it, between two rows or past the end, it's the last row.
+		if (y >= b.r.bottom) b = boxOf(els.length - 1)
 		const t = rowByKey(b.key)
 		if (!t) return null
 		if (t.kind === 'section') return { key: t.key, zone: 'inside' }
@@ -424,7 +481,7 @@
 		const f = (y - b.r.top) / b.r.height
 		const zone = f < 0.25 ? 'before' : f > 0.75 ? 'after' : 'inside'
 		if (zone === 'inside') return { key: t.key, zone }
-		return { key: t.key, zone, line: lineAt(b, zone === 'before' ? b.r.top : b.r.bottom, t.level - (t.section.label !== undefined ? 1 : 0)) }
+		return { key: t.key, zone, line: lineAt(b, zone === 'before' ? b.r.top : b.r.bottom) }
 	}
 
 	async function dropAt(from: TreeRow, spot: Spot) {
@@ -448,8 +505,8 @@
 	}
 </script>
 
-{#snippet title(r: TreeRow)}
-	{#if renaming === r.key}
+{#snippet title(r: TreeRow, typing: boolean)}
+	{#if typing}
 		<InlineEdit editing value={titleOf(r)} label={r.kind === 'section' ? 'Section name' : `${cap(noun[0])} name`} class="min-w-0 flex-1" oncommit={(text) => rename(r, text)} oncancel={() => ((renaming = null), void focusRow(r.key))} />
 	{:else}
 		<span class="parasol-tree-label">{titleOf(r)}</span>
@@ -461,7 +518,7 @@
 	<div class="parasol-tree-box {className}">
 		<!-- focus-ok: the treeitems take focus and show the ring; the tree is only their container -->
 		<div bind:this={root} class="parasol-tree" role="tree" aria-label={label} data-testid={testid} {@attach listFade()}>
-			{#each rows as r (r.key)}
+			{#each drawn as { r, key, open, tab, now, typing, held, drop } (key)}
 				{#if r.kind === 'draft'}
 					<div role="none" class="parasol-tree-row" data-tree-row={DRAFT_KEY} style:--depth={r.level - 1}>
 						<div role="treeitem" aria-level={r.level} aria-selected="false" class="parasol-tree-item draft" tabindex="-1">
@@ -473,7 +530,7 @@
 					{@const isSection = r.kind === 'section'}
 					{@const kids = hasKids(r)}
 					{@const depth = r.level - 1 - (r.kind === 'node' && r.section.label !== undefined ? 1 : 0)}
-					<ContextMenu.Trigger value={r.key} disabled={!editable || renaming === r.key}>
+					<ContextMenu.Trigger value={r.key} disabled={!editable || typing}>
 						{#snippet child({ props })}
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div
@@ -481,8 +538,9 @@
 								role="none"
 								class="parasol-tree-row"
 								class:section={isSection}
-								class:current={r.key === current}
-								class:drop-inside={dropOn?.key === r.key}
+								class:current={now}
+								class:drop-inside={drop}
+								data-drop-inside={drop ? '' : undefined}
 								data-tree-row={r.key}
 								style:--depth={Math.max(0, depth)}
 								onpointerdown={(e) => {
@@ -496,13 +554,13 @@
 									aria-level={r.level}
 									aria-setsize={r.setsize}
 									aria-posinset={r.posinset}
-									aria-expanded={kids ? isOpen(r.key) : undefined}
-									aria-selected={r.key === current}
-									aria-current={r.key === current ? 'page' : undefined}
-									tabindex={r.key === tabKey ? 0 : -1}
+									aria-expanded={open}
+									aria-selected={now}
+									aria-current={now ? 'page' : undefined}
+									tabindex={tab ? 0 : -1}
 									class="parasol-tree-item"
-									class:current={r.key === current}
-									class:lifted={dragging === r.key}
+									class:current={now}
+									class:lifted={held}
 									data-testid="tree-row-{r.key}"
 									onkeydown={(e) => onkeydown(e, r)}
 									onclick={(e) => onclick(e, r)}
@@ -512,9 +570,9 @@
 										{#if kids}<ParasolIcon name="lucide:chevron-right" class="size-3.5" />{/if}
 									</span>
 									{#if r.kind === 'node' && r.node.icon}<ParasolIcon name={r.node.icon} class="size-3.5 shrink-0 text-muted-foreground" />{/if}
-									{@render title(r)}
+									{@render title(r, typing)}
 								</div>
-								{#if editable && renaming !== r.key}
+								{#if editable && !typing}
 									<!-- Pointer shortcuts to the row's menu; the keyboard has the same through ⇧F10 and the keys above. -->
 									<span class="parasol-tree-tools" aria-hidden="true">
 										<button
@@ -611,6 +669,10 @@
 		max-height: 100%;
 	}
 	.parasol-tree {
+		/* One level's indent: the twisty's width plus the gap after it, so a child's twisty sits under
+		   its parent's icon (or label) and a child's label always starts right of its parent's,
+		   whether or not either row has an icon or a twisty. Wider than an icon and its gap (14 + 4). */
+		--parasol-tree-step: calc(var(--parasol-space-4) + var(--parasol-space-1));
 		display: flex;
 		flex-direction: column;
 		gap: 1px;
@@ -628,8 +690,10 @@
 		min-width: 0;
 		border-radius: var(--parasol-radius-6);
 		background: var(--fill);
-		&:not(.section):hover {
-			--fill: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:not(.section):hover {
+				--fill: var(--parasol-tint-hover);
+			}
 		}
 		/* Hover never overrides current (rule 6). */
 		&.current {
@@ -649,7 +713,7 @@
 		gap: var(--parasol-space-1);
 		min-width: 0;
 		height: var(--parasol-space-7);
-		padding-inline: calc(var(--depth) * var(--parasol-space-3)) var(--parasol-space-2);
+		padding-inline: calc(var(--depth) * var(--parasol-tree-step)) var(--parasol-space-2);
 		border-radius: var(--parasol-radius-6);
 		color: var(--foreground);
 		font-size: var(--parasol-type-body);
@@ -704,9 +768,15 @@
 		background:
 			linear-gradient(to right, transparent, var(--fill) var(--parasol-space-4)),
 			linear-gradient(to right, transparent, var(--parasol-tree-bg, var(--background)) var(--parasol-space-4));
-		.parasol-tree-row:hover > &,
 		.parasol-tree-row:focus-within > & {
 			display: flex;
+		}
+		/* focus-ok: the :focus-within rule above. Only with a pointer that hovers: iPhone's Safari spends a first tap on showing what :hover reveals,
+		   and holding the row opens the same menu. */
+		@media (hover: hover) {
+			.parasol-tree-row:hover > & {
+				display: flex;
+			}
 		}
 	}
 	.parasol-tree-tool {
@@ -718,9 +788,11 @@
 		border-radius: var(--parasol-radius-4);
 		color: var(--muted-foreground);
 		line-height: 0;
-		&:hover {
-			color: var(--foreground);
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover {
+				color: var(--foreground);
+				background: var(--parasol-tint-hover);
+			}
 		}
 	}
 	.parasol-tree-new-section {
@@ -733,9 +805,11 @@
 		border-radius: var(--parasol-radius-6);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
-		&:hover {
-			color: var(--foreground);
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover {
+				color: var(--foreground);
+				background: var(--parasol-tint-hover);
+			}
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

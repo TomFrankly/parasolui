@@ -7,15 +7,16 @@
   Sidebar's `footer`), so they stay there as pages are added, in a rail and in the phone's drawer.
 -->
 <script lang="ts">
-	import { DesktopShell, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, CommandPalette, settingsActions } from '@parasolui/ui/desktop'
+	import { DesktopShell, Sidebar, SidebarDrawer, SidebarItem, SidebarSection, settingsActions } from '@parasolui/ui/desktop'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { ActionRegistry, bindingKeys, hostPlatform } from '@parasolui/ui/actions'
 	import { createTheme, themeAction } from '@parasolui/ui/theme'
 	import { createLook } from '@parasolui/ui/look'
 	import { ThemeMenu, type ThemePickerPage } from '@parasolui/ui/theme-picker'
 	import { viewport } from '@parasolui/ui/viewport'
+	import { lazy, openLater, whenIdle } from '@parasolui/ui/lazy'
 	import Page from './Page.svelte'
-	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
+	import { SETTINGS_PAGES } from './settings-pages'
 	import { toaster } from './toaster'
 	import { LOOK_KEY, THEME } from './theme-options'
 
@@ -40,12 +41,23 @@
 	let themeOpen = $state(false)
 	let themePage = $state<ThemePickerPage>('themes')
 
+	// What isn't on the first screen loads apart from it, so the app starts sooner: Settings as its row is
+	// pointed at or opened, the palette once the page has drawn and the browser is idle.
+	const settings = lazy(() => import('./Settings.svelte'), 'Settings', { pick: (m) => m.default })
+	const palette = lazy(() => import('./command-palette'), 'The command bar', { pick: (m) => m.CommandPalette })
+	$effect(() => whenIdle(palette))
+
 	let settingsOpen = $state(false)
 	let settingsPage = $state<string | null>(null)
-	function openSettings(page: string | null = null) {
-		settingsPage = page
-		settingsOpen = true
-	}
+	const openSettings = (page: string | null = null) =>
+		openLater(
+			settings,
+			() => {
+				settingsPage = page
+				settingsOpen = true
+			},
+			{ toaster },
+		)
 	// Settings › Appearance › Customize… opens the Theme menu on its Look page, beside the app, so each
 	// change shows as it's made. A phone has no room beside the app: the look's rows show in Settings.
 	function customizeLook() {
@@ -56,6 +68,15 @@
 
 	let paletteOpen = $state(false)
 	let paletteAt = $state<string | null>(null)
+	const openPalette = (at: string | null) =>
+		openLater(
+			palette,
+			() => {
+				paletteAt = at
+				paletteOpen = true
+			},
+			{ toaster },
+		)
 
 	// Every command lives here once: the palette lists them, and the window's keydown runs their keys.
 	const actions = new ActionRegistry().register(
@@ -66,10 +87,7 @@
 			icon: 'lucide:command',
 			keys: ['Mod+K'],
 			hidden: true,
-			run: () => {
-				paletteAt = null
-				paletteOpen = true
-			},
+			run: () => openPalette(null),
 		},
 		{
 			id: 'view.toggleSidebar',
@@ -96,10 +114,7 @@
 		// "Appearance settings" and one for each page added to SETTINGS_PAGES, found by the settings' names.
 		...settingsActions(SETTINGS_PAGES, (id) => openSettings(id)),
 		// "Set theme…": the palette opens on a page of themes, each one tried as it's highlighted.
-		themeAction(theme, () => {
-			paletteAt = 'theme.set'
-			paletteOpen = true
-		}),
+		themeAction(theme, () => openPalette('theme.set')),
 	)
 	/** Settings' shortcut as key caps, for its row's tooltip. */
 	const settingsKeys = $derived.by(() => {
@@ -137,6 +152,7 @@
 			icon="lucide:settings"
 			label="Settings"
 			title={{ text: 'Settings', keys: settingsKeys }}
+			prefetch={settings.preload}
 			onclick={() => {
 				after?.()
 				openSettings()
@@ -165,8 +181,8 @@
 	<!-- The overlay holds what floats over the window: the one Toaster, the one CommandPalette and the app's dialogs. -->
 	{#snippet overlay()}
 		<Toaster {toaster} undoKey />
-		<Settings bind:open={settingsOpen} bind:page={settingsPage} {theme} {look} oncustomize={phone ? undefined : customizeLook} />
-		<CommandPalette {actions} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands" />
+		{#if settings.current}<settings.current bind:open={settingsOpen} bind:page={settingsPage} {theme} {look} oncustomize={phone ? undefined : customizeLook} />{/if}
+		{#if palette.current}<palette.current {actions} bind:open={paletteOpen} at={paletteAt} placeholder="Search commands" />{/if}
 	{/snippet}
 	<main class="flex min-h-0 min-w-0 flex-1 flex-col">
 		{#key page.id}

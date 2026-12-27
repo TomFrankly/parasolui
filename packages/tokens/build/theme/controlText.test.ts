@@ -51,8 +51,8 @@ function theme(id: string) {
 	return { get, floor, seen }
 }
 
-/** Everforest Dark's select moved too until its body text was solved on the row washes (J11, rule 72); now body has room on the button. */
-const ROOM_MOVED = ['nordDark']
+/** Themes whose select fill moved toward the page so body text has room on it (Everforest Light's control text sits a tier apart, design rule 118; Everforest Dark's quieter secondary button, rule 117). */
+const ROOM_MOVED = ['everforestDark', 'everforestLight']
 /** Themes whose chosen pill had to move toward the page (white is 4.31:1 on Nord Dark's #727a8c). */
 const PILL_MOVED = ['nordDark']
 /** The switcher's labels on its fills: [label, fill, the ladder rung it starts from]. */
@@ -115,9 +115,10 @@ describe('text on control fills', () => {
 
 	it.each(themes)('%s: the hover fill is the hover wash painted solid over the track', (id) => {
 		// Radio paints control.track-hover in place of the kit's --parasol-tint-hover wash, so the slot is
-		// that wash (7% of the body text) over the track, or High Contrast's solid hover.
+		// that wash (its share of the body text) over the track, or High Contrast's solid hover wash.
 		const { get } = theme(id)
-		const want = id.startsWith('highContrast') ? get('surface.hover') : mix(get('control.track'), get('text.foreground'), 0.07)
+		const share = Number(/([\d.]+)%/.exec(json(`semantic/color.${id}.json`).surface['tint-hover'].$value)?.[1]) / 100
+		const want = id.startsWith('highContrast') ? get('surface.tint-hover') : mix(get('control.track'), get('text.foreground'), share)
 		const got = get('control.track-hover')
 		for (const k of ['r', 'g', 'b'] as const) expect(Math.abs(got[k] - want[k]) * 255).toBeLessThanOrEqual(1)
 	})

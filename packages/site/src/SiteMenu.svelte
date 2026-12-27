@@ -131,7 +131,9 @@
 		<nav class="parasol-site-menu-nav" aria-label="Site">
 			{#each links as link (link.href)}
 				<!-- link-ok: the app's own places, from its config -->
-				<a href={link.href} aria-current={link.current ? 'page' : undefined}>{link.label}<SiteIcon name="chevron" /></a>
+				<a href={link.href} aria-current={link.current ? 'page' : undefined} target={link.newTab ? '_blank' : undefined} rel={link.newTab ? 'noopener' : undefined}
+					>{link.label}<SiteIcon name={link.newTab ? 'external' : 'chevron'} /></a
+				>
 			{/each}
 		</nav>
 		{#if sections.length}
@@ -178,7 +180,7 @@
 		flex-shrink: 0;
 		align-items: center;
 		justify-content: space-between;
-		height: 3rem;
+		height: var(--parasol-site-header-h, 3.5rem);
 		padding-inline: var(--parasol-site-gutter, 1.25rem);
 		border-bottom: 1px solid var(--parasol-edge-hair);
 	}

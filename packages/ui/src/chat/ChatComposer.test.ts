@@ -1,12 +1,13 @@
 // ChatComposer files: pasted, dropped and picked files go to `onfiles`; the plus button opens the
 // picker; `hasAttachments` lets Send go with no text.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/svelte'
+import { cleanup, createEvent, fireEvent, render } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import ChatComposer from './ChatComposer.svelte'
 
 afterEach(cleanup)
 
-const png = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'shot.png', { type: 'image/png' })
+const png = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'shot.png', { type: 'image/png' })
 const transfer = (files: File[]) => ({ files, types: ['Files'], getData: () => '', dropEffect: 'none' })
 
 describe('ChatComposer files', () => {
@@ -21,7 +22,7 @@ describe('ChatComposer files', () => {
 		const field = container.querySelector('textarea')!
 		const file = png()
 		await fireEvent.paste(field, { clipboardData: transfer([file]) })
-		expect(onfiles).toHaveBeenCalledWith([file])
+		await vi.waitFor(() => expect(onfiles).toHaveBeenCalledWith([file]))
 	})
 
 	it('hands dropped files to onfiles and lights the field while they are dragged over', async () => {
@@ -34,7 +35,7 @@ describe('ChatComposer files', () => {
 		expect(field.dataset.dropping).toBe('true')
 		await fireEvent.drop(root, { dataTransfer: transfer([file]) })
 		expect(field.dataset.dropping).toBeUndefined()
-		expect(onfiles).toHaveBeenCalledWith([file])
+		await vi.waitFor(() => expect(onfiles).toHaveBeenCalledWith([file]))
 	})
 
 	it('puts the plus button first in the tools line, opening a picker with the accept list', () => {
@@ -46,6 +47,57 @@ describe('ChatComposer files', () => {
 		const click = vi.spyOn(input, 'click').mockImplementation(() => {})
 		;(tools.firstElementChild as HTMLButtonElement).click()
 		expect(click).toHaveBeenCalled()
+	})
+
+	const SVG = '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><rect width="1" height="1"/></svg>'
+	const drawing = () => new File([SVG], 'a.svg', { type: 'image/svg+xml' })
+	const page = () => new File(['<html><script>x()</script></html>'], 'cat.png', { type: 'image/png' })
+	const textOf = (f: File) =>
+		new Promise<string>((done) => {
+			const r = new FileReader()
+			r.onload = () => done(String(r.result))
+			r.readAsText(f)
+		})
+	const drop = (container: Element, files: File[]) => fireEvent.drop(container.querySelector('[data-chat-composer]')!, { dataTransfer: transfer(files) })
+
+	it('cleans each file first, says which it left out, and hands over the rest', async () => {
+		const onfiles = vi.fn()
+		const { container } = render(ChatComposer, { onsubmit: () => {}, onfiles })
+		await drop(container, [drawing(), page(), png()])
+		await vi.waitFor(() => expect(onfiles).toHaveBeenCalledOnce())
+		const files = onfiles.mock.calls[0][0] as File[]
+		expect(files.map((f) => f.name)).toEqual(['a.svg', 'shot.png'])
+		expect(await textOf(files[0])).not.toContain('onload')
+		expect(container.querySelector('[data-chat-refused]')?.textContent).toBe('“cat.png” isn’t really a PNG file')
+		// The next files take the line away.
+		await drop(container, [png()])
+		expect(container.querySelector('[data-chat-refused]')).toBeNull()
+	})
+
+	it('hands them over at once and as they came with raw', async () => {
+		const onfiles = vi.fn()
+		const { container } = render(ChatComposer, { onsubmit: () => {}, onfiles, raw: true })
+		const files = [drawing(), page()]
+		await drop(container, files)
+		expect(onfiles).toHaveBeenCalledWith(files)
+	})
+
+	it('Send waits for files still being cleaned, and stays when one was left out', async () => {
+		const onsubmit = vi.fn()
+		const got: string[] = []
+		const { container } = render(ChatComposer, { value: 'Look', onsubmit: (t: string) => (got.push(`sent ${t}`), onsubmit(t)), onfiles: (f: File[]) => void got.push(f[0].name) })
+		const send = () => container.querySelector<HTMLElement>('[data-chat-send]')!
+		await drop(container, [drawing()])
+		await fireEvent.click(send())
+		expect(onsubmit).not.toHaveBeenCalled()
+		await vi.waitFor(() => expect(got).toEqual(['a.svg', 'sent Look']))
+		await fireEvent.input(container.querySelector('[data-chat-input]')!, { target: { value: 'Again' } })
+		await drop(container, [page()])
+		await fireEvent.click(send())
+		await vi.waitFor(() => expect(container.querySelector('[data-chat-refused]')).not.toBeNull())
+		await vi.waitFor(() => expect(container.querySelector<HTMLTextAreaElement>('[data-chat-input]')!.readOnly).toBe(false))
+		expect(onsubmit).toHaveBeenCalledOnce()
+		expect(container.querySelector<HTMLTextAreaElement>('[data-chat-input]')!.value).toBe('Again')
 	})
 
 	it('sends with no text when files are attached', async () => {
@@ -61,7 +113,7 @@ describe('ChatComposer files', () => {
 })
 
 describe('ChatComposer Send and Stop', () => {
-	const pill = /rounded-\(--parasol-action-radius\)|rounded-full/
+	const pill = /rounded-full|rounded-4xl/
 	it('draws Send as a primary button with the rounded rectangle, not a gray circle', () => {
 		const { container } = render(ChatComposer, { onsubmit: () => {} })
 		const send = container.querySelector<HTMLButtonElement>('[data-chat-send]')!
@@ -97,6 +149,7 @@ describe('ChatComposer expand and resize', () => {
 		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 			const textHeight = (el: HTMLElement | null) => parseFloat(el?.style.height ?? '') || NATURAL
 			if (this.matches('[data-chat-pane]')) return rect(0, 600)
+			if (this.matches('[data-chat-expand]')) return rect(0, 28)
 			if (this instanceof HTMLTextAreaElement) return rect(0, textHeight(this))
 			if (this.matches('[data-chat-composer]')) {
 				const height = textHeight(this.querySelector('textarea')) + CHROME
@@ -143,6 +196,26 @@ describe('ChatComposer expand and resize', () => {
 		await fireEvent.click(c.expand())
 		expect(c.root().dataset.expanded).toBeUndefined()
 		expect(c.field().style.height).toBe(`${NATURAL}px`)
+	})
+
+	// Tall enough for both (28px buttons, a 4px gap), Expand stands over Send at the field's right
+	// edge rather than beside it; it goes back beside Send only at one line.
+	it('stands Expand over Send once the field is tall enough for both', async () => {
+		const row = () => c.expand().parentElement!
+		const c = mount()
+		expect(row().dataset.tall).toBeUndefined()
+		await fireEvent.click(c.expand())
+		expect(row().dataset.tall).toBe('true')
+		expect(row().style.minHeight).toBe('60px')
+		await fireEvent.click(c.expand())
+		expect(c.field().style.height).toBe(`${NATURAL}px`)
+		expect(row().dataset.tall).toBeUndefined()
+		// Resized to two lines' height, short of room for both: still beside Send.
+		await fireEvent.keyDown(c.grip(), { key: 'ArrowUp' })
+		expect(c.field().style.height).toBe(`${NATURAL + 16}px`)
+		expect(row().dataset.tall).toBeUndefined()
+		await fireEvent.keyDown(c.grip(), { key: 'ArrowUp' })
+		expect(row().dataset.tall).toBe('true')
 	})
 
 	it('collapses on Escape before leaving the field', async () => {
@@ -221,5 +294,88 @@ describe('ChatComposer expand and resize', () => {
 		await fireEvent.keyDown(c.field(), { key: 'Enter' })
 		expect(c.root().dataset.resized).toBeUndefined()
 		expect(c.field().style.height).toBe(`${NATURAL}px`)
+	})
+})
+
+describe('ChatComposer: a message leaves the field once it is accepted', () => {
+	const later = <T,>() => {
+		let done!: (value: T) => void
+		return { promise: new Promise<T>((resolve) => (done = resolve)), done: (value: T) => done(value) }
+	}
+	const write = async (container: HTMLElement, text: string) => {
+		const field = container.querySelector('textarea')!
+		await fireEvent.input(field, { target: { value: text } })
+		field.focus()
+		return field
+	}
+	const enter = (field: HTMLElement) => fireEvent.keyDown(field, { key: 'Enter' })
+	const settled = async () => {
+		await Promise.resolve()
+		await tick()
+	}
+
+	it('clears at once for a handler that returns nothing', async () => {
+		const { container } = render(ChatComposer, { onsubmit: () => {} })
+		const field = await write(container, 'Hello')
+		await enter(field)
+		expect(field.value).toBe('')
+	})
+
+	it('keeps the text, read-only, until a promise resolves, and sends it once', async () => {
+		const send = later<void>()
+		const onsubmit = vi.fn(() => send.promise)
+		const { container } = render(ChatComposer, { onsubmit })
+		const field = await write(container, 'Hello')
+		await enter(field)
+		await enter(field)
+		expect(onsubmit).toHaveBeenCalledTimes(1)
+		expect([field.value, field.readOnly, field.getAttribute('aria-busy')]).toEqual(['Hello', true, 'true'])
+		expect(container.querySelector('[data-chat-send]')!.getAttribute('aria-busy')).toBe('true')
+		send.done()
+		await settled()
+		expect([field.value, field.readOnly]).toEqual(['', false])
+	})
+
+	it('keeps the text, with the caret, when it wasn’t sent', async () => {
+		for (const answer of [false, Promise.resolve(false)]) {
+			const { container, unmount } = render(ChatComposer, { onsubmit: () => answer })
+			const field = await write(container, 'Hello')
+			await enter(field)
+			await settled()
+			expect([field.value, field.readOnly, document.activeElement === field]).toEqual(['Hello', false, true])
+			unmount()
+		}
+	})
+
+	it('leaves text the app put there during the send', async () => {
+		const { container, component } = render(ChatComposer, { onsubmit: () => void component.setText('Try this instead') })
+		const field = await write(container, 'Hello')
+		await enter(field)
+		expect(field.value).toBe('Try this instead')
+	})
+
+	it('an answer that begins clears the field; one that fails puts the message back over what was typed since', async () => {
+		const send = later<boolean>()
+		const props = { onsubmit: () => send.promise }
+		const { container, rerender } = render(ChatComposer, props)
+		const field = await write(container, 'Hello')
+		await enter(field)
+		await rerender({ ...props, running: true })
+		expect([field.value, field.readOnly]).toEqual(['', false])
+		await write(container, 'And')
+		send.done(false)
+		await settled()
+		expect(field.value).toBe('Hello\n\nAnd')
+	})
+
+	it('refuses files while a message is on its way, so its own aren’t mixed up, and the browser doesn’t open a dropped one', async () => {
+		const onfiles = vi.fn()
+		const { container } = render(ChatComposer, { onsubmit: () => new Promise(() => {}), onfiles })
+		await enter(await write(container, 'Hello'))
+		const root = container.querySelector<HTMLElement>('[data-chat-composer]')!
+		const over = createEvent.dragOver(root, { dataTransfer: transfer([png()]) })
+		await fireEvent(root, over)
+		await fireEvent.drop(root, { dataTransfer: transfer([png()]) })
+		expect([over.defaultPrevented, onfiles.mock.calls.length]).toEqual([true, 0])
 	})
 })

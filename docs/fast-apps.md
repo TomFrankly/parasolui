@@ -48,7 +48,7 @@ Three ways to get rows into a view, by how many there are and where they live:
 | --- | --- | --- | --- |
 | Use for | Up to a few thousand rows | Every row in the browser, too many to parse in one go (10,000 to a few hundred thousand) | More rows than the browser should hold, or rows that live on a server |
 | First rows | Once the whole file is parsed | Once the first part is in | Once the first window comes back |
-| While loading | A skeleton | The rows in so far; a grey stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
+| While loading | A skeleton | The rows in so far; a gray stand-in for each still to come, so the count and the scrollbar are the whole load's; a line at the foot, "40,000 of 100,000 rows loaded" | Stand-ins for rows not fetched yet |
 | What works | Everything | Everything, on the rows in so far: a sort, filter, search, group or calculation covers them, and says so until the last part | What the server answers; no board, gallery or calendar over every row (see "Limits") |
 | Memory | Every row | Every row | What's near the screen |
 
@@ -258,7 +258,7 @@ the rows: 0.7 ms.
 
 A view state (its sorts, filter, search) asks once: the count, the windows on screen and one past
 them, and the names of every record those rows point at come back together. Scrolling asks only
-for the windows it lacks, neighbours merged into one request, with `count: false`.
+for the windows it lacks, neighbors merged into one request, with `count: false`.
 
 - **Cancel what's been overtaken.** A new view state aborts the requests of the one before
   (`AbortController`). The server also skips a request whose caller has gone, and a request a newer
@@ -295,7 +295,7 @@ knows anything about the benchmark app.
 | --- | --- | --- | --- |
 | **Window cache by view state** (8 states, fresh for 30 s, then shown and asked again: stale-while-revalidate) | Going back to a sort: real rows in the first frame, 954–1,163 ms, no request. Without it: 1,484–1,562 ms and a request | Memory for up to 8 × 40 windows of values (a bound: `valuesHeld` stays under it however far you scroll, tested) | On (kit) |
 | **Prefetch one window in the scroll direction** | Blank rows ahead on a fast scroll: 21.9% with it, 40% without; 3 windows: 18.8% | One more window per request; no change in main-thread time beyond noise | One window (kit) |
-| **Keep the rows before until the answer** | Nothing on screen goes grey | The first frame after a sort came later: 754–983 ms against 424–607 ms with stand-ins, real rows at the same time either way | Off by default (kit option) |
+| **Keep the rows before until the answer** | Nothing on screen goes gray | The first frame after a sort came later: 754–983 ms against 424–607 ms with stand-ins, real rows at the same time either way | Off by default (kit option) |
 | **Row cache by id** | A row opened from a link, and its page, without a window; one place a value changes for every view | A Map trimmed to what's held | On (kit) |
 | **Optimistic writes with rollback** | A typed value shows at once; a refused one goes back with an error | Without sync, a pending write can be overwritten by a later answer (see Sync, point 7) | On (kit); under sync the pending queue is the app's engine, read through the `overlay` option |
 | **Names of big databases by id, batched** | Learnsets' 387,803 names never load: those a view needs come with its answer, others 500 at a time in one request | A ref shows its id until its name comes | App (the benchmark's resolver) |
@@ -640,6 +640,17 @@ anything else loads, so a reload never flashes Light.
 - **Every theme up front:** `@parasolui/ui/styles/parasol-all-themes.css` instead of parasol.css,
   for a page that shows themes side by side (the catalog). Nothing loads when a theme is chosen.
 
+### Looks on part of a page
+
+parasol.css has the rules for one look, on `<html>`. An app that also puts a look on part of a page
+(`applyLook(look, element)`, or `data-parasol-look` on an element) imports
+`@parasolui/ui/styles/parasol-nested-looks.css` in place of parasol.css, or
+`parasol-all-themes-nested-looks.css` in place of `parasol-all-themes.css`. Without it that look
+doesn't show, and a dev build says so in the console.
+
+It's a file of its own because its rules use `@scope`, and WebKit works out an element's scope again
+for each scoped rule it tries. An app with no looks inside the page has none of that.
+
 ### Changed: what an app that upgrades has to do
 
 parasol.css used to carry every theme. Most apps need nothing: `createTheme`, ThemePicker and a theme
@@ -657,6 +668,8 @@ class on any element load the files they need. These still change:
   `themeBootScript({ key })` in a `<script>` at the top of `<head>` yourself.
 - **A page that reads a theme's tokens before showing it** (a canvas or chart reading
   `getComputedStyle` of `.<id>-mode`): wait for `loadThemeSheet(id)` first.
+- **An app with a look on part of a page:** import `parasol-nested-looks.css` in place of
+  parasol.css (see "Looks on part of a page").
 - **The old behavior:** import `@parasolui/ui/styles/parasol-all-themes.css` in place of parasol.css.
 
 An app's overrides of a theme's tokens keep working at the same specificity, since the theme files
@@ -792,6 +805,80 @@ reads every Chrome process's CPU, which jumps to 40–80 ms/s in about one windo
 page holds (before and after alike), so read idle CPU from the medians and the main-thread time. Run after the clip scenario on the
 same tab, the video-page one reads a steady 74 ms/s once paused, though by hand in the same order
 the page's main thread does 0.2 ms/s (3.6 still playing on `?media=before`); run alone it reads 2.1.
+
+## Rows your app reads again
+
+An app that keeps its rows in files or a database reads them again after a change, and gets new objects
+for rows that say what they said before. A list tells rows apart by the object, so each one it shows is
+drawn again. `keepSame` (`@parasolui/ui/merge-values`) puts the old objects back where nothing changed:
+
+```ts
+folders = keepSame(folders, await readFolders(), (f) => f.id)
+```
+
+If nothing differs at all it returns the old list, so nothing that follows `folders` runs either.
+
+It reads every row to compare them, so what it saves depends on the list. One row of n changed
+(Chromium, a laptop, no throttling; time to the end of drawing, the median of 9):
+
+| | Rows drawn | Time |
+| --- | --- | --- |
+| Sidebar, 300 items | 300, to 1 | 0.6 ms, to 0.2 |
+| Sidebar, 3,000 items | 3,000, to 1 | 7.3 ms, to 1.4 |
+| ListPane, 1,000 rows | 24, to 1 | 0.3 ms, to 0.4 |
+| ListPane, 10,000 rows | 24, to 1 | 0.4 ms, to 1.6 |
+
+ListPane and DataTable draw only the rows on screen, so give a long list its new rows as they are, unless
+its rows are costly to draw or something else follows the list.
+
+`TreeList` draws every row it has on the page again when anything in the tree changes, since a row may
+show something changed in place. Nodes from `ReactiveTree` never change in place, so with those pass
+`immutable`: a letter in one title then draws one row, not 120.
+
+## The command palette over many records
+
+By default the palette lists what it's given: an action's `page` (every note, for Open note…) is
+called each time ⌘K opens, so its rows can be found among the commands, and `finds` is searched as a
+list. Both can do less.
+
+- **A long page gives its first rows.** `page` is called with how many rows are needed now. Answer
+  with that many and `more: true`, and the rest are asked for only when someone nears the end of the
+  list, types, or has one of them in Recent:
+
+  ```ts
+  actions.register({
+  	id: 'note.open',
+  	label: 'Open note…',
+  	page: (limit) => Object.assign(newest(limit).map(noteRow), { more: !!limit && notes.length > limit }),
+  	run() {},
+  })
+  ```
+
+  With a `search` on the action, typing on the page asks that and never the whole list. With
+  `pageSearched: false` as well, typing among the commands doesn't either: give the notes as `finds`.
+- **`finds` can be a function.** It gets what's typed and how many rows to show, and answers with
+  those rows, best first (or a promise of them): the app's own index or database does the finding,
+  and no row is made that isn't shown.
+
+  ```svelte
+  <CommandPalette {actions} bind:open finds={(query, limit) => findNotes(query, limit).map(noteRow)} />
+  ```
+
+An answer that isn't a promise shows with the letter that asked for it. Of two answers still coming,
+only the later one shows.
+
+Measured with 100,000 notes and 60 commands (Chromium, a laptop, no throttling; main-thread time to the
+next frame, the median of 9):
+
+| | Rows made | Open | First letter | Open on the page |
+| --- | --- | --- | --- | --- |
+| `page` gives every note | 100,000 | 27 ms | 22 ms | 38 ms |
+| Its first rows | 50, then 100,000 | 9 ms | 34 ms | 9 ms |
+| The same with `pageSearched: false` | 50 | 9 ms | 2 ms | 9 ms |
+| `finds` as a list | 100,000 | 21 ms | 10 ms | |
+| `finds` as a function | what's found | 9 ms | 4 ms | |
+
+At 1,000 notes all of them take 7 to 10 ms to open and 2 to 3 ms a letter, so the plain list is fine there.
 
 ## Limits in the kit
 

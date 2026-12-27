@@ -56,7 +56,7 @@
 		hue?: Hue
 		/** A hue per value; wins over `hue`. */
 		hueOf?: (value: number) => Hue
-		/** Colour each bar by how high it is in the range (`gradedHue`); `hueOf` still wins. */
+		/** Color each bar by how high it is in the range (`gradedHue`); `hueOf` still wins. */
 		graded?: boolean
 		/** The total row's label; without it there is no total. */
 		total?: string

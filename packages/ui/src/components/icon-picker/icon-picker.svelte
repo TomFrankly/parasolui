@@ -21,7 +21,9 @@
   PageDown by a page, ↵ picks (the first result once you type), Shift+Tab goes back to the rail, and ⌘[ ⌘] (Ctrl off a Mac) go to the previous and next source.
   Escape clears the search (an empty one goes on to the host, which closes). A source whose icons take a colour
   (Lucide, Tabler) shows Colour beside the search; choosing one recolours the current icon and the
-  grid. Remove (with `onremove`) clears the icon. Big lists load when a source is first shown, never
+  grid. With `backgrounds`, for an app that draws a tile behind each icon, the Emoji source shows
+  Background beside the search: a hue for the emoji's tile, or None (the emoji's `background`).
+  Remove (with `onremove`) clears the icon. Big lists load when a source is first shown, never
   with the page.
 
   Right-click an icon (or ⇧F10) for what else you can do with it: Look closer (Space, a pane
@@ -48,6 +50,7 @@
 	import type { ItemAction } from '../../source-browser/actions'
 	import { iconSourceFor, iconSources, noteRecentIcon, noteShownIconSources, onRecentIcons, recentIconList, recentIcons, type IconItem, type IconSource } from '../../icon-value/sources'
 	import type { BrowseSource } from '../../source-browser/model'
+	import { pictureUpload } from '../../source-browser/upload'
 
 	let {
 		sources = iconSources(),
@@ -59,6 +62,7 @@
 		upload = true,
 		link = true,
 		colors = true,
+		backgrounds = false,
 		autofocus = true,
 		label = 'Icon',
 		actions = [],
@@ -68,20 +72,22 @@
 		sources?: IconSource[]
 		/** The rail's choice: a source's id, or 'upload'. When left out, the current icon's source, else the source used last. */
 		source?: string
-		/** The icon in use: marked in the grid, and recoloured by Colour. */
+		/** The icon in use: marked in the grid, and recoloured by Color. */
 		value?: IconValue | null
 		/** Called with the icon picked (with its color, when it has one). */
 		onpick: (icon: IconValue) => void
 		/** Remove: the icon is cleared. Without it there's no Remove. */
 		onremove?: () => void
-		/** A file from Upload (or pasted): the app stores it and picks it. Without it the icon is the file's object URL, which lasts until the page closes. */
+		/** A file from Upload (or pasted): the app stores it and picks it. Without it the icon is kept in the document as a data URL, so only a raster picture of at most 1 MB is taken (no SVG). */
 		onupload?: (file: File) => void
 		/** Offer Upload: a file dragged in, chosen or pasted. */
 		upload?: boolean
 		/** Upload also takes a pasted image URL. */
 		link?: boolean
-		/** Offer Colour for sources whose icons take one. */
+		/** Offer Color for sources whose icons take one. */
 		colors?: boolean
+		/** Offer Background for emoji: the app draws a tile of that hue behind one (`background` on the value). */
+		backgrounds?: boolean
 		/** Focus the search when it opens. */
 		autofocus?: boolean
 		/** What is being picked: the grid's name ("Page icon"). */
@@ -122,7 +128,23 @@
 	const current = $derived(shown.find((s) => s.id === source))
 	const tinted = $derived(tintedBy(current))
 	/** The item as it's picked: in the chosen colour (or none, for Default) when its source takes one; Recent keeps each icon's own. */
-	const withColor = (v: IconValue): IconValue => (v.type !== 'icon' || !tinted ? v : color ? { type: 'icon', name: v.name, color } : { type: 'icon', name: v.name })
+	const withColor = (v: IconValue): IconValue => (v.type === 'emoji' ? withBackground(v, background) : v.type !== 'icon' || !tinted ? v : color ? { type: 'icon', name: v.name, color } : { type: 'icon', name: v.name })
+	// An emoji's tile: kept from the emoji in use, and given to the next one picked.
+	let background = $state<Hue | null>(null)
+	$effect.pre(() => {
+		if (value?.type === 'emoji') background = value.background ?? null
+	})
+	function withBackground(v: Extract<IconValue, { type: 'emoji' }>, h: Hue | null): IconValue {
+		const { background: _, ...plain } = v
+		return backgrounds && h ? { ...plain, background: h } : plain
+	}
+	const EMOJI_SOURCE = 'emoji'
+	let backgroundOpen = $state(false)
+	function chooseBackground(h: Hue | null) {
+		background = h
+		backgroundOpen = false
+		if (value?.type === 'emoji') onpick(withBackground(value, h))
+	}
 	function use(v: IconValue) {
 		noteRecentIcon(v)
 		onpick(v)
@@ -169,7 +191,7 @@
 	{label}
 	noun={['icon', 'icons']}
 	{autofocus}
-	upload={upload ? { about: 'Supported formats: JPG, PNG, WebP, GIF, SVG', onfile: (file) => (onupload ? onupload(file) : use({ type: 'picture', src: URL.createObjectURL(file), title: file.name })) } : null}
+	upload={upload ? pictureUpload(onupload, (src, file) => use({ type: 'picture', src, title: file.name })) : null}
 	link={link ? { use: useAddress } : null}
 	{uploadFooter}
 	{bar}
@@ -200,6 +222,23 @@
 					<span class="parasol-icon-dot" style:background="var(--foreground)"></span>Default
 				</button>
 				<HuePicker label="Icon color" value={color} onchange={(h) => chooseColor(h)} />
+			</Popover.Content>
+		</Popover.Root>
+	{/if}
+	{#if backgrounds && s.id === EMOJI_SOURCE}
+		<Popover.Root bind:open={backgroundOpen}>
+			<Popover.Trigger>
+				{#snippet child({ props })}
+					<button {...props} type="button" class="parasol-icon-side parasol-focus" aria-label="Background" data-testid="{testid}-background" {@attach shellTooltip('Background')}>
+						<span class="parasol-icon-swatch" style:background={background ? `var(--parasol-hue-${background}-tint)` : undefined}></span>
+					</button>
+				{/snippet}
+			</Popover.Trigger>
+			<Popover.Content align="end" class="w-auto p-2" data-testid="{testid}-backgrounds">
+				<button type="button" class="parasol-icon-default parasol-focus" aria-pressed={!background} onclick={() => chooseBackground(null)} data-testid="{testid}-background-none">
+					<span class="parasol-icon-swatch"></span>None
+				</button>
+				<HuePicker label="Background color" value={background} onchange={(h) => chooseBackground(h)} />
 			</Popover.Content>
 		</Popover.Root>
 	{/if}
@@ -235,11 +274,17 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 		cursor: pointer;
-		&:hover,
 		&[aria-expanded='true'] {
 			border-color: var(--input-hover);
 			background: var(--parasol-tint-hover);
 			color: var(--foreground);
+		}
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--input-hover);
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 	}
 	/* Remove says its name where there's room; in a narrow picker, the icon and a tooltip. */
@@ -258,6 +303,13 @@
 		width: 0.875rem;
 		height: 0.875rem;
 		border-radius: var(--parasol-radius-full);
+	}
+	/* An emoji's background: a small tile of its tint, or an empty one for None. */
+	.parasol-icon-swatch {
+		width: 0.875rem;
+		height: 0.875rem;
+		border-radius: var(--parasol-radius-4);
+		box-shadow: inset 0 0 0 1px var(--border);
 	}
 	.parasol-icon-default {
 		display: flex;

@@ -3,7 +3,7 @@
 // `loading` until the last is in.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MemoryRow } from '../sources/memory.svelte'
-import { loadRows, parseJsonRows, parseNdjsonLines, sha256Hex, type RowSink } from './load-rows'
+import { loadRows, parseJsonRows, parseNdjsonLines, readRows, sha256Hex, type RowSink } from './load-rows'
 
 const rows = (n: number, from = 0): MemoryRow[] => Array.from({ length: n }, (_, i) => ({ id: `r${from + i + 1}`, values: { name: `Row ${from + i + 1}` } }))
 const ndjson = (list: MemoryRow[]) => list.map((r) => JSON.stringify(r)).join('\n')
@@ -34,6 +34,15 @@ function serve(files: Record<string, string>) {
 	})
 }
 
+/** The rows read from a file that comes in the given pieces. */
+async function inPieces(pieces: Uint8Array[]) {
+	const body = new ReadableStream({ start: (c) => (pieces.forEach((p) => c.enqueue(p)), c.close()) })
+	const got: MemoryRow[] = []
+	const count = await readRows([{ url: '/a.ndjson' }], (r) => got.push(...r), undefined, async () => new Response(body))
+	expect(count).toBe(got.length)
+	return got
+}
+
 afterEach(() => vi.unstubAllGlobals())
 
 /**
@@ -54,6 +63,20 @@ function slowClock() {
 }
 
 describe('parsing rows', () => {
+	it('reads the same lines however the file is cut up on its way', async () => {
+		let n = 7
+		const random = () => ((n = (n * 16807) % 2147483647), n / 2147483647)
+		for (let run = 0; run < 300; run++) {
+			const want = rows(Math.floor(random() * 40)).map((r, i) => ({ ...r, values: { name: ['é😀', 'x'.repeat(Math.floor(random() * 300)), 'a\nb', ''][i % 4] } }))
+			// (Blank lines, Windows' line ends, and a last line with an end or none.)
+			const text = want.map((r) => JSON.stringify(r) + ['\n', '\r\n', '\n\n'][Math.floor(random() * 3)]).join('')
+			const bytes = new TextEncoder().encode(random() < 0.5 ? text.trimEnd() : text)
+			const pieces: Uint8Array[] = []
+			for (let at = 0; at < bytes.length; ) pieces.push(bytes.slice(at, (at += Math.ceil(random() ** 3 * 900))))
+			expect(await inPieces(pieces)).toEqual(want)
+		}
+	})
+
 	it('reads every way a file of rows is written', () => {
 		const want = rows(3)
 		expect(parseNdjsonLines(ndjson(want).split('\n').concat(''))).toEqual(want)

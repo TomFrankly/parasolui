@@ -106,6 +106,13 @@ describe('formula functions', () => {
 		expect(styled.errors[0]?.message).toContain("isn't a text style")
 	})
 
+	it('joins text of more runs than a call takes arguments', () => {
+		const rich: FormulaValue = { type: 'richtext', value: Array.from({ length: 130_000 }, (_, i) => ({ text: 'a', ...(i % 2 && { bold: true }) })) }
+		const { value, errors } = runFormula('join([{{ref:r}}, "x"], {{ref:r}})', { registry: builtinFormulaRegistry, resolveVariable: () => rich })
+		expect(value).toBe(null)
+		expect(errors[0].message).toContain('100,000 characters')
+	})
+
 	it('keeps formatting when rich text is joined, and strips it for plain text functions', () => {
 		const joined = runFormula('bold("Hello") + " " + italic("there")', {
 			registry: builtinFormulaRegistry,

@@ -17,7 +17,11 @@ const digit = (c: string | undefined) => (c === undefined ? 0 : DIGITS.indexOf(c
 /** True for a usable key: base-62 digits only, not empty, no trailing '0'. */
 export function isKey(key: unknown): key is string {
 	if (typeof key !== 'string' || !key.length || key.endsWith('0')) return false
-	for (const c of key) if (DIGITS.indexOf(c) < 0) return false
+	for (let i = 0; i < key.length; i++) {
+		const c = key.charCodeAt(i)
+		// 0-9, A-Z, a-z
+		if (!((c > 47 && c < 58) || (c > 64 && c < 91) || (c > 96 && c < 123))) return false
+	}
 	return true
 }
 
@@ -94,8 +98,8 @@ export function longestRun(keys: (string | null)[]): number[] {
 		tails[lo] = i
 	})
 	const out: number[] = []
-	for (let i = tails.at(-1) ?? -1; i >= 0; i = prev[i]) out.unshift(i)
-	return out
+	for (let i = tails.at(-1) ?? -1; i >= 0; i = prev[i]) out.push(i)
+	return out.reverse()
 }
 
 const WIDTH = 11 // 62^11 > 2^64: every double fits

@@ -58,7 +58,7 @@
 			<ParasolIcon name="lucide:search" class="size-3.5 shrink-0 text-muted-foreground" />
 			<!-- focus-ok: the field's own border shows focus (the label's focus-within), as the picker's search -->
 			<!-- svelte-ignore a11y_autofocus -->
-			<input bind:this={input} type="search" autocomplete="off" spellcheck="false" placeholder="Search {label.toLowerCase()}s" bind:value={typed} autofocus oncompositionstart={() => (composing = true)} oncompositionend={() => (composing = false)} {@attach keepCaret} data-testid="{testid}-search" />
+			<input class="parasol-field-text" bind:this={input} type="search" autocomplete="off" spellcheck="false" placeholder="Search {label.toLowerCase()}s" bind:value={typed} autofocus oncompositionstart={() => (composing = true)} oncompositionend={() => (composing = false)} {@attach keepCaret} data-testid="{testid}-search" />
 			{#if typed}
 				<button type="button" class="parasol-picker-wait-clear parasol-focus" aria-label="Clear the search" onclick={() => ((typed = ''), input?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 			{/if}
@@ -118,9 +118,11 @@
 		margin-inline-end: calc(-1 * var(--parasol-space-1));
 		border-radius: var(--parasol-radius-4);
 		color: var(--muted-foreground);
-		&:hover {
-			color: var(--foreground);
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover {
+				color: var(--foreground);
+				background: var(--parasol-tint-hover);
+			}
 		}
 	}
 	.parasol-picker-wait-grid {

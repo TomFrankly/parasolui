@@ -2,9 +2,10 @@
 // asked as the screen moves (ahead in the direction of travel), view states remembered, the rows
 // before kept on screen, writes shown at once and taken back when the server says no, undo, and a
 // row's page loaded when opened and saved after a pause.
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuerySource, type QueryTransport } from './query.svelte'
 import { MemorySource } from './memory.svelte'
+import { SaveRefused } from '@parasolui/ui/unsaved'
 import { answerFromSource, runQuery, makeView, type Field, type PageQuery, type QueryRequest } from '../core'
 
 const FIELDS: Field[] = [
@@ -27,7 +28,7 @@ function transport(src: MemorySource, opts: { failWrites?: boolean } = {}) {
 		query: async (req) => (asked.push(req), answerFromSource(src, req)),
 		records: async (req) => ({ rows: req.ids.map((id) => ({ id, values: Object.fromEntries(src.fields.map((f) => [f.id, src.cell(id, f.id).value])) })), labels: {}, bodies: req.body ? Object.fromEntries(req.ids.map((id) => [id, { type: 'doc', id }])) : undefined }),
 		write: async (req) => {
-			if (opts.failWrites) throw new Error('no')
+			if (opts.failWrites) throw new SaveRefused('no')
 			src.write(req.edits)
 			return { rows: [], labels: {} }
 		},
@@ -72,6 +73,32 @@ describe('QuerySource', () => {
 		expect(asked[asked.length - 1].windows).toEqual([{ offset: 250, limit: 100 }])
 	})
 
+	it('a server that sends fewer rows than asked for (a limit of its own): the rest is asked for too', async () => {
+		// Whole pages, and one cut in the middle.
+		for (const most of [100, 130]) {
+			const src = data(400)
+			const asked: QueryRequest[] = []
+			const cut = async (req: QueryRequest) => {
+				asked.push(req)
+				const a = answerFromSource(src, req)
+				return { ...a, windows: a.windows.map((w) => ({ ...w, rows: w.rows.slice(0, most) })) }
+			}
+			const s = new QuerySource('x', FIELDS, { query: cut }, { pageSize: 50, prefetch: 0 })
+			const want = runQuery(src, makeView(FIELDS, {})).rows
+			const shown = () => Array.from({ length: 400 }, (_, i) => s.rowAt(i))
+			s.want(0, 400)
+			for (let i = 0; i < 9; i++) await tick()
+			expect(shown(), String(most)).toEqual(want)
+			expect(asked.length, String(most)).toBe(4)
+			expect(s.inFlight).toBe(0)
+			// Asked again in place, no page keeps the rows it had before.
+			src.drop('r390')
+			src.put({ id: 'new', values: { name: 'a', n: 1 } }, { at: 0 })
+			s.applyChanges([{ row: 'r390', op: 'del' }])
+			for (let i = 0; i < 9; i++) await tick()
+			expect(shown(), String(most)).toEqual(runQuery(src, makeView(FIELDS, {})).rows)
+		}
+	})
 	it('remembers view states: going back shows the rows at once without asking', async () => {
 		const { t, asked } = transport(data(300))
 		const s = new QuerySource('x', FIELDS, t, { pageSize: 50 })
@@ -132,6 +159,46 @@ describe('QuerySource', () => {
 		expect(bad.error).toMatch(/save/)
 	})
 
+	it('loadBody fetches a page without opening it, rejects when it can’t, and asks again next time', async () => {
+		const { t } = transport(data(10))
+		const records = vi.spyOn(t, 'records')
+		const s = new QuerySource('x', FIELDS, t)
+		await Promise.all([s.loadBody('r1'), s.loadBody('r1')])
+		expect(s.body('r1')).toEqual({ type: 'doc', id: 'r1' })
+		await s.loadBody('r1')
+		expect(records).toHaveBeenCalledTimes(1)
+
+		records.mockRejectedValueOnce(new Error('offline'))
+		await expect(s.loadBody('r2')).rejects.toThrow('offline')
+		await s.loadBody('r2')
+		expect(s.body('r2')).toEqual({ type: 'doc', id: 'r2' })
+		// Typed while it's asked again: what was typed stays.
+		records.mockRejectedValueOnce(new Error('offline'))
+		await expect(s.loadBody('r3')).rejects.toThrow('offline')
+		const again = s.loadBody('r3')
+		s.setBody('r3', { type: 'doc', typed: true })
+		await again
+		expect(s.body('r3')).toEqual({ type: 'doc', typed: true })
+	})
+
+	it('a page that can’t be read isn’t an empty one: it says why, isn’t asked for on every read, and loads on the next try', async () => {
+		const { t } = transport(data(10))
+		const records = vi.spyOn(t, 'records').mockRejectedValue(new Error('offline'))
+		const s = new QuerySource('x', FIELDS, t)
+		expect(s.bodyLoaded('r1')).toBe(false)
+		expect(s.bodyError('r1')).toBe(null)
+		await vi.waitFor(() => expect(s.bodyError('r1')).toBe('offline'))
+		expect(s.bodyLoaded('r1')).toBe(false)
+		expect(s.body('r1')).toBe(null)
+		await tick()
+		expect(records).toHaveBeenCalledTimes(1)
+		records.mockRestore()
+		await s.loadBody('r1')
+		expect(s.bodyError('r1')).toBe(null)
+		expect(s.bodyLoaded('r1')).toBe(true)
+		expect(s.body('r1')).toEqual({ type: 'doc', id: 'r1' })
+	})
+
 	it('loads a page when opened and saves once after typing stops', async () => {
 		vi.useFakeTimers()
 		try {
@@ -162,5 +229,116 @@ describe('QuerySource', () => {
 		}
 		expect(s.held.length).toBeLessThanOrEqual(6)
 		expect(s.valuesHeld).toBeLessThanOrEqual((6 * 2 + 4) * 50)
+	})
+})
+
+describe('QuerySource property settings and pictures', () => {
+	it('keeps a property change at once and sends it to saveField; without it there is no updateField', async () => {
+		const sent: unknown[] = []
+		const s = new QuerySource('x', structuredClone(FIELDS), { ...transport(data(3)).t, saveField: async (w) => void sent.push(w) })
+		s.updateField!('n', { coverHeight: { ratio: 2.5 } })
+		expect(s.fields.find((f) => f.id === 'n')?.coverHeight).toEqual({ ratio: 2.5 })
+		expect(sent).toEqual([{ db: 'x', field: { id: 'n', name: 'N', type: 'number', coverHeight: { ratio: 2.5 } }, patch: { coverHeight: { ratio: 2.5 } } }])
+		expect(new QuerySource('x', FIELDS, transport(data(3)).t).updateField).toBeUndefined()
+	})
+
+	it('puts a picture through putImage and keeps the value it answers', async () => {
+		const src = data(3)
+		const stored = { src: 'https://files.example/a.png' }
+		const putImage = vi.fn(async () => stored)
+		const s = new QuerySource('x', FIELDS, { ...transport(src).t, putImage })
+		s.setQuery(Q())
+		s.want(0, 3)
+		await vi.waitFor(() => expect(s.has('r0')).toBe(true))
+		await s.putImage!('r0', 'name', new Blob(['x']))
+		expect(putImage).toHaveBeenCalledWith(expect.objectContaining({ db: 'x', row: 'r0', field: 'name' }))
+		expect(s.cell('r0', 'name').value).toEqual(stored)
+	})
+})
+
+describe('QuerySource as the page leaves', () => {
+	afterEach(() => localStorage.clear())
+	const leave = () => window.dispatchEvent(new Event('pagehide'))
+	const page = (text: string) => ({ type: 'doc', text })
+	/** A database on the device. `closed`: the tab went before its messages arrived. */
+	function database() {
+		const src = data(5)
+		const bodies: Record<string, unknown> = { r1: page('Before') }
+		const open = (keepUnsaved?: string) => {
+			let closed = false
+			const never = new Promise<never>(() => {})
+			const s = new QuerySource(
+				'x',
+				structuredClone(FIELDS),
+				{
+					query: async (req) => answerFromSource(src, req),
+					records: async (req) => ({ rows: req.ids.map((id) => ({ id, values: Object.fromEntries(src.fields.map((f) => [f.id, src.cell(id, f.id).value])) })), labels: {}, bodies: req.body ? Object.fromEntries(req.ids.map((id) => [id, structuredClone(bodies[id] ?? null)])) : undefined }),
+					write: async (req) => (closed ? never : (src.write(req.edits), { rows: [], labels: {} })),
+					saveBody: async (w) => (closed ? never : void (bodies[w.row] = structuredClone(w.doc))),
+				},
+				{ keepUnsaved, bodyDelay: 60_000 },
+			)
+			return { s, close: () => ((closed = true), leave()) }
+		}
+		return { src, bodies, open }
+	}
+
+	it('sends the pages still waiting', async () => {
+		const db = database()
+		const { s } = db.open()
+		await s.loadBody('r1')
+		s.setBody('r1', page('Typed'))
+		leave()
+		await tick()
+		expect(db.bodies.r1).toEqual(page('Typed'))
+	})
+
+	it('keepUnsaved: what never arrived is sent on the next visit, before anything is read', async () => {
+		const db = database()
+		const { s, close } = db.open('app')
+		s.want(0, 5)
+		await s.loadBody('r1')
+		await tick()
+		s.setBody('r1', page('Last words'))
+		close()
+		s.write([{ row: 'r2', field: 'name', value: 'Renamed' }])
+		leave()
+		expect(db.bodies.r1).toEqual(page('Before'))
+		const next = db.open('app').s
+		await next.loadBody('r1')
+		expect(next.body('r1')).toEqual(page('Last words'))
+		expect(db.src.cell('r2', 'name').value).toBe('Renamed')
+	})
+
+	it('keepUnsaved: never goes over what was saved elsewhere since', async () => {
+		const db = database()
+		const { s, close } = db.open('app')
+		s.want(0, 5)
+		await s.loadBody('r1')
+		await tick()
+		s.setBody('r1', page('Older'))
+		close()
+		s.write([{ row: 'r2', field: 'name', value: 'Older' }])
+		leave()
+		db.bodies.r1 = page('Newer')
+		db.src.write([{ row: 'r2', field: 'name', value: 'Newer' }])
+		const next = db.open('app').s
+		await next.loadBody('r1')
+		expect(next.body('r1')).toEqual(page('Newer'))
+		expect(db.src.cell('r2', 'name').value).toBe('Newer')
+	})
+
+	it('keepUnsaved: keeps nothing once saved, and flush waits for what is on its way', async () => {
+		const db = database()
+		const { s } = db.open('saved')
+		s.want(0, 5)
+		await tick()
+		s.write([{ row: 'r2', field: 'name', value: 'Renamed' }])
+		s.setBody('r1', page('Typed'))
+		await s.flush()
+		expect(db.bodies.r1).toEqual(page('Typed'))
+		expect(db.src.cell('r2', 'name').value).toBe('Renamed')
+		leave()
+		expect(Object.keys(localStorage).filter((k) => k.startsWith('saved'))).toEqual([])
 	})
 })

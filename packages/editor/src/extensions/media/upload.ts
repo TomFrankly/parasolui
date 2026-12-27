@@ -1,8 +1,9 @@
 /**
  * Pictures and clips: paste one, drop one, or pick a file. The file goes to the editor's uploader
  * (its `services.uploads`, or the default set with setUploader), which answers with what the
- * document stores. While a file is on its way a placeholder marks where it will land, so typing
- * meanwhile doesn't move it.
+ * document stores. The app's uploader gets the file already cleaned, unless it asks for it `raw`.
+ * While a file is on its way a placeholder marks where it will land, so typing meanwhile doesn't
+ * move it.
  *
  * Files are taken before any other paste handler.
  */
@@ -10,8 +11,8 @@ import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { servicesOf } from '../../core/runtime';
-import { afterBlock } from '../../model/blocks';
-import { resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
+import { afterBlock, underTable } from '../../model/blocks';
+import { defaults, resolveServices, setDefault, type Uploader, type Uploads } from '../../core/services';
 
 export type { Uploader } from '../../core/services';
 
@@ -26,46 +27,129 @@ export function mediaType(file: File): string | null {
 	return known.includes(file.type) ? file.type : (byExt ?? null);
 }
 
-/** Sets where pictures and clips go (an app's server, a store), for every editor not given its own `services.uploads`. */
-export const setUploader = (u: Uploader): void => setDefault('uploads', { upload: u });
+/**
+ * By default a file is kept in the document itself, as a data URL: fine for a demo, heavy for big
+ * clips. Apps set their own. It's checked and cleaned first (an SVG's scripts, a photo's location):
+ * whoever the document is shared with gets the file too.
+ */
+const dataUrl: Uploader = async (file) => {
+	const { cleanFile } = await import('@parasolui/uploads/take');
+	const clean = await cleanFile(file, file.name, { kinds: ['image', 'svg', 'video'], others: 'keep' });
+	if (!(clean instanceof File)) throw new Error(clean.message);
+	return new Promise((resolve, reject) => {
+		const r = new FileReader();
+		r.onload = () => resolve(String(r.result));
+		r.onerror = () => reject(new Error(`Couldn't read ${file.name || 'the file'}`));
+		r.readAsDataURL(clean);
+	});
+};
 
-/** Keeps a file, and resolves to what the document stores. Rejects with a sentence to show. */
-export async function upload(file: File, uploads?: Uploads): Promise<string> {
-	const type = mediaType(file);
-	if (!type) throw new Error(`${file.name || 'That file'} isn't an image or a clip this can keep (png, jpg, gif, webp, avif, svg, mp4, webm, mov)`);
-	return (uploads ?? resolveServices().uploads).upload(file, type);
+// Raw: it does its own, stricter check.
+defaults.uploads = { upload: dataUrl, raw: true };
+
+/**
+ * Sets where pictures and clips go (an app's server, a store), for every editor not given its own
+ * `services.uploads`. `options` are the same as there: `metadata: 'keep'` leaves a photo's location in,
+ * and `raw` gives the uploader each file as it was dropped.
+ */
+export const setUploader = (u: Uploader, options: Pick<Uploads, 'metadata' | 'raw'> = {}): void => setDefault('uploads', { ...options, upload: u });
+
+const notMedia = (file: File) => new Error(`${file.name || 'That file'} isn't an image or a clip this can keep (png, jpg, gif, webp, avif, svg, mp4, webm, mov)`);
+
+/** A file as the app's uploader gets it: checked and cleaned. Rejects with a sentence to show. */
+async function cleaned(file: File, metadata: Uploads['metadata']): Promise<File> {
+	const code = await import('@parasolui/uploads/any').catch((): null => null);
+	// Never kept unchecked: a photo's location would go with it.
+	if (!code) throw new Error(`${file.name || 'The file'} couldn’t be checked, so it wasn’t added. Try again.`);
+	const clean = await code.cleanAny(file, file.name, { metadata });
+	if (!(clean instanceof File)) throw new Error(clean.message);
+	return clean;
 }
 
-type Pending = { add: { id: object; pos: number; label: string } } | { remove: { id: object } };
-const pendingKey = new PluginKey<DecorationSet>('editor-uploads');
+/** A kept file: the one the uploader got, and what it answered. */
+type Kept = { file: File; type: string; src: string };
 
-/** The "Saving …" markers, kept in place as the document changes around them. */
+/** `clean`: the file, checked and cleaned. */
+async function keep(file: File, keeper: Uploads, clean = () => cleaned(file, keeper.metadata)): Promise<Kept> {
+	if (!mediaType(file) && !keeper.files) throw notMedia(file);
+	const given = keeper.raw ? file : await clean();
+	const type = mediaType(given) ?? (given.type || 'application/octet-stream');
+	// Named as a picture, and really something else.
+	if (!keeper.files && !/^(image|video)\//.test(type)) throw notMedia(file);
+	return { file: given, type, src: await keeper.upload(given, type) };
+}
+
+/** Keeps a file, and resolves to what the document stores. Rejects with a sentence to show. */
+export const upload = async (file: File, uploads?: Uploads): Promise<string> => (await keep(file, uploads ?? resolveServices().uploads)).src;
+
+/** A file on its way: where it will land, and its "Saving …" marker. */
+type Place = { id: object; pos: number; el: HTMLElement | null };
+type Pending = { add: { id: object; pos: number; label: string | null } } | { remove: { id: object } } | { after: { pos: number; end: number } };
+type Places = { places: Place[]; shown: DecorationSet };
+const pendingKey = new PluginKey<Places>('editor-uploads');
+
+/**
+ * The "Saving …" markers, kept in place as the document changes around them. A place is a position
+ * carried through every change, so when what was around it is moved, deleted or replaced, the file
+ * still lands beside where that was.
+ */
 export function pendingPlugin(): Plugin {
-	return new Plugin<DecorationSet>({
+	return new Plugin<Places>({
 		key: pendingKey,
 		state: {
-			init: () => DecorationSet.empty,
-			apply(tr, set) {
-				set = set.map(tr.mapping, tr.doc);
+			init: () => ({ places: [], shown: DecorationSet.empty }),
+			apply(tr, was) {
 				const action = tr.getMeta(pendingKey) as Pending | undefined;
+				if (!action && (!tr.docChanged || !was.places.length)) return was;
+				let places = was.places.map((p) => {
+					// Files still on their way to the place one just took: they go after it, not away with the line it replaced.
+					const pos = action && 'after' in action && p.pos === action.after.pos ? action.after.end : tr.mapping.map(p.pos, -1);
+					return { ...p, pos: Math.min(pos, tr.doc.content.size) };
+				});
 				if (action && 'add' in action) {
-					const el = document.createElement('div');
-					el.className = 'ref-uploading';
-					el.textContent = action.add.label;
-					set = set.add(tr.doc, [Decoration.widget(action.add.pos, el, { id: action.add.id, side: -1 })]);
-				} else if (action && 'remove' in action) {
-					set = set.remove(set.find(undefined, undefined, (spec) => spec.id === action.remove.id));
-				}
-				return set;
+					const el = action.add.label === null ? null : document.createElement('div');
+					if (el) {
+						el.className = 'ref-uploading';
+						el.textContent = action.add.label;
+					}
+					places = [...places, { id: action.add.id, pos: action.add.pos, el }];
+				} else if (action && 'remove' in action) places = places.filter((p) => p.id !== action.remove.id);
+				const shown = DecorationSet.create(tr.doc, places.flatMap((p) => (p.el ? [Decoration.widget(afterBlock(tr.doc.resolve(p.pos)), p.el, { id: p.id, side: -1 })] : [])));
+				return { places, shown };
 			},
 		},
-		props: { decorations: (state) => pendingKey.getState(state) },
+		props: { decorations: (state) => pendingKey.getState(state)?.shown },
 	});
 }
 
-const nodeFor = (view: EditorView, file: File, src: string): Node => {
-	const { nodes } = view.state.schema;
-	return mediaType(file)?.startsWith('video/') ? nodes.video.create({ src }) : nodes.image.create({ src, alt: file.name.replace(/\.[^.]+$/, '') });
+/**
+ * Holds a place while something is read or chosen, with nothing shown there. The function it gives
+ * says where that place is now, and lets it go; null when its page was closed or another one opened.
+ */
+export function holdPlace(view: EditorView, pos: number): () => number | null {
+	const id = {};
+	const places = () => (view.isDestroyed ? undefined : pendingKey.getState(view.state)?.places);
+	if (!places()) return () => (view.isDestroyed ? null : Math.min(pos, view.state.doc.content.size));
+	view.dispatch(view.state.tr.setMeta(pendingKey, { add: { id, pos, label: null } } satisfies Pending).setMeta('addToHistory', false));
+	return () => {
+		const found = places()?.find((p) => p.id === id);
+		if (!found) return null;
+		view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending).setMeta('addToHistory', false));
+		return found.pos;
+	};
+}
+
+/** The block for a kept file. `media`: it was dropped as a picture or a clip, by its name or type. */
+const nodeFor = (view: EditorView, { file, type, src }: Kept, media: boolean): Node => {
+	const { nodes, marks } = view.state.schema;
+	if (!media || !/^(image|video)\//.test(type)) {
+		// Another kept file (Uploads.files): the app's own block for it, or a line linking to it, named after it.
+		const own = servicesOf(view.state).uploads.fileNode?.(file, src, view.state.schema);
+		if (own) return own;
+		const name = file.name || 'File';
+		return nodes.paragraph.create(null, marks.link ? view.state.schema.text(name, [marks.link.create({ href: src })]) : view.state.schema.text(name));
+	}
+	return type.startsWith('video/') ? nodes.video.create({ src }) : nodes.image.create({ src, alt: file.name.replace(/\.[^.]+$/, '') });
 };
 
 /**
@@ -74,8 +158,12 @@ const nodeFor = (view: EditorView, file: File, src: string): Node => {
  */
 export function insertFiles(view: EditorView, files: File[], pos: number | null, onerror: (message: string) => void): void {
 	const uploads = servicesOf(view.state).uploads;
+	// Several files land in the order they were picked, however long each takes.
+	let before: Promise<void> = Promise.resolve();
+	// They're cleaned one at a time, so a folder of photos isn't all in memory at once.
+	let turn: Promise<unknown> = Promise.resolve();
 	for (const file of files) {
-		if (!mediaType(file)) {
+		if (!mediaType(file) && !uploads.files) {
 			onerror(`${file.name || 'That file'} isn't an image or a clip this can keep`);
 			continue;
 		}
@@ -83,52 +171,78 @@ export function insertFiles(view: EditorView, files: File[], pos: number | null,
 		// A marker at the end of the caret's block (or at the drop point) holds the place.
 		const { $from } = view.state.selection;
 		const at = pos ?? afterBlock($from);
+		const inCell = pos === null && /cell$/.test($from.node(-1)?.type.spec.tableRole ?? '');
 		view.dispatch(view.state.tr.setMeta(pendingKey, { add: { id, pos: at, label: `Saving ${file.name || 'file'}…` } } satisfies Pending).setMeta('addToHistory', false));
-		upload(file, uploads).then(
-			(src) => {
-				if (view.isDestroyed) return;
-				const found = pendingKey.getState(view.state)?.find(undefined, undefined, (spec) => spec.id === id)[0];
-				const tr = view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending);
-				if (!found) return view.dispatch(tr);
-				const node = nodeFor(view, file, src);
-				view.dispatch(tr);
+		const kept = keep(file, uploads, () => {
+			const mine = turn.then(() => cleaned(file, uploads.metadata));
+			turn = mine.catch(() => {});
+			return mine;
+		});
+		kept.catch(() => {}); // it is heard below, on the file's turn
+		before = before.then(() => kept).then(
+			(kept) => {
+				const found = view.isDestroyed ? undefined : pendingKey.getState(view.state)?.places.find((p) => p.id === id);
+				if (!found) {
+					// The page was closed, or another one opened in its place.
+					onerror(`${file.name || 'The file'} was saved after its page was closed, so it isn’t on the page.`);
+					uploads.unplaced?.(kept.file, kept.src);
+					return;
+				}
+				const node = nodeFor(view, kept, !!mediaType(file));
+				view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending));
+				const at = afterBlock(view.state.doc.resolve(found.pos));
 				// Pasted or dropped on an empty line: the picture takes the line's place.
-				const before = view.state.doc.resolve(found.from).nodeBefore;
+				const before = view.state.doc.resolve(at).nodeBefore;
 				const emptyLine = !!before && before.isTextblock && before.content.size === 0 && !before.type.spec.code;
-				insertBlocksAt(view, emptyLine ? found.from - before.nodeSize : found.from, found.from, node);
+				insertBlocksAt(view, emptyLine ? at - before.nodeSize : at, at, node, found.pos);
+				if (inCell) onerror(underTable(node.type.name === 'image'));
 			},
 			(e: Error) => {
-				if (view.isDestroyed) return;
-				view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending).setMeta('addToHistory', false));
+				if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(pendingKey, { remove: { id } } satisfies Pending).setMeta('addToHistory', false));
 				onerror(e.message);
 			},
 		);
 	}
 }
 
-function insertBlocksAt(view: EditorView, from: number, to: number, node: Node) {
+function insertBlocksAt(view: EditorView, from: number, to: number, node: Node, place: number) {
 	const atEnd = to >= view.state.doc.content.size;
 	// Always leave a line to type on under a picture or a clip at the end.
-	view.dispatch(view.state.tr.replaceWith(from, to, atEnd ? [node, view.state.schema.nodes.paragraph.create()] : [node]).scrollIntoView());
+	const after = { pos: place, end: from + node.nodeSize };
+	view.dispatch(view.state.tr.replaceWith(from, to, atEnd ? [node, view.state.schema.nodes.paragraph.create()] : [node]).setMeta(pendingKey, { after } satisfies Pending).scrollIntoView());
 }
 
-const filesOf = (data: DataTransfer | null): File[] => [...(data?.files ?? [])].filter((f) => f.size > 0);
+/** The files in a paste or a drop; `onerror` hears about each empty one, which nothing would show. */
+function filesOf(data: DataTransfer | null, onerror: (message: string) => void): File[] {
+	const all = [...(data?.files ?? [])];
+	for (const f of all) if (!f.size) onerror(`${f.name || 'That file'} is empty, so it wasn’t added.`);
+	return all.filter((f) => f.size > 0);
+}
+
+/** Whether HTML says anything besides its pictures. */
+function htmlHasText(html: string): boolean {
+	if (!html) return false;
+	const doc = document.implementation.createHTMLDocument('');
+	doc.body.innerHTML = html;
+	for (const el of doc.body.querySelectorAll('style, script, title')) el.remove();
+	return !!doc.body.textContent?.trim();
+}
 
 /** Pasted and dropped files, taken before any other handler but the HTML cleaning and picture-only HTML sees the paste. */
 export function filesHandlers(onerror: (message: string) => void) {
 	return {
 		handlePaste(view: EditorView, event: ClipboardEvent) {
-			const files = filesOf(event.clipboardData);
+			const files = filesOf(event.clipboardData, onerror);
 			if (!files.length) return false;
 			// A copied spreadsheet or document comes with a picture of itself; its text is the better paste.
-			if (event.clipboardData?.getData('text/plain') && !files.some((f) => mediaType(f)?.startsWith('video/')) && event.clipboardData.getData('text/html') && !/<img/i.test(event.clipboardData.getData('text/html'))) return false;
+			if (!files.some((f) => mediaType(f)?.startsWith('video/')) && htmlHasText(event.clipboardData?.getData('text/html') ?? '')) return false;
 			event.preventDefault();
 			insertFiles(view, files, null, onerror);
 			return true;
 		},
 		handleDrop(view: EditorView, event: DragEvent, _slice: unknown, moved: boolean) {
 			if (moved) return false;
-			const files = filesOf(event.dataTransfer);
+			const files = filesOf(event.dataTransfer, onerror);
 			if (!files.length) return false;
 			event.preventDefault();
 			const hit = view.posAtCoords({ left: event.clientX, top: event.clientY });

@@ -165,6 +165,8 @@ of `SettingRow`s. It goes in the shell's `overlay`, opened from Settings at the 
   other themes) and the look (`createLook`) under it. It takes the app's `theme` and `look`. With
   `oncustomize`, the look is one row whose Customize… opens the `ThemeMenu` on its Look page, beside
   the app, so each change shows as it's made (`apps/starter` does this).
+- **A look on part of a page** (a demo app inside a landing page): `applyLook(look, element)`, and the
+  app imports `parasol-nested-looks.css` in place of `parasol.css`.
 - **A setting of your own** is a `SettingRow` with its control at the end: a `Select` for one of
   several options, a `Switch` for on or off, never a `SegmentedControl` (design rule 65).
 
@@ -322,6 +324,8 @@ its answer is a `ChatTurn`.
 - `ChatActions` under an answer has Copy (`copy`) and Ask again (`onagain`); under a question, in
   `ChatBubble`'s `actions` snippet with `align="end"`, Rewind (`onrewind`).
 - `ChatComposer`'s `onsubmit` gets the text; while `running`, Send is Stop and calls `onstop`.
+  Return the promise of a send that can fail: the text stays until it resolves, and stays put if it
+  rejects or resolves to `false`. Clear the files you hold for it at the same point.
 
 <!-- recipe: chat.svelte -->
 ```svelte

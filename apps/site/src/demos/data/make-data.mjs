@@ -1,5 +1,8 @@
 // Makes the Database demo's data: the Parasol Bench's first artworks (the Art Institute of
-// Chicago's public-domain works, CC0) as artworks.json beside this file. A row keeps its picture's
+// Chicago's public-domain works, CC0) as artworks.json beside this file, and their artists (the
+// bench's people, from Wikidata, CC0) as artists.json. An artwork's `artists` holds its artists' ids,
+// in the bench's order (its artwork–artist links); `artist` keeps the museum's name for the first,
+// as text, for the page's Data views section. A row keeps its picture's
 // place in the bench's media (the demo shows the bench's own pictures, as the Data views section
 // does), and a small WebP of each goes in apps/site/public/demos/data/ for a build without the
 // bench's data.
@@ -23,6 +26,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../..");
 const data = resolve(process.argv[2] ?? join(root, "apps/bench/data"));
 const out = join(here, "artworks.json");
+const outArtists = join(here, "artists.json");
 const pictures = join(root, "apps/site/public/demos/data");
 
 /** How many artworks: the Data views section's first rows (FIRST_ROWS). */
@@ -79,6 +83,26 @@ function century(year) {
 		: `${ordinal(Math.floor(-year / 100) + 1)} century BCE`;
 }
 
+// The bench's people, places and styles, by id: an artist's nationality, birthplace and movements are links to them.
+const byId = (path) =>
+	new Map(read(path).rows.map((r) => [r.id, r.values]));
+const people = byId(index.files.people?.path ?? "people.json");
+const places = byId(index.files.places?.path ?? "places.json");
+const styles = byId(index.files.styles?.path ?? "styles.json");
+/** The names a list of the bench's links (`place:Q30`) points at, in order, each once. */
+const names = (links, from) => [
+	...new Set(
+		(Array.isArray(links) ? links : links ? [links] : [])
+			.map((l) => from.get(String(l).slice(String(l).indexOf(":") + 1))?.name)
+			.filter(Boolean),
+	),
+];
+/** An artwork's artists' ids, from its links (`person:Q203643`). */
+const artistIds = (v) =>
+	(v.artists ?? [])
+		.map((l) => String(l).replace(/^person:/, ""))
+		.filter((id) => people.has(id));
+
 // The bench's first artworks, in its order: the same rows the page's Data views section starts on,
 // so the hero and that section show one collection.
 const order = rows.slice(0, COUNT);
@@ -119,6 +143,7 @@ const artworks = order.map((r) => {
 			alt: v.altText || undefined,
 		},
 		artist: v.artistTitle || undefined,
+		artists: artistIds(v),
 		dateDisplay: v.dateDisplay || undefined,
 		year: v.dateStart,
 		century: century(v.dateStart),
@@ -134,10 +159,37 @@ const artworks = order.map((r) => {
 	return { id: r.id, values };
 });
 
+// Their artists, in the order the artworks first name them.
+const seen = [...new Set(artworks.flatMap((a) => a.values.artists))];
+const artists = seen.map((id) => {
+	const p = people.get(id);
+	return {
+		id,
+		values: {
+			name: p.name,
+			description: p.description || undefined,
+			born: p.birthYear ?? undefined,
+			died: p.deathYear ?? undefined,
+			century: century(p.birthYear) ?? undefined,
+			nationality: names(p.nationality, places),
+			movements: names(p.movements, styles),
+			birthplace: names(p.birthPlace, places)[0],
+			aic: p.aicId ?? undefined,
+		},
+	};
+});
+
 const source =
 	"Art Institute of Chicago, open access (CC0): https://www.artic.edu/open-access";
 writeFileSync(out, JSON.stringify({ source, rows: artworks }) + "\n");
+writeFileSync(
+	outArtists,
+	JSON.stringify({
+		source: "Wikidata (CC0) and the Art Institute of Chicago, through the Parasol Bench",
+		rows: artists,
+	}) + "\n",
+);
 const left = readdirSync(pictures).length;
 console.log(
-	`${artworks.length} artworks → ${out}; ${left} pictures → ${pictures}`,
+	`${artworks.length} artworks → ${out}; ${artists.length} artists → ${outArtists}; ${left} pictures → ${pictures}`,
 );

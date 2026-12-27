@@ -41,15 +41,17 @@
 	import { TableOfContentsMenu } from '@parasolui/ui/table-of-contents'
 	import type { CoverHeight } from '@parasolui/ui/cover'
 	import { COVER_NEIGHBORS, decodedPictures, pictureOf, savingData, srcOf } from '@parasolui/ui/picture'
-	import { DetailFields, PrevNext, shellTooltip, type DetailField } from '@parasolui/ui/desktop'
+	import { ErrorCard } from '@parasolui/ui/error-card'
+	import { DetailFields, PrevNext, shellTooltip } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
 	import type PageEditor from '@parasolui/editor/page-editor'
-	import { pageEditor } from './page-editor'
-	import { isOverride, isUnlisted, orderAt, type Field, type Value } from '../core/model'
+	import { blankText, pageEditor } from './page-editor'
+	import { isUnlisted, orderAt, type Field, type Value } from '../core/model'
 	import { openIn } from '../core/view'
-	import { copyValueText, iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'
+	import { iconField, rowIconUpload, setRowIcon, writable } from '../core/commands'
 	import { isIconCell } from '../core/model'
 	import CellEditor from '../parts/CellEditor.svelte'
+	import { FieldEdit } from '../parts/field-edit.svelte'
 	import CellValue from '../parts/CellValue.svelte'
 	import ImageSlot from '../parts/ImageSlot.svelte'
 	import PageShell from './PageShell.svelte'
@@ -57,6 +59,7 @@
 	import HeadingPathBar from './HeadingPathBar.svelte'
 	import type { SectionStep } from '@parasolui/editor'
 	import { Staged } from './staged.svelte'
+	import { pictureSlot, propLines } from './prop-lines'
 	import { paneEasing } from '@parasolui/ui/motion'
 	import type { PageWriting } from './writing'
 
@@ -220,37 +223,24 @@
 	/**
 	 * The cover's height is the source's (on its cover field), so every page shows it the same. Set
 	 * wherever the cover can be changed: it's the cover's look, as its framing is, so a source whose
-	 * properties are fixed (a read-only one) still sets it.
+	 * properties are fixed (`can.editFields: false`) still sets it, unless it says it doesn't keep it
+	 * (`can.coverHeight: false`).
 	 */
 	const setCoverHeight = $derived(
-		coverField && vm.source.updateField
+		coverField && vm.source.updateField && vm.source.can.coverHeight !== false
 			? (h: CoverHeight) => {
-					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }) }
+					const kept = { ...(h.size !== undefined && { size: h.size }), ...(h.collapsed && { collapsed: true }), ...(h.ratio && { ratio: h.ratio }) }
 					keepFocus()
 					vm.source.updateField?.(coverField.id, { coverHeight: Object.keys(kept).length ? kept : undefined })
 				}
 			: undefined,
 	)
-	/** Types whose value has controls of its own. */
-	// A picture is live too: in a button its double-click would edit, not open it large (rule 96).
-	const LIVE = new Set(['checkbox', 'url', 'ref', 'image'])
-	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	/** A picture the source can store (`putImage`) is changed in place: dropped, pasted or picked. */
-	const slot = (f: Field) => f.type === 'image' && !f.computed && !!vm.source.putImage
-	/** The properties as the kit's list: a value is a button that edits it, or, with controls of its own, has Edit beside it (a tick box is its own editor). */
-	const propsOf = (list: Field[]) =>
-		list.map((f) => {
-			const data = vm.cell(id, f.id)
-			const none = empty(data.value)
-			if (slot(f)) return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live: true, editable: false, marked: isOverride(data), empty: false, field: f, data }
-			// A kind whose cell has a control of its own (a button) is live, value or not.
-			const own = !!vm.kind(f)?.live
-			const live = own || (LIVE.has(f.type) && !none)
-			return { key: f.id, label: f.name, icon: vm.icon(f), testid: `page-prop-${f.id}`, live, editable: !f.readOnly && !f.computed && !(live && f.type === 'checkbox' && !own), marked: isOverride(data), empty: none && !own && !data.error, copy: own ? '' : copyValueText(data.value, f, vm.kinds), field: f, data } satisfies DetailField & { field: Field; data: unknown }
-		})
-	const rowProps = $derived(propsOf(fields))
-	// A calculated value is always drawn by the snippet (Empty too), so every one sits at the same inset.
-	const calcProps = $derived(propsOf(calculated).map((p) => ({ ...p, empty: false, none: p.empty })))
+	const slot = (f: Field) => pictureSlot(vm, f)
+	const readProps = propLines(() => vm, () => id)
+	const readCalc = propLines(() => vm, () => id, true)
+	const rowProps = $derived(readProps(fields))
+	const calcProps = $derived(readCalc(calculated))
 	const calcOpen = $derived(!vm.view.calculatedClosed)
 	const calcId = $props.id()
 	const propsOpen = $derived(!vm.view.propertiesClosed)
@@ -260,14 +250,17 @@
 	// once, the rest a frame at a time, then the page's text, so a side peek's opening ease keeps its
 	// frames. A short page is drawn whole in its first frame.
 	const refsIn = (v: unknown) => 1 + (Array.isArray(v) ? v.length : 0)
+	const weights = $derived(propsOpen ? [...rowProps.map((p) => refsIn(p.data.value)), ...(calcOpen ? calcProps.map((p) => refsIn(p.data.value)) : [])] : [])
 	const staged = new Staged(
 		() => id,
-		() => (propsOpen ? [...rowProps.map((p) => refsIn(p.data.value)), ...(calcOpen ? calcProps.map((p) => refsIn(p.data.value)) : [])] : []),
+		() => weights,
 		{ wait: () => paneEasing.on },
 	)
-	const shownProps = $derived(staged.count >= rowProps.length ? rowProps : rowProps.slice(0, staged.count))
-	const shownCalc = $derived(staged.count <= rowProps.length ? [] : staged.count >= rowProps.length + calcProps.length ? calcProps : calcProps.slice(0, staged.count - rowProps.length))
-	let editing = $state<string | null>(null)
+	const drawn = $derived(staged.count)
+	const shownProps = $derived(drawn >= rowProps.length ? rowProps : rowProps.slice(0, drawn))
+	const shownCalc = $derived(drawn <= rowProps.length ? [] : drawn >= rowProps.length + calcProps.length ? calcProps : calcProps.slice(0, drawn - rowProps.length))
+	const fieldEdit = new FieldEdit(() => vm, () => id)
+	const editing = $derived(fieldEdit.field)
 	let page = $state<PageEditor>()
 	const Editor = $derived(pageEditor.current)
 	$effect.pre(() => {
@@ -308,27 +301,6 @@
 		typed = false
 		title = vm.title(id)
 	}
-	let fieldKey = ''
-	/** The value the field had when its editor opened, and whether typing has written over it. */
-	let fieldWas: { value: Value; written: boolean } | null = null
-	function startEdit(f: Field) {
-		editing = f.id
-		fieldKey = `field:${id}:${f.id}:${++edit}`
-		fieldWas = { value: $state.snapshot(vm.source.cell(id, f.id).value) as Value, written: false }
-	}
-	function live(f: Field, text: string) {
-		if (fieldWas) fieldWas.written = true
-		vm.source.writeText([{ row: id, field: f.id, text }], `Edit ${f.name}`, fieldKey)
-	}
-	function commit(f: Field, text: string) {
-		vm.source.writeText([{ row: id, field: f.id, text }], `Edit ${f.name}`, fieldKey)
-		editing = fieldWas = null
-	}
-	function cancel(f: Field) {
-		const was = fieldWas
-		if (was?.written) vm.source.write([was.value == null || was.value === '' ? { row: id, field: f.id, revert: true } : { row: id, field: f.id, value: was.value }], `Edit ${f.name}`, fieldKey)
-		editing = fieldWas = null
-	}
 	// A shown section's title is its heading: typing renames it (the editor hands back the new path).
 	let headTyped = $state<string | null>(null)
 	const shownTitle = $derived(sectionHead ? (headTyped ?? sectionHead.text) : title)
@@ -344,7 +316,7 @@
 		if (sectionHead) headTyped = null
 		else keepTitle()
 	}
-	// Drilling in starts at the section's top; coming back to the whole page keeps its heading in view (Bifocal's).
+	// Drilling in starts at the section's top; coming back to the whole page keeps its heading in view.
 	let shownWas: SectionStep[] | null = null
 	$effect(() => {
 		const now = sectionPath
@@ -364,12 +336,24 @@
 			if (heading) heading.scrollIntoView({ block: 'start' })
 		})
 	})
-	/** A click below the text (Notion's, Bifocal's): a new last line, in the shown section when there is one. */
+	/** A click below the text (as in Notion): a new last line, in the shown section when there is one. */
+	/** A page whose text can't be changed here and that has none (nor extensions that bring their own): no editor at all, not an empty one. */
+	const noText = (row: string) => vm.textLocked && blankText(vm.source.body?.(row)) && !(vm.source.editorExtensionsFor?.(row) ?? vm.source.editorExtensions)
 	function clickBelow(e: MouseEvent) {
 		if (e.target !== e.currentTarget) return
 		const text = (e.currentTarget as HTMLElement).querySelector('.ProseMirror')
+		if (vm.textLocked) return
 		if (text && e.clientY > text.getBoundingClientRect().bottom) page?.addLineAtEnd()
 		else page?.focus()
+	}
+	/**
+	 * A finger's tap under the page's end, past `.dv-body`: a new last line too. Not a mouse's press there, which the
+	 * editor's box selection answers, nor a tap in the margin beside the text, which would only raise the keyboard.
+	 */
+	function tapUnder(e: MouseEvent) {
+		if (vm.textLocked || !matchMedia('(hover: none) and (pointer: coarse)').matches) return
+		const text = (e.currentTarget as HTMLElement).querySelector('.ProseMirror')
+		if (text && e.clientY > text.getBoundingClientRect().bottom) page?.addLineAtEnd()
 	}
 	function key(e: KeyboardEvent) {
 		if (e.key === 'Escape' && !barOver && !editing && !(e.target as HTMLElement).closest('.pm-doc, textarea')) (e.preventDefault(), vm.close())
@@ -414,6 +398,7 @@
 	coverEditable={!!coverField}
 	oncover={putCover}
 	oncoverupload={putCover}
+	coverMetadata={vm.source.pictureMetadata}
 	coverHeight={coverOn?.coverHeight}
 	oncoverheight={setCoverHeight}
 	coverHeightLabel="Cover height for all pages"
@@ -423,7 +408,7 @@
 	page={id}
 	bind:title={() => shownTitle, setShownTitle}
 	bind:titleEl
-	titleReadonly={sectionHead ? !page : vm.primary?.readOnly}
+	titleReadonly={sectionHead ? !page : vm.primary?.readOnly || vm.readOnly}
 	titleBadge={sectionHead ? `H${sectionHead.level}` : undefined}
 	ontitleinput={titleInput}
 	ontitleblur={titleBlur}
@@ -434,9 +419,12 @@
 		if (e.key === 'Escape') (e.preventDefault(), sectionHead ? (headTyped = null) : undoTitle(), titleEl?.blur())
 	}}
 	onkeydown={key}
+	onblank={tapUnder}
 	after={body && !bodyFlows ? hostBody : undefined}
 	afterWide={bodyWide}
 	paper={paperOn}
+	desk={paperOn ? writing?.desk?.(id) : undefined}
+	bind:deskRepositioning={() => !!writing?.deskRepositioning?.on(id), (on) => writing?.deskRepositioning?.set(id, on)}
 	focus={focusOn}
 	barHidden={!!writing?.barHidden?.()}
 	text={writing?.text?.(id)}
@@ -444,7 +432,7 @@
 >
 	{#snippet bar()}
 		{#if barOver}{@render barOver()}{:else}
-		{#if as !== 'center' || stacked}<Button variant="ghost" size="icon-sm" aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
+		{#if as !== 'center' || stacked}<Button variant="ghost" size="icon-sm" data-stack-back={back ? '' : undefined} aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
 		{#if !stacked}<Button variant="ghost" size="icon-sm" aria-label={modeLabel} onclick={() => vm.open(id, as === 'page' ? peek : 'page')} data-testid="page-mode" {@attach shellTooltip({ text: modeLabel })}><!-- At the page's top-left, so its arrows point up-left and down-right (Lucide's, mirrored). --><ParasolIcon name={as === 'page' ? 'lucide:minimize-2' : 'lucide:maximize-2'} class="dv-mirror" /></Button>{/if}
 		{#if crumbs}<span class="flex min-w-0 flex-1 items-center">{@render crumbs()}</span>{:else}<span class="flex-1"></span>{/if}
 		<PrevNext position={at >= 0 ? formatOf(at + 1, vm.rowCount) : undefined} onprev={at > 0 ? () => vm.step(-1) : undefined} onnext={at >= 0 && at < vm.rowCount - 1 ? () => vm.step(1) : undefined} />
@@ -472,9 +460,9 @@
 				{#if vm.source.addRow || menu}<DropdownMenu.Separator />{/if}
 				{@render writing?.menu?.(id)}
 				<TableOfContentsMenu />
-				{#if vm.source.removeRows}
+				{#if vm.canRemove}
 					<DropdownMenu.Separator />
-					<DropdownMenu.Item variant="destructive" onSelect={() => (vm.close(), vm.removeRows([id]))} data-testid="page-delete"><ParasolIcon name="lucide:trash-2" />Delete</DropdownMenu.Item>
+					<DropdownMenu.Item variant="destructive" onSelect={() => (vm.close(), vm.removeRows([id]))} data-testid="page-delete"><ParasolIcon name="lucide:trash-2" />{vm.deleteWords?.label ?? 'Delete'}</DropdownMenu.Item>
 				{/if}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
@@ -483,20 +471,20 @@
 
 	{#if top && propsShown}{@render top()}{/if}
 	{#if propCount && propsShown && propertiesHere}
-	<section class="dv-props-group" aria-label="Properties" data-testid="page-properties">
-	<PageFold label="Properties" open={propsOpen} count={propCount} controls={propsId} ontoggle={() => (vm.view.propertiesClosed = propsOpen || undefined)} testid="page-properties-toggle" />
+	<section class="dv-props-group" aria-label={vm.words.Properties} data-testid="page-properties">
+	<PageFold label={vm.words.Properties} open={propsOpen} count={propCount} controls={propsId} ontoggle={() => (vm.view.propertiesClosed = propsOpen || undefined)} testid="page-properties-toggle" />
 	{#if propsOpen}
 	<div class="dv-props" id={propsId} data-no-box-select>
-		<DetailFields fields={shownProps} {editing} onedit={(p) => startEdit(p.field)} label={propsEditable ? propLabel : undefined}>
+		<DetailFields fields={shownProps} {editing} onedit={(p) => fieldEdit.start(p.field)} label={propsEditable ? propLabel : plainLabel}>
 			{#snippet value(p)}
 				{#if slot(p.field)}
-					<ImageSlot value={srcOf(p.data.value)} label={p.field.name} testid="page-image-{p.field.id}" onput={(file) => vm.source.putImage?.(id, p.field.id, file)} />
+					<ImageSlot value={srcOf(p.data.value)} label={p.field.name} metadata={vm.source.pictureMetadata} testid="page-image-{p.field.id}" onput={(file) => vm.source.putImage?.(id, p.field.id, file)} />
 				{:else}
 					<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} wrap lightbox muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!writable(vm.source, p.field.id) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />
 				{/if}
 			{/snippet}
 			{#snippet editor(p)}
-				<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} oncommit={(t) => commit(p.field, t)} oncancel={() => cancel(p.field)} onlive={(t) => live(p.field, t)} onoptions={vm.canEditOptions(p.field) ? () => ((editing = null), vm.editOptions(p.field.id)) : undefined} />
+				<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} create={vm.canAddOption(p.field)} oncommit={(t) => fieldEdit.commit(t)} oncancel={() => fieldEdit.cancel()} onlive={(t) => fieldEdit.live(t)} onoptions={vm.canEditOptions(p.field) ? () => (fieldEdit.cancel(), vm.editOptions(p.field.id, document.querySelector<HTMLElement>(`[data-testid="page-prop-name-${CSS.escape(p.field.id)}"]`) ?? vm.host)) : undefined} />
 			{/snippet}
 		</DetailFields>
 		{#if calcProps.length && (!calcOpen || shownCalc.length)}
@@ -504,7 +492,7 @@
 				<PageFold label="Calculated" open={calcOpen} count={calcProps.length} controls={calcId} ontoggle={() => (vm.view.calculatedClosed = calcOpen || undefined)} testid="page-calculated-toggle" />
 				{#if calcOpen}
 					<div id={calcId}>
-						<DetailFields fields={shownCalc}>
+						<DetailFields fields={shownCalc} label={plainLabel}>
 							{#snippet value(p)}
 								<span class="dv-calc-value" {@attach shellTooltip({ text: p.field.computed ?? '' })}>{#if p.none}Empty{:else}<CellValue field={p.field} value={p.data.value} kinds={vm.kinds} row={id} wrap muted lightbox />{/if}</span>
 							{/snippet}
@@ -529,9 +517,16 @@
 {/snippet}
 
 {#snippet propLabel(p: (typeof shownProps)[number])}
-	<Button variant="ghost" size="xs" class="dv-prop-name" aria-label="Edit property {p.label}" onclick={(e: MouseEvent) => vm.editProperty(p.field.id, e.currentTarget as HTMLElement)} data-testid="page-prop-name-{p.field.id}">
-		{#if p.icon}<ParasolIcon name={p.icon} class="size-3.5 shrink-0 opacity-60" />{/if}<span class="dv-prop-label">{p.label}</span>
+	<Button variant="ghost" size="xs" class="dv-prop-name" aria-label="Edit {vm.words.property} {p.label}" onclick={(e: MouseEvent) => vm.editProperty(p.field.id, e.currentTarget as HTMLElement)} data-testid="page-prop-name-{p.field.id}">
+		{@render nameText(p)}
 	</Button>
+{/snippet}
+
+{#snippet plainLabel(p: (typeof shownProps)[number])}{@render nameText(p)}{/snippet}
+
+<!-- A name too long for its column ends in "…" and shows whole in a tooltip, only while it's cut. -->
+{#snippet nameText(p: (typeof shownProps)[number])}
+	{#if p.icon}<ParasolIcon name={p.icon} class="size-3.5 shrink-0 opacity-60" />{/if}<span class="dv-prop-label" {@attach shellTooltip({ text: p.label, truncated: true })}>{p.label}</span>
 {/snippet}
 
 {#snippet headingPath()}
@@ -544,10 +539,14 @@
 	<!-- The text is drawn last as the page opens (staged), and only once its document is here: a
 	     source that fetches a page when it's opened (a query source) has it a moment later, and the
 	     editor reads its document once, so it waits. -->
-	{#if Editor && staged.done}
-		{#key id}{#if vm.source.bodyLoaded?.(id) ?? true}
-			<!-- The source's editor services and extensions: the app's page tree and mentions, its own block kinds. -->
-			<Editor bind:this={page} {id} doc={vm.source.body?.(id) ?? null} hemingway={hemingwayOn} onwords={writing?.status ? (c: { words: number; selected: number }) => (count = { words: c.words, selected: c.selected }) : undefined} label="{vm.title(id) || 'Untitled'} page" services={vm.source.editorServices as EditorProps['services']} extensions={(vm.source.editorExtensionsFor?.(id) ?? vm.source.editorExtensions) as EditorProps['extensions']} onchange={(d, row) => vm.source.setBody?.(row, d)} section={sectionPath} onsection={(p: SectionStep[]) => setSection(p)} onsectiongone={() => setSection(null)} />
+	<!-- A page that couldn't be read shows the error, not an empty editor to type over its text in. -->
+	{#if staged.done && vm.source.bodyError?.(id)}
+		<ErrorCard title="This page didn’t load" description="Its text is safe. {vm.source.bodyError(id)}" retry={() => vm.source.loadBody?.(id)} />
+	{:else if Editor && staged.done}
+		{#key `${id}${vm.textLocked ? ' read' : ''}`}{#if (vm.source.bodyLoaded?.(id) ?? true) && !noText(id)}
+			<!-- The source's editor services and extensions: the app's page tree and mentions, its own block kinds.
+			     Text that can't be changed here (`readOnly`, `pageText="read"`) shows no "Write, or type / for blocks" line. -->
+			<Editor bind:this={page} {id} doc={vm.source.body?.(id) ?? null} readOnly={vm.textLocked} hemingway={hemingwayOn} onwords={writing?.status ? (c: { words: number; selected: number }) => (count = { words: c.words, selected: c.selected }) : undefined} label="{vm.title(id) || 'Untitled'} page" services={vm.source.editorServices as EditorProps['services']} extensions={(vm.source.editorExtensionsFor?.(id) ?? vm.source.editorExtensions) as EditorProps['extensions']} onchange={(d, row) => vm.source.setBody?.(row, d)} {...writing?.editor?.(id)} {...vm.textLocked && { placeholder: '' }} section={sectionPath} onsection={(p: SectionStep[]) => setSection(p)} onsectiongone={() => setSection(null)} />
 		{/if}{/key}
 	{/if}
 {/snippet}
@@ -564,11 +563,42 @@
 	.dv-props :global(.dv-text.num) {
 		text-align: start;
 	}
-	/* Both groups share one label column, so the calculated values line up under the typed ones.
-	   Only with room for it: narrower (a phone), the kit's list puts each label over its value. */
+	/* One fixed label column for both groups (Notion's): a value stays near its name at any width,
+	   and a longer name ends in "…". Narrower (a phone), each label sits over its value. */
 	@container parasol-fields (min-width: 24em) {
 		.dv-props :global(.parasol-fields dl) {
-			grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+			grid-template-columns: 10rem minmax(0, 1fr);
+		}
+		.dv-props :global(.parasol-fields dt) {
+			padding-inline-end: var(--parasol-space-3);
+		}
+		.dv-props :global(.dv-prop-label) {
+			overflow: hidden;
+			overflow-wrap: normal;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+	/* An upright phone's page is a little wider than that with no scrollbar's room taken from it:
+	   still each label over its value, as DetailFields stacks them. */
+	@media (pointer: coarse) {
+		@container parasol-fields (max-width: 30em) {
+			.dv-props :global(.parasol-fields dl) {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.dv-props :global(.parasol-fields dt) {
+				min-height: 0;
+				padding-top: var(--parasol-space-1);
+			}
+			.dv-props :global(.parasol-fields dd + dt) {
+				margin-top: var(--parasol-space-2);
+			}
+			.dv-props :global(.parasol-fields-title) {
+				margin-bottom: var(--parasol-space-4);
+			}
+			.dv-props :global(:is(.parasol-fields-button, .parasol-fields-plain, .parasol-fields-live, .parasol-fields-edit)) {
+				margin-inline-start: calc(-1 * var(--parasol-space-2));
+			}
 		}
 	}
 	/* The picture slot brings its own inset (a hairline on hover). */
@@ -587,6 +617,15 @@
 		color: inherit;
 		font-weight: inherit;
 		text-align: start;
+	}
+	/* Under a finger: the target runs up into the gap over the name, never down over its value. */
+	@media (pointer: coarse) {
+		.dv-props :global(.dv-prop-name) {
+			min-height: var(--parasol-space-8);
+		}
+		.dv-props :global(.dv-prop-name::before) {
+			inset-block: calc(var(--parasol-space-8) - var(--parasol-finger)) 0;
+		}
 	}
 	.dv-props :global(.dv-prop-label) {
 		min-width: 0;

@@ -53,7 +53,14 @@
 			"kind": "event",
 			"type": "(file: File) => void",
 			"required": false,
-			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is the file's object URL."
+			"description": "A file from Upload (or pasted): the app stores it. Without it the picture is kept in the document as a data URL, so only a raster picture of at most 1 MB is taken (no SVG)."
+		},
+		{
+			"name": "metadata",
+			"kind": "prop",
+			"type": "MetadataLevel",
+			"required": false,
+			"description": "What a photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'."
 		},
 		{
 			"name": "onaddsource",
@@ -69,6 +76,30 @@
 			"required": false,
 			"default": "'Image'",
 			"description": "What is being picked (\"Cover\"): the grid's name."
+		},
+		{
+			"name": "columns",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "2",
+			"description": "How many pictures to a row. Default: 2."
+		},
+		{
+			"name": "views",
+			"kind": "prop",
+			"type": "readonly BrowseView[]",
+			"required": false,
+			"default": "PICTURE_VIEWS",
+			"description": "The layouts in its View Options menu (right of the search), the first the default: card shapes, and Masonry (each picture at its own shape). Default: PICTURE_VIEWS."
+		},
+		{
+			"name": "remember",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'parasol:picture-picker-view'",
+			"description": "Where the layout picked is kept on this device. Default: 'parasol:picture-picker-view'."
 		},
 		{
 			"name": "data-testid",

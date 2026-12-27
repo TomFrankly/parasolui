@@ -112,6 +112,7 @@
 		gap: var(--parasol-space-2);
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.slop-label {
 		padding: 0 var(--parasol-space-1);

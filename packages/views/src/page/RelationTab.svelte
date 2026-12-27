@@ -96,8 +96,8 @@
 		const q = query.trim().toLowerCase()
 		const out: string[] = []
 		for (const row of rows.rows) {
-			if (idsOf(rows.cell(row, back.id).value).includes(self)) continue
 			if (q && !titleOf(row).toLowerCase().includes(q)) continue
+			if (idsOf(rows.cell(row, back.id).value).includes(self)) continue
 			out.push(row)
 			if (out.length >= 50) break
 		}
@@ -105,8 +105,13 @@
 	})
 	function link(row: string) {
 		if (!back || !source) return
-		const had = idsOf(source.cell(row, back.id).value)
-		source.write([{ row, field: back.id, value: back.many ? [...had, self] : self }], `Link ${field.name}`)
+		const s = source
+		const f = back
+		const add = () => s.write([{ row, field: f.id, value: f.many ? [...idsOf(s.cell(row, f.id).value), self] : self }], `Link ${field.name}`)
+		// A long list may be here only in part: the rest of it first, so it isn't written away.
+		const wait = s.loadValues?.([{ row, field: f.id }])
+		if (wait) wait.then(add, () => host?.model()?.tell('Couldn’t load all of this value, so nothing changed', null))
+		else add()
 		query = ''
 	}
 </script>

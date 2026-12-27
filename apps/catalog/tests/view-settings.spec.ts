@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { settingsPage } from './views-helpers'
+import { barEdges } from '@parasolui/checks/bar-sweep'
+import { chooseLayout, settingsPage } from './views-helpers'
 
 async function openView(page: Page, name: string) {
 	await page.goto('/#/views')
@@ -66,16 +67,19 @@ test('a list set to rename on click types in the title, and Open beside it opens
 	await expect(page).toHaveURL(/\/[^/]+\/[^/]+$/)
 })
 
-test('Layout settings pick the layout from tiles, and the frozen edge keeps its rule with lines off', async ({ page }) => {
+test('Layout settings pick the layout from Layout type, and the frozen edge keeps its rule with lines off', async ({ page }) => {
 	await openView(page, 'All features')
 	await page.getByTestId('settings-toggle').click()
+	await expect(page.getByRole('complementary', { name: 'Customize view' }).getByRole('heading')).toHaveText('Customize view')
 	await page.getByTestId('settings-layout').click()
-	await expect(page.getByTestId('layout-kind-table')).toHaveAttribute('data-state', 'checked')
+	await expect(page.getByTestId('layout-kind')).toHaveAccessibleName('Layout type: Table')
+	// The panel's dropdowns are as tall as the kit Select's trigger (32px), as Layout type is.
+	for (const pick of [page.getByTestId('layout-kind'), page.getByTestId('settings-panel').locator('.dvp-pick').first()]) expect((await pick.boundingBox())?.height).toBe(32)
 	await page.getByTestId('layout-lines').click()
 	const frozen = page.locator('.dv-cell.lastfrozen').first()
 	await expect(frozen).toBeVisible()
 	expect(await frozen.evaluate((el) => getComputedStyle(el).borderInlineEndColor)).not.toBe('rgba(0, 0, 0, 0)')
-	await page.getByTestId('layout-kind-list').click()
+	await chooseLayout(page, page.getByTestId('settings-panel'), 'List')
 	await expect(page.getByTestId('list-item').first()).toBeVisible()
 	await expect(page.getByTestId('settings-panel').getByRole('heading')).toHaveText('List settings')
 })
@@ -195,5 +199,61 @@ test('Manual lets you drag the groups into order', async ({ page }) => {
 	const shown = () => page.locator('.dv-row[data-group]').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-group')!))])
 	await expect.poll(async () => { const s = await shown(); return want.filter((k) => s.includes(k)) }).toEqual(await shown())
 })
+
+// Rule 58: every settings page keeps the first page's edges, so nothing shifts on switching pages.
+for (const width of [1280, 349]) {
+	test(`every page of Customize view keeps the first page’s edges (${width}px)`, async ({ page }) => {
+		await openView(page, 'All features')
+		await page.setViewportSize({ width, height: 800 })
+		// A rule, a sort and a group, so Filter, Sort and Group draw their cards and lists.
+		await settingsPage(page, 'filter')
+		const panel = page.getByTestId('settings-panel')
+		await panel.getByTestId('filter-add').click()
+		await page.getByTestId('filter-add-status').click()
+		await page.keyboard.press('Escape')
+		await expect(panel.getByTestId('filter-rule')).toHaveCount(1)
+		await panel.getByTestId('settings-back').click()
+		await panel.getByTestId('settings-sort').click()
+		await panel.getByTestId('sort-add').click()
+		await page.getByTestId('sort-add-priority').click()
+		await panel.getByTestId('settings-back').click()
+		await panel.getByTestId('settings-group').click()
+		await panel.getByTestId('group-field').click()
+		await page.getByTestId('group-by-area').click()
+		await panel.getByTestId('settings-back').click()
+		expect(await panel.evaluate((el) => !!el.closest('[data-stacked]'))).toBe(width < 400)
+		const head = panel.locator('.dv-settings-head')
+		const problems: string[] = []
+		let first: { left: number; right: number } | null = null
+		for (const id of ['root', 'layout', 'fields', 'filter', 'sort', 'group']) {
+			if (id !== 'root') await panel.getByTestId(`settings-${id}`).click()
+			await expect(panel.getByTestId('settings-back')).toHaveCount(id === 'root' ? 0 : 1)
+			await page.mouse.move(0, 0)
+			await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+			// The first page's rows set the edges; its name row is measured against them below.
+			const bars = panel.locator(`.dv-settings-head, ${id === 'root' ? '.dv-settings-rows' : '.dv-settings-body > *'}`)
+			const n = await bars.count()
+			const { bad, seen, found } = await barEdges(page, { bars, ends: [false, ...Array(n - 1).fill(true)], boxed: '.dvp-card, .dvp-group' })
+			if (bad.length) problems.push(`${id}: ${bad.join('; ')} (${seen.join(', ')})`)
+			const box = (await panel.boundingBox())!
+			const own = found.slice(1).filter((f) => f.left !== null)
+			const edges = { left: Math.min(...own.map((f) => f.left!)) - box.x, right: box.x + box.width - Math.max(...own.map((f) => f.right!)) }
+			first ??= edges
+			if (id === 'root') {
+				// The name's row: the icon's box starts where the rows' icons do, the field ends where their chevrons do.
+				const name = (await panel.locator('.dv-settings-name > :first-child').boundingBox())!
+				const field = (await panel.locator('.dv-settings-name > :last-child').boundingBox())!
+				const row = { left: name.x - box.x, right: box.x + box.width - (field.x + field.width) }
+				if (Math.abs(row.left - edges.left) > 1 || Math.abs(row.right - edges.right) > 1) problems.push(`root: the name's row ${row.left.toFixed(1)} … ${row.right.toFixed(1)} from the sides, the rows' ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)}`)
+			}
+			if (Math.abs(edges.left - first.left) > 1 || Math.abs(edges.right - first.right) > 1) problems.push(`${id}: text ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)} from the sides, the first page's ${first.left.toFixed(1)} … ${first.right.toFixed(1)}`)
+			// Close ends on the toolbar's end.
+			const ends = await barEdges(page, { bars: page.locator('[data-testid="toolbar"], [data-testid="settings-panel"] .dv-settings-head').filter({ visible: true }), starts: [false, false] })
+			if (ends.bad.length) problems.push(`${id}: ${ends.bad.join('; ')} (${ends.seen.join(', ')})`)
+			if (id !== 'root') await panel.getByTestId('settings-back').click()
+		}
+		expect(problems, problems.join('\n')).toEqual([])
+	})
+}
 
 markKnown()

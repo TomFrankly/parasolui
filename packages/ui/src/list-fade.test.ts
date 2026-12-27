@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow } from './list-fade'
+import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow, stripFade } from './list-fade'
 
 describe('clippedEnds', () => {
 	it('is clipped only on the sides with more rows', () => {
@@ -201,6 +201,29 @@ describe('revealRow', () => {
 		el.remove()
 	})
 
+	it('finds the first and the last row wherever rows are nested, as the whole list read in order gives', () => {
+		let r = 11
+		const rnd = (n: number) => ((r = (r * 1664525 + 1013904223) >>> 0), Math.floor((r / 2 ** 32) * n))
+		const node = (depth: number): string => `<${rnd(3) ? 'li role="option"' : 'li'}>${depth && rnd(2) ? `<ul>${Array.from({ length: rnd(4) }, () => node(depth - 1)).join('')}</ul>` : 'x'}</li>`
+		for (let i = 0; i < 300; i++) {
+			const list = document.createElement('ul')
+			list.innerHTML = Array.from({ length: rnd(5) }, () => node(3)).join('')
+			document.body.append(list)
+			let to: number | undefined
+			Object.defineProperty(list, 'scrollHeight', { value: 900 })
+			Object.defineProperty(list, 'scrollTop', { get: () => 5, set: (v) => (to = v) })
+			const rows = [...list.querySelectorAll('[role=option]')]
+			for (const el of list.querySelectorAll('li')) {
+				to = undefined
+				revealRow(list, el)
+				const at = rows.indexOf(el)
+				if (at === 0) expect(to).toBe(0)
+				else if (at === rows.length - 1) expect(to).toBe(900)
+				else expect(to).not.toBe(900)
+			}
+			list.remove()
+		}
+	})
 	it('ignores a row outside the list', () => {
 		const el = list()
 		revealRow(el, document.createElement('div'))
@@ -410,4 +433,31 @@ describe('listFade options', () => {
 			el.remove()
 		})
 	}
+})
+
+describe('stripFade', () => {
+	it('fades only the sides with more to scroll to, and lets go when it all fits', () => {
+		const ro = fakeResizeObserver()
+		const el = document.createElement('div')
+		const size = { scrollWidth: 430, clientWidth: 290 }
+		for (const k of ['scrollWidth', 'clientWidth'] as const) Object.defineProperty(el, k, { get: () => size[k] })
+		const stop = stripFade()(el) as () => void
+		const sides = () => [/^linear-gradient\(to right, transparent/.test(el.style.maskImage), /transparent\)$/.test(el.style.maskImage)]
+		expect(el.style.maskImage).toBe('')
+		ro.fire()
+		expect(sides()).toEqual([false, true])
+		const to = (x: number) => ((el.scrollLeft = x), el.dispatchEvent(new Event('scroll')))
+		to(60)
+		expect(sides()).toEqual([true, true])
+		to(140)
+		expect(sides()).toEqual([true, false])
+		size.clientWidth = 430
+		ro.fire()
+		expect(el.style.maskImage).toBe('')
+		size.clientWidth = 290
+		ro.fire()
+		stop()
+		expect(el.style.maskImage).toBe('')
+		ro.restore()
+	})
 })

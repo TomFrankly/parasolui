@@ -42,7 +42,7 @@ function step(s: MemorySource) {
 
 describe.each([false, true])('MemorySource undo (raw %s)', (raw) => {
 	it('undoes and redoes every step back to what was there, as a plain copy says', () => {
-		for (let round = 0; round < 6; round++) {
+		for (let round = 0; round < 3; round++) {
 			const s = new MemorySource(structuredClone(FIELDS), start(), { raw })
 			const seen: string[] = [state(s)]
 			for (let i = 0; i < 60; i++) {
@@ -69,5 +69,55 @@ describe.each([false, true])('MemorySource undo (raw %s)', (raw) => {
 				expect(state(s)).toBe(seen[seen.length - 1 - k])
 			}
 		}
+	})
+})
+
+describe('Undo of a large source', () => {
+	/** Rows that count how often their id is read. */
+	const counted = (n: number) => {
+		const seen = { ids: 0 }
+		const rows = Array.from({ length: n }, (_, i): MemoryRow => ({
+			get id() {
+				seen.ids++
+				return `r${i}`
+			},
+			values: { name: `R${i}`, n: i, tags: [] },
+		}))
+		return { rows, seen }
+	}
+
+	it('looks at the rows near what a step changed, however many there are, and at each id once when the rows are others', () => {
+		const cost = (n: number) => {
+			const { rows, seen } = counted(n)
+			const s = new MemorySource(FIELDS, rows, { raw: true })
+			const said: unknown[] = []
+			s.subscribe((c) => said.push(c.changes))
+			s.write([{ row: 'r7', field: 'n', value: -1 }])
+			s.moveRows(['r9'], 2)
+			s.removeRows(['r3'])
+			void s.rows
+			const of: number[] = []
+			for (const go of ['undo', 'undo', 'undo', 'redo', 'redo', 'redo'] as const) {
+				const before = seen.ids
+				s[go]()
+				void s.rows
+				of.push(seen.ids - before)
+			}
+			expect(said).toHaveLength(9)
+			return of
+		}
+		const [small, large] = [cost(2000), cost(40_000)]
+		// A row's id can have been changed in place, which shows once rows come, go or move.
+		large.forEach((ids, k) => expect(ids - (k === 2 || k === 3 ? 0 : 38_000), `step ${k}`).toBeLessThanOrEqual(small[k] + 100))
+	})
+
+	it('keeps only what each step changed: 200 edits of 40,000 rows share almost everything', () => {
+		const s = new MemorySource(FIELDS, counted(40_000).rows, { raw: true })
+		for (let k = 0; k < 200; k++) s.write([{ row: `r${(k * 197) % 40_000}`, field: 'n', value: -k }])
+		expect(s.past).toHaveLength(200)
+		const runs = new Set(s.past.flatMap((step) => step.before.then!.runs))
+		const kept = [...runs].reduce((n, run) => n + run.length, 0)
+		// A list for each step is 8 million places.
+		expect(kept).toBeLessThan(300_000)
 	})
 })

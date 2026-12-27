@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from "../../utils.js";
-	import { menuLabelClass } from "../menu/menu.variants.js";
+	import { menuLabelClass, menuInsetClass } from "../menu/menu.variants.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {
@@ -19,7 +19,7 @@
 	bind:this={ref}
 	data-slot="dropdown-menu-label"
 	data-inset={inset}
-	class={cn(menuLabelClass, "data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]", className)}
+	class={cn(menuLabelClass, menuInsetClass, className)}
 	{...restProps}
 >
 	{@render children?.()}

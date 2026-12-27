@@ -36,6 +36,7 @@ Anything else in the package is private and can move.
 - `ownMenuRows`
 - `rawButtons`
 - `rawImages`
+- `sidebarIconShifts`
 - `singleChoiceMenus`
 - `smallText`
 - `stylesInputEllipsis`
@@ -75,6 +76,7 @@ Anything else in the package is private and can move.
 
 ## `@parasolui/checks/bar-sweep`
 
+- `barEdges`
 - `sweepBar`
 
 ## `@parasolui/checks/pane-lines`

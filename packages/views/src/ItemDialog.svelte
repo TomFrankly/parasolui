@@ -25,6 +25,7 @@
 	import { copyValueText } from './core/commands'
 	import type { ViewModel } from './view-model.svelte'
 	import CellEditor from './parts/CellEditor.svelte'
+	import { FieldEdit } from './parts/field-edit.svelte'
 	import CellValue from './parts/CellValue.svelte'
 	import { coverOf } from './parts/items'
 	import { details, type Detail } from './parts/details'
@@ -46,7 +47,7 @@
 	const webPic = $derived(pic ? webHref(pic) : null)
 	const fields = $derived(vm.source.fields.filter((f) => !f.primary && !f.computed))
 	const calculated = $derived(vm.source.fields.filter((f) => !f.primary && f.computed))
-	const LIVE = new Set(['checkbox', 'url', 'ref'])
+	const LIVE = new Set(['checkbox', 'url', 'email', 'phone', 'ref'])
 	const empty = (v: unknown) => v == null || v === '' || (Array.isArray(v) && !v.length)
 	const propsOf = (list: Field[]) =>
 		list.map((f) => {
@@ -61,33 +62,9 @@
 	const dataProps = $derived(details(data, { hide: vm.source.fields.map((f) => f.id) }).map((d) => ({ key: d.key, label: d.label, testid: `dialog-data-${d.key}`, live: true, detail: d }) satisfies DetailField & { detail: Detail }))
 
 	// Editing a value, as the row's page does: written as it's typed, one undo step, Esc puts it back.
-	let editing = $state<string | null>(null)
-	let edit = 0
-	let fieldKey = ''
-	let fieldWas: { value: Value; written: boolean } | null = null
-	function startEdit(f: Field) {
-		editing = f.id
-		fieldKey = `field:${id}:${f.id}:${++edit}`
-		fieldWas = { value: $state.snapshot(vm.source.cell(id, f.id).value) as Value, written: false }
-	}
-	function live(f: Field, text: string) {
-		if (fieldWas) fieldWas.written = true
-		vm.source.writeText([{ row: id, field: f.id, text }], `Edit ${f.name}`, fieldKey)
-	}
-	function commit(f: Field, text: string) {
-		vm.source.writeText([{ row: id, field: f.id, text }], `Edit ${f.name}`, fieldKey)
-		editing = fieldWas = null
-	}
-	function cancel(f: Field) {
-		const was = fieldWas
-		if (was?.written) vm.source.write([was.value == null || was.value === '' ? { row: id, field: f.id, revert: true } : { row: id, field: f.id, value: was.value }], `Edit ${f.name}`, fieldKey)
-		editing = fieldWas = null
-	}
-	// Another row (a step) ends an edit that was open.
-	$effect(() => {
-		void id
-		editing = fieldWas = null
-	})
+	const fieldEdit = new FieldEdit(() => vm, () => id)
+	const editing = $derived(fieldEdit.field)
+
 
 	const typing = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
 	function key(e: KeyboardEvent) {
@@ -172,8 +149,8 @@
 	{#if pic}
 		<figure class="dv-quick-pic" data-testid="item-dialog-picture">
 			<img src={pic} alt={title || 'Image'} draggable="false" />
-			{#if at > 0}<Button variant="secondary" size="icon" class="dv-quick-step prev" aria-label="Previous row" onclick={() => vm.step(-1)} data-testid="dialog-prev" {@attach shellTooltip({ text: 'Previous', keys: '←' })}><ParasolIcon name="lucide:chevron-left" /></Button>{/if}
-			{#if at >= 0 && at < vm.rowCount - 1}<Button variant="secondary" size="icon" class="dv-quick-step next" aria-label="Next row" onclick={() => vm.step(1)} data-testid="dialog-next" {@attach shellTooltip({ text: 'Next', keys: '→' })}><ParasolIcon name="lucide:chevron-right" /></Button>{/if}
+			{#if at > 0}<Button variant="secondary" size="icon" class="dv-quick-step prev" aria-label="Previous {vm.words.row}" onclick={() => vm.step(-1)} data-testid="dialog-prev" {@attach shellTooltip({ text: 'Previous', keys: '←' })}><ParasolIcon name="lucide:chevron-left" /></Button>{/if}
+			{#if at >= 0 && at < vm.rowCount - 1}<Button variant="secondary" size="icon" class="dv-quick-step next" aria-label="Next {vm.words.row}" onclick={() => vm.step(1)} data-testid="dialog-next" {@attach shellTooltip({ text: 'Next', keys: '→' })}><ParasolIcon name="lucide:chevron-right" /></Button>{/if}
 			<div class="dv-quick-tools" role="toolbar" aria-label="Image">
 				<Button variant="ghost" size="icon-sm" aria-label="Copy image" onclick={copyImage} data-testid="dialog-copy-image" {@attach shellTooltip({ text: 'Copy image' })}><ParasolIcon name={done === 'copy' ? 'lucide:check' : 'lucide:copy'} /></Button>
 				<Button variant="ghost" size="icon-sm" aria-label="Download" onclick={download} data-testid="dialog-download" {@attach shellTooltip({ text: 'Download' })}><ParasolIcon name={done === 'download' ? 'lucide:check' : 'lucide:download'} /></Button>
@@ -189,9 +166,9 @@
 			<Dialog.Title data-testid="item-dialog-title">{title || 'Untitled'}</Dialog.Title>
 		</Dialog.Header>
 		<Dialog.Body class="dv-quick-props">
-			<DetailFields fields={rowProps} {editing} onedit={(p) => startEdit(p.field)}>
-				{#snippet value(p)}<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} wrap muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={p.field.readOnly ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />{/snippet}
-				{#snippet editor(p)}<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} wrap oncommit={(t) => commit(p.field, t)} oncancel={() => cancel(p.field)} onlive={(t) => live(p.field, t)} />{/snippet}
+			<DetailFields fields={rowProps} {editing} onedit={(p) => fieldEdit.start(p.field)}>
+				{#snippet value(p)}<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} wrap muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!vm.writes(p.field) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />{/snippet}
+				{#snippet editor(p)}<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} wrap create={vm.canAddOption(p.field)} oncommit={(t) => fieldEdit.commit(t)} oncancel={() => fieldEdit.cancel()} onlive={(t) => fieldEdit.live(t)} />{/snippet}
 			</DetailFields>
 			{#if calcProps.length}
 				<DetailFields fields={calcProps} title="Calculated">
@@ -208,8 +185,8 @@
 			{#if at >= 0}<span class="dv-quick-pos" data-testid="item-dialog-pos">{at + 1} of {vm.rowCount}</span>{/if}
 			<span class="flex-1"></span>
 			{#if !pic}
-				<Button variant="ghost" size="icon-sm" aria-label="Previous row" disabled={at <= 0} onclick={() => vm.step(-1)} data-testid="dialog-prev" {@attach shellTooltip({ text: 'Previous', keys: '←' })}><ParasolIcon name="lucide:chevron-left" /></Button>
-				<Button variant="ghost" size="icon-sm" aria-label="Next row" disabled={at < 0 || at >= vm.rowCount - 1} onclick={() => vm.step(1)} data-testid="dialog-next" {@attach shellTooltip({ text: 'Next', keys: '→' })}><ParasolIcon name="lucide:chevron-right" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="Previous {vm.words.row}" disabled={at <= 0} onclick={() => vm.step(-1)} data-testid="dialog-prev" {@attach shellTooltip({ text: 'Previous', keys: '←' })}><ParasolIcon name="lucide:chevron-left" /></Button>
+				<Button variant="ghost" size="icon-sm" aria-label="Next {vm.words.row}" disabled={at < 0 || at >= vm.rowCount - 1} onclick={() => vm.step(1)} data-testid="dialog-next" {@attach shellTooltip({ text: 'Next', keys: '→' })}><ParasolIcon name="lucide:chevron-right" /></Button>
 			{/if}
 			<Button variant="outline" size="sm" onclick={() => vm.open(id, 'page')} data-testid="dialog-open-page"><ParasolIcon name="lucide:maximize-2" />Open as a page</Button>
 		</Dialog.Footer>

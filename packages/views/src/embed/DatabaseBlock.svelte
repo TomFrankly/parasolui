@@ -230,8 +230,10 @@
 		text-decoration-color: color-mix(in oklab, currentColor 30%, transparent);
 		text-underline-offset: 0.2em;
 	}
-	.parasol-db-block-source:hover .parasol-db-block-name {
-		text-decoration-color: currentColor;
+	@media (hover: hover) {
+		.parasol-db-block-source:hover .parasol-db-block-name {
+			text-decoration-color: currentColor;
+		}
 	}
 	.parasol-db-block-source:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -246,6 +248,12 @@
 	.parasol-db-block-grip:focus-within,
 	.parasol-db-block[data-selected] .parasol-db-block-grip {
 		opacity: 1;
+	}
+	/* Without a hover to bring it up, it always shows. */
+	@media (hover: none) {
+		.parasol-db-block-grip {
+			opacity: 1;
+		}
 	}
 	.parasol-db-block-body {
 		display: flex;

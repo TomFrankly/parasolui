@@ -1,6 +1,6 @@
 // A pill adds back the width its round ends take, (1 − π/4) × r, to the padding on both
-// sides. Action buttons (filled, secondary, destructive, outline) are pills; ghost and link
-// buttons keep their rounded-rectangle padding.
+// sides. Buttons are rounded rectangles (decided 2026-12-14), so a button only reads its
+// pill edge in a capsule theme (shape.css), which sets --parasol-pill-r for it.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -29,12 +29,23 @@ describe('Pill padding', () => {
 		}
 	})
 
-	it('is on for action buttons and off for ghost and link buttons', () => {
-		for (const variant of ['default', 'secondary', 'destructive', 'outline'] as const) {
-			expect(buttonVariants({ variant })!, variant).toContain('[--parasol-pill-r:var(--parasol-action-radius)]')
-		}
-		for (const variant of ['ghost', 'link'] as const) {
-			expect(buttonVariants({ variant })!, variant).not.toContain('--parasol-pill-r')
-		}
+	it('leaves the pill edge to capsule themes', () => {
+		const shape = readFileSync(resolve(__dirname, '../../../styles/shape.css'), 'utf8')
+		expect(shape).toMatch(/@container style\(--parasol-shape-pill: 1\)[\s\S]*--parasol-pill-r: var\(--parasol-radius-full\)/)
+	})
+})
+
+// Buttons are rounded rectangles at every variant and size: pills are for chips, badges, tags and
+// floating notices, never a Button (design-tokens.md, Radius).
+describe('Button corners', () => {
+	const VARIANTS = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const
+	const SIZES = ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-bar', 'icon-lg'] as const
+	it('never rounds a button into a pill or a circle', () => {
+		for (const variant of VARIANTS)
+			for (const size of SIZES) {
+				const classes = buttonVariants({ variant, size })!
+				expect(classes, `${variant} ${size}`).not.toMatch(/rounded-(full|4xl|3xl|\(--parasol-action-radius\))|9999px|--parasol-pill-r:/)
+				expect(classes, `${variant} ${size}`).toMatch(/(^| )rounded-(lg|\[min\(var\(--radius-md\),1[02]px\)\])( |$)/)
+			}
 	})
 })

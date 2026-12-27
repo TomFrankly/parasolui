@@ -31,6 +31,10 @@
 	const LABELS: Row[] = ['Bug', 'Design', 'Docs', 'Feature', 'Question'].map((text) => ({ id: text.toLowerCase(), text }))
 	let labels = $state<string[]>(['design'])
 	const toggle = (id: string) => (labels = labels.includes(id) ? labels.filter((l) => l !== id) : [...labels, id])
+	const COUNTRIES: Row[] = ['Argentina', 'Australia', 'Canada', 'Denmark', 'Japan', 'Kenya', 'New Zealand', 'Portugal'].map((text) => ({ id: text.toLowerCase(), text }))
+	let country = $state<string | null>(null)
+	let countryQuery = $state('')
+	const countries = $derived(COUNTRIES.filter((r) => r.text.toLowerCase().includes(countryQuery.trim().toLowerCase())))
 	const labelNames = $derived(LABELS.filter((r) => labels.includes(r.id)).map((r) => r.text))
 </script>
 
@@ -80,8 +84,26 @@
 				{/snippet}
 			</Combobox>
 		</div>
+		<div class="flex flex-col gap-1.5">
+			<Label id="{uid}-country">Country</Label>
+			<!-- trigger="select": the kit Select's own trigger, so it looks like a dropdown without a search. -->
+			<Combobox
+				trigger="select"
+				bind:query={countryQuery}
+				search
+				searchPlaceholder="Search countries"
+				placeholder="Pick a country"
+				triggerProps={{ 'aria-labelledby': `${uid}-country`, class: 'w-48', 'data-testid': 'combobox-select-trigger' }}
+				listLabel="Countries"
+				items={countries}
+				key={(r) => r.id}
+				label={(r) => r.text}
+				selected={(r) => r.id === country}
+				onSelect={(r) => (country = r.id)}
+			/>
+		</div>
 	</div>
 	<p class="text-label text-muted-foreground">
-		Owner: {ownerName}. Labels: {labelNames.length ? labelNames.join(', ') : 'none'}. Open Owner and type to filter, then press Enter. Labels has no search field, picks several and stays open; type a letter to jump to a row.
+		Owner: {ownerName}. Labels: {labelNames.length ? labelNames.join(', ') : 'none'}. Open Owner and type to filter, then press Enter. Labels has no search field, picks several and stays open; type a letter to jump to a row. Country has the same trigger as a Select (`trigger="select"`).
 	</p>
 </div>

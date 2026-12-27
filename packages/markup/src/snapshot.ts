@@ -29,6 +29,16 @@ export function cropOf(box: Rect, view: { width: number; height: number }, pad =
 
 const intersects = (r: DOMRect, c: Rect) => r.right > c.x && r.left < c.x + c.width && r.bottom > c.y && r.top < c.y + c.height;
 
+/** Whether anything inside `el` shows in `crop` (or might: a shadow root isn't looked into). */
+function reaches(el: Element, crop: Rect): boolean {
+	for (const kid of el.querySelectorAll('*')) {
+		if (kid.shadowRoot) return true;
+		const r = kid.getBoundingClientRect();
+		if ((r.width || r.height) && intersects(r, crop)) return true;
+	}
+	return false;
+}
+
 /** Each tag's styles in an empty document, so a copy only writes what differs from them. */
 class Defaults {
 	#frame: HTMLIFrameElement | null = null;
@@ -60,24 +70,38 @@ class Defaults {
 		}
 		return this.#frame.contentDocument;
 	}
+	/**
+	 * The page's own properties, without custom ones: the names a `<div>` has in the empty
+	 * document. A page with a big theme gives every element a thousand or so variables, and
+	 * walking those for each element is what made a snapshot of a large page slow.
+	 */
+	props(): string[] {
+		this.#props ??= [...this.of('div', null).keys()].filter((p) => !p.startsWith('--'));
+		return this.#props;
+	}
+	#props: string[] | undefined;
 	done() {
 		this.#frame?.remove();
 	}
 }
 
-/** `el`'s computed style, less what its tag has anyway, as an inline style. Custom properties are left out: values come resolved. */
-function styleText(cs: CSSStyleDeclaration, base: Map<string, string>, extra = ''): string {
+/**
+ * `el`'s computed style, less what its tag has anyway, as an inline style. Only `props` are read
+ * (custom properties are left out: values come resolved); every one of `cs`'s when none are given.
+ */
+function styleText(cs: CSSStyleDeclaration, base: Map<string, string>, props?: string[]): string {
 	let out = '';
-	for (let i = 0; i < cs.length; i++) {
-		const prop = cs[i];
+	const list = props?.length ? props : Array.from({ length: cs.length }, (_, i) => cs[i]);
+	for (const prop of list) {
 		if (prop.startsWith('--')) continue;
 		const value = cs.getPropertyValue(prop);
+		if (!value) continue;
 		// Border and outline widths always go in: a `none` style computes them to 0 in the empty
 		// document, so a page's `0 solid` would otherwise come back as a medium border.
 		if (base.get(prop) === value && !WIDTHS.test(prop)) continue;
 		out += `${prop}:${value};`;
 	}
-	return out + extra;
+	return out;
 }
 
 const WIDTHS = /^(border-(top|right|bottom|left|block-start|block-end|inline-start|inline-end)-width|outline-width)$/;
@@ -160,6 +184,7 @@ export async function snapshot(crop: Rect, opts: { mark?: Rect; color?: string; 
 	const pending: Promise<void>[] = [];
 	const pseudo: string[] = [];
 	let n = 0;
+	const props = defaults.props();
 
 	function copy(node: Node, deep: boolean): Node | null {
 		if (node.nodeType === Node.TEXT_NODE) return node.cloneNode(false);
@@ -181,7 +206,7 @@ export async function snapshot(crop: Rect, opts: { mark?: Rect; color?: string; 
 			} catch {
 				// a canvas another site drew on
 			}
-			img.setAttribute('style', styleText(cs, defaults.of('img', null)));
+			img.setAttribute('style', styleText(cs, defaults.of('img', null), props));
 			return img;
 		}
 		if (node instanceof HTMLInputElement) {
@@ -213,7 +238,7 @@ export async function snapshot(crop: Rect, opts: { mark?: Rect; color?: string; 
 			);
 		}
 		if (inCrop) for (const f of familiesOf(cs.fontFamily)) families.add(f);
-		out.setAttribute('style', styleText(cs, defaults.of(node === document.body ? 'div' : node.localName, ns)));
+		out.setAttribute('style', styleText(cs, defaults.of(node === document.body ? 'div' : node.localName, ns), props));
 		// ::before and ::after, as rules for a class of its own.
 		if (inCrop && !ns) {
 			for (const which of ['::before', '::after'] as const) {
@@ -221,7 +246,7 @@ export async function snapshot(crop: Rect, opts: { mark?: Rect; color?: string; 
 				if (ps.content === 'none' || ps.content === 'normal') continue;
 				const cls = `parasol-snap-${++n}`;
 				out.classList.add(cls);
-				pseudo.push(`.${cls}${which}{${styleText(ps, new Map())}}`);
+				pseudo.push(`.${cls}${which}{${styleText(ps, new Map(), props)}}`);
 			}
 		}
 		if (node instanceof HTMLTextAreaElement) out.textContent = node.value;
@@ -229,6 +254,9 @@ export async function snapshot(crop: Rect, opts: { mark?: Rect; color?: string; 
 		// doesn't clip can have children anywhere).
 		const clips = cs.overflowX !== 'visible' && cs.overflowY !== 'visible';
 		if (!deep || !visible || (!inCrop && clips)) return out;
+		// Nor does one away from the area with nothing inside it in the area, when its size is
+		// written out (an inline one's isn't): on a big page, that's most of it.
+		if (!inCrop && cs.width.endsWith('px') && cs.height.endsWith('px') && !node.shadowRoot && !reaches(node, crop)) return out;
 		const kids = node.shadowRoot ? [...node.shadowRoot.childNodes] : [...node.childNodes];
 		const scrolled = node.scrollTop || node.scrollLeft;
 		for (const kid of kids) {

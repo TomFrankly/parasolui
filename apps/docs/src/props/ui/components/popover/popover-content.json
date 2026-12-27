@@ -24,6 +24,14 @@
 			"type": "() => HTMLElement | null | undefined",
 			"required": false,
 			"description": "Where focus goes as it closes when what opened it is gone or hidden (Add cover, once the cover is in): else the document's first link."
+		},
+		{
+			"name": "sheet",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "On a phone it comes up as a sheet from the bottom (phone-sheet.ts). On by default, whether or not it holds the focus. `false` for one that must stay by its anchor: a card shown on hover, help beside a field being typed in."
 		}
 	],
 	"extends": [

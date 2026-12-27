@@ -2,9 +2,11 @@ import { createServer, defineConfig, type Plugin, type ViteDevServer } from 'vit
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { parasol } from '@parasolui/ui/vite'
+import { themeBootScript } from '@parasolui/ui/theme-boot'
 import { markup } from '@parasolui/markup/vite'
+import { guarded } from '@parasolui/ui/dev-guard'
 import { dark, light, theme as native } from '@parasolui/tokens/native'
-import { themeInfo, themes as kitThemes, type Theme } from '@parasolui/tokens/themes'
+import { themeInfo, type Theme } from '@parasolui/tokens/themes'
 import { GROUPS } from './src/page/themes'
 import { PAGE_DEMOS } from './src/page/demos'
 import { fileURLToPath } from 'node:url'
@@ -12,24 +14,29 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { benchData, mediaAddress, serveFolder } from '../bench/scripts/bench-data.mjs'
 import { published, site } from './site.config.mjs'
+import { SITE_THEME, SITE_THEME_DEFAULT } from './src/theme-options'
 
 /**
- * The page's few colors, from the kit's light and dark themes, so the page never writes a color of
- * its own. Dark is the `dark` class the page's first script sets; with scripts off, it follows the
- * system's setting directly, as the hero's still picture does.
+ * The page's few colors, from the kit's tokens, so the page never writes a color of its own. The page's boot script
+ * (`%THEME_BOOT%`, the kit's, with the site's theme options) puts the saved theme's classes on <html> before the first
+ * paint, or the site's default's when nothing is saved: the default's colors for `.parasol-<default>`, Dark's for any
+ * other dark theme (`.dark`) and Light's for a light one (`.light-mode`) until kit.css brings the theme's own. With
+ * scripts off nothing is on <html>, and the page is in the default theme.
  */
 const colors = (t: typeof light) =>
-	`--lp-bg:${t.background};--lp-ink:${t.foregroundStrong};--lp-fg:${t.foreground};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
+	`--lp-bg:${t.backdrop};--lp-app:${t.background};--lp-ink:${t.foregroundStrong};--lp-fg:${t.foreground};--lp-soft:${t.mutedForeground};--lp-line:${t.border};--lp-live:${t.successText};--lp-accent:${t.primaryText}` +
 	// The kit's primary Button (its `primary` tone): the page's main actions.
 	`;--lp-primary:${t.primarySolid};--lp-primary-ink:${t.primarySolidForeground};--lp-primary-hover:${t.primarySolidHover};--lp-primary-pressed:${t.primarySolidPressed}`
-const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}@media (scripting:none) and (prefers-color-scheme:dark){:root{${colors(dark)}}}`
+const start = native[SITE_THEME_DEFAULT]
+const startScheme = themeInfo[SITE_THEME_DEFAULT].scheme
+// Each rule is as specific as kit.css's `:root` and `:root.dark` or less, so the kit's live colors, which load after it, win.
+const themes = `:root{${colors(light)}}:root.dark{${colors(dark)}}:root:not(.light-mode,.dark-mode),:root.parasol-${SITE_THEME_DEFAULT}{${colors(start)};color-scheme:${startScheme}}`
 /**
- * The hero's still exists in Light and Dark only, picked by the computer's setting. Once the kit puts
- * any other theme on the page (or the other of the two), the still is hidden and the frame shows the
- * theme's background until the live app fades in over it.
+ * The hero's still is the first demo in the default theme (scripts/stills.mjs). Once another theme is on the page (the
+ * boot script always puts a mode class on), the still is hidden and the frame shows the theme's background until the
+ * live app fades in over it. With scripts off it shows.
  */
-const others = kitThemes.filter((t) => t !== 'light' && t !== 'dark').map((t) => `.parasol-${t}`)
-const stills = `:root:is(${others.join(',')}) .lp-still{visibility:hidden}@media (prefers-color-scheme:dark){:root.light-mode .lp-still{visibility:hidden}}@media not (prefers-color-scheme:dark){:root.dark-mode .lp-still{visibility:hidden}}`
+const stills = `:root:is(.light-mode,.dark-mode):not(.parasol-${SITE_THEME_DEFAULT}) .lp-still{visibility:hidden}`
 /**
  * The Themes section's list, in the kit picker's groups (a grouped listbox, main.ts): each theme's
  * name after a swatch of its background and accent colors from its tokens.
@@ -50,13 +57,11 @@ const demoTabs = demos
 	.map((d, i) => `<button type="button" class="lp-tab parasol-focus-inset" role="tab" id="tab-${d.id}" data-demo="${d.id}" aria-selected="${i === 0}" aria-controls="hero" aria-label="${d.name}"${i ? ' tabindex="-1"' : ''}><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true">${d.icon}</svg><span>${d.name}</span></button>`)
 	.join('')
 const demoCards = demos
-	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-text"><span class="lp-demo-name">${d.name}</span><span class="lp-demo-line">${d.line}</span></span></button>`)
+	.map((d, i) => `<button type="button" class="lp-demo" data-demo="${d.id}" aria-pressed="${i === 0}"><span class="lp-demo-art" aria-hidden="true"><svg class="lp-i" viewBox="0 0 24 24">${d.icon}</svg></span><span class="lp-demo-name">${d.name}</span></button>`)
 	.join('')
 /** The kit's version, for the footer. */
 const kit = JSON.parse(readFileSync(new URL('../../packages/ui/package.json', import.meta.url), 'utf8')) as { version: string }
-/** The repo's address with a line-break chance after each of its path's slashes, for a narrow box. */
-const wbr = (url: string) => url.replace(/([^/])\/(?=[^/])/g, '$1/<wbr>')
-const fills: Record<string, string> = { ...site, REPO_URL_WBR: wbr(site.REPO_URL), THEME_COLORS: themes + stills, BG_LIGHT: light.background, BG_DARK: dark.background, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
+const fills: Record<string, string> = { ...site, THEME_COLORS: themes + stills, THEME_BOOT: themeBootScript(SITE_THEME), BG_START: start.background, THEME_LIST: themeList, DEMO_TABS: demoTabs, DEMO_CARDS: demoCards, FIRST_DEMO: demos[0].id, VERSION: kit.version }
 /** `<!-- if:published -->…<!-- end:published -->` (and `unpublished`) in the HTML: kept or left out by site.config.mjs's `published`. */
 const gate = (html: string) =>
 	html.replace(/[ \t]*<!-- if:(published|unpublished)\b[^>]*-->\n?([\s\S]*?)[ \t]*<!-- end:\1 -->\n?/g, (_, when: string, body: string) => ((when === 'published') === published ? body : ''))
@@ -100,7 +105,7 @@ async function drawTop(own: Record<string, string>, server?: ViteDevServer) {
 			// .svelte files Svelte libraries ship, and under Vitest (the deploy test's build) the
 			// kit's plugin leaves barrel imports whole, which reach more of them.
 			ssr: { noExternal: true },
-			plugins: [svelte(), parasol()],
+			plugins: [svelte(), parasol({ icons: 'src/app-icons.ts' })],
 		}))
 	const { renderTop } = (await ssr.ssrLoadModule('/src/page/top-server.ts')) as typeof import('./src/page/top-server')
 	const json = JSON.stringify(props).replaceAll('&', '&amp;').replaceAll("'", '&#39;')
@@ -171,7 +176,7 @@ const benchDatasets = (): Plugin => {
 			return { define: { __SITE_DATA__: JSON.stringify(data), __SITE_MEDIA__: JSON.stringify(media) } }
 		},
 		configureServer(server) {
-			if (local) server.middlewares.use('/bench-data', serveFolder(where.dir))
+			if (local) server.middlewares.use('/bench-data', guarded(server, serveFolder(where.dir)))
 		},
 	}
 }
@@ -182,7 +187,11 @@ export default defineConfig({
 	// markup(): the dev server's source search and source tags for markup mode (DevMenu.svelte); a build carries none of it.
 	// Two pages and nothing else: an unknown path is a 404 rather than the home page again, so a relative link can't nest (/demo/demo/…).
 	appType: 'mpa',
-	plugins: [svelte(), tailwindcss(), parasol(), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
+	// icons: the page's own icon bundle (src/app-icons.ts), so no icon waits on Iconify's API.
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts' }), markup({ paths: ['apps/site'] }), siteLinks(), lab(), benchDatasets()],
 	server: { port: Number(process.env.PORT) || 5880, strictPort: true, proxy: devApps },
+	// The calendar's date library, bundled when the dev server starts: found later (the Calendar tab
+	// loads it on demand), Vite re-bundles mid-session and the tab can fail with "Outdated Optimize Dep".
+	optimizeDeps: { include: ['@internationalized/date'] },
 	build: { target: 'esnext', modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'demos.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))) } },
 })

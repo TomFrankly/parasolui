@@ -7,6 +7,7 @@
 		menuIndicatorPadClass,
 		menuActionTextClass,
 		menuItemClass,
+		menuInsetClass,
 	} from "../menu/menu.variants.js";
 
 	let {
@@ -41,7 +42,7 @@
 		menuItemClass,
 		menuActionTextClass,
 		indicator === "check" && menuIndicatorPadClass,
-		"data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		menuInsetClass,
 		className
 	)}
 	{...restProps}

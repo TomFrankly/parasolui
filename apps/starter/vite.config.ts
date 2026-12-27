@@ -1,8 +1,9 @@
 /**
- * The starter: the smallest app on Parasol UI. Copy this folder to start a new app (docs/getting-started.md).
+ * The starter: the smallest app on Parasol UI. Copy this folder into a new repo, with the kit's packages
+ * in parasol/, to start an app (docs/start/quick-start.md).
  *
- *   npm run dev -w starter     → http://localhost:5345
- *   npm run build -w starter   → apps/starter/dist/
+ *   npm run dev     → http://localhost:5345   (in the kit's repo: npm run dev -w starter)
+ *   npm run build   → dist/
  */
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
@@ -22,6 +23,9 @@ export default defineConfig({
 			// The same options App.svelte gives createTheme: the plugin adds a script to index.html's <head> that
 			// puts the saved theme on the page before the first frame, so a reload doesn't flash the default theme.
 			theme: THEME,
+			// For an app that keeps its data on the device: the build saves the app's files too, so it loads with no
+			// network. App.svelte then calls offline.start() (docs/guides/offline.md in the kit's repo).
+			// offline: true,
 		}),
 	],
 	// A fixed port, so the address doesn't change between runs. Give a new app a port of its own.

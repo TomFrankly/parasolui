@@ -96,7 +96,7 @@
 				<Dialog.Title class="parasol-shortcuts-title">{title}</Dialog.Title>
 				<Button variant="ghost" size="sm" aria-label="Close {title}" aria-keyshortcuts="Escape" onclick={() => (open = false)}>
 					Close
-					<ShortcutKeys keys="esc" />
+					<ShortcutKeys keys="esc" aria-hidden="true" />
 				</Button>
 			</div>
 			<div class="parasol-shortcuts-tools">
@@ -122,7 +122,7 @@
 									<span class="parasol-shortcuts-keys">
 										{#each r.keys as k, i (k)}
 											{#if i > 0}<span class="parasol-shortcuts-or">or</span>{/if}
-											<ShortcutKeys keys={bindingKeys(k, mac)} aria-label={keyWords(k, mac)} />
+											<ShortcutKeys always keys={bindingKeys(k, mac)} aria-label={keyWords(k, mac)} />
 										{/each}
 									</span>
 								</li>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
 	import { cn } from "../../utils.js";
-	import { menuActionTextClass, menuDangerTextClass, menuItemClass } from "../menu/menu.variants.js";
+	import { menuActionTextClass, menuDangerTextClass, menuItemClass, menuInsetClass } from "../menu/menu.variants.js";
 	import { holdToConfirm as hold } from "../../hold-confirm";
 	import { getMenuNumbers } from "./menu-keys.js";
 	import Shortcut from "./dropdown-menu-shortcut.svelte";
@@ -29,7 +29,9 @@
 	const holdMs = $derived(typeof holdToConfirm === "number" ? holdToConfirm : undefined);
 	// Parasol UI: in a menu with `quickPick`, the number key that picks this row, drawn as its chip (rule 31).
 	const numbers = getMenuNumbers();
-	const key = $derived(ref ? numbers?.keys.get(ref) : undefined);
+	// The row itself is read only in a menu that has numbers: Svelte copies every write made so far each time an
+	// effect wakes an {#if}, so with every row's `ref` waking its own, opening a menu cost its rows squared.
+	const key = $derived(numbers?.keys.size && ref ? numbers.keys.get(ref) : undefined);
 </script>
 
 <!-- Parasol UI: the shared menu row (menu.variants.ts). Destructive rows are quiet and turn red when
@@ -42,7 +44,8 @@
 	class={cn(
 		menuItemClass,
 		variant === "destructive" ? menuDangerTextClass : menuActionTextClass,
-		"group/dropdown-menu-item data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		"group/dropdown-menu-item",
+		menuInsetClass,
 		className
 	)}
 	{...restProps}

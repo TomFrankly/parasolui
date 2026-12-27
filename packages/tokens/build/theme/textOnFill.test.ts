@@ -79,8 +79,11 @@ describe('text on fill', () => {
 		expect(specs).toContain('button.secondary~text.foreground*0.08')
 		expect(kit).toContain('--parasol-badge-secondary-link-hover: color-mix(in oklab, var(--secondary) 80%, transparent)')
 		expect(specs).toContain('button.secondary*0.8@surfaces')
-		expect(read('packages/ui/src/components/button/button.variants.ts')).toContain('hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]')
-		expect(specs).toContain('button.secondary~text.foreground*0.05')
+		const button = read('packages/ui/src/components/button/button.variants.ts')
+		expect(button).toContain('hover:bg-parasol-btn-secondary-hover')
+		expect(button).toContain('active:bg-parasol-btn-secondary-pressed')
+		expect(specs).toContain('button.secondary-hover')
+		expect(specs).toContain('button.secondary-pressed')
 	})
 
 	it('mixes in OKLCH the way color-mix() does', () => {

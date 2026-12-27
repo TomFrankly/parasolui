@@ -16,7 +16,7 @@
 			{#each PANELS as panel (panel.value)}<TabsTrigger value={panel.value}>{panel.label}</TabsTrigger>{/each}
 			<TabsTrigger value="billing" disabled>Billing</TabsTrigger>
 		</TabsList>
-		{#each PANELS as panel (panel.value)}<TabsContent value={panel.value} class="min-h-10 p-1">{panel.text}</TabsContent>{/each}
+		{#each PANELS as panel (panel.value)}<TabsContent value={panel.value} class="min-h-10 py-1">{panel.text}</TabsContent>{/each}
 	</Tabs>
 
 	<Tabs bind:value={tab}>
@@ -25,7 +25,7 @@
 			<TabsTrigger value="activity"><ParasolIcon name="lucide:calendar" />Activity</TabsTrigger>
 			<TabsTrigger value="members"><ParasolIcon name="lucide:users" />Members</TabsTrigger>
 		</TabsList>
-		{#each PANELS as panel (panel.value)}<TabsContent value={panel.value} class="min-h-10 p-1">{panel.text}</TabsContent>{/each}
+		{#each PANELS as panel (panel.value)}<TabsContent value={panel.value} class="min-h-10 py-1">{panel.text}</TabsContent>{/each}
 	</Tabs>
 
 	<p class="text-label text-muted-foreground">

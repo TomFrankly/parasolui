@@ -16,6 +16,8 @@
  */
 import { Fragment, type Node } from 'prosemirror-model';
 import type { Mappable, Transform } from 'prosemirror-transform';
+import { nodeAt, nodesIn } from './blocks';
+import { setAttributes } from './together';
 
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 export const BLOCK_ID_LENGTH = 10;
@@ -56,6 +58,12 @@ export function seededIds(seed: string): () => string {
 	return () => newBlockId(random);
 }
 
+/** `seededIds(seed())`, with the seed only worked out when the first id is asked for. */
+export function lazyIds(seed: () => string): () => string {
+	let make: (() => string) | undefined;
+	return () => (make ??= seededIds(seed()))();
+}
+
 /** True if this node takes a block id. */
 export const takesId = (node: Node): boolean => node.isBlock && node.type.spec.attrs?.id !== undefined && node.type !== node.type.schema.topNodeType;
 
@@ -72,7 +80,7 @@ export function idBlocks(doc: Node): { pos: number; node: Node; id: string | nul
 /** The blocks that take an id between `from` and `to` (whole blocks: from and to are between blocks), as `idBlocks` lists them. */
 export function idBlocksIn(doc: Node, from: number, to: number): { pos: number; node: Node; id: string | null }[] {
 	const out: { pos: number; node: Node; id: string | null }[] = [];
-	doc.nodesBetween(from, to, (node, pos) => {
+	nodesIn(doc, from, to, (node, pos) => {
 		if (pos < from || pos + node.nodeSize > to) return !node.isTextblock;
 		if (takesId(node)) out.push({ pos, node, id: isBlockId(node.attrs.id) ? node.attrs.id : null });
 		return !node.isTextblock;
@@ -82,7 +90,7 @@ export function idBlocksIn(doc: Node, from: number, to: number): { pos: number; 
 
 /** The id of the block at `pos`, or null. */
 export function blockIdAt(doc: Node, pos: number): string | null {
-	const node = doc.nodeAt(pos);
+	const node = nodeAt(doc, pos);
 	return node && takesId(node) && isBlockId(node.attrs.id) ? node.attrs.id : null;
 }
 
@@ -95,6 +103,13 @@ export function findBlockById(doc: Node, id: string): { pos: number; node: Node 
 		return !found && !node.isTextblock;
 	});
 	return found;
+}
+
+/** Where the block with each id starts (the first, for an id two blocks have). */
+export function blockPlaces(doc: Node): Map<string, number> {
+	const out = new Map<string, number>();
+	for (const { id, pos } of idBlocks(doc)) if (id && !out.has(id)) out.set(id, pos);
+	return out;
 }
 
 export type IdChange = {
@@ -115,8 +130,21 @@ export function idFixes(doc: Node, makeId: () => string = newBlockId, change?: I
 	return fixesAndIds(doc, makeId, change).out;
 }
 
+/** Every id in `doc`, in document order; null when a block has none, or another block's (a page saved here has neither). */
+function uniqueIds(doc: Node): Set<string> | null {
+	const ids = new Set<string>();
+	let right = true;
+	doc.descendants((node) => {
+		if (right && takesId(node)) right = isBlockId(node.attrs.id) && ids.size < ids.add(node.attrs.id).size;
+		return right && !node.isTextblock;
+	});
+	return right ? ids : null;
+}
+
 /** `idFixes`, and every id the document has once they're given (`used`). */
 function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out: { pos: number; id: string }[]; used: Set<string> } {
+	const all = uniqueIds(doc);
+	if (all) return { out: [], used: all };
 	const out: { pos: number; id: string }[] = [];
 	const blocks = idBlocks(doc);
 	const count = new Map<string, number>();
@@ -130,11 +158,16 @@ function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out:
 	};
 	// Duplicates: which place keeps the id. With a before, the old block's place; else the first.
 	const keeper = new Map<string, number>();
-	for (const b of blocks) {
-		if (!b.id || (count.get(b.id) ?? 0) < 2 || keeper.has(b.id)) continue;
-		const old = change ? findBlockById(change.before, b.id) : null;
-		const at = old ? change!.mapping.map(old.pos, 1) : -1;
-		keeper.set(b.id, blocks.some((o) => o.id === b.id && o.pos === at) ? at : b.pos);
+	const twice = blocks.filter((b) => b.id && count.get(b.id)! > 1);
+	if (twice.length) {
+		const before = new Map(change && blockPlaces(change.before));
+		const places = new Set(twice.map((b) => `${b.pos} ${b.id}`));
+		for (const { id, pos } of twice as { id: string; pos: number }[]) {
+			if (keeper.has(id)) continue;
+			const old = before.get(id);
+			const at = old === undefined ? -1 : change!.mapping.map(old, 1);
+			keeper.set(id, places.has(`${at} ${id}`) ? at : pos);
+		}
 	}
 	for (const b of blocks) {
 		if (b.id && (count.get(b.id) ?? 0) < 2) continue;
@@ -152,7 +185,7 @@ function fixesAndIds(doc: Node, makeId: () => string, change?: IdChange): { out:
 
 /** Gives every block in `tr.doc` a unique id (the rules above), as attribute steps on `tr`. */
 export function fixIds(tr: Transform, makeId: () => string = newBlockId, change?: IdChange): void {
-	for (const f of idFixes(tr.doc, makeId, change)) tr.setNodeAttribute(f.pos, 'id', f.id);
+	setAttributes(tr, 'id', idFixes(tr.doc, makeId, change).map(({ pos, id }) => ({ pos, value: id })));
 }
 
 /**
@@ -195,6 +228,13 @@ function remember(doc: Node, ids: Set<string>): Node {
 	idsOf.set(doc, ids);
 	return doc;
 }
+
+/**
+ * A document about to be shown, every block with its id: one made from Markdown or an app's own
+ * JSON has none. A block given its id once it's being typed in is drawn again, which breaks off the
+ * word an input method is composing there.
+ */
+export const readyDoc = (doc: Node): Node => (idsOf.has(doc) ? doc : withIds(doc, lazyIds(() => JSON.stringify(doc.toJSON()))));
 
 /** Every block id in `doc`, when `withIds` made it (a copy, the caller's to change); else undefined. */
 export function knownIds(doc: Node): Set<string> | undefined {

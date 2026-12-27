@@ -102,6 +102,18 @@
 				"unit": "rem"
 			}
 		},
+		"14": {
+			"$value": {
+				"value": 3.5,
+				"unit": "rem"
+			}
+		},
+		"16": {
+			"$value": {
+				"value": 4.0,
+				"unit": "rem"
+			}
+		},
 		"$description": "Tailwind's spacing steps (one step = 0.25rem = 4px). Primitive: code reads the semantic and component tokens."
 	}
 }

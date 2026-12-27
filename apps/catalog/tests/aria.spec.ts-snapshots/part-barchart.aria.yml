@@ -16,3 +16,11 @@
     - paragraph: One series
     - button "Show as table"
     - 'img /Bar chart: Free, Oct 6 to Nov \d+/': /0 \d+ Oct 6 Oct \d+ Oct \d+ Oct \d+ Nov 3 Nov \d+ Nov \d+ Nov \d+/
+  - region "Pro growth":
+    - heading "Pro growth" [level=3]
+    - paragraph: Last 8 weeks
+    - button "Show as table"
+    - toolbar "Legend":
+      - button "New" [pressed]
+      - button "Canceled" [pressed]
+    - 'img /Bar chart: New, Canceled, Oct 6 to Nov \d+/': /−\d+ 0 \d+ Oct 6 Oct \d+ Oct \d+ Oct \d+ Nov 3 Nov \d+ Nov \d+ Nov \d+/

@@ -77,6 +77,69 @@ describe('NumberField', () => {
 	})
 })
 
+describe('NumberField format', () => {
+	it('groups digits out of editing, shows the plain number while focused, and reads a typed "4,500"', async () => {
+		const onchange = vi.fn()
+		render(NumberField, { value: 4000, min: 0, max: 100000, step: 100, label: 'Sends per hour', onchange })
+		const input = field('Sends per hour')
+		expect(input.value).toBe('4,000')
+		expect(input).toHaveAttribute('aria-valuenow', '4000')
+		expect(input).toHaveAttribute('aria-valuetext', '4,000')
+		await fireEvent.focus(input)
+		expect(input.value).toBe('4000')
+		await fireEvent.input(input, { target: { value: '4,500' } })
+		await fireEvent.blur(input)
+		expect(onchange).toHaveBeenLastCalledWith(4500)
+		expect(input.value).toBe('4,500')
+	})
+
+	it('takes a format of its own', () => {
+		render(NumberField, { value: 2026, min: 1900, max: 2100, label: 'Year', format: String })
+		expect(field('Year').value).toBe('2026')
+		expect(field('Year')).not.toHaveAttribute('aria-valuetext')
+	})
+})
+
+describe('NumberField placeholder', () => {
+	it('shows its placeholder while empty, takes a typed value, and clearing the text sets null', async () => {
+		const onchange = vi.fn()
+		const onclear = vi.fn()
+		render(NumberField<number | null>, { value: null, min: 1, label: 'Per hour', placeholder: '1,000', onchange, onclear })
+		const input = field('Per hour')
+		expect(input.value).toBe('')
+		expect(input).toHaveAttribute('placeholder', '1,000')
+		expect(input).not.toHaveAttribute('aria-valuenow')
+		await fireEvent.focus(input)
+		await fireEvent.input(input, { target: { value: '250' } })
+		await fireEvent.blur(input)
+		expect(onchange).toHaveBeenLastCalledWith(250)
+		expect(input.value).toBe('250')
+		await fireEvent.focus(input)
+		await fireEvent.input(input, { target: { value: '' } })
+		await fireEvent.blur(input)
+		expect(onclear).toHaveBeenCalledOnce()
+		expect(input.value).toBe('')
+	})
+
+	it('steps from the lowest it allows while empty', async () => {
+		const onchange = vi.fn()
+		render(NumberField<number | null>, { value: null, min: 5, max: 10, label: 'Per hour', placeholder: 'Any', onchange })
+		await fireEvent.keyDown(field('Per hour'), { key: 'ArrowUp' })
+		expect(onchange).toHaveBeenLastCalledWith(6)
+	})
+
+	it('without a placeholder, clearing the text puts the value back', async () => {
+		const onchange = vi.fn()
+		render(NumberField, { value: 3, label: 'Lives', onchange })
+		const input = field('Lives')
+		await fireEvent.focus(input)
+		await fireEvent.input(input, { target: { value: '' } })
+		await fireEvent.blur(input)
+		expect(onchange).not.toHaveBeenCalled()
+		expect(input.value).toBe('3')
+	})
+})
+
 describe('NumberRange', () => {
 	function open() {
 		const onchange = vi.fn()

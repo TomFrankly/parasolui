@@ -14,94 +14,130 @@
 import { Tree, type SearchOptions, type TreeNode, type TreeOptions } from './tree'
 
 const TOP = '\u0000top'
+const keyOf = (parent: string | null) => parent ?? TOP
 
 /**
- * One version signal per key, made when the key first shows up in the tree (outside any reaction:
- * state made inside a derived isn't tracked by it). A SvelteMap won't do: its missing keys share
- * one signal, so each new key would wake every reader.
+ * A version for each key that's been read, and none for the rest: most of a big tree is on nobody's
+ * screen. Svelte's proxy makes a signal the first time a property is read, one a derived can depend
+ * on; a signal made here inside a derived wouldn't be. (A SvelteMap won't do: its missing keys share
+ * one signal, so each new key would wake every reader.)
  */
-class Signal {
-	v = $state(0)
-}
-class Signals {
-	#map = new Map<string, Signal>()
-	/** Reads the key's signal; false when it has none yet (the caller depends on something wider). */
+class Versions {
+	#at = versions()
+	/** Each key known, and what the proxy has it under: every object has a `constructor` and the like, which it doesn't track. */
+	#known = new Map<string, string>()
+	#last = 0
+	/** Depends on the key; false, doing nothing, for one not known yet. */
 	read(key: string): boolean {
-		const s = this.#map.get(key)
-		if (s) void s.v
-		return !!s
+		const name = this.#known.get(key)
+		if (name === undefined) return false
+		void this.#at[name]
+		return true
 	}
-	make(key: string) {
-		if (!this.#map.has(key)) this.#map.set(key, new Signal())
+	know(key: string) {
+		if (!this.#known.has(key)) this.#known.set(key, key in Object.prototype ? `\u0000${key}` : key)
 	}
 	bump(key: string) {
-		const s = this.#map.get(key)
-		if (s) s.v++
+		const name = this.#known.get(key)
+		if (name !== undefined) this.#at[name] = ++this.#last
 	}
 }
-const keyOf = (parent: string | null) => parent ?? TOP
+function versions(): Record<string, number> {
+	const at = $state({})
+	return at
+}
 
 export class ReactiveTree<N extends TreeNode = TreeNode> extends Tree<N> {
 	#version = $state(0)
 	/** Bumped by `load`: every read depends on it. */
 	#epoch = $state(0)
 	/** A parent's children's version, by parent (TOP for the top level). */
-	#kids = new Signals()
+	#kids = new Versions()
 	/** A node's version, by id. */
-	#node = new Signals()
-	/** Where each node was at the last change, so a move bumps the parent it left. */
-	#at = new Map<string, string>()
+	#node = new Versions()
+	/** Where each node was at the last change: only once a record has been found somewhere other than where it was put. */
+	#at: Map<string, string> | null = null
+	#loading = false
+	protected override known = ReactiveTree.prototype.children
 	/** Set once the constructor is done (Tree's constructor calls `load` before this class's fields exist). */
 	protected live = false
 
 	constructor(nodes: N[] = [], opts: TreeOptions<N> = {}) {
 		super(nodes, opts)
 		this.live = true
-		this.#remember()
+		this.left = new Map()
 		this.subscribe((e) => {
-			for (const id of e.ids) this.#make(id)
 			this.#version++
+			if (this.#loading) return this.#loaded()
+			const told = new Set<string>()
+			const bump = (parent: string | undefined): void => {
+				if (parent === undefined || told.has(parent)) return
+				told.add(parent)
+				// One the tree doesn't hold is known by its children, and stays so when they've all left.
+				if (!super.has(parent)) this.#kids.know(parent)
+				this.#kids.bump(parent)
+			}
 			for (const id of e.ids) {
-				const was = this.#at.get(id)
 				const n = super.has(id) ? super.get(id) : undefined
-				const now = n ? keyOf(n.parent) : undefined
-				if (was !== undefined) this.#kids.bump(was)
-				if (now !== undefined && now !== was) this.#kids.bump(now)
-				if (now === undefined) this.#at.delete(id)
-				else this.#at.set(id, now)
+				if (n && !this.isPlaced(n)) this.strayed()
+				if (this.#at) bump(this.#at.get(id))
+				else if (this.left!.has(id)) bump(keyOf(this.left!.get(id)!))
+				this.left!.delete(id)
+				if (n) {
+					bump(keyOf(n.parent))
+					this.#at?.set(id, keyOf(n.parent))
+				} else {
+					// One that's gone is still known: its coming back is what a reader waits for.
+					this.#node.know(id)
+					this.#kids.know(id)
+					this.#at?.delete(id)
+				}
 				this.#node.bump(id)
 			}
 		})
 	}
 
-	override load(nodes: N[]) {
-		super.load(nodes)
-		if (!this.live) return
-		this.#remember()
-		this.#epoch++
+	/** An app changed a record's parent where it is: only where each was at the last change says whose children that changes. */
+	protected override strayed() {
+		if (!this.live || this.#at) return
+		this.#at = new Map()
+		for (const [id, parent] of this.places()) if (this.isTold(id)) this.#at.set(id, parent || TOP)
+		for (const [id, parent] of this.left!) this.#at.set(id, keyOf(parent))
 	}
-	#remember() {
-		this.#at.clear()
-		this.#kids.make(TOP)
-		for (const n of super.all()) {
-			this.#at.set(n.id, keyOf(n.parent))
-			this.#make(n.id)
+
+	override load(nodes: N[]) {
+		if (!this.live) return super.load(nodes)
+		this.#at = null
+		this.#loading = true
+		try {
+			super.load(nodes)
+		} finally {
+			// The event waits when a loader is the one replacing everything.
+			if (this.#loading) this.#loaded()
 		}
 	}
-	/** A node's signals, and its parent's. */
-	#make(id: string) {
-		this.#node.make(id)
-		this.#kids.make(id)
-		const n = super.has(id) ? super.get(id) : undefined
-		if (n) this.#kids.make(keyOf(n.parent))
+	#loaded(): void {
+		this.#loading = false
+		this.left!.clear()
+		this.#epoch++
 	}
-	#readKids(parent: string | null) {
+	/** For a node the tree has never told of there's no telling what brings it: that depends on every change. */
+	#readKids(parent: string | null): void {
+		if (!$effect.tracking()) return
 		void this.#epoch
-		if (!this.#kids.read(keyOf(parent))) void this.#version
+		const key = keyOf(parent)
+		if (this.#kids.read(key)) return
+		if (!this.isParentTold(parent)) return void this.#version
+		this.#kids.know(key)
+		this.#kids.read(key)
 	}
-	#readNode(id: string) {
+	#readNode(id: string): void {
+		if (!$effect.tracking()) return
 		void this.#epoch
-		if (!this.#node.read(id)) void this.#version
+		if (this.#node.read(id)) return
+		if (!this.isTold(id)) return void this.#version
+		this.#node.know(id)
+		this.#node.read(id)
 	}
 
 	/** Goes up by one on every change: read it to depend on the whole tree. */

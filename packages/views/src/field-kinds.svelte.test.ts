@@ -5,7 +5,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte'
-import { flushSync, tick } from 'svelte'
+import { createRawSnippet, flushSync, tick } from 'svelte'
 
 // Icons by name in the DOM, so a test can say which one a header or a menu drew.
 vi.mock('@parasolui/ui/icon', async (real) => ({ ...(await real<object>()), ParasolIcon: (await import('./parts/IconNameFixture.test.svelte')).default }))
@@ -261,14 +261,17 @@ describe("a kind's editor", () => {
 
 describe('the add menus and the Type submenu', () => {
 	const labels = (items: HTMLElement[]) => items.map((el) => `${el.textContent?.trim().replace('✓', '')}|${iconIn(el)}`)
-	const LIST = ['Text|lucide:type', 'Number|lucide:hash', 'Date|lucide:calendar', 'Choice|lucide:circle-chevron-down', 'Multi-choice|lucide:tags', 'Checkbox|lucide:square-check-big', 'Link|lucide:link', 'Status|lucide:loader-circle', 'Rating|lucide:star']
+	// The Type submenu's list; the add menus also offer the auto properties the source fills in.
+	const LIST = ['Text|lucide:type', 'Number|lucide:hash', 'Date|lucide:calendar', 'Choice|lucide:circle-chevron-down', 'Multi-choice|lucide:tags', 'Checkbox|lucide:square-check-big', 'Link|lucide:link', 'Email|lucide:mail', 'Phone|lucide:phone', 'Image|lucide:image', 'Status|lucide:loader-circle', 'Rating|lucide:star']
+	const AUTO = ['ID|lucide:list-ordered', 'Created time|lucide:clock', 'Last edited time|lucide:history', 'Created by|lucide:circle-user', 'Last edited by|lucide:pen-line']
+	const ADD = [...LIST.slice(0, 10), ...AUTO, ...LIST.slice(10)]
 
 	it('"+" lists Parasol UI\'s types, then the addable kinds; a kind\'s property starts as the kind says and opens its name', async () => {
 		const { s, vm } = model()
 		render(Table, { vm })
 		await fireEvent.click(screen.getByTestId('add-property'))
 		await settle()
-		expect(labels(within(screen.getByRole('menu')).getAllByRole('menuitem'))).toEqual(LIST)
+		expect(labels(within(screen.getByRole('menu')).getAllByRole('menuitem'))).toEqual(ADD)
 		await fireEvent.click(screen.getByTestId('add-kind-status'))
 		await settle()
 		const added = s.fields.at(-1)!
@@ -301,7 +304,7 @@ describe('the add menus and the Type submenu', () => {
 		render(FieldsPanel, { vm })
 		await fireEvent.click(screen.getByTestId('field-new'))
 		await settle()
-		expect(labels(within(screen.getByRole('listbox', { name: 'Property types' })).getAllByRole('option'))).toEqual(LIST)
+		expect(labels(within(screen.getByRole('listbox', { name: 'Property types' })).getAllByRole('option'))).toEqual(ADD)
 		await fireEvent.click(screen.getByTestId('field-new-kind-rating').closest('[role="option"]')!)
 		await settle()
 		expect(s.fields.at(-1)).toMatchObject({ name: 'Rating', type: 'number', kind: 'rating' })
@@ -322,7 +325,7 @@ describe('the add menus and the Type submenu', () => {
 			return screen.getAllByRole('menu').at(-1)!
 		}
 		const insert = await sub(/Insert/)
-		expect(labels(within(insert).getAllByRole('menuitem'))).toEqual([...LIST, ...LIST])
+		expect(labels(within(insert).getAllByRole('menuitem'))).toEqual([...ADD, ...ADD])
 		await fireEvent.click(within(insert).getByTestId('insert-right-kind-rating'))
 		await settle()
 		const at = s.fields.findIndex((f) => f.id === 'note')
@@ -392,6 +395,38 @@ describe("the app's header menu items (ViewHost's fieldMenu)", () => {
 		await fireEvent.click(screen.getByTestId('header-menu-note'))
 		await settle()
 		expect(screen.queryByTestId('header-item-scale')).toBeNull()
+	})
+
+	it("offers a formula property's editor while its formula is empty, named by its kind", async () => {
+		const kinds = fieldKinds([...KINDS, { id: 'sum', type: 'number', label: 'Rollup', formulaLabel: 'Edit rollup' }])
+		const fields: Field[] = [
+			...structuredClone(FIELDS),
+			{ id: 'calc', name: 'Calc', type: 'text', readOnly: true, formula: '' },
+			{ id: 'roll', name: 'Roll', type: 'number', kind: 'sum', readOnly: true, formula: '' },
+		]
+		const s = new MemorySource(fields, structuredClone(ROWS), { kinds })
+		const view = $state(makeView(s.fields))
+		const formulaEditor = createRawSnippet(() => ({ render: () => '<div data-testid="app-formula-editor"></div>' }))
+		render(ViewHost, { source: s, view, formulaEditor })
+		await settle()
+		const itemFor = async (id: string) => {
+			await fireEvent.click(screen.getByTestId(`header-menu-${id}`))
+			await settle()
+			const text = screen.queryByTestId(`formula-${id}`)?.textContent?.trim()
+			await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+			await settle()
+			return text
+		}
+		expect(await itemFor('calc')).toBe('Edit formula…')
+		expect(await itemFor('roll')).toBe('Edit rollup…')
+		// A typed property with no formula is filled from one; a calculated one without a formula has none.
+		expect(await itemFor('note')).toBe('Fill from a formula…')
+		expect(await itemFor('total')).toBeUndefined()
+		await fireEvent.click(screen.getByTestId('header-menu-roll'))
+		await settle()
+		await fireEvent.click(screen.getByTestId('formula-roll'))
+		await settle()
+		expect(screen.getByTestId('app-formula-editor')).toBeInTheDocument()
 	})
 
 	it('a right-click, ⇧F10 or the ContextMenu key on a header opens the same menu as a click', async () => {
@@ -467,7 +502,7 @@ describe('with no registry, or an empty one', () => {
 
 	it('fields that name kinds draw as fields that name none: the same cells, headers and add menu', async () => {
 		const main = await draw(bare)
-		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url'])
+		expect(main.add).toEqual(['Text|lucide:type|add-text', 'Number|lucide:hash|add-number', 'Date|lucide:calendar|add-date', 'Choice|lucide:circle-chevron-down|add-choice', 'Multi-choice|lucide:tags|add-multi', 'Checkbox|lucide:square-check-big|add-checkbox', 'Link|lucide:link|add-url', 'Email|lucide:mail|add-email', 'Phone|lucide:phone|add-phone', 'Image|lucide:image|add-image', 'ID|lucide:list-ordered|add-auto-id', 'Created time|lucide:clock|add-auto-created', 'Last edited time|lucide:history|add-auto-edited', 'Created by|lucide:circle-user|add-auto-created-by', 'Last edited by|lucide:pen-line|add-auto-edited-by'])
 		expect(main.heads).toEqual(['Name|lucide:type', 'State|lucide:circle-chevron-down', 'Stars|lucide:hash', 'Go|lucide:type', 'Note|lucide:type', 'Total|lucide:sigma'])
 		expect(main.cells.join('')).not.toContain('kind-cell')
 		expect(await draw(FIELDS)).toEqual(main)

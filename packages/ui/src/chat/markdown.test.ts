@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { inlineHtml, parseMarkdown, safeHref } from './markdown'
+import { inlineHtml, MarkdownReader, parseMarkdown, safeHref } from './markdown'
+import { answers, random } from './streamed.test-helper'
 
 describe('chat markdown', () => {
 	it('escapes HTML before adding marks', () => {
@@ -41,5 +42,61 @@ describe('chat markdown', () => {
 	it('reads a table with alignment', () => {
 		const [table] = parseMarkdown('| Name | Size |\n|:--|--:|\n| a | 1 |\n| b |')
 		expect(table).toEqual({ type: 'table', head: ['Name', 'Size'], align: ['left', 'right'], rows: [['a', '1'], ['b', '']] })
+	})
+})
+
+describe('an answer made to break the page', () => {
+	it('reads quotes nested without end', () => {
+		expect(JSON.stringify(parseMarkdown('>'.repeat(6000) + ' x'))).toContain('x')
+	})
+
+	it('reads a long run of spaces at once', () => {
+		const spaces = ' '.repeat(1500)
+		const from = performance.now()
+		parseMarkdown(`# a${spaces}x`)
+		parseMarkdown(`|a|\n|--|${spaces}x`)
+		expect(performance.now() - from).toBeLessThan(1000)
+	})
+
+	it('takes no placeholder of its own from the text', () => {
+		const code = '`' + 'z'.repeat(1000) + '`'
+		expect(inlineHtml(code + '\u00000\u0000'.repeat(1000)).length).toBeLessThan(5000)
+		expect(inlineHtml('\u00017\u0001')).not.toContain('undefined')
+	})
+
+	it('still reads headings and tables as written', () => {
+		expect(parseMarkdown('## Title ##  ')).toEqual([{ type: 'h', level: 2, html: 'Title' }])
+		for (const line of ['|--|--|', '| :--: | --- |', '--|--', '|--|-|']) expect(parseMarkdown(`|a|b|\n${line}`)[0].type, line).toBe('table')
+		for (const line of ['|a|--|', '||--|', '--', '|-|-|']) expect(parseMarkdown(`|a|b|\n${line}`)[0].type, line).not.toBe('table')
+	})
+})
+
+describe('MarkdownReader', () => {
+	it('reads an answer that grows, or is rewritten, as parseMarkdown reads the whole of it', () => {
+		const next = random(7)
+		for (let text of answers(next, 60)) {
+			const reader = new MarkdownReader()
+			for (let end = 0; end <= text.length; end += 1 + next(15)) {
+				if (!next(80)) {
+					text = text.slice(0, next(end + 1)) + answers(next, 1)[0]
+					end = Math.min(end, text.length)
+				}
+				const shown = text.slice(0, end)
+				const read = reader.read(shown)
+				if (JSON.stringify(read) !== JSON.stringify(parseMarkdown(shown))) expect(read, shown).toEqual(parseMarkdown(shown))
+			}
+		}
+	})
+
+	it('hands back the same object for a block that is settled, and a new one once it changes', () => {
+		const reader = new MarkdownReader()
+		const [first] = reader.read('One\n\nTwo\n\nThr')
+		const grown = reader.read('One\n\nTwo\n\nThree\n\nFour')
+		expect(grown[0]).toBe(first)
+		expect(reader.read('One\n\nTwo\n\nThree\n\nFour more')[1]).toBe(grown[1])
+		expect(reader.read('Won\n\nTwo\n\nThree')[0]).toEqual({ type: 'p', html: 'Won' })
+		// A list ends at the line after it, so a rewrite of that line opens it again.
+		reader.read('- a\nx\n')
+		expect(reader.read('- a\n- b\n')).toEqual(parseMarkdown('- a\n- b\n'))
 	})
 })

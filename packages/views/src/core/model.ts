@@ -21,7 +21,10 @@ import type { FieldKinds } from './kinds'
  * Reposition) and where it came from (a Commons picture's author and licence). A picture outside a view (a page's hero
  * art) is `Media` too (@parasolui/ui/media), never a raw `<img>`.
  */
-export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'image' | 'ref'
+/** What fills an auto property (Field.auto). */
+export type AutoKind = 'id' | 'created' | 'edited' | 'created-by' | 'edited-by'
+
+export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'multi' | 'checkbox' | 'url' | 'email' | 'phone' | 'image' | 'ref'
 
 /**
  * One of a choice (or multi-choice) field's options. `hue` is one of Parasol UI's category hues
@@ -42,7 +45,36 @@ export type Choice = {
  * set on any choice or multi-choice field. Each option is in one group at most (`Choice.group`).
  * A filter can test a whole group ("Status is Done", where Done holds Shipped and Archived).
  */
-export type ChoiceGroup = { id: string; label: string; hue?: Hue }
+export type ChoiceGroup = {
+	id: string
+	label: string
+	hue?: Hue
+	/**
+	 * What a row with an option of this group shows as, when a list draws the property as a checkbox
+	 * (ListRows.check): unchecked, in between (a dash) or checked. Left out, nothing: shown as
+	 * unchecked. A field can be drawn as a checkbox once one group counts as unchecked and one as
+	 * checked (`checkGroups`).
+	 */
+	counts?: CheckState
+}
+
+/** A checkbox's three looks: unchecked, in between (a dash, part done) and checked. */
+export type CheckState = 'unchecked' | 'between' | 'checked'
+
+/**
+ * How a choice field keeps its options in order (Notion's Sort: Manual, Alphabetical, Reverse
+ * alphabetical). Manual is the order they're put in; the other two keep `options` sorted by name, so
+ * a board's columns, a picker and the editor all follow it with no sorting of their own.
+ */
+export type OptionSort = 'manual' | 'alphabetical' | 'reverse'
+
+/** `options` in the order `sort` keeps them in: by name for Alphabetical and Reverse alphabetical, as they are for Manual. */
+export function sortOptions<T extends { label: string }>(options: T[], sort: OptionSort | undefined): T[] {
+	if (!sort || sort === 'manual') return options
+	const by = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+	const out = [...options].sort((a, b) => by.compare(a.label, b.label))
+	return sort === 'reverse' ? out.reverse() : out
+}
 
 /**
  * A value as stored: text, a number, a date, a choice's id, a list of choice ids, a checkbox, a
@@ -103,6 +135,8 @@ export type Field = {
 	options?: Choice[]
 	/** A choice or multi-choice field's groups of options, in order (ChoiceGroup). */
 	optionGroups?: ChoiceGroup[]
+	/** How the options are kept in order (OptionSort). Left out, Manual. */
+	optionSort?: OptionSort
 	/** The option (by id) a new row starts with: Notion's status default, on any choice or multi-choice field. Left out, none. */
 	defaultOption?: string
 	/** Fills in every row that has no typed value. Its syntax is the source's business. */
@@ -118,6 +152,18 @@ export type Field = {
 	 * Set `readOnly` too, so every view keeps edits out.
 	 */
 	computed?: string
+	/**
+	 * Filled in by the source, never typed (Notion's ID, Created time, Last edited time, Created by,
+	 * Last edited by): `id` a number set once when a row is added and never reused (a `number`
+	 * field), `created` and `edited` the moments it was added and last changed (`date`), and
+	 * `created-by` and `edited-by` who did it (`text`). A source fills them where it says it can
+	 * (DataSource.stamps); the field is `readOnly`.
+	 */
+	auto?: AutoKind
+	/** An `id` property's prefix: "TASK" shows 123 as "TASK-123". */
+	idPrefix?: string
+	/** An `id` property's next number, kept with the field so a removed row's number isn't given again. */
+	idNext?: number
 	/** A short note on where the value comes from, for the column's menu. */
 	note?: string
 	/** What the field is for, in a sentence (Notion's and Airtable's field description): the header's tooltip. */
@@ -136,8 +182,16 @@ export type Field = {
 	 * How a date shows. Left out, as a date ("Nov 12, 2026", with its time for a moment). `relative`
 	 * (Notion's Relative date format) shows it from now ("5 minutes ago", "Yesterday 4:12 PM",
 	 * "In 3 days"), kept current while it's on screen, with the exact date on hover (RelativeTime).
+	 * `hide-year` is Full date without the year for a date in this year ("Nov 12"), so a list of recent dates reads short.
 	 */
 	dateFormat?: DateFormat
+	/**
+	 * What a value left empty shows as in every view, in place of nothing: "–" in a column of
+	 * numbers, so a missing value reads as missing rather than a gap. Muted, and never a value
+	 * (sorting, filtering, copying and Export see an empty value). For every type that shows text,
+	 * a tag or a link; a checkbox and a picture show as they are. Left out, nothing shows.
+	 */
+	emptyText?: string
 	/**
 	 * A date's time of day, for a value that has one: 12-hour ("4:12 PM") or 24-hour ("16:12"). Left
 	 * out, the locale's.
@@ -166,11 +220,18 @@ export type Field = {
 	numbersRows?: boolean
 	/** The kinds of thing a ref field points at (`epic`, `game`): what its picker searches and can create. Left out, any. */
 	refKinds?: string[]
+	/**
+	 * How a date property's groups split its rows (GroupRule.dateBy): never saved on the field. The
+	 * query sets it, and `weekStart`, on the copy of the field it groups by (core/view's groupField).
+	 */
+	dateBy?: import('./date-groups').DateBy
+	/** The first day of a week group: Sunday (0, unset) or Monday (1). Set with `dateBy`. */
+	weekStart?: 0 | 1
 	/** A text field that holds plain text only (a phone number, a code): typed without marks. */
 	plain?: boolean
 	/**
-	 * The property's own icon (an icon name, `lucide:bookmark`). A ticked checkbox shows it in a card's
-	 * or list row's values, in place of its name (a bookmark for Bookmarked); left out, a tick.
+	 * The property's own icon (an icon name, `lucide:bookmark`). An empty property's placeholder in a
+	 * list row (ListRows.empty) shows it; left out, its type's icon.
 	 */
 	icon?: string
 	/**
@@ -190,7 +251,7 @@ export type Field = {
 	 */
 	pageIcon?: boolean
 	/**
-	 * The page's own Font Size, Font Style and Text Width (Bifocal keeps them on each document): one
+	 * The page's own Font Size, Font Style and Text Width (kept on each document): one
 	 * per source, a `text` field whose value is `{ size?, font?, width? }` (@parasolui/ui/writing's
 	 * PageText), everyone seeing the same. The page's ⋯ menu sets it; nothing set follows each
 	 * person's Settings › Writing. Never shown as a property or searched.
@@ -211,16 +272,19 @@ export type Field = {
 	/**
 	 * The page cover's height on every page of the source (on the `pageCover` field): nothing is
 	 * Medium, `fit` the picture's own shape, a number of px once dragged; `collapsed` shows it Small
-	 * and keeps `size` for Expand. Set from the cover's ⋯ menu, its chevron and its bottom edge.
+	 * and keeps `size` for Expand; `ratio` (width ÷ height) is Lock aspect ratio, the shape kept as
+	 * the page gets wider or narrower, in place of a fixed height. Set from the cover's ⋯ menu, its
+	 * chevron and its bottom edge.
 	 */
-	coverHeight?: { size?: 'fit' | number; collapsed?: boolean }
+	coverHeight?: { size?: 'fit' | number; collapsed?: boolean; ratio?: number }
 }
 
 /**
  * How a date shows (Notion's Date format): `full` "Nov 12, 2026" (the default), `mdy` 11/12/2026,
- * `dmy` 12/11/2026, `ymd` 2026/11/12, `relative` from now ("5 minutes ago", "In 3 days").
+ * `dmy` 12/11/2026, `ymd` 2026/11/12, `relative` from now ("5 minutes ago", "In 3 days"),
+ * `hide-year` as Full date without the year for a date in this year ("Nov 12"; "Nov 12, 2025" in another year).
  */
-export type DateFormat = 'full' | 'mdy' | 'dmy' | 'ymd' | 'relative'
+export type DateFormat = 'full' | 'hide-year' | 'mdy' | 'dmy' | 'ymd' | 'relative'
 /** A time of day's clock: `12h` (4:12 PM) or `24h` (16:12). */
 export type TimeFormat = '12h' | '24h'
 /** How a number's thousands show: `commas` (1,000) or `plain` (1000). */
@@ -275,11 +339,22 @@ export type TextEdit = { row: string; field: string; text: string }
 
 export type CellRef = { row: string; field: string }
 
+/** A row in a source's trash (DataSource.trashed): its id, when it was deleted (ms since 1970), and its stored values by field. */
+export type TrashedRow = { id: string; deleted: number; values: Record<string, Value> }
+
 /** What a source lets views do. Missing means no: a source without `edit` is read-only. */
 export type Abilities = {
 	edit?: boolean
 	moveRows?: boolean
+	/** Whether people can change the properties: add, rename, retype and delete them, and add options to a choice (`addOptions` sets that by itself). */
 	editFields?: boolean
+	/**
+	 * Whether a name that isn't one of a choice's options yet becomes one when someone types, pastes
+	 * or imports it. When missing, it follows `editFields`. `true` with `editFields: false` is for tags
+	 * people add as they go, on properties that stay as the app made them; `false` keeps to the options
+	 * there are. The source's `writeText` makes the option (MemorySource's does).
+	 */
+	addOptions?: boolean
 	undo?: boolean
 	/**
 	 * Whether a row opens as a page (Open, Enter, a double-click). The one ability that is on when
@@ -295,11 +370,25 @@ export type Abilities = {
 	 */
 	addRow?: boolean
 	/**
+	 * Whether views offer to delete rows (Delete, the row menu, the bulk bar, a page's menu), for a
+	 * source that has `removeRows`. Left out, it follows `edit`: rows whose values can't be changed
+	 * can't be deleted either. `true` with no `edit` lets people delete whole rows only (a log, a list
+	 * of files); `false` keeps rows from being deleted while their values change.
+	 */
+	removeRows?: boolean
+	/**
 	 * Whether a property's changes (deleting one) are undo steps, when the source has `undo`. On when
 	 * missing; `false` makes Delete property ask first (Dialog.Danger) instead of offering Undo, for a
 	 * source whose property changes go to a server that can't take them back.
 	 */
 	undoFields?: boolean
+	/**
+	 * Whether a row's page offers its cover's height (Cover height for all pages, Lock aspect ratio,
+	 * Collapse cover, dragging the bottom edge). On when missing, for any source with `updateField` and
+	 * `putImage`, even with `editFields: false`: it's the cover's look, not a property to edit. Set it
+	 * false for a source that doesn't keep `Field.coverHeight`; a height the app gives the field still shows.
+	 */
+	coverHeight?: boolean
 }
 
 /**
@@ -312,13 +401,21 @@ export type Abilities = {
  * empty when nothing did): added, removed, or updated with the keys of the fields whose stored
  * values changed. A value a formula works out isn't listed when only its inputs changed: read it
  * again. `order`: rows moved (beyond the adds and removes). `step`: the change is an undo or a
- * redo of an earlier step, not a new one.
+ * redo of an earlier step, not a new one, or `none`: not an undo step at all (a page's text, whose
+ * editor has its own undo; a row deleted from the trash for good).
+ *
+ * For a source that isn't Svelte state, `changes` is also what the views draw again, so it has to be
+ * whole or left out: name every row that has a new value or page, came or went, with each field that
+ * changed, and set `order` when rows moved. What it leaves out stays as it was drawn. Not needed in it:
+ * values worked out from others (a field with a `formula` or `computed`, a `readOnly` one, a `ref`'s
+ * name) and what the source says of itself (`can`, `loading`, …), which are read again after every
+ * change. Without `changes`, or with an empty list, everything is.
  *
  *   source.subscribe(({ changes = [] }) => {
  *     for (const c of changes) if (c.kind === 'update' && c.fields.includes('caught')) …
  *   })
  */
-export type SourceChange = { outside?: boolean; rows?: string[]; fields?: boolean; changes?: RowChange[]; order?: boolean; step?: 'undo' | 'redo' }
+export type SourceChange = { outside?: boolean; rows?: string[]; fields?: boolean; changes?: RowChange[]; order?: boolean; step?: 'undo' | 'redo' | 'none' }
 
 /**
  * One row's change in a SourceChange. `fields`: the keys of the fields whose values changed (for
@@ -358,8 +455,12 @@ export interface DataSource {
 	/** Applies edits as one step (one undo). */
 	/** `merge`: a key; a write with the same key as the last one joins its undo step (typing, written as it's typed). */
 	write(edits: Edit[], label?: string, merge?: string): void
-	/** Parses text for each field's type and writes it; text that isn't a value of the type is skipped. Empty text reverts. */
-	writeText(edits: TextEdit[], label?: string, merge?: string): void
+	/**
+	 * Parses text for each field's type and writes it. Empty text reverts. Text that isn't a value of
+	 * the type is left out, its value staying as it was, and those edits are the answer, for the
+	 * views to say so. A source that answers nothing is taken to have written them all.
+	 */
+	writeText(edits: TextEdit[], label?: string, merge?: string): TextEdit[] | void
 	/** Moves rows (keeping their order among themselves) to spot `to`, counted in the order with them taken out. */
 	moveRows?(ids: string[], to: number): void
 	/**
@@ -370,7 +471,23 @@ export interface DataSource {
 	transact?(label: string, change: () => void, link?: StepLink): void
 	/** Adds an empty row at `at` (else last); returns its id. */
 	addRow?(at?: number): string
+	/**
+	 * Adds `count` empty rows one after another from `at` (else last); returns their ids, in order. A paste
+	 * or an import that needs several asks for them at once, inside its `transact`: for a source that would
+	 * send each on its own. Left out, `addRow` is called for each.
+	 */
+	addRows?(count: number, at?: number): string[]
 	removeRows?(ids: string[]): void
+	/**
+	 * A trash, for a source that keeps rows deleted with `removeRows` to bring back later (Notion's
+	 * Trash). The rows deleted and not back, newest first; read it in a derived and it wakes as rows
+	 * are deleted and restored. Leave the three out for no trash: deleting then has only its Undo.
+	 */
+	trashed?(): TrashedRow[]
+	/** Brings rows back from the trash, where they were, as one undo step. */
+	restoreRows?(ids: string[]): void
+	/** Deletes rows in the trash for good. Not an undo step: the views ask first. Its change event has them as removed (`step: 'none'`), for what the app saves. */
+	purgeRows?(ids: string[]): void
 	/** Puts every row in this order, as one step. */
 	reorder?(order: string[]): void
 	/** Gives `field` a formula; `typed: 'replace'` also drops every typed value in it so the formula shows everywhere. */
@@ -381,6 +498,12 @@ export interface DataSource {
 	 * it through `updateField` straight after.
 	 */
 	addField?(type: FieldType, name?: string, at?: number, init?: Partial<Omit<Field, 'id' | 'type'>>): string
+	/**
+	 * Changes a property's settings (`patch`: only what changed). With `can.editFields: false` it still
+	 * gets the page cover's height (`coverHeight`; `can.coverHeight: false` stops that), so a source
+	 * that handles only some settings passes the rest on (`super.updateField`, extending MemorySource).
+	 * In development the console says when a source ignores one.
+	 */
 	updateField?(id: string, patch: Partial<Omit<Field, 'id'>>): void
 	/**
 	 * Deletes a property. For one side of a two-way relation (`Field.reverse`), `reverse` says what
@@ -413,6 +536,18 @@ export interface DataSource {
 	 */
 	body?(row: string): unknown
 	/**
+	 * Why a row's page couldn't be read, in a sentence, or null. The open page shows it with Try again
+	 * (`loadBody`) in place of an editor, so nothing is typed over text that's there but wasn't read;
+	 * `bodyLoaded` is false meanwhile.
+	 */
+	bodyError?(row: string): string | null
+	/**
+	 * Fetches a row's page, for a source that otherwise reads it only when the row opens: resolves
+	 * once `body` answers with it (at once when it's here), rejects when it couldn't be read. Duplicate
+	 * waits for it before it makes a copy. Left out, `body` always has the page, and a copy takes what it says.
+	 */
+	loadBody?(row: string): Promise<void>
+	/**
 	 * A row's page as a preview reads it (a card's or a list row's Page content, a card's First
 	 * image in page): its opening, never what only an open page needs. A source whose `body` fetches
 	 * something big (a book's whole text) answers here with what it has without it, so a screen of
@@ -420,7 +555,8 @@ export interface DataSource {
 	 */
 	previewBody?(row: string): unknown
 	/** Keeps a row's page. Not an undo step: the editor keeps its own history while it's open. */
-	setBody?(row: string, doc: unknown): void
+	/** `outside`: the page is only being loaded (read from a file or a server), so the row wasn't edited: its Last edited time stays. */
+	setBody?(row: string, doc: unknown, options?: { outside?: boolean }): void
 	/**
 	 * A row's page's editor's services over the global ones (`@parasolui/editor`'s `Services`: `pages`,
 	 * the app's page tree, so a row's page can hold pages; `mentions`, so `@` finds the app's things).
@@ -447,6 +583,17 @@ export interface DataSource {
 	 */
 	putImage?(row: string, field: string, file: Blob | PictureValue | null): void | Promise<void>
 	/**
+	 * What a photo says about itself that goes before `putImage` gets the file: where it was taken
+	 * (`location`, the default), everything but what drawing it needs (`all`), or nothing (`keep`), for a
+	 * photo map say. Anyone who can open the file can then read where it was taken.
+	 */
+	pictureMetadata?: 'location' | 'all' | 'keep'
+	/**
+	 * Fills auto properties (Field.auto): numbers each new row, and stamps when and by whom a row was
+	 * added and last changed. The add menus offer ID, Created time and the rest only where it's set.
+	 */
+	stamps?: boolean
+	/**
 	 * Stores a file of the person's own (a picture uploaded as a row's page icon) where the source
 	 * keeps files, and gives its address. Without it an uploaded icon is the file's object URL, which
 	 * lasts until the page closes.
@@ -454,13 +601,15 @@ export interface DataSource {
 	uploadFile?(file: Blob, name?: string): Promise<string>
 	/**
 	 * Calls `listener` after each change; returns a function that stops it. A source whose data
-	 * isn't Svelte state (a store over files) must have this: views redraw on each call.
+	 * isn't Svelte state (a store over files) must have this: views redraw on each call, only what
+	 * `changes` could have touched when it says (SourceChange).
 	 */
 	subscribe?(listener: (change: SourceChange) => void): () => void
 	/**
 	 * Its data is Svelte state, so a view redraws only the values that changed. Without it a source
-	 * with `subscribe` redraws every value on each change (tracked.svelte.ts): fine for tens of rows,
-	 * slow at hundreds. MemorySource sets it; `subscribe` is then only for listeners (saving).
+	 * with `subscribe` redraws the rows a change's `changes` names, or every value when it names none
+	 * (tracked.svelte.ts): fine for tens of rows, slow at hundreds. MemorySource sets it; `subscribe`
+	 * is then only for listeners (saving).
 	 */
 	readonly reactive?: boolean
 	undo?(): void
@@ -476,6 +625,11 @@ export interface DataSource {
 	 * the rows near the screen, and rows opened by a link). Left out, a row is known when it's in `rows`.
 	 */
 	has?(id: string): boolean
+	/**
+	 * How many rows have a value typed over a formula field's formula (the mark on its column header),
+	 * for a source that knows without working the formula out in each. Left out, every row's `cell` is read.
+	 */
+	typedIn?(field: string): number
 	/** Whether a row's page has come, for a source that fetches it when it's opened. Left out, always. */
 	bodyLoaded?(row: string): boolean
 	/**
@@ -517,6 +671,17 @@ export interface DataSource {
 	rowAt?(i: number): string | undefined
 	/** Where a held row sits in the query, or -1 when it isn't held. */
 	positionOf?(id: string): number
+	/**
+	 * Fetches the rows from position `from` to before `to` and answers their ids in order, for a paste,
+	 * a fill or a clear over rows that aren't held yet: once it answers, `cell` and `write` know them.
+	 */
+	loadRows?(from: number, to: number): Promise<string[]>
+	/**
+	 * For a source that may hold only part of a value (a long list, cut to what a cell draws):
+	 * undefined when all of every value in `cells` is here, else a promise for once it is. The views
+	 * wait for it before a value is edited, copied or filled from, so the rest isn't written away.
+	 */
+	loadValues?(cells: CellRef[]): Promise<void> | undefined
 }
 
 /** Whether a source is positional: it gives its rows by position (`total`, `rowAt`, `positionOf`) rather than all in `rows`. */

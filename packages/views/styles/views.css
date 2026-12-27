@@ -12,31 +12,24 @@
 @import './drag.css';
 
 /*
-  How strongly a selected item, and the open one (its page showing), take the accent: the data views' layouts and
-  their record cards mix these into their background. Dark backgrounds need more of it to read the same.
-  Selected stays about twice the grey hover tint (--parasol-tint-hover, 7% of the text colour) in lightness
-  as well as hue, so a selected row and the row under the pointer never look alike (at 9% / 18%
-  the two read the same).
+  How strongly a selected item, and the open one (its page showing), take the accent
+  (--parasol-selected-mix, --parasol-opened-mix) comes from each theme's tokens, solved per theme
+  so a selected row is always stronger than the open one and the open one stronger than a hover
+  (packages/tokens/build/theme/states.ts; the token checks hold every theme to it).
 */
-:root {
-	--parasol-selected-mix: 14%;
-	--parasol-opened-mix: 5%;
-}
-.dark,
-.dark-mode {
-	--parasol-selected-mix: 28%;
-	--parasol-opened-mix: 10%;
-}
+
 /*
-  Yin's page is near black (#040404), where 10% of its white accent is 1.12:1, no stronger than its row
-  hover (9% of the ink, 1.15:1: the other dark themes' range), so the open row couldn't be told from the
-  row under the pointer. The open row takes 18% there (1.37:1): clearly the stronger of the two, and
-  still well under the selected fill (28%, 1.86:1).
+  A view holds the focus itself while its keys move the selection (data-focus-park), so what the
+  focus is on draws the ring (rule 24): the selected item, or, right after a Tab, with nothing
+  selected yet, the view. A table's focused value has its own frame. After a press, no ring (rule 87).
 */
-:root.parasol-yin,
-.yin-mode,
-.ui-lab-yin {
-	--parasol-opened-mix: 18%;
+:root:not([data-focus-source='pointer']) {
+	[role='grid'][data-focus-park]:focus-visible:not([aria-activedescendant], :has([aria-selected='true'])),
+	.dv-cal[data-focus-park]:focus-visible:not(:has([aria-selected='true'])),
+	[data-focus-park]:focus-visible:not(.dv-table, :has([aria-selected='true'] ~ [aria-selected='true'])) [aria-selected='true'] {
+		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+		outline-offset: var(--parasol-focus-ring-offset-inset);
+	}
 }
 
 /*
@@ -67,6 +60,6 @@
 	z-index: var(--parasol-z-menu, 70);
 	pointer-events: none;
 	border: 1px solid color-mix(in oklab, var(--primary) 70%, transparent);
-	border-radius: var(--parasol-radius-1, 2px);
+	border-radius: var(--parasol-radius-2);
 	background: color-mix(in oklab, var(--primary) 12%, transparent);
 }

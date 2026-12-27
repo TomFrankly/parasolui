@@ -3,7 +3,7 @@
  * line the width of the text; a fill on hover and when selected. Both are read from the editor's
  * pages service and kept live with `watch` (a rename in the title or the sidebar shows at once).
  * The icon is the page's own (the tree's `icon`): an icon value (@parasolui/ui/icon-value: a set's icon
- * in its colour, an emoji, a picture) or a string (`lucide:file-text`, a picture's address, an
+ * in its color, an emoji, a picture) or a string (`lucide:file-text`, a picture's address, an
  * emoji); a page with none gets the page glyph. Without a pages service it draws the title the
  * block was saved with.
  *
@@ -15,7 +15,7 @@ import { mount, unmount } from 'svelte';
 import { ParasolIcon } from '@parasolui/ui/icon';
 import { iconOf, isPixelArt } from '@parasolui/ui/icon-value';
 import type { NodeIcon } from '@parasolui/tree';
-import type { PageInfo, PagesService } from '../core/services';
+import { defaults, type MediaPaths, type PageInfo, type PagesService } from '../core/services';
 
 const PAGE_ICON = 'lucide:file-text';
 /** A picture's address rather than an icon name or an emoji. */
@@ -32,6 +32,8 @@ export class PageView implements NodeView {
 	constructor(
 		private node: Node,
 		private pages?: PagesService,
+		/** How a picture from another site is loaded (the app's proxy, say). */
+		private paths: MediaPaths = defaults.mediaPaths,
 	) {
 		this.dom = document.createElement('div');
 		this.dom.className = 'pm-page';
@@ -74,7 +76,8 @@ export class PageView implements NodeView {
 		if (src) {
 			// img-ok: the page's icon (a sprite or a logo) beside its title, not a picture in the page.
 			const img = document.createElement('img');
-			img.src = src;
+			img.referrerPolicy = 'no-referrer';
+			img.src = /^(https?:)?\/\//i.test(src) ? this.paths.url(src) : src;
 			img.alt = '';
 			img.draggable = false;
 			// A sprite is drawn without smoothing; artwork and photos are smoothed.

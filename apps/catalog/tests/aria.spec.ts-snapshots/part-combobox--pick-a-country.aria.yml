@@ -1,0 +1,10 @@
+- combobox "Countries" [expanded]
+- listbox "Countries":
+  - option "Argentina"
+  - option "Australia"
+  - option "Canada"
+  - option "Denmark"
+  - option "Japan"
+  - option "Kenya"
+  - option "New Zealand"
+  - option "Portugal"

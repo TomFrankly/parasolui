@@ -8,6 +8,12 @@
 		{ value: 'table', label: 'Table', icon: 'lucide:table', title: 'Table' },
 		{ value: 'board', label: 'Board', icon: 'lucide:layout-list', title: 'Board' },
 	]
+	let box = $state('inbox')
+	// A count follows its option's label, its figures grouped as the locale groups them ("1,065").
+	const counted = [
+		{ value: 'inbox', label: 'Inbox', count: 4 },
+		{ value: 'all', label: 'All', count: 1065 },
+	]
 </script>
 
 <div class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3">
@@ -17,6 +23,8 @@
 	<div><SegmentedControl bind:value={layout} label="Layout, as tabs" kind="tabs" {options} /></div>
 	<span class="cap">Icons only</span>
 	<div><SegmentedControl bind:value={layout} label="Layout, icons only" labels="hide" {options} /></div>
+	<span class="cap">With counts</span>
+	<div><SegmentedControl bind:value={box} label="Mailbox" kind="tabs" options={counted} /></div>
 	<span class="cap">Collapsed</span>
 	<div><SegmentedControl bind:value={layout} label="Layout, collapsed" collapsed {options} /></div>
 </div>

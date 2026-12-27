@@ -1,0 +1,15 @@
+- main:
+  - textbox "Page":
+    - paragraph: "A pasted video page: its card shows its title, and it has no caption. Point at it and pick Caption to add one."
+    - button "Play Big Buck Bunny, YouTube": Big Buck Bunny YouTube
+    - toolbar "Video":
+      - button "Caption"
+      - button "Open in YouTube"
+      - button "Video actions"
+    - paragraph: This one has a caption of its own under it.
+    - button "Play Big Buck Bunny, YouTube": Big Buck Bunny YouTube
+    - textbox "Caption"
+    - toolbar "Video":
+      - button "Open in YouTube"
+      - button "Video actions"
+  - text: "A pasted video page: its card shows its title, and it has no caption. Point at it and pick Caption to add one. ![video](https://www.youtube.com/watch?v=aqz-KE-bpKQ) This one has a caption of its own under it. ![Big Buck Bunny](https://www.youtube.com/embed/aqz-KE-bpKQ \"The short we watched at the team offsite, from the second minute\")"

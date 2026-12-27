@@ -177,6 +177,15 @@ const PROPS_COLUMN = { prop: 'Prop', event: 'Event', snippet: 'Snippet' } as con
  * description, then the types it also takes the props of. docs-source.mjs `propsOf` decides the
  * tables (SPLIT_KINDS).
  */
+/**
+ * Code with a line-break chance after each dot between names, opening bracket and comma, so a long
+ * expression wraps at its joints and a name (FIND_LIMIT, PAPER_DESK_DEFAULT_COLOR) never splits.
+ */
+export const softBreaks = (code: string) =>
+	escapeText(code)
+		.replace(/([\w$)\]])\.(?=[A-Za-z_$])/g, '$1.<wbr>')
+		.replace(/([(\[{,])(?=[^\s)\]}])/g, '$1<wbr>')
+
 function propsBlocks(props: DocsProps, ctx: RenderContext): Block[] {
 	const out: Block[] = []
 	const text = (md: string) =>
@@ -195,7 +204,7 @@ function propsBlocks(props: DocsProps, ctx: RenderContext): Block[] {
 			.map((p) => {
 				const marks = [p.required && 'Required', p.bindable && 'Bindable', p.deprecated && 'Deprecated', t.kind === null && p.kind !== 'prop' && PROPS_COLUMN[p.kind]].filter(Boolean)
 				const name = `<code>${escapeText(p.name)}</code>${marks.map((m) => ` <span class="docs-prop-mark">${m}</span>`).join('')}`
-				const def = withDefault ? `<td class="docs-prop-default">${p.default ? `<code>${escapeText(p.default)}</code>` : ''}</td>` : ''
+				const def = withDefault ? `<td class="docs-prop-default">${p.default ? `<code>${softBreaks(p.default)}</code>` : ''}</td>` : ''
 				return `<tr><td class="docs-prop-name">${name}</td><td class="docs-prop-type"><code>${escapeText(p.type)}</code></td>${def}<td>${text(p.description)}</td></tr>`
 			})
 			.join('')

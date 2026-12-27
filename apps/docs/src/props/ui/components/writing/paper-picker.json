@@ -14,7 +14,7 @@
 			"required": false,
 			"default": "PAPER_DESK_DEFAULT_COLOR",
 			"bindable": true,
-			"description": "The desk's colour (a hex)."
+			"description": "The desk's color (a hex)."
 		},
 		{
 			"name": "image",
@@ -23,7 +23,7 @@
 			"required": false,
 			"default": "null",
 			"bindable": true,
-			"description": "The picture's id (a PaperBackground), or null for the colour."
+			"description": "The picture's id (a PaperBackground), or null for the color."
 		}
 	],
 	"extends": []

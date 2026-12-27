@@ -17,7 +17,10 @@
 
   On a small picture the buttons would cover it: below `fullFrom` (the parent's width in pixels;
   by default twice the full bar's width, so the bar never takes more than half the picture) the
-  bar is one ⋯ button whose menu lists every action, with its icon, label and shortcut.
+  bar is one ⋯ button whose menu lists every action, with its icon, label and shortcut. Under a
+  finger a corner bar is always that one button, as it stays shown and its buttons would each be 44px.
+
+  `menuAll` lists the buttons' actions in that menu too, above the `more` ones.
 
   `more` actions always sit in a ⋯ menu at the end of the bar, after the buttons: the ones used
   less (a cover's Open large, Info, Remove), so the bar stays small. Folded, they follow the
@@ -49,6 +52,7 @@
 		label,
 		actions,
 		more = [],
+		menuAll = false,
 		menuEnd,
 		registry,
 		place = 'corner',
@@ -62,11 +66,13 @@
 		actions: (string | BarAction)[]
 		/** Actions that live in a ⋯ menu at the end of the bar, never as buttons. */
 		more?: (string | BarAction)[]
+		/** The ⋯ menu lists the buttons' actions too, above the `more` ones (as Notion's picture menu does), so every action is in one list. */
+		menuAll?: boolean
 		/** A section of DropdownMenu parts at the ⋯ menu's end, under a line. */
 		menuEnd?: Snippet
 		/** The app's action registry, where `actions` and `more` given as ids are looked up. */
 		registry?: ActionRegistry
-		/** In the top-right corner, shown on hover and focus; centred on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar). */
+		/** In the top-right corner, shown on hover and focus; centered on the bottom edge, always shown; or `float`: where its owner puts it, always shown (SelectionBar). */
 		place?: 'corner' | 'bottom' | 'float'
 		/** The parent's width (px) from which every button shows; narrower, one ⋯ menu. Default: twice the full bar. */
 		fullFrom?: number
@@ -91,19 +97,28 @@
 	const holder = $derived(items[stop] && can(items[stop]) ? stop : first)
 
 	/** A button is 1.5rem with 1px between, in 2px of padding and a 1px border. */
-	const buttons = $derived(items.length + (extra.length || menuEnd ? 1 : 0))
+	const buttons = $derived(items.length + (extra.length || menuEnd || menuAll ? 1 : 0))
 	const fullWidth = $derived(buttons * 24 + Math.max(0, buttons - 1) + 6)
 	const threshold = $derived(fullFrom ?? fullWidth * 2)
 	/** The parent's width; 0 until measured (and where nothing is laid out), which shows every button. */
-	let room = $state(0)
-	const folded = $derived(buttons > 1 && room > 0 && room < threshold)
+	let room = 0
+	/** Told only of a width that folds the bar or unfolds it: a pane being dragged wakes no bar at each step. */
+	let crossed = $state(0)
+	/** Under a finger (--parasol-finger is set). */
+	let finger = false
+	const folds = (width: number) => buttons > 1 && width > 0 && (width < threshold || (finger && place === 'corner'))
+	const folded = $derived.by(() => (void crossed, void threshold, folds(room)))
 	let menuOpen = $state(false)
 	/** The ⋯ menu's actions: every action when folded, else the `more` ones. */
-	const menuGroups = $derived(folded ? [items, extra].filter((g) => g.length) : [extra])
+	const menuGroups = $derived(folded || menuAll ? [items, extra].filter((g) => g.length) : [extra])
 	const measure = (bar: HTMLElement) => {
 		const parent = bar.parentElement
 		if (!parent || typeof ResizeObserver === 'undefined') return
-		const ro = new ResizeObserver(() => (room = parent.clientWidth))
+		const ro = new ResizeObserver(() => {
+			room = parent.clientWidth
+			finger = !!getComputedStyle(bar).getPropertyValue('--parasol-finger').trim()
+			if (folds(room) !== folded) crossed++
+		})
 		ro.observe(parent)
 		return () => ro.disconnect()
 	}
@@ -171,7 +186,7 @@
 				<ParasolIcon name={a.icon ?? 'lucide:circle'} class="size-3.5" />
 			</button>
 		{/each}
-		{#if extra.length || menuEnd}{@render menu()}{/if}
+		{#if extra.length || menuEnd || menuAll}{@render menu()}{/if}
 	{/if}
 </div>
 
@@ -229,18 +244,32 @@
 	.parasol-action-bar-button {
 		display: grid;
 		place-items: center;
-		width: 1.5rem;
-		height: 1.5rem;
+		/* Under a finger, its target. */
+		width: var(--parasol-finger, 1.5rem);
+		height: var(--parasol-finger, 1.5rem);
 		border-radius: var(--parasol-radius-6);
 		color: var(--muted-foreground);
 		cursor: pointer;
-		&:hover:not(:disabled) {
-			color: var(--foreground);
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover:not(:disabled) {
+				color: var(--foreground);
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&:disabled {
 			cursor: default;
 			opacity: 0.4;
+		}
+	}
+	/* Alone in its corner a button is drawn small, its target reaching past it. */
+	.parasol-action-bar:not(.bottom, .float) > .parasol-action-bar-button:only-child {
+		position: relative;
+		width: min(var(--parasol-finger, 1.5rem), 1.75rem);
+		height: min(var(--parasol-finger, 1.5rem), 1.75rem);
+		&::after {
+			content: '';
+			position: absolute;
+			inset: min(0px, calc((1.75rem - var(--parasol-finger, 1.75rem)) / 2));
 		}
 	}
 	@media print {

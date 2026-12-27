@@ -32,6 +32,16 @@ describe('matchRanges', () => {
 		expect(matchRanges(el, '')).toEqual([])
 	})
 
+	it('asks about no element where the search is not, and only the ones around it where it is', () => {
+		const el = root()
+		const asked = vi.spyOn(Element.prototype, 'closest')
+		matchRanges(el, 'nowhere')
+		expect(asked).not.toHaveBeenCalled()
+		matchRanges(el, 'work 2')
+		expect(asked).toHaveBeenCalledTimes(1)
+		vi.restoreAllMocks()
+	})
+
 	it('walks an item inside another once', () => {
 		const el = root()
 		el.querySelector('[data-row-id="b"]')!.insertAdjacentHTML('beforeend', '<div data-row-id="c">glass</div>')
@@ -56,7 +66,11 @@ describe('searchMarks', () => {
 		vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => setTimeout(() => f(0), 0) as unknown as number)
 		vi.stubGlobal('cancelAnimationFrame', (h: number) => clearTimeout(h))
 	})
-	const frame = () => new Promise((r) => setTimeout(r, 5))
+	/** Until the frame asked for by now has run. The first turn lets effects and the page's observer ask for it, and
+	 *  timers of one length run in order, so the second ends after it, however busy the machine is. */
+	const frame = async () => {
+		for (let i = 0; i < 2; i++) await new Promise((r) => setTimeout(r, 0))
+	}
 	const texts = () => registry.get(SEARCH_MATCH_HIGHLIGHT)?.ranges.map(textOf) ?? []
 
 	it('marks the search while it is set, follows the items drawn, and lets go when it ends', async () => {

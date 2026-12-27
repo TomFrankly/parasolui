@@ -7,7 +7,7 @@
 	import type { ComponentProps } from "svelte";
 	import Content from "../dropdown-menu/dropdown-menu-content.svelte";
 	import { getMenuRoot } from "../dropdown-menu/submenu.js";
-	import { focusBeside, focusWithFallback } from "../../restore-focus";
+	import { focusBeside, focusPlacedOutside, focusWithFallback } from "../../restore-focus";
 	import { getContextMenu } from "./context-menu-state.svelte.js";
 
 	let {
@@ -63,11 +63,7 @@
 			// Tab or ⇧Tab closed it: move on from where it was opened, as Tab would.
 			if (tabbed && back && focusBeside(back, tabbed.back, ref)) return;
 			// A row that put focus somewhere on purpose (Rename's field, an editor) keeps it there.
-			// Focus on a row of a submenu is still in the menu: submenus are portaled outside `ref`,
-			// so they are found by their surface (issue #30: a pick there left focus on <body>).
-			const now = document.activeElement;
-			const inMenu = (el: HTMLElement) => ref?.contains(el) || !!el.closest("[data-parasol-menu]");
-			if (now instanceof HTMLElement && now !== document.body && now.isConnected && !inMenu(now)) return;
+			if (focusPlacedOutside(ref)) return;
 			if (back?.isConnected) focusWithFallback(back);
 		}}
 		onInteractOutside={(event: PointerEvent) => {

@@ -21,12 +21,12 @@
 	import { HEMINGWAY_DEFAULTS, HEMINGWAY_PAGE_ATTR } from '@parasolui/editor'
 	import { TitleFlow, setTitleFlow } from '@parasolui/editor/title-flow'
 	import { DesktopShell, shellTooltip } from '@parasolui/ui/desktop'
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { Checkbox } from '@parasolui/ui/checkbox'
 	import { Label } from '@parasolui/ui/label'
 	import { Button } from '@parasolui/ui/button'
 	import { Toggle } from '@parasolui/ui/toggle'
 	import { ParasolIcon } from '@parasolui/ui/icon'
-	import * as Select from '@parasolui/ui/select'
 	import type { PaperBackground } from '@parasolui/ui/paper'
 	import { SAMPLE, TITLE } from './sample'
 
@@ -105,12 +105,6 @@
 	/** The desk: the kit's painting, as the Notes demo's. */
 	const DESK = 'painting-criccieth-castle'
 	let paper = $state(false)
-	/** The sheet's color, as the kit's Paper Color setting: White or Sepia (Bifocal's). */
-	const TONES = [
-		{ value: 'white', label: 'White' },
-		{ value: 'sepia', label: 'Sepia' },
-	] as const
-	let tone = $state<'white' | 'sepia'>('white')
 	/** PaperDesk and its painting, loaded the first time Paper Mode turns on. */
 	let desk = $state<{ Desk: Component<{ image?: PaperBackground | null }>; image: PaperBackground | null }>()
 	async function setPaper(on: boolean) {
@@ -130,7 +124,7 @@
 	<DesktopShell fill="parent" embedded style="background: none">
 		<div class="ed-stack">
 			<!-- Full screen only (page.css): the modes in Back's row, at its end, before the page in Tab order. The kit's own icons for them (its Writing menu's). -->
-			<div class="ed-bar" data-x-bar>
+			<div class="ed-bar" data-x-bar {@attach barEdges()}>
 				<Toggle pressed={paper} onPressedChange={(on) => void setPaper(on)} aria-label="Paper Mode" data-testid="editor-bar-paper" {@attach shellTooltip('Paper Mode')}>
 					<ParasolIcon name="lucide:file-text" />
 				</Toggle>
@@ -146,11 +140,11 @@
 					{/if}
 					<div class="ed-section text-foreground" {...{ [HEMINGWAY_PAGE_ATTR]: '' }} class:bg-background={!paperOn} data-parasol-paper={paperOn ? '' : undefined} data-testid="editor-section">
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? tone : undefined} onpointerdown={pressBelow} onclick={clickBelow}>
+						<div class="ed-column" data-box-select-area data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? 'white' : undefined} onpointerdown={pressBelow} onclick={clickBelow}>
 							<textarea
 								bind:this={titleEl}
 								bind:value={title}
-								class="ed-title font-semibold"
+								class="ed-title parasol-field-text font-semibold"
 								rows="1"
 								placeholder="Untitled"
 								aria-label="Title"
@@ -171,14 +165,6 @@
 					<Checkbox checked={paper} onCheckedChange={(on) => void setPaper(on)} data-testid="editor-mode-paper" />
 					Paper Mode
 				</Label>
-				{#if paper}
-					<Select.Root type="single" value={tone} onValueChange={(v) => v && (tone = v as typeof tone)}>
-						<Select.Trigger size="sm" aria-label="Paper Color" data-testid="editor-paper-tone" {@attach shellTooltip('Paper Color')}>{TONES.find((o) => o.value === tone)?.label}</Select.Trigger>
-						<Select.Content>
-							{#each TONES as o (o.value)}<Select.Item value={o.value} label={o.label} />{/each}
-						</Select.Content>
-					</Select.Root>
-				{/if}
 				<Label class="ed-mode" {@attach shellTooltip('No deleting: write now, edit later')}>
 					<Checkbox bind:checked={hemingway} data-testid="editor-mode-hemingway" />
 					Hemingway Mode
@@ -212,7 +198,7 @@
 		overflow: hidden;
 		border: 1px solid var(--lp-line, var(--parasol-edge-hair));
 		border-radius: calc(var(--parasol-radius-12) + var(--lp-round, 0px));
-		background: var(--lp-bg, var(--background));
+		background: var(--lp-app, var(--background));
 		box-shadow: var(--lp-media-shadow, var(--lp-ring, none), var(--lp-drop, none));
 	}
 	.ed-page {
@@ -278,6 +264,10 @@
 		overflow: visible;
 		visibility: visible;
 		opacity: 1;
+		/* The last mode's icon ends on the frame's right edge, as Back's arrow starts on its left one:
+		   the button's own padding hangs past it (barEdges measures it; the gutter is the frame's edge). */
+		--parasol-bar-gutter: 0px;
+		margin-inline-end: calc(-1 * var(--parasol-bar-hang-end, 0px));
 	}
 	.ed-modes {
 		flex: none;
@@ -325,7 +315,8 @@
 		background: transparent;
 		color: var(--foreground-strong);
 		font-family: var(--parasol-editor-font);
-		font-size: var(--parasol-type-page-h1);
+		--parasol-field-size: var(--parasol-type-page-h1);
+		font-size: var(--parasol-field-size);
 		line-height: var(--parasol-leading-page-heading);
 	}
 	.ed-title::placeholder {

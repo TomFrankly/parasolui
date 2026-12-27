@@ -34,6 +34,34 @@ describe('GroupedOrder', () => {
 		expect(order.firstGroupOf('c0')).toBe(-1)
 	})
 
+	it('is the list of every item written out, whatever the groups hold', () => {
+		let seed = 9
+		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+		for (let run = 0; run < 1000; run++) {
+			const groups = Array.from({ length: rnd(7) }, (_, k) => ({ ...group(`g${k}-`, rnd(4) * rnd(3), !rnd(4)), more: rnd(3) ? undefined : 5 }))
+			// One item a row, as a list has them, or a line of up to three, as a gallery does.
+			const wide = 1 + rnd(3)
+			const more = (g: RowGroup) => !g.collapsed && !!g.more
+			const items: { is: string; ids: string[] }[] = []
+			const shown: string[] = []
+			for (const g of groups) {
+				items.push({ is: `head ${g.key}`, ids: [] })
+				const rows = g.collapsed ? [] : g.rows
+				shown.push(...rows)
+				for (let i = 0; i < rows.length; i += wide) items.push({ is: 'row', ids: rows.slice(i, i + wide) })
+				if (more(g)) items.push({ is: `more ${g.key}`, ids: [] })
+			}
+			const order = new GroupedOrder(groups, (g) => (more(g) ? 1 : 0), (rows) => Math.ceil(rows.length / wide))
+			expect(order.count, `run ${run}`).toBe(items.length)
+			items.forEach((it, i) => {
+				const { k, j } = order.at(i)
+				if (it.is === 'row') expect(groups[k].rows.slice(j * wide, (j + 1) * wide), `run ${run} item ${i}`).toEqual(it.ids)
+				else expect(j < 0 ? `head ${groups[k].key}` : `more ${groups[k].key}`, `run ${run} item ${i}`).toBe(it.is)
+			})
+			if (wide === 1) shown.forEach((id, p) => expect(items[order.row(p)].ids, `run ${run} ${id}`).toEqual([id]))
+		}
+	})
+
 	it('lists the items of another height than a row: the headings and the lines after the rows', () => {
 		const odd = order.odd(40, () => 36)
 		expect(odd.map(([i]) => every[i])).toEqual(every.filter((x) => x.startsWith('head') || x.startsWith('new')))

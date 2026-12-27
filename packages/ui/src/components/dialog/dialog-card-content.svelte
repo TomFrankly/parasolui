@@ -47,7 +47,8 @@
 	import { Button } from '../button/index.js'
 	import { cn, type WithoutChildrenOrChild } from '../../utils.js'
 		import { modalRoom, releaseModalRoom } from '../../modalRoom'
-	import DialogPortal from './dialog-portal.svelte'
+	import LatePortal from '../../LatePortal.svelte'
+	import type DialogPortal from './dialog-portal.svelte'
 	import {
 		setDialogLook,
 		type DialogLook,
@@ -63,6 +64,8 @@
 	import { restoreFocusOnClose } from '../../restore-focus'
 	import type { ComponentProps, Snippet } from 'svelte'
 	import { keepScrollGutter } from '../../scroll-gutter'
+	import { dialogScrollLock } from '../../root-hold'
+	import { rootOpen } from '../../bits-root'
 
 	let {
 		ref = $bindable(null),
@@ -108,7 +111,7 @@
 		motionMs?: number
 		/** look="surface": the dialog's width (default md). Ignored with `side`. */
 		size?: DialogSize
-		/** look="surface": a Sheet from this edge of the card instead of a centred dialog. */
+		/** look="surface": a Sheet from this edge of the card instead of a centered dialog. */
 		side?: SheetSide
 		/**
 		 * look="surface": a solid card even while the look's panels are see-through (Tint, Glass,
@@ -124,6 +127,7 @@
 		container?: HTMLElement | null
 	} = $props()
 	keepScrollGutter()
+	const isOpen = rootOpen('Dialog.Root | AlertDialog.Root')
 
 	setDialogLook(() => ({ look, variant }))
 	const parasolLook = $derived(look === 'parasol')
@@ -201,7 +205,7 @@
 	)
 </script>
 
-<DialogPortal {...portalProps} to={container ?? portalProps?.to}>
+<LatePortal holder="dialog-card-box" drawn={restProps.forceMount || isOpen()} {...portalProps} to={container ?? portalProps?.to}>
 	<div
 		class={cn('parasol-card-dialog-box', boxClass)}
 		data-slot="dialog-card-box"
@@ -252,7 +256,7 @@
 				onInteractOutside={interactOutside}
 				onCloseAutoFocus={closeAutoFocus}
 				onOpenAutoFocus={openAutoFocus}
-				preventScroll={!container}
+				preventScroll={!container && dialogScrollLock()}
 				{...restProps}>
 				{@render children?.()}
 				{#if showCloseButton}
@@ -272,7 +276,7 @@
 			</DialogPrimitive.Content>
 		</div>
 	</div>
-</DialogPortal>
+</LatePortal>
 
 <style>
 	/* The card's box: the whole frame (the extension moves it onto the card in a grown page-popup

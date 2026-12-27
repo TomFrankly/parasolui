@@ -1,0 +1,26 @@
+{
+	"file": "packages/views/src/toolbar/SortPanel.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/views",
+			"name": "SortPanel"
+		}
+	],
+	"props": [
+		{
+			"name": "vm",
+			"kind": "prop",
+			"type": "ViewModel",
+			"required": true,
+			"description": "The view model whose sorts the panel edits. Its view must be `$state` for changes to show."
+		},
+		{
+			"name": "views",
+			"kind": "prop",
+			"type": "SavedViews",
+			"required": false,
+			"description": "The saved views, so the footer can copy another view's sorts into this one. Leave it out to hide that."
+		}
+	],
+	"extends": []
+}

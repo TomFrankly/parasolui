@@ -58,6 +58,29 @@ test('the list shows each item with its values underneath, and drags to reorder'
 	await expect(items.nth(2)).toContainText('Drag down the row gutter')
 })
 
+test('a list row\'s page icon (a set icon, an emoji or the default) is centered on its title\'s first line, at any text size', async ({ page }) => {
+	await openView(page, 'Feature list')
+	await expect(page.getByTestId('list-item').first()).toBeVisible()
+	for (const size of ['', '1.5em']) {
+		const offsets = await page.evaluate((size) => {
+			const seen: Record<string, number> = {}
+			for (const line of document.querySelectorAll<HTMLElement>('.dv-title-line')) {
+				line.style.fontSize = size
+				const icon = line.querySelector(':scope > .dv-list-icon')
+				const title = line.lastElementChild
+				if (!icon || !title) continue
+				const kind = icon.querySelector('[data-icon-type]')?.getAttribute('data-icon-type') ?? 'default'
+				const i = icon.getBoundingClientRect()
+				const t = title.getBoundingClientRect()
+				seen[kind] ??= Math.abs(i.top + i.height / 2 - (t.top + parseFloat(getComputedStyle(title).lineHeight) / 2))
+			}
+			return seen
+		}, size)
+		expect(Object.keys(offsets).sort()).toEqual(['default', 'emoji', 'icon'])
+		for (const off of Object.values(offsets)) expect(off).toBeLessThan(0.5)
+	}
+})
+
 test('the board puts groups in columns; dropping a card in another column sets its value', async ({ page }) => {
 	await openView(page, 'By status')
 	const columns = page.getByTestId('board-column')
@@ -78,12 +101,65 @@ test('the board puts groups in columns; dropping a card in another column sets i
 	await expect(done.getByTestId('card')).toHaveCount(0)
 })
 
+// A board shares its edges: a column's name starts where its cards start and its New ends where they
+// end, and values that wrap onto more lines of a card start every line at the same x. A list's rows
+// sit as far from its end as from its start (a kept scrollbar gutter counts in the end's inset).
+test('a board column and its cards share their side edges; a list row is inset the same on both sides', async ({ page }) => {
+	await openView(page, 'By status')
+	const column = page.getByTestId('board-column').first()
+	await expect(column.getByTestId('card').first()).toBeVisible()
+	const edges = await column.evaluate((col) => {
+		const head = col.querySelector('[data-testid="board-column-head"]')!
+		const card = col.querySelector('[data-testid="card"]')!.getBoundingClientRect()
+		const lines = [...col.querySelectorAll('[data-testid="item-fields"]')].map((f) => {
+			const starts = new Map<number, number>()
+			for (const v of f.children) {
+				const top = Math.round(v.getBoundingClientRect().top)
+				if (!starts.has(top)) starts.set(top, (v.querySelector('.parasol-tag') ?? v).getBoundingClientRect().left)
+			}
+			return [...starts.values()]
+		})
+		return {
+			name: head.querySelector('.parasol-tag')!.getBoundingClientRect().left - card.left,
+			add: head.querySelector('[data-testid="board-add"]')!.getBoundingClientRect().right - card.right,
+			lines: lines.filter((l) => l.length > 1),
+		}
+	})
+	expect(Math.abs(edges.name)).toBeLessThanOrEqual(0.5)
+	expect(Math.abs(edges.add)).toBeLessThanOrEqual(0.5)
+	expect(edges.lines.length).toBeGreaterThan(0)
+	for (const l of edges.lines) expect(Math.max(...l) - Math.min(...l)).toBeLessThanOrEqual(0.5)
+	await openView(page, 'Feature list')
+	const inset = await page.locator('.dv-list').evaluate((list) => {
+		const l = list.getBoundingClientRect()
+		const row = list.querySelector('[data-row-id]')!.getBoundingClientRect()
+		return { start: row.left - l.left, end: l.right - row.right }
+	})
+	expect(Math.abs(inset.start - inset.end)).toBeLessThanOrEqual(0.5)
+})
+
+// A click on a value edits it there, as a table's cell does; the title still opens the row.
+for (const view of ['By status', 'Feature list'])
+	test(`${view}: a click on a value edits it there; a click on the title opens the row`, async ({ page }) => {
+		await openView(page, view)
+		const item = page.locator('[data-testid="card"], [data-testid="list-item"]').first()
+		const value = item.locator('[data-set-field="priority"]')
+		await expect(value).toHaveRole('button')
+		await value.click()
+		await expect(page.getByTestId('bulk-editor').getByRole('option').first()).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.getByTestId('bulk-editor')).toHaveCount(0)
+		await item.locator('.dv-title-text').first().click()
+		await expect(page.getByTestId('bulk-editor')).toHaveCount(0)
+		await expect(page.getByTestId('item-page')).toBeVisible()
+	})
+
 test('a board column collapses to a strip and adds rows with its value', async ({ page }) => {
 	await openView(page, 'By status')
 	const done = page.locator('[data-testid="board-column"][data-key="planned"]')
 	await done.getByTestId('board-new').click()
 	await expect(done.getByTestId('card')).toHaveCount(1)
-	// The new card opens its title to type into; Enter keeps it (a click away would only close it, rule 89).
+	// The new card opens its title to type into; Enter keeps it.
 	await page.keyboard.press('Enter')
 	await done.getByRole('button', { name: 'Collapse Planned' }).click()
 	await expect(page.getByTestId('board-strip')).toHaveCount(1)
@@ -175,7 +251,8 @@ for (const theme of ['dark', 'nordDark', 'highContrastDark', 'solarizedDark', 'l
 }
 
 // With names off, a card's and a list row's values keep their names for a screen reader
-// (the type icon before each is named for it; a tag, with no icon, has a hidden label), and axe
+// (the type icon before each is named for it; a tag, with no icon, has a hidden label; a tick box is
+// a checkbox named for its property), and axe
 // finds nothing in them, their grid rows included (a gallery's line of cards, a board's card).
 for (const view of ['Gallery', 'List', 'Board']) {
 	test(`${view} values with names off are named for assistive tech and pass axe`, async ({ page }) => {
@@ -186,7 +263,7 @@ for (const view of ['Gallery', 'List', 'Board']) {
 		expect(await values.count()).toBeGreaterThan(0)
 		const unnamed = await values.evaluateAll((els) =>
 			els
-				.filter((el) => !el.querySelector('svg[role="img"][aria-label]') && !/\w:\s*$/.test(el.querySelector('.sr-only')?.textContent ?? '') && !el.querySelector('.dv-name, .dv-checked'))
+				.filter((el) => !el.querySelector('svg[role="img"][aria-label]') && !/\w:\s*$/.test(el.querySelector('.sr-only')?.textContent ?? '') && !el.querySelector('.dv-name') && !el.matches('[role="checkbox"][aria-label]') && !el.querySelector('[role="checkbox"][aria-label]'))
 				.map((el) => (el as HTMLElement).dataset.field),
 		)
 		expect(unnamed).toEqual([])

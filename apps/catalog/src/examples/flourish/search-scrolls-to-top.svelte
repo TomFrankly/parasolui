@@ -42,6 +42,7 @@
 		flex-direction: column;
 		padding: var(--parasol-space-1);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.row {
 		display: flex;

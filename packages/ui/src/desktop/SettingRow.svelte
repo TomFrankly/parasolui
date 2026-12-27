@@ -1,29 +1,35 @@
 <!--
   One setting: its name at the start, its control at the end, one row tall, with the name tied to
-  the control. A `description` sits under both, across the row, in muted text (so a seven-word hint
-  wraps at the row's width, not the name's). A page lists SettingRows under a PageHeader or in
+  the control. A `description` sits under the name in muted text and wraps beside the control, which
+  stays centered on the name and description together (Notion's and macOS's settings), so a long
+  one takes another line rather than squeezing the control. Only when the row is too narrow for
+  the text's least width beside the control does the control move under them. A page lists
+  SettingRows under a PageHeader or in
   SettingsDialog; a dropdown (Select) picks from options and a Switch turns a thing on or off.
   Never a segmented switcher: those switch views in place (design rules 65, 83). A control that
   needs more than a row is a section of its own.
 
     <SettingRow label="Theme" description="Applies to the whole app."><Select.Root …><Select.Trigger size="sm" …/>…</Select.Root></SettingRow>
 
-  `description`: a line under the row, in muted text, linked to it for screen readers.
+  `description`: muted text under the name, linked to the row for screen readers.
   `size="sm"`: a tighter row for a narrow panel of settings (a view's settings beside it), where a
   page's roomy rows would spread a few settings down the whole panel.
+  In a Popover the rows are 32px apart whatever the size, as a menu's are.
 
   `disabled` greys the row and its control can't be used (it takes no hover); `reason` says why, on
   the line under it, in place of the description, and is read with the row (aria-describedby).
   `sub` is a setting that depends on the one above it: indented under it, and given `disabled`
-  while that one is off. `badge` is a short tag after the name ("New", "Beta").
+  while that one is off. `badge` is a short tag after the name ("New", "Beta"). `info` sits right
+  after the name too: an info button whose tooltip says more, for text that would crowd the row.
 
     <SettingRow label="Sync" ><Switch bind:checked={sync} /></SettingRow>
     <SettingRow label="Sync over cellular" sub disabled={!sync}><Switch bind:checked={cellular} /></SettingRow>
     <SettingRow label="Reduce motion" disabled reason="On because your system reduces motion">…</SettingRow>
+    <SettingRow label="Double opt-in">{#snippet info()}<Button size="icon-xs" variant="ghost" aria-label="About double opt-in" {@attach shellTooltip(WHY)}><ParasolIcon name="lucide:info" /></Button>{/snippet}<Switch … /></SettingRow>
 
   The row itself takes focus (tabindex -1) and lights up under the keyboard: put `settingRows()`
   (setting-keys.ts) on the element that holds a page's rows, and ↑ ↓ move between the settings and
-  ↵ works the one you're on, as in Bifocal. SettingsDialog's pages and ThemePicker's Look page have it.
+  ↵ works the one you're on. SettingsDialog's pages and ThemePicker's Look page have it.
 
   `scrub` makes the name a handle for a number setting, as in design apps: drag it left and right
   to change the number (Shift for round values, Cmd/Ctrl for fine), double-click it for `reset`
@@ -50,15 +56,16 @@
 		badge,
 		scrub,
 		changed = false,
+		info,
 		children,
 	}: {
 		/** The setting's name, at the row's start, tied to its control. */
 		label: string
-		/** A muted line under the row, read with it by a screen reader. */
+		/** Muted text under the name, beside the control (it wraps first), read with the row by a screen reader. */
 		description?: string
 		/** 'sm': a tighter row, for a side panel's settings. */
 		size?: 'md' | 'sm'
-		/** Greyed, and its control can't be used. */
+		/** Grayed, and its control can't be used. */
 		disabled?: boolean
 		/** Why it's disabled: the line under the row while it is, in place of the description. */
 		reason?: string
@@ -70,6 +77,8 @@
 		scrub?: ScrubOptions
 		/** Differs from where it started: a dot before the name. */
 		changed?: boolean
+		/** Right after the name: an info button with a tooltip that says more. It stays usable while the row is disabled. */
+		info?: Snippet
 		/** The control, at the row's end: a Select, a Switch. */
 		children: Snippet
 	} = $props()
@@ -97,9 +106,11 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="parasol-setting" data-size={size} data-disabled={disabled || undefined} data-sub={sub || undefined} data-changed={changed || undefined} role="group" tabindex="-1" aria-labelledby={id} aria-describedby={note ? `${id}-d` : undefined} aria-disabled={disabled || undefined}>
-	<span class="parasol-setting-label"><span {id} class="parasol-setting-name" data-scrub={scrub ? '' : undefined} {@attach scrub ? dragName : undefined}>{label}</span>{#if badge}<Badge variant="secondary" class="parasol-setting-badge">{badge}</Badge>{/if}</span>
+	<div class="parasol-setting-text">
+		<span class="parasol-setting-label"><span {id} class="parasol-setting-name" data-scrub={scrub ? '' : undefined} {@attach scrub ? dragName : undefined}>{label}</span>{#if badge}<Badge variant="secondary" class="parasol-setting-badge">{badge}</Badge>{/if}{#if info}<span class="parasol-setting-info">{@render info()}</span>{/if}</span>
+		{#if note}<p class="parasol-setting-description" id="{id}-d" data-reason={disabled && reason ? '' : undefined}>{note}</p>{/if}
+	</div>
 	<div class="parasol-setting-control" inert={disabled || undefined}>{@render children()}</div>
-	{#if note}<p class="parasol-setting-description" id="{id}-d" data-reason={disabled && reason ? '' : undefined}>{note}</p>{/if}
 </div>
 
 <style>
@@ -124,23 +135,36 @@
 		min-height: var(--parasol-space-10);
 		padding-block: var(--parasol-space-1);
 	}
+	/* In a popover (a View options panel on a button) the settings sit at a menu's pitch, 32px, as
+	   Notion's and macOS's popover toggles do: a page's roomy rows would make a three-switch popover
+	   twice as tall as it needs to be. A row with a description still grows to fit it. */
+	:global([data-slot='popover-content']) .parasol-setting {
+		min-height: var(--parasol-space-8);
+		padding-block: var(--parasol-space-1);
+	}
 	/* A page just opened focuses its row quietly (data-quiet-focus): no fill or ring until a key. */
 	.parasol-setting:focus-visible:not([data-quiet-focus]) {
 		background: var(--parasol-tint-hover);
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 		outline-offset: var(--parasol-focus-ring-offset-inset);
 	}
-	/* Survives 200% text (flourish 45): the label takes the row but wants 8em of it (104px at 13px,
-	   which a row at today's sizes always has), so where the text is too big for the name and the
-	   control side by side, the control drops under the name instead of the two running into each
-	   other. A flex row that wraps, not a grid, for that; the control keeps to the end. */
-	.parasol-setting-label {
+	/* At least 8em beside the control, so 200% text (flourish 45) drops the control under it. */
+	.parasol-setting-text {
 		flex: 1 1 8em;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--parasol-space-1);
+	}
+	.parasol-setting-label {
 		min-width: 0;
 		overflow-wrap: anywhere;
 		color: var(--foreground);
 	}
-	.parasol-setting:has(.parasol-setting-description) .parasol-setting-label {
+	/* Every name on a page in the one weight, with a description under it or not (a row without one
+	   read as a lesser setting beside one with). A side panel's tight rows stay regular, so Changed's
+	   medium weight still stands out there. */
+	.parasol-setting:not([data-size='sm']) .parasol-setting-label {
 		font-weight: 500;
 	}
 	.parasol-setting-control {
@@ -149,9 +173,6 @@
 		justify-content: flex-end;
 		margin-inline-start: auto;
 		max-width: 100%;
-		/* A setting's control sits in a column of dropdowns and fields, so a button here (Customize…,
-		   Reset, a font picker) has their corners, not an action button's pill ends. */
-		--parasol-action-radius: var(--radius-lg);
 	}
 	/* A setting that depends on the one above sits under its name. */
 	.parasol-setting[data-sub] {
@@ -186,15 +207,55 @@
 		opacity: 0.5;
 		pointer-events: none;
 	}
+	.parasol-setting-info {
+		display: inline-flex;
+		align-items: center;
+		margin-inline-start: var(--parasol-space-1);
+		vertical-align: middle;
+		/* An icon button no taller than the name's line, so the row keeps its height. */
+		margin-block: calc(var(--parasol-space-1) * -1);
+		color: var(--muted-foreground);
+	}
 	:global(.parasol-setting-badge) {
 		margin-inline-start: var(--parasol-space-2);
 		vertical-align: middle;
 	}
+	/* A description stops well short of the control (Notion's Preferences): never past three
+	   quarters of its column or a comfortable line, and its last line is never one word. */
 	.parasol-setting-description {
-		flex: 1 0 100%;
+		max-width: min(32rem, 75%);
 		margin: 0;
 		font-size: var(--parasol-type-label);
 		line-height: 1.45;
 		color: var(--muted-foreground);
+		text-wrap: pretty;
+	}
+	/* On a phone the name and its control share a line and the description runs under both, as iOS's
+	   settings do: beside a wide control it had room for three words a line. */
+	@media (max-width: 719.98px) {
+		.parasol-setting {
+			row-gap: var(--parasol-space-2-5);
+		}
+		.parasol-setting-text {
+			display: contents;
+		}
+		.parasol-setting-label {
+			flex: 1 1 8em;
+		}
+		/* A field takes the room its name leaves, so it stays on the name's line however wide the phone is. */
+		.parasol-setting:has(> .parasol-setting-control > :global([data-slot='input'])) {
+			.parasol-setting-label {
+				flex: 0 1 auto;
+			}
+			.parasol-setting-control {
+				flex: 1 1 0;
+				min-width: 0;
+			}
+		}
+		.parasol-setting-description {
+			order: 1;
+			flex: 1 0 100%;
+			max-width: none;
+		}
 	}
 </style>

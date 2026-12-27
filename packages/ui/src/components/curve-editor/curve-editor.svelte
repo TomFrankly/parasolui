@@ -122,11 +122,12 @@
 		e.preventDefault()
 	}
 
-	// The running dot: time goes along x, the curve gives progress. A pause at each end.
+	// The running dot: time goes along x, the curve gives progress. A pause at each end. It stands still
+	// while the graph is off screen, and is where it would have been when it's back.
 	let t = $state(0)
 	const ease = $derived(cubicBezier(value))
 	$effect(() => {
-		if (!preview || motionReduced()) return
+		if (!preview || !graph || motionReduced()) return
 		let frame = 0
 		const start = performance.now()
 		const RUN = 1200
@@ -136,8 +137,17 @@
 			t = Math.min(1, into / RUN)
 			frame = requestAnimationFrame(tick)
 		}
-		frame = requestAnimationFrame(tick)
-		return () => cancelAnimationFrame(frame)
+		const run = (seen: boolean) => {
+			cancelAnimationFrame(frame)
+			if (seen) frame = requestAnimationFrame(tick)
+		}
+		const watch = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => run(seen.at(-1)!.isIntersecting))
+		if (watch) watch.observe(graph)
+		else run(true)
+		return () => {
+			cancelAnimationFrame(frame)
+			watch?.disconnect()
+		}
 	})
 	const handles = [
 		{ h: 0 as const, name: 'start' },

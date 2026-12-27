@@ -1,7 +1,6 @@
 <!--
   Keyboard shortcuts, rebindable: a SettingsDialog page with every action in the app's
   ActionRegistry as a table (Action, Shortcut, Conflicts), searchable by name, group, id or keys.
-  After Bifocal's shortcut settings.
 
   - Click a row (or its shortcut) to record: press the new keys. Esc cancels; Tab or a click away
     leaves the shortcut as it was. ⌘, Ctrl or Alt is required, keys the browser keeps (⌘T, ⌘W…)
@@ -38,7 +37,7 @@
 	import { Button } from '../components/button'
 	import ParasolIcon from '../icon.svelte'
 	import ShortcutKeys from '../ShortcutKeys.svelte'
-	import { bindingKeys, hostPlatform, keySearchText, keyWords, labelOf, type ActionRegistry, type KeyOverrides, type KeySource, type Platform } from '../actions'
+	import { bindingKeys, hostPlatform, keySearchText, keyWords, labelOf, normalBinding, type Action, type ActionRegistry, type KeyOverrides, type KeySource, type Platform } from '../actions'
 	import { keyWarning, recordKey, type ReservedKey } from '../shortcut-record'
 	import { search } from '../palette-search'
 	import { announce } from '../announce'
@@ -114,9 +113,25 @@
 		return out
 	})
 
+	/** The actions on each shortcut, once for all the rows: each asking the registry would read every action's keys for every row. */
+	const users = $derived.by(() => {
+		void changes
+		const out = new Map<string, Action[]>()
+		for (const a of actions.list()) {
+			for (const want of new Set(actions.keysOf(a, platform).map((k) => normalBinding(k, platform)))) {
+				const list = out.get(want)
+				if (list) list.push(a)
+				else out.set(want, [a])
+			}
+		}
+		return out
+	})
 	/** What a row's shortcut clashes with: other actions with the same keys, and keys to warn about. */
 	function conflicts(id: string, keys: string[]): string[] {
-		const out = actions.conflictsOf(id, platform).map((c) => `${keyWords(c.binding, mac)}: also ${c.actions.map((a) => labelOf(a)).join(', ')}`)
+		const out = keys.flatMap((k) => {
+			const others = (users.get(normalBinding(k, platform)) ?? []).filter((a) => a.id !== id)
+			return others.length ? [`${keyWords(k, mac)}: also ${others.map((a) => labelOf(a)).join(', ')}`] : []
+		})
 		for (const k of keys) {
 			const w = keyWarning(k, platform, warn)
 			if (w) out.push(`${keyWords(k, mac)}: ${w}`)
@@ -265,7 +280,7 @@
 									onclick={(e) => (e.stopPropagation(), start(r.id))}>
 									{#each r.keys as k, i (k)}
 										{#if i > 0}<span class="parasol-ss-or">or</span>{/if}
-										<ShortcutKeys keys={bindingKeys(k, mac)} aria-hidden="true" />
+										<ShortcutKeys always keys={bindingKeys(k, mac)} aria-hidden="true" />
 									{:else}
 										<span class="parasol-ss-none">None</span>
 									{/each}
@@ -328,8 +343,10 @@
 		border-radius: var(--parasol-radius-6);
 		font-size: var(--parasol-type-body);
 		cursor: default;
-		&:not(.parasol-ss-head):hover {
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:not(.parasol-ss-head):hover {
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&[data-recording] {
 			background: var(--parasol-tint-active);
@@ -388,8 +405,10 @@
 		background: transparent;
 		color: inherit;
 		font: inherit;
-		&:not(:disabled):hover {
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:not(:disabled):hover {
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&:focus-visible {
 			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);

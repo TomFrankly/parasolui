@@ -1,0 +1,7 @@
+- menu:
+  - group:
+    - menuitemradio "Note"
+    - menuitemradio "Tip"
+    - menuitemradio "Important"
+    - menuitemradio "Warning" [checked]
+    - menuitemradio "Caution"

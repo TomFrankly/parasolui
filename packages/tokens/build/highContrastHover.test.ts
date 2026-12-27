@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { HIGH_CONTRAST_HOVER, HIGH_CONTRAST_SELECTED } from './css'
+import { contrast, parseColor } from './theme/color'
+import { FILL_BAND } from './theme/states'
 
 const css = readFileSync(resolve(__dirname, '../generated/tokens.css'), 'utf8')
 const rule = (outline: string) => css.split('}').find((block) => block.includes(`outline: ${outline} solid`) && block.includes(':is(:root.parasol-highContrast'))
@@ -31,9 +33,13 @@ describe('High Contrast hover', () => {
 		expect(selected).not.toMatch(/(^|, )\[aria-current\]/m)
 	})
 
-	it('leaves the hover fill at the old near-page solid (floors of 14:1 and 18:1 hold on it)', () => {
-		const hover = (theme: string) => JSON.parse(readFileSync(resolve(__dirname, `../tokens/semantic/color.${theme}.json`), 'utf8')).surface.hover.$value.toLowerCase()
-		expect(hover('highContrastDark')).toBe('#131313')
-		expect(hover('highContrastLight')).toBe('#f0f0f0')
+	it('keeps the hover fill a near-page solid that still shows (floors of 14:1 and 18:1 hold on it)', () => {
+		const surface = (theme: string) => JSON.parse(readFileSync(resolve(__dirname, `../tokens/semantic/color.${theme}.json`), 'utf8')).surface
+		for (const theme of ['highContrastDark', 'highContrastLight']) {
+			const s = surface(theme)
+			const ratio = contrast(parseColor(s.hover.$value)!, parseColor(s['bg-0'].$value)!)
+			expect(ratio).toBeGreaterThanOrEqual(FILL_BAND.min)
+			expect(ratio).toBeLessThan(1.15)
+		}
 	})
 })

@@ -1,13 +1,29 @@
 <!--
   A dense table for a desktop window: a sticky header, rows at --parasol-row-h, one selected
   row (a tint, design rule 6), sorting from the headers, skeleton rows while loading and an
-  `empty` snippet when there's nothing. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
+  `empty` snippet when there's nothing. A column without a width is as wide as its widest cell, up
+  to --parasol-table-column-max (24em), and a column of numbers (align: 'end') keeps its header's
+  text on its digits' right edge, the sort arrow before it. It is an ARIA grid: Tab focuses it, ↑ ↓ Home End move the
   selection, ↵ opens the row (`onopen`). Rules in dataTable.ts.
 
   A table longer than 120 rows draws only the rows near the screen, from its first draw
   (@parasolui/ui/list, rule 86), with a spacer above and below: every row is --parasol-row-h
   tall, measured once. The grid keeps aria-rowcount and each row its aria-rowindex, so a screen
   reader still hears where it is.
+
+  `density` sets the row height by name (Compact 34px, Normal 40px, Roomy 48px: `ROW_HEIGHTS`, the
+  same heights as a data view's Row height), so a short table in a card matches the views beside
+  it. Without it rows are --parasol-row-h tall.
+
+  A column's `tip` says what it means: hovering its header or focusing it (Tab from the grid)
+  shows it as a tooltip, and the header is described by it. That is the way to explain a column.
+  `header` is for a real control in the header, after the label in every column and outside the
+  sort button; in a number column it ends on the digits' edge in place of the label.
+
+    const columns = [{ key: 'open', label: 'Opens', align: 'end', tip: 'Emails opened at least once.' }, …]
+    <DataTable {columns} {rows} key={(r) => r.id} density="roomy">
+      {#snippet header(column)}{#if column.key === 'sent'}<Button size="icon-xs" variant="ghost" aria-label="Filter sent">…</Button>{/if}{/snippet}
+    </DataTable>
   `rows` is the whole list, held in memory (sorting copies it). Rows from a source that filters,
   searches, groups or pages from a server (`PagedSource`) go in a ViewHost (@parasolui/views).
 
@@ -21,7 +37,8 @@
 	import ParasolIcon from '../icon.svelte'
 	import { pointerIntent } from '../pointer-intent'
 	import Skeleton from './Skeleton.svelte'
-	import { gridTracks, moveSelection, nextSort, sortRows, type TableColumn, type TableSort } from './dataTable'
+	import { shellTooltip } from './shellTooltip.svelte'
+	import { gridTracks, nextSort, rowHeightPx, sortRows, stepTo, type TableColumn, type TableDensity, type TableSort } from './dataTable'
 
 	let {
 		columns,
@@ -35,6 +52,9 @@
 		empty,
 		label = 'Table',
 		onopen,
+		rowProps,
+		density,
+		header,
 	}: {
 		/** The columns, in order: each one's key, header and sorting. */
 		columns: TableColumn<T>[]
@@ -58,12 +78,22 @@
 		label?: string
 		/** ↵ or a double-click on a row. */
 		onopen?: (row: T) => void
+		/** More attributes for a row (`data-*`, `draggable` and its handlers, `oncontextmenu`); the table's own role, selection and click win. */
+		rowProps?: (row: T) => Record<string, unknown>
+		/** The row height by name: 'compact' (34px), 'normal' (40px) or 'roomy' (48px), as a data view's Row height. Default: --parasol-row-h. */
+		density?: TableDensity
+		/** A control in a column's header, after its label and outside the sort button (a menu or filter button). To explain a column, give it a `tip` instead. */
+		header?: Snippet<[TableColumn<T>]>
 	} = $props()
 
 	const id = `parasol-table-${Math.random().toString(36).slice(2, 8)}`
 	const rowId = (k: string) => `${id}-${k.replace(/[^\w-]/g, '_')}`
-	const shown = $derived(sortRows(rows, columns, sort))
-	const keys = $derived(shown.map(key))
+	const tipId = (c: TableColumn<T>) => `${id}-tip-${c.key.replace(/[^\w-]/g, '_')}`
+	// Only a sorted table makes a list of its own, and only the drawn rows' keys are read: a change to
+	// one row of a long table is no walk of the rest. `rows` is read where it is used, so rows changed
+	// in place show too.
+	const sorted = $derived(sort && columns.find((c) => c.key === sort!.key)?.compare ? sortRows(rows, columns, sort) : null)
+	const count = $derived((sorted ?? rows).length)
 	const tracks = $derived(gridTracks(columns))
 
 	let body = $state<HTMLElement | null>(null)
@@ -75,29 +105,46 @@
 	// The rows in view sit below the sticky header, so the window and the reveal work in the
 	// space under it.
 	const below = $derived(Math.max(0, viewport - probe))
-	const win = $derived(windowOf(scrollTop, below, probe, shown.length))
-	const drawn = $derived(shown.slice(win.start, win.end))
-	const drawnKeys = $derived(keys.slice(win.start, win.end))
+	const win = $derived(windowOf(scrollTop, below, probe, count))
+	const drawn = $derived((sorted ?? rows).slice(win.start, win.end))
+	const drawnKeys = $derived(drawn.map(key))
 
-	function select(k: string) {
-		selected = k
-		const i = keys.indexOf(k)
-		if (!body || !probe || i < 0) return
-		const top = revealOffset(i, { scrollTop: body.scrollTop, viewport: below, rowHeight: probe, count: keys.length })
+	/** Where the selection was last found: the first place to look. */
+	let last = 0
+	/** The selected row's position, or -1. */
+	function at(): number {
+		if (selected === null) return -1
+		const list = sorted ?? rows
+		if (last < list.length && key(list[last]) === selected) return last
+		const i = list.findIndex((row) => key(row) === selected)
+		if (i >= 0) last = i
+		return i
+	}
+
+	function select(i: number) {
+		const row = (sorted ?? rows)[i]
+		if (row === undefined) return
+		selected = key(row)
+		last = i
+		if (!body || !probe) return
+		const top = revealOffset(i, { scrollTop: body.scrollTop, viewport: below, rowHeight: probe, count })
 		// The state too, so a row past the window is drawn in the same update.
 		if (top !== null) body.scrollTop = scrollTop = top
 	}
 
 	function keydown(event: KeyboardEvent) {
+		// A header's own controls (a sort button, a label with a tip, what `header` adds) keep their keys.
+		if (event.target instanceof Element && event.target.closest('.parasol-table-head')) return
 		if (event.key === 'Enter' && selected !== null) {
-			const row = shown[keys.indexOf(selected)]
+			const row = (sorted ?? rows)[at()]
 			if (row !== undefined) {
 				event.preventDefault()
 				onopen?.(row)
 			}
 			return
 		}
-		const next = moveSelection(keys, selected, event.key)
+		// As many as there are now: rows taken out in place, with nothing to say so, leave `count` behind.
+		const next = stepTo((sorted ?? rows).length, at, event.key)
 		if (next === undefined) return
 		event.preventDefault()
 		select(next)
@@ -111,7 +158,7 @@
 	class="parasol-table"
 	role="grid"
 	aria-label={label}
-	aria-rowcount={loading ? -1 : shown.length + 1}
+	aria-rowcount={loading ? -1 : count + 1}
 	aria-busy={loading || undefined}
 	aria-activedescendant={selected !== null && drawnKeys.includes(selected) ? rowId(selected) : undefined}
 	tabindex="0"
@@ -120,14 +167,25 @@
 	bind:clientHeight={viewport}
 	{@attach pointerIntent()}
 	style:--parasol-table-tracks={tracks}
+	style:--parasol-row-h={density ? `${rowHeightPx(density)}px` : undefined}
+	data-density={density}
 	bind:this={body}
 >
 	<div class="parasol-table-probe" aria-hidden="true" bind:clientHeight={probe}></div>
 	<div class="parasol-table-head" role="row" aria-rowindex={1}>
 		{#each columns as c (c.key)}
-			<div class="parasol-table-th" role="columnheader" aria-sort={ariaSort(c)} data-align={c.align}>
+			{@const described = c.tip ? tipId(c) : undefined}
+			<div class="parasol-table-th" role="columnheader" aria-sort={ariaSort(c)} aria-describedby={described} data-align={c.align}>
+				<!-- A header with a tip is a tab stop, so the keyboard can show it too; the others keep the grid one stop. -->
 				{#if c.compare}
-					<button type="button" class="parasol-table-sort" tabindex="-1" onclick={() => (sort = nextSort(sort, c.key))}>
+					<button
+						type="button"
+						class="parasol-table-sort"
+						tabindex={c.tip ? 0 : -1}
+						aria-describedby={described}
+						onclick={() => (sort = nextSort(sort, c.key))}
+						{@attach shellTooltip(c.tip)}
+					>
 						<span class:sr-only={c.hideLabel}>{c.label}</span>
 						<ParasolIcon
 							name={sort?.key === c.key ? (sort.dir === 'asc' ? 'lucide:arrow-up' : 'lucide:arrow-down') : 'lucide:arrow-up-down'}
@@ -135,9 +193,14 @@
 							data-on={sort?.key === c.key ? '' : undefined}
 						/>
 					</button>
+				{:else if c.tip}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex (a Tab stop so a keyboard reaches the column's tip, as the sort button is for a sortable column) -->
+					<span class="parasol-table-label" class:sr-only={c.hideLabel} tabindex="0" aria-describedby={described} {@attach shellTooltip(c.tip)}>{c.label}</span>
 				{:else}
 					<span class:sr-only={c.hideLabel}>{c.label}</span>
 				{/if}
+				{#if c.tip}<span id={described} hidden>{c.tip}</span>{/if}
+				{#if header}<span class="parasol-table-th-more">{@render header(c)}</span>{/if}
 			</div>
 		{/each}
 	</div>
@@ -151,21 +214,25 @@
 				{/each}
 			</div>
 		{/each}
-	{:else if shown.length === 0}
+	{:else if count === 0}
 		<div class="parasol-table-empty" role="row"><div role="gridcell">{@render empty?.()}</div></div>
 	{:else}
 		{#if win.start > 0}<div class="parasol-table-pad" aria-hidden="true" style:height="{win.start * probe}px"></div>{/if}
 		{#each drawn as row, j (drawnKeys[j])}
 			{@const k = drawnKeys[j]}
+			<!-- Read once per row: with rowProps spread, every attribute below is set by one effect, which
+			     would otherwise run again on every row for each arrow key, not just the two that change. -->
+			{@const on = selected === k}
 			<!-- The grid takes the keys (keydown above); a click only picks the row. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
 			<div
+				{...rowProps?.(row)}
 				class="parasol-table-row"
 				role="row"
 				id={rowId(k)}
 				aria-rowindex={win.start + j + 2}
-				aria-selected={selected === k}
-				data-selected={selected === k || undefined}
+				aria-selected={on}
+				data-selected={on || undefined}
 				onclick={() => (selected = k)}
 				ondblclick={() => onopen?.(row)}
 			>
@@ -176,7 +243,7 @@
 				{/each}
 			</div>
 		{/each}
-		{#if win.end < shown.length}<div class="parasol-table-pad" aria-hidden="true" style:height="{(shown.length - win.end) * probe}px"></div>{/if}
+		{#if win.end < count}<div class="parasol-table-pad" aria-hidden="true" style:height="{(count - win.end) * probe}px"></div>{/if}
 	{/if}
 </div>
 
@@ -230,6 +297,23 @@
 		color: var(--muted-foreground);
 		white-space: nowrap;
 	}
+	.parasol-table-th-more {
+		display: inline-flex;
+		align-items: center;
+		margin-inline-start: var(--parasol-space-1);
+		&:empty {
+			display: none;
+		}
+	}
+	/* In a number column what `header` adds ends on the digits' edge, as the label does without it.
+	   An icon button lines up by its glyph, its hover box reaching past it as the sort button's does:
+	   the box is invisible until hovered, and a glyph inset by the box's padding reads as out of line. */
+	[data-align='end'] .parasol-table-th-more:has(> :global([data-slot='button'][data-size='icon-xs']:last-child)) {
+		margin-inline-end: calc(var(--spacing) * -1.25);
+	}
+	[data-align='end'] .parasol-table-th-more:has(> :global([data-slot='button'][data-size='icon-sm']:last-child)) {
+		margin-inline-end: calc(var(--spacing) * -1.5);
+	}
 	.parasol-table-th:first-child,
 	.parasol-table-td:first-child {
 		padding-inline-start: var(--parasol-gutter);
@@ -242,6 +326,10 @@
 		justify-content: flex-end;
 		text-align: end;
 	}
+	/* The arrow goes before the label, so the label ends where the column's numbers end. */
+	[data-align='end'] .parasol-table-sort {
+		flex-direction: row-reverse;
+	}
 	.parasol-table-sort {
 		display: inline-flex;
 		align-items: center;
@@ -253,10 +341,22 @@
 		font: inherit;
 		background: transparent;
 		cursor: pointer;
-		&:hover {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
+	}
+	.parasol-table-label {
+		margin: 0 -0.25rem;
+		padding: 0.125rem 0.25rem;
+		border-radius: var(--parasol-radius-4);
+	}
+	.parasol-table-sort:focus-visible,
+	.parasol-table-label:focus-visible {
+		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
+		outline-offset: 0;
 	}
 	.parasol-table-sort :global(.parasol-table-sort-icon) {
 		opacity: 0;
@@ -268,8 +368,10 @@
 	}
 	.parasol-table-row {
 		cursor: default;
-		&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover:not([data-selected]):not(:global([data-pointer-idle]) *) {
+				background: var(--parasol-tint-hover);
+			}
 		}
 		&[data-selected] {
 			background: var(--parasol-tint-active);

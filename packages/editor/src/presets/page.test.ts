@@ -45,6 +45,9 @@ describe('the page preset', () => {
 		const { plugins } = buildEditor(pageEditorExtensions, options);
 		expect(plugins.map((p) => `${p.priority} ${p.from}`)).toEqual([
 			'Infinity core:runtime',
+			// The gap classes the element before a block gives it, drawn on the DOM only: the first view
+			// to update, so the grip and the other views that measure see the blocks where the gaps put them.
+			'2000 core:gaps',
 			// Hemingway mode, off until turned on: a refused key stops before anything else acts on it.
 			'1010 hemingway',
 			// A paste or drop noted for the page blocks (a copy becomes a link).
@@ -55,6 +58,8 @@ describe('the page preset', () => {
 			// Mod+Shift+V marked, then the paste pipeline's start: the trace and the undo step.
 			'1000 paste',
 			'1000 paste:start',
+			// Takes out what's selected ahead of an edit, where ProseMirror's own delete would take more.
+			'999 selection-delete',
 			// The clicks, once the view's own props, which ran before any plugin's.
 			'990 media',
 			'990 page',
@@ -105,8 +110,12 @@ describe('the page preset', () => {
 			'30 link',
 			'30 placeholder',
 			'30 atom-selection',
+			// The caret and the text's highlight, hidden while blocks are selected.
+			'30 box-select',
 			// Code blocks' colours, line numbers and look.
 			'30 code-views',
+			// The same, while a block, cells or a gap between blocks is what's selected.
+			'30 core:hidden-selection',
 			// Links the app marks broken.
 			'29 link',
 			// Nested blocks drawn in, and a depth kept through a change of type.
@@ -119,11 +128,11 @@ describe('the page preset', () => {
 			'22 marks',
 			'20 cursors',
 			'10 cursors',
+			// Whether a picture is at the side of the page.
+			'0 media',
 			// The steps plugin (undo step grouping), then prosemirror-history itself.
 			'0 history',
 			'0 history',
-			// The gap classes the element before a block gives it: drawn on the DOM only.
-			'0 core:gaps',
 			// Undo and redo put the box selection back, read after the history.
 			'-1 box-select',
 			// Block-step scrolling, a fallback for any extension's own.

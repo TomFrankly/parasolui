@@ -10,15 +10,21 @@
  */
 import type { Node } from 'prosemirror-model';
 import type { Step, Transform } from 'prosemirror-transform';
-import { childIndexAt, posOf, docContainer, isContainer } from './blocks';
+import { childIndexAt, nodesIn, posOf, docContainer, isContainer } from './blocks';
+import { changesIn, placeOf } from './together';
 
 /** Positions a step touched in the document it made, for the steps whose map says nothing (attributes, marks). */
-function quietRange(step: Step, size: number): [number, number] | null {
-	const s = step as unknown as { from?: number; to?: number; pos?: number };
-	if (typeof s.from === 'number' && typeof s.to === 'number') return [s.from, s.to];
-	if (typeof s.pos === 'number') return [s.pos, s.pos + 1];
-	// A step that names no place (the document's own attributes): all of it.
-	return [0, size];
+function quietRange(step: Step, size: number): [number, number] {
+	let from = Infinity;
+	let to = -Infinity;
+	for (const change of changesIn(step)) {
+		const place = placeOf(change);
+		// A step that names no place (the document's own attributes): all of it.
+		if (!place) return [0, size];
+		from = Math.min(from, place.from);
+		to = Math.max(to, place.to);
+	}
+	return [from, to];
 }
 
 /** The range (in the last transform's document) that these transforms changed, or null when none changed anything. */
@@ -40,10 +46,8 @@ export function changedRange(trs: readonly Transform[]): { from: number; to: num
 			});
 			if (!moved) {
 				const r = quietRange(step, tr.docs[i + 1]?.content.size ?? tr.doc.content.size);
-				if (r) {
-					from = Math.min(from, r[0]);
-					to = Math.max(to, r[1]);
-				}
+				from = Math.min(from, r[0]);
+				to = Math.max(to, r[1]);
 			}
 		});
 	}
@@ -89,7 +93,7 @@ export function blocksInSpan(doc: Node, span: { from: number; to: number }): { p
 			if (isContainer(node)) visit(node, pos + 1);
 		});
 	};
-	doc.nodesBetween(span.from, span.to, (node, pos, parent) => {
+	nodesIn(doc, span.from, span.to, (node, pos, parent) => {
 		if (parent !== doc) return false;
 		if (pos < span.from || pos + node.nodeSize > span.to) return false;
 		out.push({ pos, node });

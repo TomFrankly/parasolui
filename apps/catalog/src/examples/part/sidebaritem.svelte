@@ -4,10 +4,20 @@
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 
 	let active = $state('icon')
+	let folderOpen = $state(true)
 </script>
 
+{#snippet rowMenu(label: string)}
+	<ContextMenu.Root>
+		<ContextMenu.Grip {label} icon="lucide:ellipsis" />
+		<ContextMenu.Content class="min-w-48">
+			<ContextMenu.Item><ParasolIcon name="lucide:pencil" />Rename</ContextMenu.Item>
+		</ContextMenu.Content>
+	</ContextMenu.Root>
+{/snippet}
+
 <div class="flex flex-col gap-2">
-	<div class="flex h-64 w-fit overflow-hidden rounded-lg border border-border">
+	<div class="flex h-80 w-fit overflow-hidden rounded-lg border border-border">
 		<Sidebar label="Example rows" collapsible={false} title="Rows">
 			<SidebarSection>
 				<SidebarItem icon="lucide:mail" label="An icon" active={active === 'icon'} onclick={() => (active = 'icon')} />
@@ -34,8 +44,14 @@
 						<ContextMenu.Item variant="destructive"><ParasolIcon name="lucide:trash-2" />Delete</ContextMenu.Item>
 					</ContextMenu.Content>
 				</ContextMenu.Root>
+				<SidebarItem icon="lucide:folder" label="A folder" bind:expanded={folderOpen}>
+					{#snippet menu()}{@render rowMenu('Folder menu')}{/snippet}
+					<SidebarItem icon="lucide:file-text" label="A row inside" active={active === 'inside'} onclick={() => (active = 'inside')}>
+						{#snippet menu()}{@render rowMenu('Row inside menu')}{/snippet}
+					</SidebarItem>
+				</SidebarItem>
 			</SidebarSection>
 		</Sidebar>
 	</div>
-	<p class="text-label text-muted-foreground">Click a row: the active one takes the tint fill and <code>aria-current="page"</code>. Rest on “A trailing icon” for its <code>title</code> tooltip. “A row menu” shows its ⋯ on hover (the <code>menu</code> snippet), and right-click opens the same menu.</p>
+	<p class="text-label text-muted-foreground">Click a row: the active one takes the tint fill and <code>aria-current="page"</code>. Rest on “A trailing icon” for its <code>title</code> tooltip. “A row menu” shows its ⋯ on hover (the <code>menu</code> snippet), and right-click opens the same menu. Open the ⋯ of “A row inside”: only that row keeps its hover fill, not the folder above it.</p>
 </div>

@@ -16,7 +16,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "A second, muted line under the label: what the choice does, or why it can't be chosen now\n(\"Add an API key in Settings\"). On a disabled item it stays readable; only the label dims."
+			"description": "A second, muted line under the label: what the choice does, or why it can't be chosen now\n(\"Add an API key in Settings\"). A disabled item dims as a whole, label and description\ntogether, so the description is never darker than its own label."
 		}
 	],
 	"extends": [

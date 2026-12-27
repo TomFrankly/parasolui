@@ -75,6 +75,7 @@
 		composer?: Snippet
 	} = $props()
 
+	const TURN = '[data-chat-turn]'
 	let log = $state<HTMLDivElement | null>(null)
 	let row = $state<HTMLDivElement | null>(null)
 	/** The log's scrollbar width (0 for overlay scrollbars): the composer leaves it clear, so both share a centre. */
@@ -87,9 +88,17 @@
 	/** In `end` mode: the reader is at the end, so new messages keep it there. */
 	let atEnd = true
 
+	/** The newest turn, looked for from the log's end: a list of every turn is a walk of the whole chat, once per update. */
+	const lastTurn = (): HTMLElement | undefined => {
+		for (let el = log?.lastElementChild; el; el = el.previousElementSibling) {
+			const inside = el.querySelectorAll<HTMLElement>(TURN)
+			if (inside.length) return inside[inside.length - 1]
+			if (el.matches(TURN)) return el as HTMLElement
+		}
+	}
+
 	const lastTurnEnd = () => {
-		const turns = log?.querySelectorAll<HTMLElement>('[data-chat-turn]')
-		const last = turns?.[turns.length - 1]
+		const last = lastTurn()
 		return last ? last.offsetTop + last.offsetHeight - parseFloat(getComputedStyle(last).paddingBottom || '0') : 0
 	}
 
@@ -161,8 +170,7 @@
 		if (now === seen) return
 		seen = now
 		void tick().then(() => {
-			const turns = log?.querySelectorAll<HTMLElement>('[data-chat-turn]')
-			const turn = turns?.[turns.length - 1]
+			const turn = lastTurn()
 			if (follow === 'question' && turn && log) easeTo(turn.offsetTop - 6)
 			else scrollToEnd()
 		})
@@ -201,13 +209,12 @@
 	class="chat-pane {cls}"
 	style:--chat-measure={measure}
 	style:--chat-overhang={overhang}
-	style:--chat-gutter="{gutter}px"
-	style:--chat-covered="{covered}px"
 	data-follow={follow}
 	data-gutter={scrollbarGutter}
 	data-chat-pane="">
 	<div
 		class="chat-log"
+		style:--chat-covered="{covered}px"
 		bind:this={log}
 		{onscroll}
 		onwheel={interrupt}
@@ -229,6 +236,7 @@
 	{#if composer}
 		<div
 			class="chat-composer-row"
+			style:--chat-gutter="{gutter}px"
 			bind:this={row}>
 			<div class="chat-composer-fit">
 			{#if showJump}
@@ -250,6 +258,18 @@
 </div>
 
 <style>
+	/* The composer's height and the scrollbar's width, each on the one element that reads it and not
+	   inherited: on the pane, a composer that grew a line styled every element of the chat again. */
+	@property --chat-covered {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@property --chat-gutter {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
 	.chat-pane {
 		--chat-pad: var(--parasol-page-pad);
 		--chat-fade: calc(2 * var(--parasol-section-gap));

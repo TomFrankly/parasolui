@@ -9,15 +9,17 @@ function condition(
 ): boolean {
 	if (value.type === 'boolean') return value.value
 	if (value.type === 'empty') return false
-	ctx.fail(
-		`${name}() needs true or false for its condition, but got ${typeLabel(value.type)}.`,
-	)
+	ctx.fail(conditionMessage(name, value))
+}
+
+export function conditionMessage(name: string, value: FormulaValue): string {
+	return `${name}() needs true or false for its condition, but got ${typeLabel(value.type)}.`
 }
 
 const thunks = (args: FormulaArg[]) => args as FormulaThunk[]
 
 /** Text and rich text are one result type. Empty sits beside any type. */
-function branchKind(type: FormulaValue['type']): string {
+export function branchKind(type: FormulaValue['type']): string {
 	if (type === 'text' || type === 'richtext') return 'text'
 	return type
 }
@@ -26,6 +28,11 @@ function listedTypes(kinds: string[]): string {
 	const labels = kinds.map((kind) => (kind === 'text' ? 'text' : typeLabel(kind)))
 	if (labels.length === 2) return `${labels[0]} and ${labels[1]}`
 	return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`
+}
+
+/** What's wrong when branches give more than one kind (`branchKind`, in the order met). */
+export function branchMismatch(label: string, kinds: string[]): string {
+	return `${label} needs the same type for each branch, but got ${listedTypes(kinds)}.`
 }
 
 type ProbedBranch = {
@@ -52,7 +59,7 @@ function probeBranch(branch: FormulaThunk): ProbedBranch {
 	}
 }
 
-export function sameBranches(
+function sameBranches(
 	label: string,
 	branches: FormulaThunk[],
 	ctx: FormulaCallContext,
@@ -66,7 +73,7 @@ export function sameBranches(
 		kinds.push(kind)
 	}
 	if (kinds.length >= 2) {
-		const message = `${label} needs the same type for each branch, but got ${listedTypes(kinds)}.`
+		const message = branchMismatch(label, kinds)
 		for (let i = 0; i < branches.length; i++) {
 			if (values[i].type === 'empty') continue
 			ctx.markType(message, branches[i].from, branches[i].to)

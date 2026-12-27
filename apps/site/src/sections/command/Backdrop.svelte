@@ -1,6 +1,8 @@
 <!--
   The Command bar section's calm background: a notes app drawn in a few shapes (a sidebar of
-  folders, a page of lines, a headings panel), in the theme's own surfaces, never a picture of one.
+  folders, a page of lines, a headings panel), in the theme's own surfaces as the demos use them (the
+  sidebar's color for the sidebar, the app's background for the page and the headings), never a
+  picture of one.
   A narrow box shows the page alone. Decoration only: hidden from assistive tech and not focusable.
 -->
 <script lang="ts">
@@ -49,7 +51,7 @@
 		gap: var(--parasol-space-1-5);
 		flex: none;
 		padding: var(--parasol-space-5) var(--parasol-space-3);
-		background: var(--muted);
+		background: var(--sidebar);
 		border-right: 1px solid var(--border-subtle);
 	}
 	.cmd-app-folder {

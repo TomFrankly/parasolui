@@ -28,7 +28,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "A bar's room before its icon (a CSS length), so its text can line up with the pane's content. The page pad unless given."
+			"description": "A bar's room before its icon (a CSS length), so its text can line up with the pane's content. Unless given: the bar gutter (`--parasol-bar-gutter`, in a DesktopShell page), else the page pad."
 		},
 		{
 			"name": "icon",
@@ -49,7 +49,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "A kit Button at size xs (Retry)."
+			"description": "A kit Button at size xs (Retry), or a few. In a narrow pane several go on a line of their own, under the words."
 		}
 	],
 	"extends": []

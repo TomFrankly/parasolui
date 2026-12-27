@@ -18,7 +18,7 @@
 	}: {
 		/** The values, oldest first; the last one gets a dot. */
 		values: number[]
-		/** Defaults to the first series colour. */
+		/** Defaults to the first series color. */
 		color?: string
 		/** The line's height in px; it fills the width. Default: 32. */
 		height?: number

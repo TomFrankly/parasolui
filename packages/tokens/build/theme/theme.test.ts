@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { contrast as engineContrast, oklchToRgb, rgbToOklch } from './oklch.test-helper'
 import { contrast, format, fromOklch, over, parseColor, toOklch } from './color'
 import { generateTheme, LADDER_STEP, MARGIN, tokensOf, type References } from './derive'
+import { TIER_STEP } from './states'
 import { generateSeededThemes, glowHalo } from './index'
 import { LADDER } from './rules'
 import { parseSeed, type Seed } from './seed'
@@ -185,9 +186,11 @@ describe('contrast levels', () => {
 	it('faithful keeps the seed ink as body text while it holds AA, and writes AA floors', () => {
 		const { color, report } = generateTheme(seeds['themes/everforestLight.json'], refs, 'themes/everforestLight.json')
 		// Everforest Light's ink #5c6a72 holds AA on the page but not on every fill body text sits on
-		// (4.03:1 on the blue option chip, rule 72), so it darkens just past that.
-		expect(at(color, 'text.foreground').$value).toBe('#546169')
+		// (4.03:1 on the blue option chip, rule 72), so it darkens past that; muted text needs AA on
+		// the same fills, so body text darkens on until it stays TIER_STEP over muted.
+		expect(at(color, 'text.foreground').$value).toBe('#4e5a61')
 		expect(report.notes.find((n) => n.path === 'text.foreground')?.note).toMatch(/#5c6a72 reaches only 4\.\d\d:1 on the fills it sits on/)
+		expect(report.notes.some((n) => n.path === 'text.foreground' && /within 1\.1× of text\.muted-foreground/.test(n.note))).toBe(true)
 		// An ink that holds AA everywhere it sits stays as it is.
 		expect(generateTheme(minimal({ foreground: '#c0c0d0' }, { contrast: 'faithful' }), refs).color.text.foreground.$value).toBe('#c0c0d0')
 		expect(floorIn(color, 'text.foreground-strong')).toBe(4.5)
@@ -196,7 +199,7 @@ describe('contrast levels', () => {
 		expect(report.floors.filter((f) => f.got < f.min)).toEqual([])
 		const bg = parseColor(at(color, 'surface.bg-0').$value)!
 		const strong = contrast(parseColor(at(color, 'text.foreground-strong').$value)!, bg)
-		expect(strong / contrast(parseColor('#546169')!, bg)).toBeGreaterThanOrEqual(LADDER_STEP)
+		expect(strong / contrast(parseColor(at(color, 'text.foreground').$value)!, bg)).toBeGreaterThanOrEqual(TIER_STEP)
 	})
 
 	it('faithful moves a too-soft ink only as far as AA needs', () => {
@@ -210,8 +213,11 @@ describe('contrast levels', () => {
 			...['default', 'blue', 'green'].map((h) => contrast(body, chip(h))),
 		)
 		expect(got).toBeGreaterThanOrEqual(4.5)
-		expect(got).toBeLessThan(4.8)
 		expect(report.notes.some((n) => n.path === 'text.foreground' && /reaches only/.test(n.note))).toBe(true)
+		// It stops at AA, or, where muted text needs AA on the same fills, just TIER_STEP over muted.
+		const bg = parseColor(at(color, 'surface.bg-0').$value)!
+		const step = contrast(body, bg) / contrast(parseColor(at(color, 'text.muted-foreground').$value)!, bg)
+		if (got >= 4.8) expect(step).toBeLessThan(TIER_STEP + 0.03)
 	})
 
 	it('names the theme, the level and the page when the page leaves no room', () => {

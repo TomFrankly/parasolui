@@ -13,7 +13,7 @@
 			"type": "string",
 			"required": false,
 			"default": "PAPER_DESK_DEFAULT_COLOR",
-			"description": "The desk's colour, a hex."
+			"description": "The desk's color, a hex."
 		},
 		{
 			"name": "image",
@@ -21,7 +21,7 @@
 			"type": "PaperBackground | null",
 			"required": false,
 			"default": "null",
-			"description": "The picture on the desk, or null for the colour alone."
+			"description": "The picture on the desk, or null for the color alone."
 		},
 		{
 			"name": "motion",
@@ -38,6 +38,13 @@
 			"required": false,
 			"default": "{}",
 			"description": "Tunes the breathing painting; left-out fields keep PAPER_MOTION_DEFAULTS."
+		},
+		{
+			"name": "focus",
+			"kind": "prop",
+			"type": "PaperFocus",
+			"required": false,
+			"description": "The part of the picture kept in view where it's cropped (0–1 across and down). Default: the picture's own, set with Reposition (paperFocus)."
 		}
 	],
 	"extends": []

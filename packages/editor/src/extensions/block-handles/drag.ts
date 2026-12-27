@@ -34,6 +34,8 @@ export class BlockDrag {
 	private copy = false;
 	private scrolling = 0;
 	private ended = false;
+	/** Over the page while the drag runs, for its cursor (editor-doc.css). */
+	private cover = document.createElement('div');
 
 	constructor(
 		private view: EditorView,
@@ -49,6 +51,9 @@ export class BlockDrag {
 		this.x = startX;
 		this.y = 0;
 		host.classList.add('pm-dragging');
+		host.classList.toggle('has-text-selected', !document.getSelection()?.isCollapsed);
+		this.cover.className = 'pm-drag-cover';
+		host.append(this.cover);
 		clearTimeout(tipTimer);
 		document.body.classList.add(ACTIVE);
 		this.sources(true);
@@ -128,15 +133,15 @@ export class BlockDrag {
 		});
 	}
 
-	/** Lands the blocks where the line is, as one change. True if anything changed. */
-	drop(): boolean {
+	/** Lands the blocks where the line is, as one change. True if anything changed. `focus`: the page is typed in next (a finger's drag leaves the keyboard down). */
+	drop(focus = true): boolean {
 		const target = this.spot?.target;
 		// First, as it clears the highlight in a change of its own.
 		this.end();
 		const tr = target && dropBlocks(this.view.state, this.set, target, { copy: this.copy, select: this.boxed });
 		if (!tr) return false;
 		this.view.dispatch(tr);
-		this.view.focus();
+		if (focus) this.view.focus();
 		return true;
 	}
 
@@ -148,7 +153,8 @@ export class BlockDrag {
 		this.sources(false);
 		this.ghost.destroy();
 		this.line.hidden = true;
-		this.host.classList.remove('pm-dragging', 'is-copying');
+		this.cover.remove();
+		this.host.classList.remove('pm-dragging', 'is-copying', 'has-text-selected');
 		window.removeEventListener('keydown', this.key, true);
 		window.removeEventListener('keyup', this.key, true);
 		window.removeEventListener('blur', this.away);

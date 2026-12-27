@@ -8,6 +8,15 @@
  *     data-parasol-paper-tone     "white" (default) or "sepia".
  *     --parasol-paper-width       the sheet's widest, 850px by default.
  *
+ * An app sets its own paper on :root (or a theme's class there), after this file:
+ *
+ *   --parasol-paper-white         the White tone's paper.
+ *   --parasol-paper-sepia         the Sepia tone's paper.
+ *   --parasol-paper-shadow        the sheet's shadow on the desk (`none` for a flat sheet).
+ *
+ * The inks don't follow: a paper much darker than these two needs its own --parasol-paper-ink on the
+ * sheet and its menus.
+ *
  * The sheet always reads as light paper, in a dark theme too: it sets the kit's colour tokens
  * (text, borders, fills, links, code, quotes, rules) to light values inside it. Aliases such as
  * --text are set again here because a theme resolves them on the root, where they'd keep the dark
@@ -24,10 +33,16 @@
  *                             so it reads as the same paper in every theme.
  *
  * The desk ([data-parasol-paper-desk], PaperDesk) changes colour with a short fade. In the Hacker theme
- * it turns green, so the sheet sits in a green terminal room (Bifocal's filter); the sheet keeps
+ * it turns green, so the sheet sits in a green terminal room; the sheet keeps
  * its own ink: no glow or phosphor bleed on its text, and the phosphor glass doesn't soften the
  * window while a sheet is open. The CRT lines still cover the desk.
  */
+
+:root {
+	--parasol-paper-white: #ffffff;
+	--parasol-paper-sepia: #f5f0e8;
+	--parasol-paper-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.24);
+}
 
 :where([data-parasol-paper]) {
 	position: relative;
@@ -52,7 +67,7 @@
 
 /* The paper's tokens: on the sheet, and on a menu opened from it (paper menus). */
 :is([data-parasol-paper-sheet], [data-parasol-paper-menu]) {
-	--parasol-paper-bg: #ffffff;
+	--parasol-paper-bg: var(--parasol-paper-white);
 	--parasol-paper-ink: #37352f;
 	--parasol-paper-ink-strong: color-mix(in srgb, var(--parasol-paper-ink) 85%, #000000);
 	--parasol-paper-ink-muted: color-mix(in srgb, var(--parasol-paper-ink) 80%, var(--parasol-paper-bg));
@@ -120,6 +135,18 @@
 	--parasol-code-well: var(--parasol-paper-wash);
 	--parasol-code-inline-bg: var(--parasol-paper-wash);
 	--parasol-code-inline-fg: #eb5757;
+	/* Set here, not left to --parasol-tone-edge above: a theme resolves its code edge on the root
+	   (a dark theme's is near black), so the paper's own edge never reached it. Paper is always
+	   light, so its code takes the light theme's syntax colors, not a dark theme's pale ones. */
+	--parasol-code-edge: var(--parasol-paper-edge);
+	--parasol-code-well-edge: var(--parasol-paper-edge);
+	--parasol-code-inline-edge: transparent;
+	--parasol-code-syntax-keyword: #c2255c;
+	--parasol-code-syntax-string: #2b6a3f;
+	--parasol-code-syntax-number: #1d5fa8;
+	--parasol-code-syntax-comment: #6b6b6b;
+	--parasol-code-syntax-title: #7240c4;
+	--parasol-code-syntax-attr: #9a4b10;
 }
 
 [data-parasol-paper-sheet] {
@@ -129,12 +156,10 @@
 	padding: var(--parasol-space-12) calc(var(--parasol-space-12) + var(--parasol-space-3));
 	background: var(--parasol-paper-bg);
 	color: var(--parasol-paper-ink);
-	box-shadow:
-		0 1px 3px rgb(0 0 0 / 0.12),
-		0 1px 2px rgb(0 0 0 / 0.24);
+	box-shadow: var(--parasol-paper-shadow);
 }
 
-/* Paper menus: the menu tokens too, as Bifocal's paper toolbar and / menu (the paper for the
+/* Paper menus: the menu tokens too, for the paper toolbar and / menu (the paper for the
    surface, its edge for the border, its wash for the highlight). On the sheet as well, for a menu
    drawn inside it. The popover ring and the glass panels are set again because the theme resolves
    them on the root, with its own edge colour. */
@@ -164,7 +189,7 @@
 }
 
 :is([data-parasol-paper-sheet], [data-parasol-paper-menu])[data-parasol-paper-tone='sepia'] {
-	--parasol-paper-bg: #f5f0e8;
+	--parasol-paper-bg: var(--parasol-paper-sepia);
 	--parasol-paper-ink: #5b4636;
 	--parasol-paper-wash: color-mix(in srgb, var(--parasol-paper-ink) 9%, var(--parasol-paper-bg));
 	--parasol-paper-link: #8a4b1f;

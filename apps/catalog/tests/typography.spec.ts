@@ -81,7 +81,7 @@ test('the page editor: 16 on 26, blocks 10 apart, headings with room above by le
 		doc.remove()
 		return out
 	})
-	expect(m).toEqual({ size: '16px', line: '26px', gap: '10px', h1: '40px', under: '6px', h2: '32px', h3AfterH2: '24px' })
+	expect(m).toEqual({ size: '16px', line: '26px', gap: '10px', h1: '40px', under: '10px', h2: '32px', h3AfterH2: '24px' })
 })
 
 test('rule 101: every control in the view toolbar is one height, and search eases open from the magnifier to a bare field', async ({ page }) => {
@@ -115,4 +115,24 @@ test('rule 101: every control in the view toolbar is one height, and search ease
 	await page.keyboard.press('Escape')
 	await expect(field).toHaveCount(0)
 	await expect(page.getByTestId('search-button')).toBeFocused()
+})
+
+// An empty property's "Empty" was the labels' color, so a blank read as data. It is the placeholder
+// (subtle) role, a step quieter than the labels.
+test('an empty property reads quieter than the labels', async ({ page }) => {
+	await page.goto('/#/solo/part:detailfields')
+	const empty = page.locator('.parasol-fields-empty').first()
+	await expect(empty).toBeVisible()
+	const label = await page.locator('.parasol-fields dt').first().evaluate((e) => getComputedStyle(e).color)
+	const color = await empty.evaluate((e) => getComputedStyle(e).color)
+	expect(color).not.toBe(label)
+	const subtle = await page.evaluate(() => {
+		const probe = document.createElement('span')
+		probe.style.color = 'var(--subtle-foreground)'
+		document.body.append(probe)
+		const c = getComputedStyle(probe).color
+		probe.remove()
+		return c
+	})
+	expect(color).toBe(subtle)
 })

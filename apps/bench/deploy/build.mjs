@@ -1,6 +1,6 @@
 // Builds the site Wrangler deploys, from site.json: the bench under its base path, the landing page
 // (apps/site) at the root with the 404 page, robots.txt, the sitemap and llms.txt, the `_headers` file and
-// the Wrangler config.
+// the Wrangler config (config.mjs).
 //
 //   node apps/bench/deploy/build.mjs            # into apps/bench/deploy/out
 //
@@ -10,7 +10,8 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { HERE, dataUrl, headersFile, llmsFile, origin, readSite, robotsFile, sitemapFile, wranglerConfig } from './site.mjs'
+import { HERE, dataUrl, headersFile, llmsFile, mediaUrl, origin, readSite, robotsFile, sitemapFile } from './site.mjs'
+import { writeConfig } from './config.mjs'
 
 const APP = resolve(HERE, '..')
 /** The landing page, built into the host's root. */
@@ -36,7 +37,8 @@ const fill = (html, site) => html.replaceAll('{{base}}', site.base).replaceAll('
  * address from site.json, see its site.config.mjs) and the 404 page (root/, on the kit's tokens).
  */
 async function buildRoot(pub, site, data, media) {
-	const env = { SITE_URL: `${origin(site)}/`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
+	// The docs site isn't deployed with these pages, so the agent prompt's docs index is this host's llms.txt, which is.
+	const env = { SITE_URL: `${origin(site)}/`, SITE_AGENT_DOCS_URL: `${origin(site)}/llms.txt`, SITE_DEMO_URL: site.base, ...(site.repo && { SITE_REPO_URL: site.repo }), ...(data && { SITE_DATA_URL: data }), ...(media && media !== data && { SITE_MEDIA_URL: media }) }
 	await buildApp(pub, env, { dir: LANDING, empty: false })
 	const root = join(HERE, 'root')
 	const { build } = await import('vite')
@@ -77,7 +79,7 @@ export async function buildSite(site, { outDir = join(HERE, 'out'), data = dataU
 	if (site.base !== '/') await buildRoot(pub, site, data, media)
 	else cpSync(join(appDir, 'index.html'), join(pub, '404.html'))
 	writeFileSync(join(pub, '_headers'), headersFile(site))
-	writeFileSync(join(outDir, 'wrangler.json'), `${JSON.stringify(wranglerConfig(site), null, '\t')}\n`)
+	writeConfig(site, outDir)
 
 	const all = [...files(pub)]
 	if (all.length > MAX_FILES) throw new Error(`${all.length} files: Workers static assets take at most ${MAX_FILES}`)

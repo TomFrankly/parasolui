@@ -14,7 +14,10 @@
  *
  * The page's text is its own font, two static weights (fonts/, OFL), under a name of its own:
  * `optional` never swaps a font in after the text has painted, and index.html preloads both files,
- * so they are there for the first paint on any ordinary connection. The demos keep the kit's font.
+ * so they are there for the first paint on any ordinary connection.
+ *
+ * The demos and live sections use the same font with its Medium too ('Parasol Page Apps', below):
+ * the kit sets its labels, tabs and sidebar in 500, which without that file draws as Book.
  */
 @font-face {
 	font-family: 'Parasol Page';
@@ -38,10 +41,41 @@
 	font-display: optional;
 	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
 }
+/* The live apps' font: the page's own files and Medium, a family of its own so nothing in the page's
+   first paint waits for Medium. It's fetched when the first app mounts, and until it's in, the text
+   it's for shows in 'Parasol Page', next in the list. */
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Book.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Medium.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Semibold.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Parasol Page Apps';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('./fonts/NebulaSans-Bold.woff2') format('woff2');
+}
 
 :root {
 	--lp-gut: 80px;
-	--lp-app-h: 600px;
+	--lp-app-h: 720px;
 	/* A shaped theme's extra rounding, edge and offset shadow (kit.css); none before the kit loads. */
 	--lp-round: 0px;
 	--lp-ring: inset 0 0 0 0 var(--lp-ink);
@@ -50,6 +84,14 @@
 	--lp-media-shadow: var(--lp-ring), var(--lp-drop), 0 18px 50px -24px color-mix(in srgb, var(--lp-ink) 18%, transparent);
 	/* The page's second surface, for its cards: the page color with a little ink in it, so it follows every theme. */
 	--lp-card: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+	/* What sits inside a card (a key cap, a code block) steps up from it (kit.css: the kit's raised surface). */
+	--lp-raised: var(--lp-bg);
+	/* A drawn app's sidebar (kit.css: the kit's sidebar color, a step under the app's in every theme).
+	   Until then, between the app and the page behind it with a little ink: under the app in light and dark. */
+	--lp-side: color-mix(in srgb, var(--lp-ink) 3%, color-mix(in srgb, var(--lp-bg) 50%, var(--lp-app, var(--lp-bg))));
+	/* A row under the pointer, and the chosen one (kit.css: the kit's tints, as a sidebar's rows use them). */
+	--lp-tint-hover: color-mix(in srgb, var(--lp-fg) 6%, transparent);
+	--lp-tint-active: color-mix(in srgb, var(--lp-fg) 10%, transparent);
 	/* The surfaces a part draws inside an app (kit.css maps them to the kit's border, input, muted and
 	   popover once it loads); near enough from the page's own colors until then. */
 	--lp-edge: color-mix(in srgb, var(--lp-ink) 15%, var(--lp-bg));
@@ -64,7 +106,7 @@
 @media (max-width: 720px) {
 	:root {
 		--lp-gut: 20px;
-		--lp-app-h: 520px;
+		--lp-app-h: 624px;
 	}
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -76,15 +118,23 @@
 html {
 	line-height: 1.5;
 	/* A link to a section stops below the sticky header. */
-	scroll-padding-top: 49px;
+	scroll-padding-top: 57px;
 	-webkit-text-size-adjust: 100%;
 }
 body {
 	margin: 0;
 	background: var(--lp-bg);
 	color: var(--lp-ink);
-	font-family: 'Parasol Page', system-ui, sans-serif;
+	/* The apps' menus and dialogs open here, outside the page. */
+	font-family: 'Parasol Page Apps', 'Parasol Page', system-ui, sans-serif;
 	-webkit-font-smoothing: antialiased;
+}
+.lp {
+	font-family: 'Parasol Page', system-ui, sans-serif;
+}
+.lp-live,
+.lp-media {
+	font-family: 'Parasol Page Apps', 'Parasol Page', system-ui, sans-serif;
 }
 .lp,
 .lp *,
@@ -114,7 +164,7 @@ body {
 		border-top: 1px solid var(--lp-line);
 	}
 }
-/* Each part of the page keeps to that column on its own, so the demo window can be wider than it. */
+/* Each part of the page keeps to that column, so every section, the demo window included, starts on the same left edge. */
 :where(.lp > main > *) {
 	max-width: 1280px;
 	margin-inline: auto;
@@ -185,7 +235,7 @@ body {
 }
 
 .lp-hero {
-	padding: 80px var(--lp-gut) 0;
+	padding: 136px var(--lp-gut) 0;
 }
 .lp-hero h1 {
 	margin: 0 0 18px;
@@ -239,6 +289,15 @@ body {
 .lp-btn-primary:active {
 	border-color: var(--lp-primary-pressed);
 	background: var(--lp-primary-pressed);
+}
+/* The hero's secondary button is an outline, so it keeps its edge over the light rays behind it. Hover fills; the edge stays put. */
+.lp-cta .lp-btn:not(.lp-btn-primary) {
+	border-color: color-mix(in srgb, var(--lp-fg) 24%, transparent);
+	background: transparent;
+	box-shadow: none;
+}
+.lp-cta .lp-btn:not(.lp-btn-primary):hover {
+	background-color: color-mix(in srgb, var(--lp-fg) 7%, transparent);
 }
 /* The install command, with a button that copies it (main.ts). Only in a build with the packages on npm (site.config.mjs). */
 .lp-npm {
@@ -298,14 +357,14 @@ body {
 /* The demo window and its cards: wider than the text's column where the window has the room. */
 .lp-stage {
 	max-width: 1600px;
-	margin-top: 80px;
+	margin-top: 120px;
 	padding: 0 var(--lp-gut);
 }
 .lp-frame {
 	overflow: hidden;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(12px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-app);
 	box-shadow:
 		var(--lp-ring),
 		var(--lp-drop),
@@ -322,7 +381,7 @@ body {
 	height: 44px;
 	padding: 0 8px 0 14px;
 	border-bottom: 1px solid var(--lp-line);
-	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-bg));
+	background: color-mix(in srgb, var(--lp-ink) 4%, var(--lp-app));
 	font-size: 13px;
 	line-height: 16px;
 	color: var(--lp-soft);
@@ -410,9 +469,10 @@ body {
 	border-radius: var(--parasol-radius-6, 0.375rem);
 	pointer-events: none;
 }
+/* 16px, as the kit's tab and toolbar icons. */
 .lp-tab svg {
-	width: var(--parasol-icon-sm, 0.875rem);
-	height: var(--parasol-icon-sm, 0.875rem);
+	width: var(--parasol-icon-md, 1rem);
+	height: var(--parasol-icon-md, 1rem);
 }
 /* A narrow window: the tabs show their icons (their names are their labels, and tooltips once the kit is here). */
 @container (max-width: 600px) {
@@ -490,52 +550,32 @@ body {
 	margin-top: 24px;
 }
 /* Under the cards: the whole bench, every dataset with its links and sidebar. */
-.lp-fulldemo {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	margin-top: 14px;
-	padding-block: 6px;
-	font-size: 16px;
-	font-weight: 600;
-	color: var(--lp-ink);
-	text-decoration: none;
-}
-.lp-fulldemo svg {
-	width: 18px;
-	height: 18px;
-}
-@media (prefers-reduced-motion: no-preference) {
-	.lp-fulldemo svg {
-		transition: translate 0.15s ease-out;
-	}
-	.lp-fulldemo:hover svg {
-		translate: 3px 0;
-	}
-}
 .lp-demo {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 76px;
+	min-height: 64px;
 	margin: 0;
 	padding: 12px 14px 12px 12px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(12px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-card);
 	box-shadow: var(--lp-ring), var(--lp-drop);
 	font: inherit;
 	text-align: left;
 	color: var(--lp-ink);
 	cursor: pointer;
 }
-/* Hover takes the hairline of the demo on show, a step firmer than the others'; the fill waits for the pick. */
+/* On the page's card surface; hover and the demo on show take the kit's row tints over it, as a sidebar's rows do, and a firmer hairline. */
 .lp-demo:hover,
 .lp-demo[aria-pressed='true'] {
 	border-color: color-mix(in srgb, var(--lp-ink) 12%, var(--lp-line));
 }
+.lp-demo:hover:not([aria-pressed='true']) {
+	background: linear-gradient(var(--lp-tint-hover), var(--lp-tint-hover)), var(--lp-card);
+}
 .lp-demo[aria-pressed='true'] {
-	background: color-mix(in srgb, var(--lp-ink) 5%, var(--lp-bg));
+	background: linear-gradient(var(--lp-tint-active), var(--lp-tint-active)), var(--lp-card);
 }
 /* The demo's tab icon on a tile tinted with the theme's accent: the card's art, where a picture could go. */
 .lp-demo-art {
@@ -552,21 +592,10 @@ body {
 	width: 20px;
 	height: 20px;
 }
-.lp-demo-text {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
 .lp-demo-name {
 	font-size: 16px;
 	line-height: 22px;
 	font-weight: 600;
-}
-.lp-demo-line {
-	margin-top: 1px;
-	font-size: 14px;
-	line-height: 19px;
-	color: var(--lp-soft);
 }
 
 /* The feature sections: a heading and a sentence or two, set left as the hero's are, over a wide box. */
@@ -612,7 +641,7 @@ body {
 	overflow: hidden;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(12px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-app);
 	box-shadow: var(--lp-media-shadow);
 	text-align: left;
 }
@@ -643,7 +672,7 @@ body {
 	inset: 0 0 var(--lp-editor-controls);
 	border: 1px solid var(--lp-line);
 	border-radius: calc(12px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-app);
 	box-shadow: var(--lp-media-shadow);
 }
 .lp-media[data-section='editor'] > .lp-ph {
@@ -676,6 +705,7 @@ body {
 .lp-theme-list {
 	position: relative;
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	padding: 4px 8px 8px;
 	border-left: 1px solid var(--lp-line);
 }
@@ -704,10 +734,10 @@ body {
 	cursor: pointer;
 }
 .lp-theme-opt:hover:not([aria-selected='true']) {
-	background: color-mix(in srgb, var(--lp-fg) 7%, transparent);
+	background: var(--lp-tint-hover);
 }
 .lp-theme-opt[aria-selected='true'] {
-	background: color-mix(in srgb, var(--lp-fg) 13%, transparent);
+	background: var(--lp-tint-active);
 	font-weight: 600;
 	color: var(--lp-ink);
 }
@@ -757,7 +787,7 @@ body {
 	gap: 2px;
 	padding: 14px 10px;
 	border-right: 1px solid var(--lp-line);
-	background: color-mix(in srgb, var(--lp-ink) 3%, var(--lp-bg));
+	background: var(--lp-side);
 }
 .lp-mock-side b {
 	padding: 0 8px 8px;
@@ -770,7 +800,7 @@ body {
 	color: var(--lp-soft);
 }
 .lp-mock-side [data-on] {
-	background: color-mix(in srgb, var(--lp-fg) 13%, transparent);
+	background: var(--lp-tint-active);
 	font-weight: 500;
 	color: var(--lp-ink);
 }
@@ -778,6 +808,7 @@ body {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	background: var(--lp-app);
 }
 .lp-mock-bar {
 	display: flex;
@@ -929,11 +960,12 @@ body {
 	display: grid;
 	grid-template-columns: minmax(min-content, 5fr) minmax(0, 7fr);
 	gap: 40px;
-	padding: 32px 0 0 32px;
+	/* The other cells' inset (.lp-cell), so its words start on the Formulas card's edge above it. */
+	padding: 24px 0 0 24px;
 }
 .lp-mk-copy {
 	align-self: center;
-	padding-bottom: 32px;
+	padding-bottom: 24px;
 }
 /* The toolbar, as Markup.svelte draws it: grip, the five tools (Style on), the mark count, Copy Prompt, close. */
 .lp-mk-bar {
@@ -991,7 +1023,7 @@ body {
 	gap: 6px;
 	height: 32px;
 	padding: 0 12px 0 10px;
-	border-radius: 999px;
+	border-radius: calc(8px + var(--lp-round));
 	background: var(--lp-primary);
 	color: var(--lp-primary-ink);
 }
@@ -1009,7 +1041,7 @@ body {
 	height: 100%;
 	overflow: hidden;
 	border: 1px solid var(--lp-line);
-	background: var(--lp-bg);
+	background: var(--lp-app);
 }
 .lp-mk-chrome {
 	display: flex;
@@ -1231,8 +1263,8 @@ body {
 	align-items: center;
 	gap: 8px;
 	margin: 0 0 6px;
-	font-size: 15px;
-	line-height: 20px;
+	font-size: 17px;
+	line-height: 24px;
 	font-weight: 600;
 	color: var(--lp-ink);
 }
@@ -1242,10 +1274,10 @@ body {
 	line-height: 21px;
 	color: var(--lp-soft);
 }
+/* A card's line under its title: a step under the title in size, and muted, so the title leads. */
 .lp-cell h3 + p {
-	font-size: 17px;
-	line-height: 25px;
-	color: var(--lp-ink);
+	font-size: 15px;
+	line-height: 23px;
 }
 .lp-cell .lp-media {
 	width: calc(100% + 24px);
@@ -1294,6 +1326,12 @@ body {
 .lp-media[data-section='editor'][data-frozen] {
 	--lp-editor-controls: 0px;
 }
+/* Nor is room kept for that row before the section is in, or the page below would move up as it mounts. The window is PHONE's (demos.ts). */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) and (max-width: 900px) {
+	.lp-media[data-section='editor']:not([data-mounted]) {
+		--lp-editor-controls: 0px;
+	}
+}
 .lp-media[data-section='editor'][data-frozen] > .lp-open {
 	inset: auto 1px 1px;
 	border-radius: 0 0 calc(12px + var(--lp-round)) calc(12px + var(--lp-round));
@@ -1316,7 +1354,7 @@ body {
 	display: flex;
 	justify-content: center;
 	padding: 48px 16px 16px;
-	background: linear-gradient(to bottom, transparent, var(--lp-bg) 70%);
+	background: linear-gradient(to bottom, transparent, var(--lp-app) 70%);
 	pointer-events: none;
 }
 .lp-open .lp-btn {
@@ -1345,6 +1383,7 @@ body {
 	margin: 16px 0 0;
 	padding: 12px 14px;
 	overflow-x: auto;
+	overscroll-behavior-x: none;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(8px + var(--lp-round));
 	font: 12px/18px ui-monospace, 'SF Mono', Menlo, monospace;
@@ -1367,7 +1406,7 @@ body {
 	font-weight: 600;
 	font-family: inherit;
 	text-align: center;
-	background: var(--lp-bg);
+	background: var(--lp-raised);
 	color: var(--lp-ink);
 }
 
@@ -1466,7 +1505,8 @@ body {
 /* Get started: three steps side by side on cards, each a numbered heading over its command, the command on the page color with a copy button. */
 .lp-steps {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	/* Each step as wide as its command (up to the room there is), the space left shared out, so a long one like the clone URL fits on its line. */
+	grid-template-columns: repeat(3, minmax(0, auto));
 	gap: 16px;
 	max-width: 1120px;
 	margin: 36px auto 0;
@@ -1512,12 +1552,11 @@ body {
 	margin-top: 14px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(8px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-raised);
 }
-/* The command wraps inside the box (an address after its slashes first); the copy button sits beside it, never over it. */
+/* The command keeps each line whole and scrolls sideways when the box is narrower; the copy button sits beside it, never over it. */
 .lp-steps .lp-code {
-	white-space: pre-wrap;
-	overflow-wrap: break-word;
+	white-space: pre;
 	flex: 1;
 	min-width: 0;
 	margin: 0;
@@ -1537,16 +1576,16 @@ body {
 /* A note from the maker, on a faintly tinted card: his picture, name and link in a rail, the text at a reading width. */
 .lp-letter {
 	display: flex;
-	justify-content: center;
 	/* Its own beat between the demo and the sections: more room above and below than between sections. */
 	padding: 160px var(--lp-gut) 32px;
 }
 .lp-letter-card {
 	display: flex;
+	flex: 1;
 	align-items: flex-start;
-	gap: 48px;
+	gap: 72px;
 	min-width: 0;
-	padding: 48px 56px;
+	padding: 56px 72px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(16px + var(--lp-round));
 	background: color-mix(in srgb, var(--lp-ink) 3%, var(--lp-bg));
@@ -1583,7 +1622,7 @@ body {
 }
 .lp-letter-text {
 	min-width: 0;
-	max-width: 34em;
+	max-width: 42em;
 	font-size: 18px;
 	line-height: 29px;
 }
@@ -1672,6 +1711,15 @@ body {
 .lp-foot-by {
 	margin-right: auto;
 }
+/* A link that opens a new tab: the new-tab glyph after its name, smaller and softer than the text. */
+.lp-ext {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-inline-start: 0.3em;
+	opacity: 0.7;
+	vertical-align: -0.05em;
+}
 
 /*
  * Narrower, the cards scroll sideways in a row, the next one peeking in. Four make two rows of two
@@ -1681,6 +1729,7 @@ body {
 	.lp-demos {
 		display: flex;
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		margin: 16px calc(-1 * var(--lp-gut)) -4px;
 		padding: 4px var(--lp-gut);
 		scroll-padding: 0 var(--lp-gut);
@@ -1724,19 +1773,22 @@ body {
 	.lp-steps {
 		max-width: 560px;
 	}
+	.lp-cell-wide {
+		grid-row: auto;
+	}
 	.lp-cell-icons {
 		align-items: center;
 	}
 	.lp-cell-markup {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0;
-		padding-right: 32px;
+		padding-right: 24px;
 	}
 	/* One column: the app under the words, at a height of its own, still off the card's edges. */
 	.lp-mk-art {
 		contain: none;
 		height: 340px;
-		margin-right: -32px;
+		margin-right: -24px;
 	}
 	.lp-cell-icons h3,
 	.lp-cell-icons p {
@@ -1811,7 +1863,7 @@ body {
 		padding-right: 0;
 	}
 	.lp-hero {
-		padding-top: 40px;
+		padding-top: 64px;
 	}
 	.lp-hero h1 {
 		font-size: 36px;
@@ -1823,14 +1875,11 @@ body {
 		line-height: 25px;
 	}
 	.lp-stage {
-		margin-top: 40px;
+		margin-top: 56px;
 	}
 	/* Names only, so two cards and part of a third fit across and the row plainly scrolls. */
 	.lp-demo {
 		flex-basis: calc((100vw - 2 * var(--lp-gut)) / 2.4);
-	}
-	.lp-demo-line {
-		display: none;
 	}
 	.lp-sec {
 		padding-top: 80px;
@@ -1876,6 +1925,11 @@ body {
 	.lp-letter-text {
 		font-size: 17px;
 		line-height: 27px;
+	}
+	/* The lines of a command wrap here: scrolled, the end of one sat under Copy with nothing to say so. */
+	.lp-steps .lp-code {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 	/* One line on a phone: closer together, and "MIT" alone. */
 	.lp-foot {
@@ -2025,6 +2079,18 @@ body {
 :root[data-for='agent'] .lp-agent {
 	display: block;
 }
+/* Back, over the card's start edge: a kit Button (page/AgentBack.svelte), its row held at a small button's height until it's in. */
+.lp-agent-back {
+	display: flex;
+	max-width: 800px;
+	min-height: 32px;
+	margin: 0 auto 12px;
+}
+@media (scripting: none) {
+	.lp-agent-back {
+		display: none;
+	}
+}
 .lp-agent-card {
 	max-width: 800px;
 	margin: 0 auto;
@@ -2092,7 +2158,8 @@ body {
 	padding: 20px 24px;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(10px + var(--lp-round));
-	background: var(--lp-bg);
+	/* Steps up from the card, as the page's code boxes do. */
+	background: var(--lp-raised);
 	font: 13px/22px ui-monospace, 'SF Mono', Menlo, monospace;
 	color: var(--lp-ink);
 	white-space: pre-wrap;
@@ -2123,7 +2190,8 @@ body {
 	color: var(--lp-ink);
 }
 .lp-agent-field {
-	--lp-field-y: 12px;
+	/* Above and below the text, about the room the grip has at its left (it shows on hover, even on an empty line). */
+	--lp-field-y: 16px;
 	--lp-field-x: 16px;
 	position: relative;
 	display: flex;
@@ -2133,7 +2201,7 @@ body {
 	padding: var(--lp-field-y) var(--lp-field-x);
 	border: 1px solid var(--lp-line);
 	border-radius: calc(10px + var(--lp-round));
-	background: var(--lp-bg);
+	background: var(--lp-raised);
 	color: var(--lp-fg);
 	font-size: 15px;
 	line-height: 24px;
@@ -2199,7 +2267,7 @@ body {
 		margin-bottom: 16px;
 	}
 	.lp-agent-field {
-		--lp-field-y: 10px;
+		--lp-field-y: 12px;
 		--lp-field-x: 12px;
 		min-height: 128px;
 	}
@@ -2242,8 +2310,11 @@ body {
 	/* Back's room at the bar's start: the bar's inset, Back and a gap. */
 	--lp-x-room: 96px;
 }
+/* Full screen, an example is an app: the page under it neither scrolls nor bounces, and a list in it stops at its ends. */
 html[data-lp-expanded] {
 	overflow: hidden;
+	overscroll-behavior: none;
+	--parasol-embed-overscroll: none;
 }
 /* With a scroll bar that takes room: it stays, with nothing to scroll, and the page is held at its
    offset. (A kept gutter isn't enough: Chromium drops a styled scroll bar's gutter once the page's
@@ -2321,7 +2392,9 @@ html[data-lp-expanded='gutter'] body {
 	display: flex;
 	align-items: center;
 	height: var(--lp-x-bar);
-	padding: 0 12px;
+	/* Back's arrow (8px into its button) lands 16px in: the examples' own left edge (a sidebar's
+	   title and icons, a data view's toolbar, filters and cards). */
+	padding: 0 8px;
 	font-size: 14px;
 	line-height: 20px;
 	color: var(--lp-ink);
@@ -2408,7 +2481,7 @@ html[data-lp-expanded='gutter'] body {
 /* The editor draws its own frame, with its controls under it, and has no bar on the page. Full screen, its writing modes make one (sections/editor): Back's row, with the modes at its end over the frame's corner, and a margin of page round the frame. */
 .lp-media[data-section='editor'][data-expanded] {
 	padding: 0 16px 16px;
-	background: var(--lp-bg);
+	background: var(--lp-app);
 }
 .lp-media[data-section='editor'][data-expanded] [data-x-bar] {
 	padding-inline-end: 0;
@@ -2521,22 +2594,24 @@ html[data-lp-expanded='gutter'] body {
 		min-width: 44px;
 		height: 44px;
 	}
+	.lp-media > .lp-x-open {
+		top: 8px;
+	}
 	.lp-chips a {
 		padding-block: 8px;
 	}
-	:is(.lp-more summary, .lp-less, .lp-fulldemo) {
+	:is(.lp-more summary, .lp-less) {
 		min-height: 44px;
 	}
+	/* A block, not a flex box, which would drop the space between a link's words. */
 	.lp-foot a {
-		display: inline-flex;
-		align-items: center;
+		display: inline-block;
 		min-width: 44px;
-		min-height: 44px;
+		padding-block: 13px;
 	}
 	.lp-foot-by a {
 		display: inline;
-		min-width: 0;
-		min-height: 0;
+		padding: 0;
 	}
 	/* No gray flash over a tapped card, and no double-tap zoom on the page's controls. */
 	.lp :is(a, button, [role='tab'], [role='option'], summary) {

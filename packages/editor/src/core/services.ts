@@ -7,18 +7,49 @@
  * New in the restructure. The defaults are the old ones from media.ts, schema.ts and
  * mention-core.ts. No DOM is touched until a default uploader runs, so this loads in Node.
  */
-import type { PagesService } from '@parasolui/tree';
+import type { Node, Schema } from 'prosemirror-model';
+import type { OpenRequest, PagesService } from '@parasolui/tree';
 export type { PageInfo, PagesService } from '@parasolui/tree';
 
-/** Where a file is kept: given the file and its type, resolves to what the document stores (a path or URL). */
+/**
+ * Where a file is kept: given the file and its type, resolves to what the document stores (a path or URL).
+ * The file has been cleaned (`cleanAny`, @parasolui/uploads): `type` is read from its bytes, an SVG has
+ * lost its scripts, and a photo or a clip where it was made. What to refuse (a size, a kind) is the app's
+ * to say: a rejection's message is shown. With `raw`, it gets the file as it was dropped.
+ */
 export type Uploader = (file: File, type: string) => Promise<string>;
 
 export interface Uploads {
 	upload: Uploader;
+	/**
+	 * What a photo or a clip says about itself that goes before `upload` gets it: where it was made
+	 * (`location`, the default), everything but what drawing it needs (`all`), or nothing (`keep`), for
+	 * a photo map say. Anyone who can open the file can then read where it was made.
+	 */
+	metadata?: 'location' | 'all' | 'keep';
+	/** `upload` gets each file as it was dropped, unchecked, typed as its name or the browser says. For an app that checks files itself. */
+	raw?: boolean;
 	/** Takes the files out of a paste, a drop or a blob the editor was given, by `rule`. */
 	take?(source: Event | Blob, rule?: string): File[];
 	/** What the file picker offers. */
 	accept?: string;
+	/**
+	 * Any other file dropped or pasted (a PDF, a spreadsheet) is kept too, with its own type, and
+	 * put in the document as a link to it, named after the file, as Obsidian and Notion keep files.
+	 * Without it, only pictures and clips are taken and anything else is refused.
+	 */
+	files?: boolean;
+	/**
+	 * With `files`: the block such a file goes in as (an app's own PDF viewer block), or null for
+	 * the link. Given the file, what `upload` answered, and the document's schema.
+	 */
+	fileNode?: (file: File, src: string, schema: Schema) => Node | null;
+	/**
+	 * A file was kept, but the page it was for is closed or another page is open, so nothing points at
+	 * it: `src` is what `upload` answered. For an app to put it on that page itself, or say so; the
+	 * editor's `onerror` hears about it either way.
+	 */
+	unplaced?: (file: File, src: string) => void;
 	/**
 	 * The app's own media chooser (a media library): asked for a picture or a clip by the `/` menu and
 	 * PageEditor's `pick()` before the file picker. Resolves to what the document stores (a path or
@@ -54,10 +85,19 @@ export type MediaPaths = {
 	 */
 	size?: (src: string) => { width: number; height: number } | null;
 	/**
-	 * The address a picture's Download saves (its original file), when `url(src)` loads a smaller
-	 * copy for the page. Without it, Download saves `url(src)`.
+	 * The address a picture's Download and Copy image read (its original file), when `url(src)`
+	 * loads a smaller copy for the page. Without it, they read the picture as it is shown (its
+	 * `blob` URL, or `url(src)`).
 	 */
 	original?: (src: string) => string;
+	/**
+	 * Moves a picture's file to the app's trash, where it can be put back: a picture's Delete in
+	 * its bar's ⋯ menu and its right-click menu, for a picture kept at a path (never a web, data or
+	 * blob address). Resolves false when the file wasn't moved (not one of the app's files, or the
+	 * person said no), and the picture stays. Without it, Delete only takes the picture out of the
+	 * page; Backspace and the Delete key always do only that.
+	 */
+	trash?: (src: string) => Promise<boolean>;
 };
 
 /** One row of the `@` menu. */
@@ -96,8 +136,8 @@ export interface MentionSource {
 	 * as Notion's "No access". Default: the name the mention was made with, marked gone.
 	 */
 	missing?(id: string, made: string): MentionInfo;
-	/** Goes to the thing (a click on its chip). */
-	open?(id: string): void;
+	/** Goes to the thing (a click on its chip): `how` says how the click asked, a new tab (⌘-click, a middle-click) or a peek (⌥-click). */
+	open?(id: string, how?: OpenRequest): void;
 	/**
 	 * Whether the `@` menu offers dates (Today, Now, Tomorrow, a typed date) above the app's things.
 	 * Default true; false for an editor whose text leaves the app, where a date chip means nothing.
@@ -176,18 +216,10 @@ export interface Services {
 	comments?: CommentStore;
 }
 
-/** By default a file is kept in the document itself, as a data URL: fine for a demo, heavy for big clips. Apps set their own. */
-const dataUrl: Uploader = (file) =>
-	new Promise((resolve, reject) => {
-		const r = new FileReader();
-		r.onload = () => resolve(String(r.result));
-		r.onerror = () => reject(new Error(`Couldn't read ${file.name || 'the file'}`));
-		r.readAsDataURL(file);
-	});
-
 /** The global defaults: what an editor uses for a service it wasn't given. */
 export const defaults: Services = {
-	uploads: { upload: dataUrl },
+	// Set in media/upload.ts (which imports this file): a file kept in the document itself.
+	uploads: { upload: () => Promise.reject(new Error('This editor has nowhere to keep files')) },
 	mediaPaths: { url: (src) => src, path: (url) => url },
 	mentions: { search: () => [], get: () => null },
 	// Set just below, from media/paths.ts (which imports this file).

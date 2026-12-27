@@ -38,8 +38,8 @@
 	</div>
 	<ol class="steps max-w-md">
 		<li class="leading-snug">Press the button with ↵. A toast offers Undo, and focus stays on the button.</li>
-		<li class="leading-snug"><span class="keys"><ShortcutKeys keys={mac ? ['⌥', 'T'] : ['Alt', 'T']} /> or <ShortcutKeys keys="F8" /></span> moves focus to Undo. Its countdown bar stops while focus or the pointer is on the toast.</li>
-		<li class="leading-snug"><ShortcutKeys keys="↵" /> there runs Undo. <ShortcutKeys keys="esc" /> closes the toast instead and puts focus back on the button.</li>
+		<li class="leading-snug"><span class="keys"><ShortcutKeys always keys={mac ? ['⌥', 'T'] : ['Alt', 'T']} /> or <ShortcutKeys always keys="F8" /></span> moves focus to Undo. Its countdown bar stops while focus or the pointer is on the toast.</li>
+		<li class="leading-snug"><ShortcutKeys always keys="↵" /> there runs Undo. <ShortcutKeys always keys="esc" /> closes the toast instead and puts focus back on the button.</li>
 	</ol>
 </div>
 

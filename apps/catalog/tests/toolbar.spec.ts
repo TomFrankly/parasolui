@@ -5,7 +5,7 @@ import { settingsPage } from './views-helpers'
 /** The toolbar's parts in order, and whether any is cut off or sits over its neighbour. */
 async function fit(page: Page) {
 	return page.getByTestId('toolbar').evaluate((bar) => {
-		const parts = [...bar.querySelectorAll<HTMLElement>(':scope > :not(input), .dv-fold > *, .dv-tools > *, .dv-end > *')].filter((el) => !el.matches('.dv-fold, .dv-tools, .dv-end') && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null)
+		const parts = [...bar.querySelectorAll<HTMLElement>(':scope > :not(input), .dv-view-tabs > *, .dv-fold > *, .dv-tools > *, .dv-end > *')].filter((el) => !el.matches('.dv-view-tabs, .dv-fold, .dv-tools, .dv-end') && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null)
 		const box = bar.getBoundingClientRect()
 		const rects = parts.map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left)
 		let overlap = 0
@@ -76,10 +76,21 @@ test('the view toolbar steps down as it narrows and never clips or overlaps', as
 	await page.keyboard.press('Escape')
 	// The folded search's popup is still open: the first click away only closes it (rule 89).
 	if (await page.getByRole('searchbox', { name: 'Search this view' }).isVisible()) await page.keyboard.press('Escape')
-	await page.getByTestId('toolbar').locator('[data-collapsed]').click()
-	// Folded, the views' tabs are a menu of the views (rule 100): Feature list is a list.
-	await page.getByRole('menuitemradio', { name: 'Feature list' }).click()
+	// Folded, the views' tabs are one button (rule 100): its menu, under it, has every view, then the view's own items.
+	const views = page.getByTestId('toolbar').locator('[data-collapsed]')
+	await expect(views).toHaveCount(1)
+	await views.click()
+	await expect(page.getByTestId('view-rename')).toBeInViewport()
+	const pick = page.getByRole('menuitemradio', { name: 'Feature list' })
+	// Widened while it's open, the bar waits: the row keeps the focus.
+	await pick.hover()
+	await host.evaluate((el) => ((el as HTMLElement).style.cssText = 'flex: none; width: 1220px'))
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+	await expect(pick).toBeFocused()
+	await pick.click()
 	await expect(page.getByTestId('list')).toBeVisible()
+	await expect(page.getByTestId('toolbar')).toHaveAttribute('data-step', '0')
+	await expect(page.getByRole('tab', { name: 'Feature list' })).toBeFocused()
 })
 
 /** A fresh view page: no saved views, the sample data. */

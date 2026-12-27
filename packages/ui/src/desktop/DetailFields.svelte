@@ -1,6 +1,7 @@
 <!--
   An item's label / value pairs in a DetailPanel: labels in a narrow muted column, values
-  beside them. A field's value is text, or the `value` snippet gets the field (a badge, a link).
+  beside them. Use it for any side pane's properties, not a grid of your own: below 24em the
+  labels stack above their values. A field's value is text, or the `value` snippet gets the field (a badge, a link).
 
   A field can also be edited in place. `editable` makes its value a quiet button that asks to edit
   (`onedit`); while its key is `editing`, the `editor` snippet is drawn in its place, in a box an
@@ -159,7 +160,7 @@
 	{#if field.empty}<span class="parasol-fields-empty">Empty</span>{:else if value}{@render value(field)}{:else if field.value === undefined}—{:else if field.slug}{humanize(field.value)}{:else}{field.value}{/if}
 {/snippet}
 
-<div class="parasol-fields">
+<div class="parasol-fields" data-field-list>
 	{#if title}<h3 class="parasol-fields-title">{title}</h3>{/if}
 	<dl class:edits bind:this={list}>
 		{#each fields as field (field.key ?? field.label)}
@@ -198,6 +199,15 @@
 	.parasol-fields {
 		margin-top: var(--parasol-section-gap);
 		container: parasol-fields / inline-size;
+	}
+	/* First in its pane there is nothing above to set it off from: the pane's own padding is the gap. */
+	.parasol-fields:first-child {
+		margin-top: 0;
+	}
+	/* With no title of its own, a list right after another field list (PageProperties, another
+	   DetailFields) carries it on, a row's gap below it, instead of starting a new section. */
+	:global([data-field-list]) + .parasol-fields:not(:has(> .parasol-fields-title)) {
+		margin-top: calc(var(--parasol-space-2) - var(--parasol-space-1));
 	}
 	.parasol-fields-title {
 		margin: 0 0 0.5rem;
@@ -249,8 +259,10 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
+	/* A blank value is a placeholder, a step quieter than the labels (Notion's faint "Empty"), so it
+	   can't be read as data. */
 	.parasol-fields-empty {
-		color: var(--muted-foreground);
+		color: var(--subtle-foreground);
 	}
 	/* Narrow for its text (under 24em of it: 336px at 14px, so a 360px pane with its padding; 312px at
 	   13px), each value drops under its label, at full width, Notion's narrow panel, instead of the
@@ -356,24 +368,37 @@
 		margin-left: 0;
 	}
 	/* A solid face, so the value under it doesn't show through (as the table's Open button). A field's
-	   rounded rectangle (`rounded-lg`, the kit's --radius-lg), not an action pill: Notion's shape. */
+	   rounded rectangle (`rounded-lg`, the kit's --radius-lg): Notion's shape. */
 	.parasol-fields-copy :global(.parasol-fields-copy-button.parasol-fields-copy-button) {
 		background: var(--background);
 	}
-	.parasol-fields-copy :global(.parasol-fields-copy-button.parasol-fields-copy-button:hover) {
-		background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+	@media (hover: hover) {
+		.parasol-fields-copy :global(.parasol-fields-copy-button.parasol-fields-copy-button:hover) {
+			background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+		}
 	}
-	dd:hover > .parasol-fields-copy,
 	dd:focus-within > .parasol-fields-copy,
-	dd:hover .parasol-fields-live > .parasol-fields-copy,
 	dd:focus-within .parasol-fields-live > .parasol-fields-copy,
 	.parasol-fields-copy:has(:global([data-copy-morph='copied'])) {
 		opacity: 1;
 		pointer-events: auto;
 	}
-	dd:hover :global(.parasol-fields-live-edit),
 	.parasol-fields-live:focus-within :global(.parasol-fields-live-edit) {
 		opacity: 1;
+	}
+	/* Only where there is a pointer to hover with: iPhone's Safari spends the first tap on showing
+	   what :hover reveals, so the value under it would need a second tap to open. */
+	@media (hover: hover) {
+		/* focus-ok: the :focus-within rules just above show it for the keyboard, with any pointer */
+		dd:hover > .parasol-fields-copy,
+		dd:hover .parasol-fields-live > .parasol-fields-copy {
+			opacity: 1;
+			pointer-events: auto;
+		}
+		/* focus-ok: the :focus-within rule just above shows it for the keyboard, with any pointer */
+		dd:hover :global(.parasol-fields-live-edit) {
+			opacity: 1;
+		}
 	}
 	@media (hover: none) {
 		.parasol-fields-live :global(.parasol-fields-live-edit) {

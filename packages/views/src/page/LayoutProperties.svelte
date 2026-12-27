@@ -165,7 +165,7 @@
 					<span class="dv-lprop-label">
 						<ParasolIcon name="lucide:grip-vertical" class="dv-lprop-grip size-3.5 shrink-0" />
 						<ParasolIcon name={vm.icon(f)} class="size-3.5 shrink-0 opacity-60" />
-						<span class="dv-lprop-name">{f.name}</span>
+						<span class="dv-lprop-name" {@attach shellTooltip({ text: f.name, truncated: true })}>{f.name}</span>
 					</span>
 					{#if form !== 'hidden'}
 						<span class="dv-lprop-value">{#if v.value == null || v.value === '' || (Array.isArray(v.value) && !v.value.length)}<span class="dv-lprop-empty">Empty</span>{:else}<CellValue field={f} value={v.value} error={v.error} kinds={vm.kinds} row={id} wrap={form === 'section'} />{/if}</span>
@@ -194,7 +194,7 @@
 				<section class="dv-lgroup" data-layout-group={g.id} data-layout-drop="group:{g.id}" data-over={drag.over === `group:${g.id}` || undefined} data-testid="layout-group-{g.id}" aria-label={groupName(g)}>
 					<div class="dv-lgroup-head">
 						<button type="button" class="dv-lgrip" aria-label="Move {groupName(g)}" onpointerdown={(e) => drag.pressGroup(e, g.id)} data-testid="layout-group-grip-{g.id}" {@attach shellTooltip({ text: 'Drag to move' })}><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></button>
-						<input class="dv-lgroup-name" value={g.name ?? ''} placeholder="Group name" aria-label="Group name" data-testid="layout-group-name-{g.id}" onchange={(e) => change(renameGroup(layout, g.id, e.currentTarget.value))} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+						<input class="dv-lgroup-name parasol-field-text" value={g.name ?? ''} placeholder="Group name" aria-label="Group name" data-testid="layout-group-name-{g.id}" onchange={(e) => change(renameGroup(layout, g.id, e.currentTarget.value))} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -302,9 +302,13 @@
 		cursor: grab;
 		touch-action: none;
 	}
-	.dv-lprop:hover,
 	.dv-lprop[aria-expanded='true'] {
 		background: var(--parasol-tint-hover);
+	}
+	@media (hover: hover) {
+		.dv-lprop:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-lprop:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -340,14 +344,15 @@
 		overflow: hidden;
 		pointer-events: none;
 	}
+	/* A placeholder, a step quieter than the labels (DetailFields' Empty). */
 	.dv-lprop-empty {
-		color: var(--muted-foreground);
+		color: var(--subtle-foreground);
 	}
 	/* In the list: label beside value, the page's column split. */
 	.dv-lprop[data-form='list'] {
 		display: grid;
 		flex: 1;
-		grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+		grid-template-columns: 10rem minmax(0, 1fr);
 	}
 	.dv-lprop[data-form='hidden'] {
 		flex: 1;
@@ -388,15 +393,17 @@
 	.dv-lgrip {
 		display: inline-grid;
 		place-items: center;
-		width: var(--parasol-space-5);
-		height: var(--parasol-space-6);
+		width: max(var(--parasol-space-5), var(--parasol-finger, 0px));
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		border-radius: var(--parasol-radius-4, 0.25rem);
 		color: var(--muted-foreground);
 		cursor: grab;
 		touch-action: none;
 	}
-	.dv-lgrip:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-lgrip:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-lgrip:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -404,15 +411,17 @@
 	.dv-lgroup-name {
 		flex: 1;
 		min-width: 0;
-		height: var(--parasol-space-6);
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1);
 		border-radius: var(--parasol-radius-4, 0.25rem);
 		background: transparent;
 		font-size: var(--parasol-type-label);
 		font-weight: 500;
 	}
-	.dv-lgroup-name:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-lgroup-name:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-lgroup-name:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -480,7 +489,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
-		height: var(--parasol-space-6);
+		height: max(var(--parasol-space-6), var(--parasol-finger, 0px));
 		padding: 0 var(--parasol-space-1);
 		margin-inline-start: calc(-1 * var(--parasol-space-1));
 		border-radius: var(--parasol-radius-4, 0.25rem);
@@ -491,9 +500,11 @@
 	.dv-lhidden > .dv-lfold {
 		align-self: flex-start;
 	}
-	.dv-lfold:hover {
-		color: var(--foreground);
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-lfold:hover {
+			color: var(--foreground);
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-lfold:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);

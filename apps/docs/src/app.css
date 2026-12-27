@@ -24,6 +24,7 @@ body {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	scrollbar-gutter: stable;
 }
 .docs-top {
@@ -56,7 +57,7 @@ body {
 	overflow-y: auto;
 	padding: var(--parasol-space-5) var(--parasol-space-4) var(--parasol-space-12);
 	border-right: 1px solid var(--border);
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 }
 /* The nav's top: Search docs across its width, then the agents' index (PostShiba's). */
 .docs-side-top {
@@ -168,6 +169,7 @@ body {
 	box-sizing: border-box;
 	height: calc(100dvh - var(--parasol-space-12));
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	padding: var(--parasol-space-8) var(--parasol-space-5) var(--parasol-space-8) 0;
 }
 .docs-on-page {
@@ -216,7 +218,7 @@ body {
 	padding: var(--parasol-space-6) var(--parasol-space-5) var(--parasol-space-12);
 }
 .docs-layout[data-phone] .docs-title {
-	font-size: var(--parasol-type-page-h1);
+	--parasol-field-size: var(--parasol-type-page-h1);
 }
 .docs-head {
 	display: flex;
@@ -235,6 +237,7 @@ body {
 	width: var(--container-3xs);
 	max-height: min(var(--container-md), 70dvh);
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 }
 
 /* The phone's page bar under the header (TJF's): the pages on the left, as the section and the page
@@ -282,7 +285,8 @@ body {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	line-height: var(--parasol-leading-heading, 1.3);
+	/* A ratio of the text's own size, not a heading's fixed line, so its two lines fit the bar. */
+	line-height: var(--parasol-leading-page-heading);
 	& > span {
 		overflow: hidden;
 		white-space: nowrap;
@@ -331,7 +335,8 @@ body {
 .docs-title {
 	margin: var(--parasol-space-2) 0 var(--parasol-space-3);
 	color: var(--foreground-strong);
-	font-size: var(--parasol-type-page-title);
+	--parasol-field-size: var(--parasol-type-page-title);
+	font-size: var(--parasol-field-size);
 	font-weight: var(--parasol-font-weight-bold);
 	line-height: var(--parasol-leading-page-heading);
 }
@@ -342,7 +347,8 @@ body {
 .docs-lead {
 	margin: 0 0 var(--parasol-space-6);
 	color: var(--muted-foreground);
-	font-size: var(--parasol-type-title);
+	--parasol-field-size: var(--parasol-type-title);
+	font-size: var(--parasol-field-size);
 }
 /* Agent: the page's Markdown, in a box as tall as the window leaves it. */
 .docs-agent .docs-agent-md {
@@ -368,9 +374,12 @@ body {
 .docs-body > :first-child {
 	margin-top: 0;
 }
+/* The page's own text only: a live example (.docs-example-live) keeps the spacing its part gives it. */
+.docs-body :is(h2, h3, h4):not(.docs-example-live *) {
+	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
+}
 .docs-body :is(h2, h3, h4) {
 	position: relative;
-	margin: var(--parasol-space-8) 0 var(--parasol-space-3);
 	color: var(--foreground-strong);
 	font-weight: var(--parasol-font-weight-semibold);
 	line-height: var(--parasol-leading-page-heading);
@@ -430,20 +439,20 @@ body {
 		transition: none;
 	}
 }
-.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, .docs-callout, details) {
+.docs-body :is(p, ul, ol, blockquote, pre, figure, .docs-table, .docs-callout, details):not(.docs-example-live *) {
 	margin: 0 0 var(--parasol-space-4);
 }
-.docs-body :is(ul, ol) {
+.docs-body :is(ul, ol):not(.docs-example-live *) {
 	padding-inline-start: var(--parasol-space-6);
 }
-.docs-body ul {
+.docs-body ul:not(.docs-example-live *) {
 	list-style: disc;
 }
-.docs-body ol {
+.docs-body ol:not(.docs-example-live *) {
 	list-style: decimal;
 }
-.docs-body li + li,
-.docs-body li > :is(ul, ol) {
+.docs-body li + li:not(.docs-example-live *),
+.docs-body li > :is(ul, ol):not(.docs-example-live *) {
 	margin-top: var(--parasol-space-1);
 }
 .docs-body .docs-todo {
@@ -463,12 +472,21 @@ body {
 	background: var(--muted);
 	font-family: var(--parasol-font-mono);
 	font-size: 0.875em;
+	/* A name stays on one line rather than splitting at its hyphens. */
+	white-space: nowrap;
 	/* The pointer, as the heading's link button has: a click copies it. */
 	cursor: pointer;
 	transition:
 		background-color 0.12s,
 		color 0.12s,
 		border-color 0.12s;
+}
+/* On a phone a long path or call would run past the column, so there it wraps. */
+@media (max-width: 640px) {
+	.docs-body :not(pre) > code {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
 }
 .docs-body :not(pre) > code:hover {
 	border-color: var(--border);
@@ -585,19 +603,17 @@ body {
 }
 
 /* API Reference: a component's props tables (`::props`), with its Required and Bindable marks. */
-/* The name keeps one line and a type keeps its words whole; a long default (an expression) wraps anywhere, so the description keeps its room. On a phone the table scrolls sideways in its edge. */
+/* The name keeps one line; a type and a default keep their words whole, a default (an expression) wrapping only after a dot, bracket or comma (markdown.ts's softBreaks), so a constant like FIND_LIMIT never splits. On a phone the table scrolls sideways in its edge. */
 .docs-props .docs-prop-name code {
 	white-space: nowrap;
 }
-.docs-props .docs-prop-type code {
+.docs-props :is(.docs-prop-type, .docs-prop-default) code {
+	white-space: normal;
 	overflow-wrap: break-word;
 }
 .docs-props .docs-prop-default {
 	min-width: calc(var(--parasol-space-12) * 2);
 	max-width: var(--container-3xs);
-}
-.docs-props .docs-prop-default code {
-	overflow-wrap: anywhere;
 }
 .docs-props td:last-child {
 	min-width: var(--container-3xs);
@@ -735,24 +751,93 @@ body {
 	}
 }
 
-/* Edit mode (dev server only) */
+/* Edit mode (dev server only): the page as it reads, typed in place. The bar is the page's head
+   row (the breadcrumbs, then whether it's saved and the buttons), kept in view under the site's
+   header while the page scrolls; the text keeps the read page's sizes and spacing, so going into
+   Edit doesn't move it. */
 .docs-edit {
 	display: flex;
 	flex-direction: column;
-	min-height: 0;
-	flex: 1;
 }
 .docs-edit-bar {
-	display: flex;
-	align-items: center;
-	gap: var(--parasol-space-1);
-	padding: var(--parasol-space-1) var(--parasol-space-4);
-	border-bottom: 1px solid var(--border);
+	position: sticky;
+	top: var(--docs-top-h, 0px);
+	z-index: 5;
+	margin-bottom: var(--parasol-space-4);
+	background: var(--background);
 }
 .docs-edit-state {
-	flex: 1;
-	font-size: var(--parasol-type-caption);
+	min-width: 0;
+	overflow: hidden;
+	margin-inline-end: var(--parasol-space-1);
 	color: var(--muted-foreground);
+	font-size: var(--parasol-type-label);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	& > code {
+		font-family: var(--parasol-font-mono);
+		font-size: var(--parasol-type-caption);
+	}
+}
+/* On a phone, "Saved" without the file, so the buttons keep their labels. */
+@media (max-width: 640px) {
+	.docs-edit-file {
+		display: none;
+	}
+}
+/* With no breadcrumbs (a phone), the state starts the row. */
+.docs-edit-state:first-child {
+	flex: 1;
+}
+/* The title and summary: the read page's heading and lead, as fields that grow with their lines. */
+.docs-edit-field {
+	display: block;
+	field-sizing: content;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-family: inherit;
+	resize: none;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	&::placeholder {
+		color: var(--subtle-foreground);
+	}
+}
+.docs-edit-page {
+	/* The read page's text size and line (.docs-article), not the editor's own. */
+	--parasol-editor-line: var(--parasol-leading-page-body);
+	& .pm-doc {
+		font-size: var(--parasol-type-body);
+	}
+	/* The read page's gaps: 16 between blocks, 12 under a heading, 32 over an h2. */
+	& .pm-doc > :where(:not(:first-child)) {
+		margin-top: var(--parasol-space-4);
+	}
+	& .pm-doc > :where(.pm-after-heading):not(h1, h2):not(h3) {
+		margin-top: var(--parasol-space-3);
+	}
+	& .pm-doc > h2 {
+		margin-top: var(--parasol-space-8);
+		font-size: var(--parasol-type-page-h2);
+	}
+	& .pm-doc > h3 {
+		margin-top: var(--parasol-space-8);
+		font-size: var(--parasol-type-page-h3);
+	}
+	& .pm-doc :not(pre) > code:where(:not(.pm-directive *)) {
+		padding: 0.1em 0.3em;
+		font-size: 0.875em;
+	}
+	& .pm-doc > .flat-list-item.pm-after-row {
+		margin-top: var(--parasol-space-1);
+	}
+	/* A `::file` or `::example` block is a figure, drawn as the page draws it. */
+	& figure {
+		margin: 0;
+	}
 }
 
 /* The nav's search field: a button that opens the command palette on Search docs. */

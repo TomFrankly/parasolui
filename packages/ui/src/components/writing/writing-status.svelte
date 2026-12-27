@@ -1,5 +1,5 @@
 <!--
-  The status bar under a page, after Bifocal's: the word count ("12 of 1,234 words" while text is
+  The status bar under a page: the word count ("12 of 1,234 words" while text is
   selected), the reading time at a reading speed ("~8:13 at 150 wpm"; a press opens Reading speed,
   80 to 400 wpm), and the page's length target with a dot that is green within 10%, yellow within
   25% and red beyond ("Target 1,200 words · 150 under"). It never goes onto a second line: below
@@ -24,6 +24,7 @@
 -->
 <script lang="ts">
 	import ParasolIcon from '../../icon.svelte'
+	import { hueVar } from '../../css-value'
 	import { Button } from '../button'
 	import * as DropdownMenu from '../dropdown-menu'
 	import { shellTooltip } from '../../desktop'
@@ -96,7 +97,7 @@
 		{#if status || ontarget}
 			{#snippet targetBody()}
 				{#if status}
-					<span class="parasol-writing-status-dot" style:background="var(--parasol-hue-{status.tone})" data-tone={status.tone} aria-hidden="true"></span>
+					<span class="parasol-writing-status-dot" style:background={hueVar(status.tone)} data-tone={status.tone} aria-hidden="true"></span>
 					<span class="truncate">{status.text}</span>
 				{:else}
 					<ParasolIcon name="lucide:target" class="size-3.5" />
@@ -118,8 +119,8 @@
 </div>
 
 <style>
-	/* The bar's own width decides what shows, so it never wraps (Bifocal's 520 and 430). */
-	/* A line along its top, as Bifocal's, and the same height as a table's summary row
+	/* The bar's own width decides what shows, so it never wraps (at 520 and 430). */
+	/* A line along its top, and the same height as a table's summary row
 	   (--parasol-footer-h, border included), so a list beside a page lines up with it. */
 	.parasol-writing-status {
 		container: parasol-writing-status / inline-size;

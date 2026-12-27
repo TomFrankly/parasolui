@@ -6,7 +6,6 @@
  */
 export { default as ContextMenu } from './parts/ContextMenu.svelte'
 export { default as FormulaDialog } from './FormulaDialog.svelte'
-export { default as OptionsDialog } from './OptionsDialog.svelte'
 export { default as PropertyPopover } from './parts/PropertyPopover.svelte'
 export { default as SortOnceDialog } from './SortOnceDialog.svelte'
 export { default as CenterPeek } from './page/CenterPeek.svelte'

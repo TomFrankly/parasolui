@@ -2,13 +2,17 @@
  * The Chat demo's answers, written ahead of time. Each script is found by its suggested prompt
  * (`starter`) or by keywords in what was typed (`match`, tested against the message in lower case
  * with punctuation removed). Regenerate plays the next of `answers`. `tools` are steps shown before
- * the answer, as a model's tool calls are.
+ * the answer, as a model's tool calls are; each names the tool it uses (`kind`, a row of the Tools
+ * menu under the input), and a step whose tool is off is left out.
  *
  * Every fact here is the kit's own (README.md, the landing page, the packages' docs). Keep it so.
+ * The answers are read on phones and on desktops, so they have to be true on both: keys only under "with a keyboard".
  */
 import type { ChatStarter } from '@parasolui/ui/chat'
+import type { ToolKind } from './tools'
 
-export type ScriptTool = { name: string; summary: string; icon?: string; detail?: string }
+/** `kind`: the Tools menu's row the step uses (tools.ts). */
+export type ScriptTool = { name: string; summary: string; icon?: string; detail?: string; kind: ToolKind }
 export type Script = { id: string; starter?: ChatStarter; match: RegExp[]; tools?: ScriptTool[]; answers: string[] }
 
 const REPO = 'https://github.com/TomFrankly/parasolui'
@@ -17,7 +21,7 @@ const INTRO: Script = {
 	id: 'intro',
 	starter: { text: 'What is Parasol UI?', icon: 'lucide:info' },
 	match: [/\bparasol\b/, /\bwhat is (it|this)\b/, /\bkit\b/, /\b(about|overview|packages?)\b/],
-	tools: [{ name: 'Search docs', summary: '“Parasol UI”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and `packages/ui/COMPONENTS.md`' }],
+	tools: [{ kind: 'web', name: 'Search docs', summary: '“Parasol UI”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and `packages/ui/COMPONENTS.md`' }],
 	answers: [
 		`**Parasol UI** is an open-source kit for desktop-style web apps on Svelte 5: the kind of app that is mostly tables, boards and pages of text.
 
@@ -54,7 +58,7 @@ const VIEWS: Script = {
 	id: 'views',
 	starter: { text: 'What can the data views do?', icon: 'lucide:table' },
 	match: [/\bviews?\b/, /\b(table|tables|board|boards|gallery|calendar|kanban)\b/, /\b(filter|filters|sort|sorts|group|groups|rows?|database|data)\b/],
-	tools: [{ name: 'Search docs', summary: '“data views”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and the guide in `packages/views/src/index.ts`' }],
+	tools: [{ kind: 'web', name: 'Search docs', summary: '“data views”', icon: 'lucide:search', detail: 'Found 2 pages: `README.md` and the guide in `packages/views/src/index.ts`' }],
 	answers: [
 		`The data views (\`@parasolui/views\`) show one set of rows five ways:
 
@@ -91,15 +95,15 @@ const EDITOR: Script = {
 ## Writing
 - Type \`/\` for the block menu: headings, lists, to-dos, quotes, callouts and more
 - Markdown shortcuts work as you type, so \`## \` at the start of a line makes a heading
-- Select text and the format bar appears over it
-- Each block has a drag handle, which also opens the block's menu
+- Select text to format it
+- Drag a block to move it, or open its menu to turn it into something else
 
 ## Writing modes
 1. **Focus Mode**: the sidebar and side panes step away, leaving the page
 2. **Hemingway Mode**: the paragraphs you're not in fade, and the line you're typing stays at one height. You can turn off Backspace and Delete, to write now and edit later
 3. **Paper Mode**: the page becomes a sheet of paper on a desk
 
-Try them in the **Notes** demo: they're in a note's ⋯ menu and in ⌘K.`,
+Try them in the **Notes** demo: they're in a note's ⋯ menu.`,
 	],
 }
 
@@ -107,7 +111,7 @@ const THEMES: Script = {
 	id: 'themes',
 	starter: { text: 'How do themes work?', icon: 'lucide:palette' },
 	match: [/\b(theme|themes|dark|light|colors?|tokens?|css|style|styles|restyle)\b/],
-	tools: [{ name: 'Read file', summary: 'docs/design-tokens.md', icon: 'lucide:file-text', detail: 'Color roles, fills and their text, and the contrast floor every text color keeps in every theme.' }],
+	tools: [{ kind: 'files', name: 'Read file', summary: 'docs/design-tokens.md', icon: 'lucide:file-text', detail: 'Color roles, fills and their text, and the contrast floor every text color keeps in every theme.' }],
 	answers: [
 		`A theme is a set of CSS variables. Switch it and everything restyles at once: the kit's parts, your own markup that uses the tokens, and this chat.
 
@@ -128,7 +132,7 @@ A color's token carries its contrast floor, and it's checked in every theme. The
 \`\`\`
 
 ## In an app
-\`createTheme\` remembers the choice, applies it as the page loads, and follows the computer's light or dark mode while System is chosen:
+\`createTheme\` remembers the choice, applies it as the page loads, and follows the device's light or dark mode while System is chosen:
 
 \`\`\`ts
 import { createTheme } from '@parasolui/ui/theme'
@@ -137,7 +141,7 @@ export const theme = createTheme({ key: 'my-app:theme' })
 theme.set('dark')
 \`\`\`
 
-There are over thirty themes, from Light and Dark to Solarized, Nord, Gruvbox and Synthwave. Press ⌘K and choose **Set theme…** to try one here.`,
+There are over thirty themes, from Light and Dark to Solarized, Nord, Gruvbox and Synthwave. To try one here, open **Settings** and choose **Appearance**.`,
 	],
 }
 
@@ -145,7 +149,7 @@ const FORMULA: Script = {
 	id: 'formula',
 	starter: { text: 'Write a formula for reading time', icon: 'lucide:sigma' },
 	match: [/\b(formula|formulas|function|functions|reading time|compute|computed|calculate)\b/],
-	tools: [{ name: 'Run formula', summary: 'Words = 1,020', icon: 'lucide:play', detail: 'Result: “5 min read” (Text)' }],
+	tools: [{ kind: 'code', name: 'Run formula', summary: 'Words = 1,020', icon: 'lucide:play', detail: 'Result: “5 min read” (Text)' }],
 	answers: [
 		`Here's one for a page with a **Words** property, at 250 words a minute:
 
@@ -179,7 +183,7 @@ const DEMO: Script = {
 2. It waits a moment, as if thinking, and shows any tool steps.
 3. It streams the answer a few words at a time, with a little jitter, so it reads like a real stream.
 
-Nothing you type leaves this page. Your chats are kept in this browser's local storage, and **Reset to sample chats** in ⌘K puts the samples back.
+Nothing you type leaves this page. Your chats are kept in this browser's local storage, and **Reset to sample chats** in Settings puts the samples back.
 
 ## Where a real model would go
 The app talks to one small interface:
@@ -210,7 +214,7 @@ const actions = new ActionRegistry().register({
 })
 \`\`\`
 
-\`Mod\` is ⌘ on a Mac and Ctrl elsewhere. In this demo, press ⌘K (Ctrl+K) to see them all: **New chat**, **Search chats**, **Regenerate**, **Set theme…** and the rest.`,
+\`Mod\` is ⌘ on a Mac and Ctrl elsewhere. Every demo on this page has its own: **New chat**, **Search chats** and **Regenerate** are some of this one's. With a keyboard, ⌘K (Ctrl+K) lists them all.`,
 	],
 }
 
@@ -218,16 +222,21 @@ const SETUP: Script = {
 	id: 'setup',
 	match: [/\b(install|installing|npm|setup|set up|get started|getting started|clone|use it|svelte app|vite)\b/],
 	answers: [
-		`The packages aren't on npm yet. For now, clone the repository and run the docs, which have every part with a working example:
+		`You copy the kit into your app rather than installing it: start from the starter app and copy the packages it uses into a \`parasol\` folder beside it.
 
 \`\`\`bash
-git clone ${REPO}
-cd parasolui
-npm ci       # Node 24
-npm run dev  # the docs
+git clone ${REPO} parasolui
+mkdir my-app && cd my-app && git init
+cp -R ../parasolui/apps/starter/. .
+mkdir parasol
+cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
+find parasol -name node_modules -prune -exec rm -rf {} +
+git -C ../parasolui rev-parse HEAD > parasol/kit-commit.txt
+npm install  # Node 24
+npm run dev
 \`\`\`
 
-In a Svelte app, the kit is a Vite plugin and a stylesheet:
+The starter is already wired up. In any Svelte app, the kit is a Vite plugin and a stylesheet:
 
 \`\`\`ts
 // vite.config.ts
@@ -242,7 +251,7 @@ export default defineConfig({ plugins: [svelte(), tailwindcss(), parasol()] })
 @import '@parasolui/ui/styles/parasol.css';
 \`\`\`
 
-Then use the parts you need. \`packages/ui/COMPONENTS.md\` lists every one, with what it's for.`,
+Then use the parts you need. \`packages/ui/COMPONENTS.md\` lists every one, with what it's for. To take a newer kit later, \`npm run kit:sync -- ../parasolui\` merges its changes into your copy.`,
 	],
 }
 
@@ -260,7 +269,7 @@ const CHAT: Script = {
 | \`ChatAnswer\` | The reply as Markdown, revealed at an even pace while it streams |
 | \`ChatToolCall\` | A step like "Search docs", with its details behind a disclosure |
 | \`ChatActions\` | Copy and Regenerate under a reply |
-| \`ChatComposer\` | Where you type: Enter sends, Shift+Enter starts a new line, Send turns into Stop |
+| \`ChatComposer\` | Where you type. Send turns into Stop while a reply is written |
 | \`ChatStarters\` | The suggested prompts in a new chat |
 
 The parts draw; the app sends and streams. Ask "How does this demo reply?" for where a real model would plug in.`,
@@ -273,10 +282,9 @@ const ACCESS: Script = {
 	answers: [
 		`Menus, lists, grids and dialogs move with the arrow keys and show where focus is. Every example in the docs goes through axe and an ARIA snapshot on every pull request.
 
-In this chat:
+In this chat, the answer area is a log, so a screen reader hears new replies. With a keyboard:
 - **Tab** moves through the sidebar, the conversation and the composer
 - **Enter** sends, **Shift+Enter** starts a new line, and **Esc** leaves the field
-- The answer area is a log, so a screen reader hears new replies
 - ⌘K opens every command, each with its shortcut`,
 	],
 }

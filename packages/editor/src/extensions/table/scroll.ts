@@ -8,7 +8,8 @@ import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { isCell } from './schema';
 
-const MARGIN = 12;
+/** Clear of the fade on a side with more (ui/table-view.ts). */
+const MARGIN = 24;
 
 export function scrollCaretIntoTable(view: EditorView): void {
 	const { $head } = view.state.selection;

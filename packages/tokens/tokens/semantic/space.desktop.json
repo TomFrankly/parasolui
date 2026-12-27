@@ -1,26 +1,7 @@
 {
 	"size": {
 		"$type": "dimension",
-		"$description": "Desktop density: a full window and a mouse. Tighter controls and rows than the popup (the Canvas's own 28px controls), roomier page edges. Rows and controls 32px since 2026-11-22, as Notion's table and property rows.",
-		"control": {
-			"$extensions": {
-				"com.parasolui": {
-					"css": "--parasol-control-h"
-				}
-			},
-			"xs": {
-				"$value": "{space.5}"
-			},
-			"sm": {
-				"$value": "{space.7}"
-			},
-			"md": {
-				"$value": "{space.8}"
-			},
-			"lg": {
-				"$value": "{space.9}"
-			}
-		},
+		"$description": "Desktop density: a full window and a mouse. Roomier page edges and gaps and bigger dialogs than the compact popup. Control heights and the type ramp are the same at both (semantic/space.json, semantic/type.json, since 2026-12-13). Rows 32px, as Notion's table and property rows.",
 		"dialog": {
 			"$extensions": {
 				"com.parasolui": {

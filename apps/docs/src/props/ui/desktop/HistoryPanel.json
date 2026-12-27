@@ -21,6 +21,14 @@
 			"required": false,
 			"default": "'History'",
 			"description": "The list's accessible name. Default: 'History'."
+		},
+		{
+			"name": "newestFirst",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The most recent entry at the top, Start at the bottom. Default: false (oldest at the top)."
 		}
 	],
 	"extends": []

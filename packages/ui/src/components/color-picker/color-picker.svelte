@@ -258,7 +258,7 @@
 				<!-- field-ok: the picker's control row, the height of its eyedropper and swatch buttons. -->
 				<Input
 					bind:value={typed}
-					class="h-7 px-1.5 font-mono uppercase tabular-nums"
+					class="h-[max(--spacing(7),var(--parasol-finger,0px))] px-1.5 font-mono uppercase tabular-nums"
 					maxlength={7}
 					spellcheck={false}
 					autocomplete="off"

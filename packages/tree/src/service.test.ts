@@ -96,6 +96,18 @@ describe('the pages service', () => {
 		expect(fn).toHaveBeenCalledTimes(4)
 	})
 
+	it('tells a children watcher of a record changed in place and inserted again', () => {
+		const { pages, tree } = setup()
+		const fn = vi.fn()
+		pages.watchChildren('home', fn)
+		const calla = tree.get('calla')!
+		calla.title = 'Arum'
+		tree.insert([calla])
+		expect(fn).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ id: 'calla', title: 'Arum' })]))
+		tree.insert([calla])
+		expect(fn).toHaveBeenCalledTimes(1)
+	})
+
 	it('takes the icon from the app when it gives one', () => {
 		const tree = new Tree([{ id: 'a', parent: null, order: 'V', kind: 'page', title: 'A', icon: 'lucide:file' }])
 		expect(pagesService(tree, { icon: () => 'sprites/1.png' }).get('a')!.icon).toBe('sprites/1.png')

@@ -8,6 +8,7 @@
 		menuIndicatorPadClass,
 		menuItemClass,
 		menuRowNameClass,
+		menuInsetClass,
 	} from "../menu/menu.variants.js";
 	import { switchThumbClass, switchTrackClass } from "../switch/switch.variants.js";
 	import { squishThumb } from "../../motion/squish.js";
@@ -54,7 +55,7 @@
 		menuItemClass,
 		menuActionTextClass,
 		indicator === "check" && menuIndicatorPadClass,
-		"data-inset:pl-[calc(var(--parasol-menu-item-px)*2+var(--parasol-menu-icon))]",
+		menuInsetClass,
 		className
 	)}
 	{...restProps}

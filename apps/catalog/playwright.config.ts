@@ -8,7 +8,7 @@ const ci = !!process.env.CI
 
 // Tiers for .github/workflows/e2e.yml; with no --project each spec runs once.
 const A11Y = ['a11y']
-const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered', 'theme-files', 'scroll-lock']
+const SMOKE = ['smoke', 'aria', 'patterns', 'landmarks', 'solo', 'layouts', 'tab-strip', 'qa-components', 'hover-uncovered', 'theme-files', 'scroll-lock', 'sidebar-edges']
 const SLOW = ['leaks', 'perf', 'counts', 'editor-bench']
 // Production builds measured on a slow network and CPU, one page at a time: nightly and `full-e2e`.
 const LOAD = ['first-load', 'site-load', 'entry-js', 'load-rows']
@@ -16,6 +16,7 @@ const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`)
 
 export default defineConfig({
 	testDir: 'tests',
+	globalSetup: './tests/warm-up.ts',
 	// CI runners are two to three times slower than a dev laptop.
 	timeout: ci ? 45_000 : 20_000,
 	forbidOnly: ci,

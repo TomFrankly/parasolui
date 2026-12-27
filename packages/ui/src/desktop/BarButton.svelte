@@ -46,7 +46,7 @@
 		variant?: ButtonVariant
 		/** The bar's main action: it keeps its label until the bar's last step. */
 		primary?: boolean
-		/** Set to override the bar: `hide` is always icon-only, `show` always labelled. */
+		/** Set to override the bar: `hide` is always icon-only, `show` always labeled. */
 		labels?: 'show' | 'hide'
 		/** Its shortcut, shown as key caps in its tooltip after the label: 'R', '⌘⇧F', ['⌘', 'K']. */
 		keys?: string | readonly string[]

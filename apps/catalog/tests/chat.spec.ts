@@ -271,7 +271,7 @@ test('SidebarItem: a row menu shows its ⋯ on hover and opens on right-click', 
 	await solo(page, 'sidebaritem')
 	const row = page.getByRole('button', { name: 'A row menu' })
 	const grip = page.getByRole('button', { name: 'Row menu', exact: true })
-	const face = page.locator('.parasol-sidebar-menu')
+	const face = page.locator('.parasol-sidebar-li', { has: row }).last().locator('> .parasol-sidebar-menu')
 	await expect(face).toHaveCSS('opacity', '0')
 	await row.hover()
 	await expect(face).toHaveCSS('opacity', '1')

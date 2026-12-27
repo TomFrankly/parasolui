@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
+import { BAR_EDGES } from './bar-edges'
 import { fitBar, refitBar } from './fit-bar'
 
 /** What each form of a fake bar needs, fullest first. */
@@ -61,6 +62,38 @@ describe('fitBar', () => {
 		expect(b.step()).toBe(4)
 	})
 
+	// The hang (barEdges) is padding: read before it caught up with the form, each form was measured with
+	// the other's, and the bar switched between the two on every frame.
+	it('measures a form with its own hang, not the last form’s', () => {
+		const HANG = [8, 14]
+		let step = 0
+		let hang = HANG[0]
+		let sets = 0
+		let report = () => {}
+		const was = globalThis.ResizeObserver
+		vi.stubGlobal('ResizeObserver', class {
+			constructor(fn: () => void) {
+				report = fn
+			}
+			observe() {}
+			disconnect() {}
+		})
+		const bar = document.createElement('div')
+		Object.defineProperty(bar, 'clientWidth', { get: () => 352 })
+		Object.defineProperty(bar, 'offsetWidth', { get: () => (bar.style.width === 'max-content' ? [364, 310][step] - hang : 352) })
+		bar.addEventListener(BAR_EDGES, () => (hang = HANG[step]))
+		fitBar({ steps: 1, step: () => step, set: (n) => ((step = n), sets++) })(bar)
+		report()
+		expect(step).toBe(1)
+		sets = 0
+		for (let i = 0; i < 4; i++) {
+			hang = HANG[step]
+			report()
+		}
+		expect([step, sets]).toEqual([1, 0])
+		vi.stubGlobal('ResizeObserver', was)
+	})
+
 	it('min keeps the bar at that form or smaller while a popup is open, and refitBar lets it grow after', () => {
 		let min = 2
 		let step = 0
@@ -72,6 +105,26 @@ describe('fitBar', () => {
 		min = 0
 		refitBar(bar)
 		expect(step).toBe(1)
+	})
+
+	// PageHeader's title ellipsized while its actions kept their full labels (the help desk's
+	// "Two-factor codes are…" beside "Close conversation"): with `within`, the bar steps down until
+	// the whole header fits, title and all, and only then does the title give way.
+	it('within: steps down until the whole box fits, not just the bar', () => {
+		const TITLE = 244
+		let step = 0
+		const bar = document.createElement('div')
+		const box = document.createElement('header')
+		box.append(bar)
+		// The bar alone has 600px beside a squeezed title, so on its own it would keep step 1 (581).
+		Object.defineProperty(bar, 'clientWidth', { get: () => 600 })
+		Object.defineProperty(bar, 'offsetWidth', { get: () => (bar.style.width === 'max-content' ? NEED[step] : 600) })
+		Object.defineProperty(box, 'offsetWidth', { get: () => (box.style.width === 'max-content' ? TITLE + NEED[step] : 785) })
+		fitBar({ steps: 4, step: () => step, set: (n) => (step = n), within: () => box })(bar)
+		// 244 + 483 fits 785; 244 + 581 doesn't.
+		expect(step).toBe(2)
+		// The box is measured as a plain box (a size container has no content width), then put back.
+		expect(box.style.containerType).toBe('')
 	})
 
 	// Fitting inside the attachment's setup flushed Svelte mid-flush and threw; the first fit

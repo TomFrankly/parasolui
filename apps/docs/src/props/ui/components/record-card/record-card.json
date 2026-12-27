@@ -77,7 +77,7 @@
 			"kind": "prop",
 			"type": "Pick<Picture, 'focus' | 'zoom'> | null",
 			"required": false,
-			"description": "Where a cropped picture centres (its focal point) and how far it's zoomed (@parasolui/ui/picture), as the page's cover frames it. Only with `fit=\"cover\"`."
+			"description": "Where a cropped picture centers (its focal point) and how far it's zoomed (@parasolui/ui/picture), as the page's cover frames it. Only with `fit=\"cover\"`."
 		},
 		{
 			"name": "cover",

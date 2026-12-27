@@ -48,6 +48,7 @@
 	.toc-scroll {
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 	.toc-page {
 		max-width: calc(var(--parasol-space-12) * 9);

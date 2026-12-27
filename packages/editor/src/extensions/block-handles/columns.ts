@@ -13,7 +13,8 @@
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
-import { blockSet, blocksOf, type Container } from '../../model/blocks';
+import { drawnBlocks } from '../../core/rects';
+import { blockSet, type Container } from '../../model/blocks';
 import { blocksFitColumn, columnsAllowedAt, hasColumns, isColumn, isColumnList, type Side } from '../columns';
 import { besideInPlace } from './beside';
 import { withGroups } from '../block-commands';
@@ -96,12 +97,12 @@ export function besideBlock(view: EditorView, set: number[], c: Container, point
 	const { doc, schema } = view.state;
 	if (!hasColumns(schema) || isColumn(c.node) || !columnsAllowedAt(doc.resolve(c.start))) return null;
 	const { x, y } = pointer;
-	for (const b of blocksOf(c)) {
-		const dom = view.nodeDOM(b.pos);
-		if (!(dom instanceof HTMLElement)) continue;
-		const r = dom.getBoundingClientRect();
-		if (y < r.top || y >= r.bottom) continue;
-		if (set.includes(b.pos) || isColumnList(b.node)) return null;
+	const list = drawnBlocks(view, c);
+	for (let i = 0; i < list.length; i++) {
+		const b = list[i];
+		if (!b || y < b.rect.top || y >= b.rect.bottom) continue;
+		const { dom, rect: r } = b;
+		if (set.includes(b.pos) || isColumnList(c.node.child(i))) return null;
 		if (!blocksFitColumn(schema, draggedNodes(view, set))) return null;
 		const left = r.left - (parseFloat(getComputedStyle(dom).marginLeft) || 0);
 		if (x >= r.right - Math.min(EDGE, r.width / 4)) return besideSpot(view, set, b.pos, 'right', r.right + 4, r.top, r.bottom);

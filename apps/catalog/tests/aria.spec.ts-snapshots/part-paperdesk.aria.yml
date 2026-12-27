@@ -6,7 +6,9 @@
   - switch "Sepia"
   - text: Sepia
   - switch "Hacker theme"
-  - text: Hacker theme Intensity
+  - text: Hacker theme
+  - 'button "Paper Background: A Marine"'
+  - text: Intensity
   - slider "Intensity"
   - radiogroup "Desk color":
     - radio "Warm gray"

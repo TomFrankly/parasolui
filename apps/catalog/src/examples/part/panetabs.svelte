@@ -9,6 +9,7 @@
 	let fill = $state('details')
 	let line = $state('details')
 	let scroll = $state('details')
+	let bare = $state('details')
 	let closed = $state<string[]>([])
 	const ALL: PaneTab[] = [
 		{ id: 'details', label: 'Details', icon: 'lucide:info' },
@@ -46,6 +47,10 @@
 	<Prose tone="muted">Scroll: the row scrolls sideways with a fade on each side that has more, and the next tab peeks (rule 20).</Prose>
 	{#snippet c()}<PaneTabs id="ex-scroll" {items} bind:value={scroll} label="Inspector, scrolling" overflow="scroll" onclose={close} testid="ex-pane-scroll" />{/snippet}
 	{@render pane('Scroll', 'ex-scroll', scroll, c)}
+
+	<Prose tone="muted">Icons only: a writing app's side pane. Each tab's name is its tooltip and accessible name.</Prose>
+	{#snippet d()}<PaneTabs id="ex-icons" items={ALL.slice(0, 3)} bind:value={bare} label="Side pane" icons="only" testid="ex-pane-icons" />{/snippet}
+	{@render pane('Icons only', 'ex-icons', bare, d)}
 
 	{#if closed.length}<div><Button size="sm" variant="secondary" onclick={() => (closed = [])}>Bring back Notes</Button></div>{/if}
 </div>

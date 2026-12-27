@@ -17,10 +17,11 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
 	import { quiet, quietIcon } from './button-looks'
+	import { pickedInOrder } from './items'
 
 	let { vm, toolbar }: { vm: ViewModel; toolbar?: HTMLElement } = $props()
 
-	const rows = $derived(vm.rows.filter((r) => vm.sel.isRow(r)))
+	const rows = $derived(pickedInOrder(vm))
 	/** The bar's own buttons: the shown properties, leaving out the name (one name for many rows is rarely meant; Edit property has it). */
 	const buttons = $derived.by(() => {
 		const ok = new Set(vm.settableFields.map((f) => f.id))
@@ -28,7 +29,7 @@
 	})
 	/** The layout's word for a row: a row in a table, an item in a list or gallery. */
 	const noun = $derived(vm.noun)
-	const where = $derived(rows.length === 1 ? `this ${noun}` : `all ${rows.length} ${noun}s`)
+	const where = $derived(rows.length === 1 ? `this ${noun}` : `all ${rows.length} ${vm.words.items}`)
 	/** Every row the view shows, when only some are selected (over a query source, every row it matches). */
 	const all = $derived(vm.rowCount)
 	/** How many are selected: over a query source after Select all, every matching row less those ticked off. */
@@ -36,7 +37,7 @@
 	/** Select all over a query source picks rows not loaded here; the bar's changes act on rows by id,
 	 *  so they wait for the source to take a change to every row its query matches. */
 	const partial = $derived(vm.sel.all && count > rows.length)
-	const partialReason = $derived(partial ? `Can't change all ${count.toLocaleString()} ${noun}s at once here. Pick the ${noun}s to change.` : undefined)
+	const partialReason = $derived(partial ? `Can't change all ${count.toLocaleString()} ${vm.words.items} at once here. Pick the ${vm.words.items} to change.` : undefined)
 
 	// Rule 58: the bar drops property buttons from the end until it fits, never wraps; Edit property still has them all.
 	let step = $state(0)
@@ -69,17 +70,33 @@
 			const want = { left: `${from - ox}px`, top: `${top - oy}px`, width: `${Math.max(0, r.right - 8 - from)}px` }
 			for (const [k, v] of Object.entries(want)) if (room.style.getPropertyValue(k) !== v) room.style.setProperty(k, v)
 			const pill = room.firstElementChild as HTMLElement | null
+			// Its smallest width is worked out again only once it, or something in it, is another size.
+			const wide = pill?.getBoundingClientRect().width ?? 0
+			if (wide === wideWas && !resized) return
+			;[wideWas, resized] = [wide, false]
 			const need = pill ? `${least(pill)}px` : ''
 			if (bar.style.getPropertyValue('--dv-bulk-least') !== need) bar.style.setProperty('--dv-bulk-least', need)
+			for (const el of pill?.children ?? []) if (!seen.has(el)) (seen.add(el), sizes.observe(el, { box: 'border-box' }))
 		}
+		let wideWas = -1
+		let resized = true
+		const seen = new WeakSet<Element>()
+		const sizes = new ResizeObserver(() => (resized = true))
 		let frame = 0
 		const follow = () => {
 			set()
 			frame = requestAnimationFrame(follow)
 		}
-		follow()
+		// First once the bar is laid out, still before it's painted: measured as it's put in, it had the whole page styled and laid out there and then.
+		const laid = new ResizeObserver(() => {
+			laid.disconnect()
+			follow()
+		})
+		laid.observe(room)
 		return () => {
+			laid.disconnect()
 			cancelAnimationFrame(frame)
+			sizes.disconnect()
 			bar.style.removeProperty('--dv-bulk-least')
 		}
 	}
@@ -100,7 +117,7 @@
 
 <!-- The room spans the toolbar after its layout switch; the pill inside is the bar's natural width, which fitBar measures against it. -->
 <div class="dv-bulk-room" data-step={step} {@attach place} {@attach fitBar({ steps: buttons.length, step: () => step, set: (n) => (step = n) })}>
-	<div class="dv-bulk" role="toolbar" aria-label="Selected {noun}s" data-testid="bulk-bar">
+	<div class="dv-bulk" role="toolbar" aria-label="Selected {vm.words.items}" data-testid="bulk-bar">
 		<span class="dv-bulk-count" data-testid="bulk-count">{count.toLocaleString()} selected</span>
 		<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Clear selection" onclick={() => (vm.sel.clear(), vm.refocus())} data-testid="bulk-clear" {@attach shellTooltip({ text: 'Clear selection' })}><ParasolIcon name="lucide:x" class="size-4" /></Button>
 		{#if count < all}
@@ -108,13 +125,13 @@
 		{/if}
 		{#if shown.length}<span class="dv-bulk-rule" aria-hidden="true" data-bulk-field></span>{/if}
 		{#each shown as f (f.id)}
-			<Button variant="ghost" size="sm" class="{quiet} text-foreground" aria-expanded={vm.setting?.field === f.id} disabledReason={partialReason} data-bulk-field onclick={(e) => vm.setProperty(f.id, rows, (e.currentTarget as HTMLElement).getBoundingClientRect())} data-testid="bulk-field-{f.id}" {@attach shellTooltip({ text: `Set ${f.name} in ${where}` })}>
+			<Button variant="ghost" size="sm" class="{quiet} text-foreground" aria-haspopup="dialog" aria-expanded={vm.setting?.field === f.id} disabledReason={partialReason} data-bulk-field onclick={(e) => vm.setProperty(f.id, rows, (e.currentTarget as HTMLElement).getBoundingClientRect())} data-testid="bulk-field-{f.id}" {@attach shellTooltip({ text: `Set ${f.name} in ${where}` })}>
 				<ParasolIcon name={vm.icon(f)} class="size-4 text-muted-foreground" /><span class="dv-bulk-name">{f.name}</span>
 			</Button>
 		{/each}
 		<span class="dv-bulk-rule" aria-hidden="true"></span>
-		{#if vm.source.removeRows}
-			<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label="Delete {rows.length === 1 ? noun : `${rows.length} ${noun}s`}" disabledReason={partialReason} onclick={() => vm.removeRows(rows)} data-testid="bulk-delete" {@attach shellTooltip({ text: rows.length === 1 ? `Delete ${noun}` : `Delete ${rows.length} ${noun}s`, keys: '⌫' })}><ParasolIcon name="lucide:trash-2" class="size-4" /></Button>
+		{#if vm.canRemove}
+			<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label={vm.deleteWords?.label ?? `Delete ${rows.length === 1 ? noun : `${rows.length} ${vm.words.items}`}`} disabledReason={partialReason} onclick={() => vm.removeRows(rows)} data-testid="bulk-delete" {@attach shellTooltip({ text: vm.deleteWords?.label ?? (rows.length === 1 ? `Delete ${noun}` : `Delete ${rows.length} ${vm.words.items}`), keys: '⌫' })}><ParasolIcon name="lucide:trash-2" class="size-4" /></Button>
 		{/if}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>

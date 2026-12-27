@@ -72,7 +72,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-1);
 		border-radius: var(--parasol-radius-8);
 		background: var(--background);

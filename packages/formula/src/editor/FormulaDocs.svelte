@@ -105,7 +105,7 @@
 
 	const anchor = sheetAnchor(() => sheet)
 	/** Layout px: no wider than the sheet it hangs from (the content is zoomed to the card's scale). */
-	const width = Math.min(460, (sheet?.getBoundingClientRect().width ?? 460) - 32)
+	const width = pane ? 0 : Math.min(460, (sheet?.getBoundingClientRect().width ?? 460) - 32)
 </script>
 
 {#snippet content()}
@@ -238,6 +238,7 @@
 			sideOffset={16}
 			collisionPadding={16}
 			trapFocus={false}
+			sheet={false}
 			data-formula-panel="docs"
 			role="dialog"
 			aria-label={row.name}

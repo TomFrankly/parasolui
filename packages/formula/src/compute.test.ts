@@ -43,6 +43,21 @@ describe('formulaSet', () => {
 		expect(set.dependentFormulas(['label'])).toEqual([])
 	})
 
+	it('looks only at the formulas asked for and the properties they read, however many there are', () => {
+		const many: FormulaProperty[] = Array.from({ length: 400 }, (_, i) => ({ id: `f${i}`, name: `F${i}`, type: 'number', formula: `{{ref:hp}} + {{ref:n${i}}}` }))
+		const set = formulaSet([...props, ...many, ...many.map((_, i) => ({ id: `n${i}`, name: `N${i}`, type: 'number' }))])
+		const read: string[] = []
+		const toFormula = (value: unknown, property: FormulaProperty) => (read.push(property.id), formulaValueOf(value, property.type))
+		const row = { hp: 2, def: 3, n7: 5, n300: 6 }
+		const out = set.computeRow(row, { toFormula }, ['f300', 'bulk', 'f7', 'f7', 'nothing'])
+		expect(Object.keys(out)).toEqual(set.order.filter((id) => ['bulk', 'f7', 'f300'].includes(id)))
+		expect(out.f300.value).toEqual({ type: 'number', value: 8 })
+		expect([...new Set(read)].sort()).toEqual(['def', 'hp', 'n300', 'n7'])
+		expect(set.computeRow({ hp: 10, n7: 1 }, { toFormula }, ['f7']).f7.value).toEqual({ type: 'number', value: 11 })
+		;(set.order as string[]).sort()
+		expect(Object.keys(set.computeRow(row, {}, ['f7', 'f300']))).toEqual(['f300', 'f7'])
+	})
+
 	it('marks each property in a loop with a plain error', () => {
 		const set = formulaSet([
 			{ id: 'a', name: 'A', type: 'number', formula: '{{ref:b}} + 1' },

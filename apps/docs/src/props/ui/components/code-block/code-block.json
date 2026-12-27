@@ -54,7 +54,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "Colour the code by its language. Off while it is still streaming in."
+			"description": "Color the code by its language. Off while it is still streaming in."
 		},
 		{
 			"name": "lineNumbers",

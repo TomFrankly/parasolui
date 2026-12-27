@@ -50,6 +50,12 @@ export function tasksIn(view: ViewId): Task[] {
 	return TASKS.filter((t) => t.project === view)
 }
 
+/**
+ * How many tasks a view lists: the sidebar's count beside the view and the list header's count
+ * both read this, so the two can't disagree.
+ */
+export const countOf = (view: ViewId): number => tasksIn(view).length
+
 export function nameOf(view: ViewId): string {
 	if (view === 'inbox') return 'Inbox'
 	if (view === 'mine') return 'My tasks'

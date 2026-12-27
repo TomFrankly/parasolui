@@ -1,7 +1,7 @@
 // @vitest-environment node
 // parasol-check: the lints (rules 69, 70 and 24 with their tests), the contrast check for any repo's CSS, and a run against a small repo on disk.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -11,7 +11,7 @@ import { contrast, hex, parseColor } from './src/color.mjs'
 // @ts-expect-error plain JS, no types
 import { checkContrast, customProperties } from './src/contrast.mjs'
 // @ts-expect-error plain JS, no types
-import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, hoverTextEdges, ownMenuRows, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
+import { LINTS, MIN_TEXT_PX, analyze, colorLiterals, fieldRings, givesInputsEllipsis, hoverTextEdges, ownMenuRows, sidebarIconShifts, singleChoiceMenus, rawButtons, rawImages, smallText, stylesScrollbars, textPx, unguardedLinks } from './src/lints.mjs'
 // @ts-expect-error plain JS, no types
 import { check, loadConfig, looksLikeTokens, matcher, updateBaseline } from './src/run.mjs'
 
@@ -217,6 +217,19 @@ describe('hover-text-edge', () => {
 	})
 })
 
+describe('sidebar-icon-column', () => {
+	it('flags app CSS that moves a sidebar icon off its column, not a tile drawn round it', () => {
+		const css = `.row > .parasol-sidebar-icon { margin-inline: var(--parasol-space-1); }
+.row > .parasol-sidebar-icon { box-shadow: 0 0 0 4px var(--tile); }
+.row .parasol-sidebar-icon { transform: translateX(2px); }
+.row .parasol-sidebar-icon { margin: 0; }
+.parasol-sidebar-icon:not(.big) .glyph { margin-left: 2px; }
+/* edge-ok: the logo sits on the title's edge on purpose */
+.logo .parasol-sidebar-icon { margin-inline-start: -4px; }`
+		expect(sidebarIconShifts('src/a.css', css).map((r: { line: number }) => r.line)).toEqual([1, 3])
+	})
+})
+
 describe('field-ring', () => {
 	it('flags a field ring from a bare focus pseudo-class, not a gated one', () => {
 		const css = `.composer:focus-within { box-shadow: 0 0 0 3px var(--input-ring); }
@@ -296,6 +309,13 @@ describe('the lints any repo gets', () => {
 		expect((analyze('src/A.svelte', text, { kit: true }) as F[]).some((f) => f.lint === 'focus-halo' && f.line === 15 && !/Use /.test(f.what))).toBe(true)
 	})
 
+	it('let a window column ease its width with a layout-ok reason', () => {
+		const lint = (text: string) => (analyze('src/A.svelte', text) as F[]).filter((f) => f.lint === 'layout-transition').map((f) => f.line)
+		expect(lint('<style>\n\t.a {\n\t\ttransition: width 1s;\n\t}\n</style>')).toEqual([3])
+		expect(lint('<style>\n\t.a {\n\t\t/* layout-ok: a window column */\n\t\ttransition: width 1s;\n\t}\n</style>')).toEqual([])
+		expect(lint("<script>\n\t// layout-ok: no\n\timport { slide } from 'svelte/transition'\n</script>")).toEqual([3])
+	})
+
 	it('flag scrollers only when nothing in the repo styles the scrollbar', () => {
 		const text = '<div class="overflow-y-auto">x</div>\n<style>\n\t.a { overflow: scroll; }\n\t.b { overflow: hidden; }\n</style>'
 		const lines = (o: object) => (analyze('src/A.svelte', text, o) as F[]).filter((f) => f.lint === 'unstyled-scrollbar').map((f) => f.line)
@@ -330,6 +350,12 @@ describe('the lints any repo gets', () => {
 		const text = '<p class="text-parasol-gray-500 text-sm">x</p>\n<kbd>K</kbd>\n<style>p { font-size: 13px; padding: 0.5rem; }</style>'
 		expect(ids('src/A.svelte', text)).toEqual([])
 		expect(new Set(ids('src/A.svelte', text, { kit: true }))).toEqual(new Set(['text-roles', 'type-scale', 'shortcut-keys', 'app-raw-value']))
+	})
+
+	it("leave an @font-face's font-weight alone: it names the file's weight", () => {
+		const face = "@font-face { font-family: 'Serif'; font-weight: 400 700; src: url(s.woff2); }"
+		expect(ids('src/fonts.css', face, { kit: true })).toEqual([])
+		expect(ids('src/fonts.css', `${face}\n.b { font-weight: 600; }`, { kit: true })).toEqual(['app-raw-value'])
 	})
 })
 
@@ -390,6 +416,56 @@ describe('contrast in any repo', () => {
 	it('takes a media query as a theme', () => {
 		const r = checkContrast(files, { themes: { light: ':root', dark: '@media (prefers-color-scheme: dark)' }, pairs: [{ text: '--foreground', on: '--background' }] })
 		expect(r.findings.map((f: { theme: string; pass: boolean }) => [f.theme, f.pass])).toEqual([['light', true], ['dark', false]])
+	})
+})
+
+describe('a run over a repo someone else wrote', () => {
+	const box = mkdtempSync(join(tmpdir(), 'parasol-other-'))
+	afterAll(() => rmSync(box, { recursive: true, force: true }))
+	const repo = (name: string, baseline?: string) => {
+		const root = join(box, name)
+		mkdirSync(join(root, 'src'), { recursive: true })
+		writeFileSync(join(root, 'src/a.css'), '.x { border: 1px dashed red; }\n')
+		if (baseline) writeFileSync(join(root, 'parasol-check.json'), JSON.stringify({ baseline }))
+		return root
+	}
+
+	it('never writes its baseline outside the repo', () => {
+		const victim = join(box, 'victim.json')
+		writeFileSync(victim, 'mine')
+		for (const [i, path] of ['../victim.json', 'src/../../victim.json', '../new.json'].entries()) expect(() => updateBaseline(repo(`out${i}`, path)), path).toThrow(/outside the repo/)
+		const linked = repo('linked')
+		symlinkSync(victim, join(linked, 'parasol-check-baseline.json'))
+		expect(() => updateBaseline(linked)).toThrow(/outside the repo/)
+		const dangling = repo('dangling')
+		symlinkSync(join(box, 'made.json'), join(dangling, 'parasol-check-baseline.json'))
+		expect(() => updateBaseline(dangling)).toThrow(/outside the repo/)
+		const folder = repo('folder', 'up/new.json')
+		symlinkSync(box, join(folder, 'up'))
+		expect(() => updateBaseline(folder)).toThrow(/outside the repo/)
+		expect(readFileSync(victim, 'utf8')).toBe('mine')
+		expect(existsSync(join(box, 'new.json')) || existsSync(join(box, 'made.json'))).toBe(false)
+		// Inside the repo it is written, and the command line may name a file anywhere.
+		updateBaseline(repo('inside', 'src/..base.json'))
+		updateBaseline(repo('out0', '../victim.json'), { baselinePath: join(box, 'given.json') })
+		expect(existsSync(join(box, 'inside/src/..base.json')) && existsSync(join(box, 'given.json'))).toBe(true)
+	})
+
+	it('doesn’t follow links to folders, which can lead back up', () => {
+		const root = repo('loops')
+		for (const name of ['l1', 'l2', 'l3']) symlinkSync('.', join(root, 'src', name))
+		expect(check(root).files).toBe(1)
+	})
+
+	it('reads a long stylesheet with no rules in time that grows with its length', () => {
+		const time = (n: number) => {
+			const start = performance.now()
+			analyze('src/a.css', 'a '.repeat(n), { kit: true, isApp: () => true, isTokens: () => false })
+			return performance.now() - start
+		}
+		time(1000)
+		// Trying every start of a run took 5 s here, and four times as long for each doubling.
+		expect(time(20_000)).toBeLessThan(1500)
 	})
 })
 
@@ -570,6 +646,26 @@ describe('toolbar-fit', async () => {
 	})
 })
 
+describe('scroll-bounce', async () => {
+	const { scrollBounce } = await import('./src/layout.mjs')
+	const lines = (text: string, file = 'src/app.css') => scrollBounce(file, text).map((f: { line: number }) => f.line)
+	it('flags a scrolling box that says nothing of its ends, and contain', () => {
+		expect(lines('.a {\n\toverflow-y: auto;\n}')).toEqual([1])
+		expect(lines('.a { color: red }\n.b .c {\n\toverflow: hidden scroll;\n}')).toEqual([2])
+		expect(lines('.a { overflow: auto; overscroll-behavior: contain }')).toEqual([1])
+		expect(lines('<ul class="overflow-y-auto overscroll-contain"></ul>', 'src/A.svelte')).toEqual([1])
+		expect(lines('@media print { .a { overflow: auto } }')).toEqual([1])
+	})
+	it('passes a box whose ends are set here or in another rule, a clip, the root and bounce-ok', () => {
+		expect(lines('.a { overflow: auto; overscroll-behavior: none }')).toEqual([])
+		expect(lines('.a { overflow-y: auto; overscroll-behavior-y: var(--parasol-overscroll, none) }')).toEqual([])
+		expect(lines('.a:global([data-scrolls-y]) { overscroll-behavior-y: none }\n.a { overflow: auto }')).toEqual([])
+		expect(lines('.a { overflow: hidden }\nhtml { overflow-y: scroll }')).toEqual([])
+		expect(lines('/* bounce-ok: a picture of a phone */\n.a { overflow: auto }')).toEqual([])
+		expect(lines('.a { overflow: auto }', 'tests/fixture.css')).toEqual([])
+	})
+})
+
 describe('locked-root', async () => {
 	const { analyze } = await import('./src/lints.mjs')
 	const hits = (text: string, file = 'src/app.css') => analyze(file, text).filter((f: { lint: string }) => f.lint === 'locked-root')
@@ -708,6 +804,13 @@ describe('us-spelling', async () => {
 		// A backtick in a regex opens no template string.
 		expect(hits('const FENCE = /^(`{3,}|~{3,})/\nconst n = 1\n/** Blocks that lean on their neighbours. */\nconst t = `x`', 'src/p.ts')).toEqual([])
 	})
+	it('reads a long string of blank CSS values at once', () => {
+		// The landing page's colors, each a `${…}` the lint blanks: once took 30 seconds to rule out.
+		const vars = Array.from({ length: 14 }, (_, i) => `--lp-c${i}: \${colors.c${i}}`).join(';')
+		const start = performance.now()
+		expect(hits(`const css = \`${vars};x:\``, 'src/v.ts')).toEqual([])
+		expect(performance.now() - start).toBeLessThan(1000)
+	})
 	it('leaves words that are US English too', () => {
 		expect(hits(`const t = 'Advertise, exercise and surprise towards the dialog'`, 'src/t.ts')).toEqual([])
 	})
@@ -804,6 +907,25 @@ describe('field-height', async () => {
 		expect(lines(`<Button class="h-6">x</Button>`)).toEqual([])
 		expect(lines(`/* field-ok: a time code that edits in place in a 24px caption row */\n.tc :global(.parasol-time-field) { height: var(--parasol-control-h-sm); }`, 'src/a.css')).toEqual([])
 		expect(lines(`<Input class="h-6" />`, 'src/Settings.test.svelte')).toEqual([])
+	})
+})
+
+describe('field-text-size', async () => {
+	const { smallTextFields } = await import('./src/fields.mjs')
+	const lines = (text: string, file = 'src/Rename.svelte') => smallTextFields(file, text).map((f: { line: number }) => f.line)
+	it('flags a bare text field with no kit field text', () => {
+		expect(lines(`<input bind:value />`)).toEqual([1])
+		expect(lines(`<div>\n\t<textarea class="text-body" rows="1"></textarea>\n</div>`)).toEqual([2])
+		expect(lines(`<input type="search" class={cn('w-full', a > b && 'x')} />`)).toEqual([1])
+		expect(lines(`<input class="my-parasol-field-text-2" />`)).toEqual([1])
+	})
+	it('passes the class however it is given, fields not typed into, kit fields and field-text-ok', () => {
+		expect(lines(`<input class="w-full parasol-field-text" />\n<textarea class={['parasol-field-text', cls]}></textarea>\n<input class={menuSearchClass} />`)).toEqual([])
+		expect(lines(`<input type="checkbox" />\n<input type="file" hidden />\n<input type="range" />`)).toEqual([])
+		expect(lines(`<Input /><Textarea />`)).toEqual([])
+		expect(lines(`<!-- <input> -->\n<script>const s = '<input>'</script>`)).toEqual([])
+		expect(lines(`<!-- field-text-ok: a picture of a field, never typed in -->\n<input readonly />`)).toEqual([])
+		expect(lines(`<input />`, 'src/A.test.svelte')).toEqual([])
 	})
 })
 

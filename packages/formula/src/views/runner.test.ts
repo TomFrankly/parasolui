@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MemorySource } from '@parasolui/views'
 import type { Field } from '@parasolui/views/core'
 import '../index'
+import { builtinFormulaFunctions, createFormulaRegistry } from '../registry'
 import { formulaRunner, formulaValueOfCell } from './runner'
 
 const fields: Field[] = [
@@ -40,5 +41,26 @@ describe('formulaRunner', () => {
 		source.setFormula!('bulk', '{{ref:hp}} > 10')
 		expect(source.fields.find((f) => f.id === 'bulk')?.type).toBe('checkbox')
 		expect(source.cell('r1', 'bulk').value).toBe(true)
+	})
+
+	it('reads each field once in a row, so a chain of formulas naming the one before twice stays a chain', () => {
+		const chain: Field[] = [{ id: 'c0', name: 'C0', type: 'number' }, ...Array.from({ length: 8 }, (_, i): Field => ({ id: `c${i + 1}`, name: `C${i + 1}`, type: 'number', readOnly: true, formula: `{{ref:c${i}}} + {{ref:c${i}}}` }))]
+		const runner = formulaRunner()
+		let runs = 0
+		const value = (id: string): number => {
+			if (id === 'c0') return 3
+			runs++
+			return runner.run(chain.find((f) => f.id === id)!, chain, value).value as number
+		}
+		expect(value('c8')).toBe(3 * 2 ** 8)
+		expect(runs).toBe(8)
+	})
+
+	it("gives a function of the app's own a value it may change", () => {
+		const sorts = { ...builtinFormulaFunctions.find((spec) => spec.name === 'last')!, name: 'backwards', impl: ([list]: unknown[]) => ((list as { value: unknown[] }).value.reverse(), list) } as (typeof builtinFormulaFunctions)[number]
+		const registry = createFormulaRegistry([...builtinFormulaFunctions, sorts])
+		const field: Field = { id: 'f', name: 'F', type: 'text', formula: 'backwards({{ref:s}}).join("") + {{ref:s}}.join("")' }
+		const all: Field[] = [{ id: 's', name: 'S', type: 'multi', options: [{ id: '1', label: 'a' }, { id: '2', label: 'b' }] }, field]
+		for (let i = 0; i < 2; i++) expect(formulaRunner({ registry }).run(field, all, () => ['1', '2'])).toEqual({ value: 'baab' })
 	})
 })

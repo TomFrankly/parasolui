@@ -40,7 +40,7 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"description": "Parasol UI: why the button can't be used now (design rule 57). It greys out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
+			"description": "Parasol UI: why the button can't be used now (design rule 57). It grays out but stays\nfocusable, with aria-disabled, the reason as its tooltip and its accessible description,\nand clicks that don't run."
 		},
 		{
 			"name": "holdToConfirm",
@@ -77,7 +77,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "The panel is in use though there's nothing to count (Group by a property): the primary colour, no number."
+			"description": "The panel is in use though there's nothing to count (Group by a property): the primary color, no number."
 		},
 		{
 			"name": "activeText",

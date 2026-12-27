@@ -1,16 +1,19 @@
 // The command palette's fuzzy search, bold matched letters and quiet loading row (flourish 108).
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { tick } from 'svelte'
 import CommandPalette from './CommandPalette.svelte'
+import { RESULTS_DELAY_MS } from '../announce'
 import { searchWork } from '../palette-search'
 import { ActionRegistry, type Item } from '../actions'
 import { setKitHost } from '../host'
+import { viewport } from '../viewport.svelte'
 
 setKitHost({ os: () => 'mac', animationDuration: () => 0 })
 
 afterEach(() => {
 	cleanup()
+	document.querySelectorAll('[data-parasol-announcer]').forEach((e) => e.remove())
 	vi.useRealTimers()
 })
 
@@ -38,6 +41,15 @@ describe('CommandPalette search', () => {
 		expect([...options[0].querySelectorAll('b')].map((b) => b.textContent)).toEqual(['M', 'v', 'f'])
 		// The option is still named by its whole label.
 		expect(options[0].querySelector('.parasol-palette-label')?.textContent).toBe('Move to flow')
+	})
+	it('says how many it found, none included', async () => {
+		const said = () => document.querySelector('[data-parasol-announcer="polite"]')?.textContent
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		await type('mvf')
+		await vi.waitFor(() => expect(said()).toBe('1 result'), { timeout: RESULTS_DELAY_MS * 4 })
+		await type('zzzz')
+		await vi.waitFor(() => expect(said()).toBe('No results'), { timeout: RESULTS_DELAY_MS * 4 })
 	})
 	it('bolds a plain match too', async () => {
 		render(CommandPalette, { open: true, actions: registry() })
@@ -89,6 +101,29 @@ describe('CommandPalette ranking', () => {
 		await tick()
 		await type('w')
 		expect(shown()).toEqual(['Word count', 'Writing settings'])
+	})
+})
+
+describe('CommandPalette suggested', () => {
+	const KEY = 'test:palette'
+	afterEach(() => localStorage.clear())
+	it('leads under Suggested with nothing typed, before Recent, which leaves them out', async () => {
+		localStorage.setItem(KEY, JSON.stringify(['view.history', 'flow.move']))
+		render(CommandPalette, { open: true, actions: registry(), remember: KEY, suggested: ['flow.move', 'view.captions'] })
+		await tick()
+		expect(screen.getByText('Suggested')).toBeTruthy()
+		const labels = screen.getAllByRole('option').map((o) => o.querySelector('.parasol-palette-label')?.textContent)
+		expect(labels.slice(0, 3)).toEqual(['Move to flow', 'Hide captions', 'Show history'])
+		// Under Suggested and in the list of every command, not under Recent as well.
+		expect(labels.filter((l) => l === 'Move to flow')).toHaveLength(2)
+	})
+	it('comes first in a search among rows that match as well', async () => {
+		localStorage.setItem(`${KEY}:uses`, JSON.stringify({ 'view.history': 9 }))
+		render(CommandPalette, { open: true, actions: registry(), remember: KEY, suggested: ['view.captions'] })
+		await tick()
+		await type('h')
+		const labels = screen.getAllByRole('option').map((o) => o.querySelector('.parasol-palette-label')?.textContent)
+		expect(labels.indexOf('Hide captions')).toBeLessThan(labels.indexOf('Show history'))
 	})
 })
 
@@ -264,6 +299,40 @@ describe('CommandPalette container', () => {
 		const dialog = screen.getByRole('dialog')
 		expect(el.contains(dialog)).toBe(true)
 		expect(dialog.hasAttribute('data-contained')).toBe(true)
+	})
+})
+
+describe('CommandPalette on a phone', () => {
+	beforeEach(() => void (viewport.phone = true))
+	afterEach(() => void (viewport.phone = false))
+	const isScreen = () => screen.getByRole('dialog').hasAttribute('data-screen')
+
+	it('is a search screen by itself, and `screen` forces it either way', async () => {
+		const { rerender } = render(CommandPalette, { open: true, actions: registry(), placeholder: 'Search commands and pages' })
+		await tick()
+		const field = screen.getByRole('combobox', { name: 'Search commands and pages' }) as HTMLInputElement
+		expect(isScreen()).toBe(true)
+		expect(field.placeholder).toBe('Search')
+		await rerender({ screen: false })
+		expect(isScreen()).toBe(false)
+		expect(field.placeholder).toBe('Search commands and pages')
+		viewport.phone = false
+		await rerender({ screen: undefined })
+		expect(isScreen()).toBe(false)
+		await rerender({ screen: true })
+		expect(isScreen()).toBe(true)
+	})
+	it('over the whole window it is a history entry with no shell on the page, so Back closes it; inside an element it is not', async () => {
+		const layers = () => (history.state as { parasolLayers?: string[] } | null)?.parasolLayers ?? []
+		// The bar of the test before it has taken its own entry off.
+		await vi.waitFor(() => expect(layers()).toHaveLength(0))
+		render(CommandPalette, { open: true, actions: registry(), container: document.body.appendChild(document.createElement('div')) })
+		await tick()
+		expect(layers()).toHaveLength(0)
+		cleanup()
+		render(CommandPalette, { open: true, actions: registry() })
+		await tick()
+		expect(layers()).toHaveLength(1)
 	})
 })
 

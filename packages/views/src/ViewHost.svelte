@@ -73,6 +73,8 @@
   - `holdRows` (off by default): a row being edited keeps its place in a sorted, filtered or
     grouped view until the edit is done (the change kept and its editor shut, or its title left),
     in the view and in the open row's page alike; then it moves or leaves as the view says.
+  - `viewSettings` (on by default): the toolbar's Settings, Filter and Sort. Off for an app that
+    bakes the view's layout, properties, filters and sorts in (view.list, view.fields, …).
   - Its methods (bind:this): `focus()` to put focus in the view, `focusSearch()` for an app's `/`,
     `step(±1)` and `canStep(±1)` for the page's previous and next, `close()`, and `selection()`.
   - The app's actions on what's selected: `selection()` gives the selected rows in the view's order
@@ -121,11 +123,16 @@
     naming what went ("Deleted 3 rows", "Deleted The Starry Night") with Undo, which (or ⌘Z) puts it back
     where it was (design rule 97). Pass the app's `toaster` so it joins the app's stack; without
     one the view shows its own at its foot.
-  - Nothing in a source that can't add rows (a log nothing has written to yet): `empty` draws the
-    app's own empty state (the kit's EmptyState, "Nothing caught yet") in place of the layout, under
-    the toolbar. A source that can add rows shows Add row there instead (design rule 91), and a
-    view emptied by its filter or search says so by name ("No results for “zzz”") with Clear search
-    or Clear filters (parts/NoMatches).
+  - Nothing in the source: `empty` draws the app's own empty state (the kit's EmptyState, "Nothing
+    caught yet") under the toolbar. Where rows can be added it sits above the Add row (design rule
+    91), so an app doesn't draw one of its own over the view; a source that can't add rows (a log
+    nothing has written to yet) shows it alone. A view emptied by its filter or search says so by
+    name ("No results for “zzz”") with Clear search or Clear filters (parts/NoMatches), whether the
+    view or the source ran them.
+  - An app that isn't a database: `nouns` gives the view the app's words for a row and a property
+    (`{ row: ['note', 'notes'], property: ['detail', 'details'] }`), so its menus say "New note
+    above", "Hide 2 notes" and "Edit detail"; `viewSettings={false}` takes away the settings that
+    are about a database (Layout, Properties, Filter, Sort).
   - A view about one thing (a project's page showing its own tasks): set `view.scope`, rules the app
     owns that every row must match before the reader's filter is asked (core/view.ts ViewConfig.scope).
     The reader never sees them as rules: Clear, the Filter count, Copy filters and the address leave
@@ -161,7 +168,8 @@
 
   - The app's own parts of the view: `end` draws at the toolbar's end, after ⋯ (Upload); `onnew`
     adds a New button last in the toolbar, as Notion's, for an app that adds a row its own way (a
-    dialog asking for what a new one needs; `newLabel="New link"`); `header` draws above the
+    dialog asking for what a new one needs; `newLabel="New link"`), or `newRow="top"` for a New
+    that adds a row at the top of the view itself (a task list, an inbox); `header` draws above the
     toolbar, in the view's column, so an open row's pane sits beside it (a summary: totals and the
     last run, with Recheck):
 
@@ -171,8 +179,9 @@
     </ViewHost>
 
   - The toolbar's ⋯ menu holds only what the app turns on, and isn't drawn when that's nothing:
-    `exportCSV` (Export as CSV; never on a paged source), `importCSV` (Import CSV…, while the
-    source can add and edit rows) and `moreMenu`, the app's own items under them. On a phone with
+    `exportCSV` (Export as CSV, with Safe for spreadsheets under it; never on a paged source), `importCSV` (Import CSV…, while the
+    source can add and edit rows), `trash` (Trash, the rows deleted, to restore; for a source that
+    keeps them) and `moreMenu`, the app's own items under them. On a phone with
     an editable source, Undo and Redo lead it (there's no ⌘Z). Hidden rows are shown or unhidden
     from the eye button's menu; Copy link to view is in the view's menu.
 
@@ -180,7 +189,8 @@
 
   - The app's own row actions: `menu` adds items to the row menu (right-click, ⌘/, the table's
     grip, the bulk bar's …), above Delete, as DropdownMenu items for the rows it gets. `rename(id)`
-    starts the view's in-place rename from an app command, as F2 does.
+    starts the view's in-place rename from an app command, as F2 does. Import the menu whole, so
+    its parts are `DropdownMenu.Item` and the rest: `import * as DropdownMenu from '@parasolui/ui/dropdown-menu'`.
 
       <ViewHost {source} {view} bind:this={host}>
         {#snippet menu(m)}<DropdownMenu.Item onSelect={() => bookmark(m.rows)}>Bookmark</DropdownMenu.Item>{/snippet}
@@ -314,9 +324,12 @@
 	import type { EdgeFade } from '@parasolui/ui/list'
 	import type { DataSource, Field } from './core/model'
 	import { hasRow } from './core/model'
-	import { openIn, peekShows, previewLength, type ViewConfig } from './core/view'
-	import { ViewModel, type CardCover, type FieldMenuItem, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
+	import { filterRules, openIn, peekShows, previewLength, ruleApplies, type ViewConfig, type ViewNouns } from './core/view'
+	import { allRows, rowCount } from './core/query'
+	import { resultsAnnouncer } from '@parasolui/ui/a11y'
+	import { ViewModel, type CardCover, type DeleteWords, type FieldMenuItem, type RowDrop, type FormulaEditorFor, type OpenAs, type RowMenuFor, type ScopeChip, type ViewSelection } from './view-model.svelte'
 	import type { ViewMenuItem } from './toolbar/more-items'
+	import { pickedInOrder } from './parts/items'
 	import { isPaged } from './sources/paged.svelte'
 	import { orderAt } from './core/model'
 	import { RowAddress, type AddressHistory } from './address.svelte'
@@ -324,21 +337,24 @@
 	import { layoutOf } from './layouts'
 	import type { SavedViews } from './saved-views'
 	import ViewBody from './ViewBody.svelte'
+	import { setViewHeading } from './parts/view-heading'
 	import type { PageWriting } from './page/writing'
 	import type { PageParts } from './page/page-parts'
 	import { innerEscape } from './parts/inner-escape'
 	import { openMorph } from './parts/open-morph'
 	import { pageEditor } from './page/page-editor'
 	import { drawsPagePreview, pagePreview } from './gallery/page-preview'
-	import { hostDialogs, rowPages, toolbarPanels, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
-	import { RELOAD_SAYS, whenIdle, type Lazy } from './parts/lazy.svelte'
+	import { hostDialogs, rowPages, toolbarPanels, trashDialog, PRELOAD_PARTS, type Preload, type PreloadPart } from './host-later'
+	import { reloadPage, reloadSays, whenIdle, type Lazy } from '@parasolui/ui/lazy'
 	import PageWait from './page/PageWait.svelte'
 	import { watchPageEdits } from './parts/hold-rows'
+	import { ViewPlaces } from './parts/view-place.svelte'
 	import LayoutSkeleton from './parts/LayoutSkeleton.svelte'
 	import { rowIntent } from './parts/row-intent'
 	import SlowLine from './parts/SlowLine.svelte'
 	import ErrorLine from './parts/ErrorLine.svelte'
-	import { EmptyState, MenuButton, DockPane } from '@parasolui/ui/desktop'
+	import { EmptyState, MenuButton, DockPane, markScrolls } from '@parasolui/ui/desktop'
+	import { backLayer } from '@parasolui/ui/back-layer'
 	import { viewport } from '@parasolui/ui/viewport'
 	import { BUSY_MIN_VISIBLE_MS, useDelayedBusy } from '@parasolui/ui/delayed-busy'
 	import { Button } from '@parasolui/ui/button'
@@ -354,8 +370,8 @@
 	import '@parasolui/ui/drawer/drawer.css'
 
 	let {
-		source,
-		view,
+		source: sourceProp,
+		view: viewProp,
 		views,
 		page,
 		pageParts,
@@ -375,9 +391,11 @@
 		rowIn = 'pane',
 		triage = false,
 		holdRows = false,
+		viewSettings = true,
 		filterBar = true,
 		settingsDocked = true,
 		scopeChip,
+		nouns,
 		rowData,
 		toaster,
 		loading = false,
@@ -390,15 +408,22 @@
 		lead,
 		end,
 		header,
+		heading,
 		onnew,
+		newRow,
 		newLabel = 'New',
+		searchPlaceholder,
 		toolbar = 'full',
-		tabs = true,
+		tabs,
+		sidebarToggle = true,
 		onmenu,
 		menu,
+		deleteWords,
+		rowDrop,
 		fieldMenu,
 		exportCSV = false,
 		importCSV = false,
+		trash = false,
 		moreMenu,
 		formulaEditor,
 		cardCover,
@@ -408,6 +433,12 @@
 		centerPeek = false,
 		beside = false,
 		container = null,
+		readOnly = false,
+		pageText = 'edit',
+		rowNumbers,
+		checkboxes,
+		open = 'button',
+		clickToEdit = true,
 	}: {
 		/** The rows and properties the view shows. */
 		source: DataSource
@@ -415,8 +446,10 @@
 		view: ViewConfig
 		/** The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab. */
 		views?: SavedViews
-		/** The views as the toolbar's tabs (on by default). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. */
-		tabs?: boolean
+		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. */
+		tabs?: boolean | 'none'
+		/** The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar. */
+		sidebarToggle?: boolean
 		/** With `page` and `address`: a row the address names is drawn at once, before the source has it. */
 		openEarly?: boolean
 		/** Draws an opened row in place of the views' own row page. */
@@ -459,7 +492,7 @@
 		pageWidth?: { default?: number; min?: number; max?: number }
 		/** The room (px) the view always keeps beside the side pane. 420 unless given; a narrow list can take 240. */
 		viewMin?: number
-		/** Drawn in place of the layout while the source has no rows and can't add one. */
+		/** The app's own words for a source with no rows (the kit's EmptyState): above Add row where rows can be added, in place of the layout where they can't. A search or filter that matched nothing says so itself. */
 		empty?: Snippet
 		/** Where an opened row shows: the side pane, a modal over the view (ItemDialog), or 'app': the host draws no page and the app shows the row where it likes (`opened`, `onopen`). */
 		rowIn?: 'pane' | 'modal' | 'app'
@@ -467,12 +500,16 @@
 		triage?: boolean
 		/** A row being edited keeps its place (off by default): a view sorted, filtered or grouped by what's changing doesn't move or drop the row while its value is typed or its editor or menu is open (in the view or the open row's page); once the edit is done, it does. Notion's and Sheets' way. */
 		holdRows?: boolean
+		/** The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay. */
+		viewSettings?: boolean
 		/** Shows the filter bar under the toolbar while the view has rules (on by default). Off for a view embedded in a page (Notion's linked views): the Filter button's count and panel show them. */
 		filterBar?: boolean
 		/** The view's settings panel docks beside the layout while it's open (on by default). Off when the host shows `vm.settings` elsewhere (a page tab's popover in Customize layout). */
 		settingsDocked?: boolean
 		/** Names the view's scope (`view.scope`) in the filter bar, in the app's words: a quiet chip before the reader's rules that Clear leaves alone. `{ label, tooltip?, icon? }`; without it a scoped view shows no chip. */
 		scopeChip?: ScopeChip
+		/** The app's words for a row and a property, one and many, used in the view's menus, buttons and messages: `{ row: ['note', 'notes'], property: ['detail', 'details'] }` gives "New note", "Hide 2 notes" and "Edit detail". Left out, a row is a row in a table, a card on a board and an item elsewhere. */
+		nouns?: ViewNouns
 		/** A row's untyped data (JSON from an API, say), listed in the modal under the row's properties, minus the fields it already shows. */
 		rowData?: (row: string) => unknown
 		/** The app's toaster, where a delete says what went with Undo (design rule 97). Without one, the view shows its own toasts. */
@@ -486,9 +523,9 @@
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
 		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
-		 * list a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
+		 * list a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
 		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
-		 * except the list beside the side peek, which starts with the view. Whatever the setting, the
+		 * except that list, which starts with the view. Whatever the setting, the
 		 * view's own layout loads at once: it draws the rows (with the page preview's code when its cards
 		 * show a page). To load everything up front instead, await `loadAll()` before drawing.
 		 */
@@ -507,36 +544,52 @@
 		end?: Snippet
 		/** Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it. */
 		header?: Snippet
+		/** A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then. */
+		heading?: Snippet
 		/** The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button. */
 		onnew?: () => void
+		/**
+		 * A New button last in the toolbar that adds a row in the view itself, its title ready to type:
+		 * `top` puts it first (in the first group when the view groups), as task managers and inboxes
+		 * do; `end` puts it last. Only where the source can add rows; `onnew` wins when both are given.
+		 */
+		newRow?: 'top' | 'end'
 		/** New's label ('New'; "New link"): its word while the toolbar has room, its tooltip once it's an icon. */
 		newLabel?: string
-		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New. */
+		/** The toolbar's search field's placeholder, naming what it finds: 'Find rows' by default; "Find tickets" in a help desk. */
+		searchPlaceholder?: string
+		/** The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New; with `tabs`, the views' tabs too. */
 		toolbar?: 'full' | 'compact'
 		/** Opens the app's sidebar drawer: shown as the kit's MenuButton at the toolbar's start on a phone. */
 		onmenu?: () => void
 		/** The app's own items in the row menu (right-click, ⌘/, the table's grip, the bulk bar's …), above Delete: DropdownMenu items for `rows`. */
 		menu?: Snippet<[RowMenuFor]>
+		/** The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item ("Move to Trash"), `done(what)` the toast's title ("Moved … to the Trash"). Left out, "Delete" and "Deleted …". */
+		deleteWords?: DeleteWords
+		/** Rows dragged out of the view (a list's rows, a gallery's or board's cards) onto the app's own targets: any part of the page outside the view marked `data-row-drop="<target>"` (a sidebar's folder) takes them where `accepts(rows, target)` says so, ringed while they're over it, and `drop(rows, target)` is told. With it, rows drag even in a view whose order is fixed. */
+		rowDrop?: RowDrop
 		/** The app's own cover for a gallery's and a board's cards (a player for a video, a tile for a PDF), drawn in the cover box in place of the picture while the view shows a picture preview. It gets the row and the card's own picture (`picture`) to draw for the rows it leaves alone. */
 		cardCover?: Snippet<[CardCover]>
 		/** Fade the clipped ends of the List, the Board's columns and the Gallery, as a narrow list's are (listFade). Off by default: on a wide surface the fade distracts, most of all in a light theme. `{ fade, gap }` also sets a gap between each scroller and its container's top and bottom (listFade). */
 		edgeFade?: EdgeFade
 		/** The app's own items in a property's header menu (a table column's), under Parasol UI's: what to list for the field it gets. */
 		fieldMenu?: (field: Field) => FieldMenuItem[]
-		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on. */
+		/** Export as CSV in the toolbar's ⋯ menu (never on a paged source), with Safe for spreadsheets under it: on, text a spreadsheet would read as a formula gets an apostrophe before it. Off unless the app turns it on. */
 		exportCSV?: boolean
 		/** Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on. */
 		importCSV?: boolean
+		/** Trash in the toolbar's ⋯ menu: the rows deleted from the view, to restore or delete forever. Only for a source that keeps them (DataSource.trashed; MemorySource does). Off unless the app turns it on. */
+		trash?: boolean
 		/** The app's own items in the toolbar's ⋯ menu, under Export and Import. The ⋯ button is drawn only when the menu has something in it. */
 		moreMenu?: (view: ViewConfig) => ViewMenuItem[]
 		/**
 		 * The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a
 		 * property's "Edit formula…" is chosen (@parasolui/formula/views has one). It gets the field and
 		 * `close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a
-		 * `formula`) offers "Edit formula…" too.
+		 * `formula`, even an empty one) offers "Edit formula…" too, or its kind's `formulaLabel`.
 		 */
 		formulaEditor?: Snippet<[FormulaEditorFor]>
-		/** A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself. */
+		/** A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Called again when the row already open is opened again (a click on it), so an app that put its page away can show it. Not called when the app set `opened` itself. */
 		onopen?: (id: string, as: OpenAs) => void
 		/**
 		 * How a row the app or the address opens is shown (`opened` set, a link, Back): the way the
@@ -556,6 +609,43 @@
 		container?: HTMLElement | 'parent' | null
 		/** With `rowIn="app"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back. */
 		beside?: boolean
+		/**
+		 * Nothing in the view changes the data: no editing values, titles or pages, no New or Add
+		 * row, no Delete, no moving rows, no Add a property or property changes, no Trash, no undo.
+		 * Sorting, filtering, grouping, search, the layout and its settings still work, and the app's
+		 * row menu (`menu`) comes first. A table also drops its row numbers and checkboxes unless
+		 * `rowNumbers` or `checkboxes` turn them on. For a list whose rows are changed elsewhere (a
+		 * page of its own); the source stays writable for the app and for other views. Set it before
+		 * the view is drawn: changing it draws the view again.
+		 */
+		readOnly?: boolean
+		/**
+		 * A row page's text. `edit` (the default): the page editor, saved with `source.setBody`.
+		 * `read`: the row's text (`source.body`) is shown, selectable and copyable but never changed,
+		 * with no "Write, or type / for blocks" line, and a row with no text shows nothing under its
+		 * properties. The properties stay editable: for rows from an API or a catalog whose
+		 * description is fixed but whose own properties (Seen, a rating) are the person's. `readOnly`
+		 * makes it `read` too.
+		 */
+		pageText?: 'edit' | 'read'
+		/** The table's row numbers in its gutter. On unless `readOnly`. */
+		rowNumbers?: boolean
+		/** The table's checkboxes to select rows, in its gutter: on unless `readOnly`. Turn them on in a read-only view whose row menu (`menu`) acts on all the selected rows. */
+		checkboxes?: boolean
+		/**
+		 * How a row opens from the view. `button` (the default): a table row's Open button, a click
+		 * on an item in the other layouts, ⌘↵ and the row menu. `row`: a click anywhere on a table's
+		 * row opens it too (not a drag, a ⇧ or ⌘ click, or a click on a link or button in it), and so
+		 * does ↵; the Open button goes. `false`: rows don't open from the view.
+		 */
+		open?: 'button' | 'row' | false
+		/**
+		 * A click on a property's value in a list row or on a board card edits it there (a checkbox
+		 * ticks or clears itself), as in a table; the title and the rest of the item still open it.
+		 * On by default; false makes the whole item open its row, values too, as a tap on a touch
+		 * screen always does (a long press opens the menu, whose Edit property sets a value).
+		 */
+		clickToEdit?: boolean
 	} = $props()
 	/** An Escape a row's page took (a picker, a property) doesn't also close the modal. */
 	const modalEsc = innerEscape()
@@ -564,14 +654,34 @@
 	// when you change folders: the new view's model starts with the row the one on screen had open,
 	// and how it was open. A new source starts closed. `shownVm` is the model on screen, set by an
 	// effect: a $derived can be worked out for a change that never lands, so it isn't noted there.
+	//
+	// The source and view are read from the props here only, in an effect, and kept: everything else
+	// reads these. An app often hands them over through its own $derived (the open database's current
+	// view), and Svelte before 5.58.1 stopped telling that $derived about later changes once it was
+	// worked out outside any effect, as a cleanup reading the model on the way out did: the view then
+	// stuck on the one shown when the database changed.
+	// svelte-ignore state_referenced_locally
+	let source = $state.raw(sourceProp)
+	// svelte-ignore state_referenced_locally
+	let view = $state.raw(viewProp)
+	$effect.pre(() => {
+		source = sourceProp
+		view = viewProp
+	})
 	let shownVm: { source: DataSource; vm: ViewModel } | null = null
 	// Every model worked out and not yet let go: some never reach the screen (a $derived can be
 	// worked out again before it lands), and those are let go with the one that did.
 	const built = new Set<ViewModel>()
 	const vm = $derived.by(() => {
-		const next = new ViewModel(source, view)
+		const next = new ViewModel(source, view, { readOnly })
 		untrack(() => {
 			built.add(next)
+			// As drawn from the first frame (the effect below keeps them up to date).
+			next.rowNumbers = rowNumbers ?? !readOnly
+			next.checkboxes = checkboxes ?? !readOnly
+			next.opens = open
+			next.clickToEdit = clickToEdit
+			next.pageText = pageText
 			const was = shownVm?.source === source ? shownVm.vm : null
 			if (was?.opened && hasRow(source, was.opened)) {
 				next.opened = was.opened
@@ -582,8 +692,19 @@
 		})
 		return next
 	})
+	/** The toolbar's New: the app's own (`onnew`), else a row added in the view (`newRow`). */
+	const newHandler = $derived(onnew ?? (newRow && vm.source.addRow ? () => void (newRow === 'top' ? vm.addRowFirst() : vm.addRow()) : undefined))
+	// A person's place in each view, for as long as this is drawn (parts/view-place): noted while the
+	// layout they leave still is, and put back before the one they come to is drawn.
+	const places = new ViewPlaces()
 	$effect.pre(() => {
-		shownVm = { source, vm }
+		const was = shownVm
+		const now = (shownVm = { source, vm })
+		if (!was || was.vm === now.vm) return
+		untrack(() => {
+			places.leave(was.source, was.vm)
+			places.back(now.source, now.vm, (opened ?? null) === last ? null : (opened ?? null))
+		})
 	})
 	// A model the view is done with (another view, another source, or the view gone) stops listening
 	// to the source; the source often lives for the whole session.
@@ -610,10 +731,20 @@
 		vm.beside = beside
 	})
 	$effect(() => {
+		vm.rowNumbers = rowNumbers ?? !readOnly
+		vm.checkboxes = checkboxes ?? !readOnly
+		vm.opens = open
+		vm.clickToEdit = clickToEdit
+		vm.pageText = pageText
+	})
+	$effect(() => {
 		vm.triage = triage
 	})
 	$effect(() => {
 		vm.holdRows = holdRows
+	})
+	$effect(() => {
+		vm.viewSettings = viewSettings
 	})
 	$effect(() => {
 		vm.filterBar = filterBar
@@ -621,17 +752,26 @@
 	$effect(() => {
 		vm.scopeChip = scopeChip ?? null
 	})
+	$effect.pre(() => {
+		vm.nouns = nouns ?? null
+	})
 	$effect(() => {
 		vm.fieldMenu = fieldMenu ?? null
 	})
 	$effect(() => {
-		vm.more = { exportCSV, importCSV, menu: moreMenu ?? null }
+		vm.more = { exportCSV, importCSV, trash, menu: moreMenu ?? null }
 	})
 	$effect(() => {
 		vm.formulaEditor = formulaEditor ?? null
 	})
 	$effect(() => {
 		vm.rowMenu = menu ?? null
+	})
+	$effect(() => {
+		vm.deleteWords = deleteWords ?? null
+	})
+	$effect(() => {
+		vm.rowDrop = rowDrop ?? null
 	})
 	$effect(() => {
 		vm.cardCover = cardCover ?? null
@@ -653,16 +793,23 @@
 		const now = vm.filling
 		untrack(() => {
 			if (now) loadedNote = ''
-			else if (wasFilling && !failed) loadedNote = `${vm.source.rows.length.toLocaleString()} ${vm.source.rows.length === 1 ? 'row' : 'rows'} loaded`
+			else if (wasFilling && !failed) loadedNote = `${vm.source.rows.length.toLocaleString()} ${vm.source.rows.length === 1 ? vm.words.row : vm.words.rows} loaded`
 		})
 		wasFilling = now
 	})
+	// A new search or filter says how many rows it left, once it settles: the focus stays where it was typed.
+	const asked = $derived(JSON.stringify([vm.view.search.trim(), filterRules(vm.view).filter((r) => ruleApplies(r, vm.source.fields, vm.kinds))]))
+	const NOTHING_ASKED = JSON.stringify(['', []])
+	const matched = $derived(vm.result.groups ? vm.result.groups.reduce((n, g) => n + rowCount(g), 0) : vm.positional ? vm.rowCount : allRows(vm.result).length)
+	const sayResults = resultsAnnouncer()
+	$effect(() => sayResults(asked === NOTHING_ASKED ? '' : asked, matched, { waiting: busy || !!failed, words: [vm.words.item, vm.words.items] }))
 	const retry = $derived(onretry ?? (paged ? () => paged.refresh() : undefined))
 	// Its first rows are asked for when the view works out its query, which the skeleton doesn't read.
 	$effect(() => {
 		if (paged) void vm.result
 	})
 	const Layout = $derived(layoutOf(view.kind).component)
+	setViewHeading(() => heading)
 	const Listed = $derived(layoutOf('list').component)
 	/** A table showing as a list beside its side peek (ViewConfig.sidePeek); the table stays drawn behind it. */
 	const listed = $derived(vm.layout !== view.kind)
@@ -805,6 +952,10 @@
 		opened = last = v
 		if (v && moved) untrack(() => onopen?.(v, as))
 	})
+	// A click on the row already open tells the app again, so it can show the row it may have put away.
+	$effect(() => {
+		vm.openedAgain = onopen ?? null
+	})
 	$effect(() => {
 		const o = opened ?? null
 		if (o === last) return
@@ -845,7 +996,7 @@
 	// come, what was asked is put back (no menu left open unseen, no row in a dialog that can't draw)
 	// and a toast says so, with Try again, which asks again (and opens the row again) once the code is in.
 	$effect(() => {
-		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, optionsFor: vm.optionsFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
+		const asked = { menu: vm.menu, formulaFor: vm.formulaFor, propertyFor: vm.propertyFor, sortAsk: vm.sortAsk }
 		// A row in the center peek or the modal is drawn by this code; one in the side pane isn't.
 		const row = (inCenter || inModal) && vm.opened ? { id: vm.opened, as: vm.openAs } : null
 		if (!Object.values(asked).some(Boolean) && !row) return
@@ -853,13 +1004,21 @@
 			want(
 				hostDialogs,
 				() => (Object.assign(vm, asked), row && !vm.opened && vm.open(row.id, row.as)),
-				() => (Object.assign(vm, { menu: null, formulaFor: null, optionsFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
+				() => (Object.assign(vm, { menu: null, formulaFor: null, propertyFor: null, sortAsk: null }), row && vm.close()),
 			),
 		)
 	})
+	// A row the app opens itself (rowIn 'app') draws none of it.
 	$effect(() => {
-		if (!page && (vm.opened || early)) rowPages.preload()
+		if (!page && rowIn !== 'app' && (vm.opened || early)) rowPages.preload()
 	})
+	// Trash loads on its own, only for a view that offers it: while idle once the rows are in, or at once when opened first.
+	$effect(() => {
+		if (!trash || !vm.source.trashed) return
+		if (vm.trashOpen) untrack(() => want(trashDialog, () => (vm.trashOpen = true), () => (vm.trashOpen = false)))
+		else if (!firstLoad && !skeleton.current && !vm.filling) return untrack(() => whenIdle(trashDialog))
+	})
+	const Trash = $derived(trash ? trashDialog.current : undefined)
 	const dialogs = $derived(hostDialogs.current)
 	/** Loads `code` for something asked for; if it fails, `drop` puts the ask back and a toast offers Try again (`redo` once it's in) or Reload. */
 	function want(code: Lazy<unknown>, redo: () => void, drop: () => void) {
@@ -871,8 +1030,8 @@
 		failing.add(code)
 		const again = () => (failing.delete(code), code.load().then(redo, () => didntLoad(code, redo, drop)))
 		vm.toaster?.error(`${code.name} didn't load`, {
-			description: code.reload ? RELOAD_SAYS : undefined,
-			action: code.reload ? { label: 'Reload', onClick: () => location.reload() } : { label: 'Try again', onClick: () => void again() },
+			description: code.reload ? reloadSays() : undefined,
+			action: code.reload ? { label: 'Reload', onClick: () => void reloadPage({ toaster: vm.toaster }) } : { label: 'Try again', onClick: () => void again() },
 			onDismiss: () => failing.delete(code),
 		})
 	}
@@ -964,11 +1123,15 @@
 			if (q && route.here && q !== viewQuery(vm.view)) applyViewQuery(vm.view, q, vm.source.fields)
 		})
 	})
+	/** The view the address was last written for, and its search then: only a search being typed waits for a pause. */
+	let wrote: { view: ViewConfig; search: string } | null = null
 	$effect(() => {
 		if (!route) return
 		const q = viewQuery(vm.view)
+		const searched = vm.view.search
 		untrack(() => {
-			if (route.here) route.query = q
+			if (route.here) wrote?.view === vm.view && wrote.search !== searched ? route.typed(q) : (route.query = q)
+			wrote = { view: vm.view, search: searched }
 		})
 	})
 	// Copy link to view (the view's menu): the view's address with what it shows, without the open row.
@@ -980,22 +1143,7 @@
 	// A phone's stacked page is a history entry, so the browser's Back closes it. An address that
 	// pushes has made one already; `history="none"` makes none.
 	const ownEntry = $derived(stacked && asPage && historyMode !== 'none' && !(route && historyMode === 'push'))
-	let entry = false
-	$effect(() => {
-		const on = ownEntry
-		untrack(() => {
-			if (on && !entry) {
-				history.pushState({ ...(history.state ?? {}), parasolStack: paneId }, '')
-				entry = true
-			} else if (!on && entry) {
-				entry = false
-				if (history.state?.parasolStack === paneId) history.back()
-			}
-		})
-	})
-	function popped() {
-		if (entry && history.state?.parasolStack !== paneId) ((entry = false), vm.close())
-	}
+	backLayer({ open: () => ownEntry, close: () => vm.close(), when: () => true })
 
 	function row(id: string, as: OpenedRow['as']): OpenedRow {
 		const index = vm.position(id)
@@ -1132,9 +1280,9 @@
 	export function model(): ViewModel {
 		return vm
 	}
-	/** Adds a row as the view's New does (its scope's values in it, the caret in its title); its id. */
-	export function addRow(): string | undefined {
-		return vm.addRow()
+	/** Adds a row as the view's New does (its scope's values in it, the caret in its title); its id. `rename: false` selects it without starting a rename, for an app that names it itself. */
+	export function addRow({ rename = true }: { rename?: boolean } = {}): string | undefined {
+		return vm.addRow(undefined, undefined, { rename })
 	}
 	export function rename(id: string): boolean {
 		return vm.rename(id)
@@ -1172,19 +1320,19 @@
 			vm.keys(new KeyboardEvent('keydown', { key, metaKey: mod, bubbles: true, cancelable: true }))
 		}
 		const rows = () => vm.rows.length > 0
-		const picked = () => vm.rows.filter((r) => vm.sel.isRow(r))
+		const picked = () => pickedInOrder(vm)
 		const a = (id: string, label: string, keys: string[], run: () => void, more: Partial<Action> = {}): Action => ({ id: `${prefix}.${id}`, label, group, keys, browserKeys: true, run, ...more })
 		return [
-			a('next', 'Select next row', ['ArrowDown'], press('ArrowDown'), { enabled: rows, icon: 'lucide:arrow-down' }),
-			a('previous', 'Select previous row', ['ArrowUp'], press('ArrowUp'), { enabled: rows, icon: 'lucide:arrow-up' }),
-			a('open', 'Open selected row', ['Mod+Enter'], () => vm.cursor && vm.open(vm.cursor), { enabled: () => !!vm.cursor, icon: 'lucide:panel-right-open' }),
-			a('delete', 'Delete selected rows', ['Delete', 'Backspace'], () => vm.removeRows(picked()), {
-				enabled: () => !!vm.source.removeRows && picked().length > 0,
-				labelNow: () => (picked().length > 1 ? `Delete ${picked().length} rows` : 'Delete selected row'),
+			a('next', `Select next ${vm.words.row}`, ['ArrowDown'], press('ArrowDown'), { enabled: rows, icon: 'lucide:arrow-down' }),
+			a('previous', `Select previous ${vm.words.row}`, ['ArrowUp'], press('ArrowUp'), { enabled: rows, icon: 'lucide:arrow-up' }),
+			a('open', `Open selected ${vm.words.row}`, ['Mod+Enter'], () => vm.cursor && vm.open(vm.cursor), { enabled: () => !!vm.cursor, icon: 'lucide:panel-right-open' }),
+			a('delete', vm.deleteWords?.label ?? `Delete selected ${vm.words.rows}`, ['Delete', 'Backspace'], () => vm.removeRows(picked()), {
+				enabled: () => vm.canRemove && picked().length > 0,
+				labelNow: () => vm.deleteWords?.label ?? (picked().length > 1 ? `Delete ${picked().length} ${vm.words.rows}` : `Delete selected ${vm.words.row}`),
 				icon: 'lucide:trash-2',
 				noRecent: true,
 			}),
-			a('rowMenu', 'Open row menu', ['Mod+/'], press('/', true), { enabled: () => !!vm.cursor, icon: 'lucide:ellipsis' }),
+			a('rowMenu', `Open ${vm.words.row} menu`, ['Mod+/'], press('/', true), { enabled: () => !!vm.cursor, icon: 'lucide:ellipsis' }),
 			// A full page in place of the view has no view to search or filter: neither is offered.
 			a('search', 'Search this view', ['/'], () => vm.focusSearch(), { enabled: () => !covered && vm.canSearch, icon: 'lucide:search' }),
 			a('filter', 'Add a filter', ['F'], () => vm.askFilter(), { enabled: () => !covered, icon: 'lucide:list-filter' }),
@@ -1195,7 +1343,7 @@
 
 {#snippet start()}{#if onmenu && viewport.phone}<MenuButton onclick={onmenu} />{/if}{@render lead?.()}{/snippet}
 
-<svelte:window onpopstate={popped} onkeydown={stray} />
+<svelte:window onkeydown={stray} />
 
 {#snippet rowPage(id: string, as: 'side' | 'center' | 'page')}
 	{#if page}{@render page(row(id, as))}{:else}
@@ -1231,17 +1379,17 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} {onnew} {newLabel} {toolbar} {tabs} {busy} {settingsDocked}>
-				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error">
-						<EmptyState icon="lucide:cloud-off" title="Couldn't load these rows" description={failed}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} rule={!heading} {busy} {settingsDocked}>
+				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error" {@attach markScrolls()}>
+						<EmptyState icon="lucide:cloud-off" title="Couldn't load these {vm.words.rows}" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}
 						</EmptyState>
 					</div>
-				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty}<div class="dv-empty-state" data-testid="view-empty">{@render empty()}</div>{:else}{#key vm}<div class="dv-layouts" class:listed tabindex="-1" bind:this={layouts} bind:clientWidth={areaWidth}>
+				{:else if firstLoad || skeleton.current}<LayoutSkeleton {vm} shown={skeleton.current} />{:else if empty && !vm.source.rows.length && !vm.empty && !vm.narrowed}<div class="dv-empty-state" data-testid="view-empty" {@attach markScrolls()}>{@render empty()}</div>{:else}{#if empty && vm.empty && !vm.source.rows.length}<div class="dv-empty-lead" data-testid="view-empty">{@render empty()}</div>{/if}{#key vm}<div class="dv-layouts" class:listed tabindex="-1" bind:this={layouts} bind:clientWidth={areaWidth}>
 						<div class="dv-own" class:behind={listed} bind:this={own} style:width={frozen === null ? undefined : `${frozen}px`} inert={listed} aria-hidden={listed || undefined} bind:clientWidth={ownWidth}><Layout {vm} /></div>
 						{#if listed}<Listed {vm} />{/if}
 					</div>{/key}{/if}
-				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy || progress}<SlowLine slow={isSlow} {progress} />{/if}
+				{#if failed && vm.source.rows.length}<ErrorLine error={failed} onretry={retry} />{:else if busy || progress}<SlowLine slow={isSlow} {progress} rows={vm.words.rows} />{/if}
 				<span class="sr-only" role="status" data-testid="view-loaded-note">{loadedNote}</span>
 			</ViewBody>
 		</div>
@@ -1271,14 +1419,14 @@
 		<dialogs.FormulaDialog {vm} container={inside} />
 	{/if}
 	{#if dialogs}
-		<dialogs.OptionsDialog {vm} container={inside} />
 		<dialogs.PropertyPopover {vm} container={inside} />
 		<dialogs.SortOnceDialog {vm} container={inside} />
 	{/if}
+	{#if Trash && vm.source.trashed}<Trash {vm} container={inside} />{/if}
 	{#if rowIn === 'modal' && dialogs}
 		{@const Dialog = dialogs.Dialog}
 		<Dialog.Root open={inModal} onOpenChange={(o) => !o && vm.close()}>
-			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} container={inside} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : 'Row'} data-testid="item-dialog">
+			<Dialog.Content onEscapeKeydown={modalEsc.onEscapeKeydown} look="surface" size="lg" growCard={false} container={inside} class="dv-item-dialog" data-dv-page={pageKey} aria-label={modalShown ? vm.title(modalShown) || 'Untitled' : vm.words.Row} data-testid="item-dialog">
 				<!-- The page inside hears an Escape first; this box tells the dialog whether it took one (parts/inner-escape). -->
 				<div style="display: contents" {@attach modalEsc.attach}>
 					{#if modalShown}{#if page}{@render page(row(modalShown, 'modal'))}{:else if rowPages.current}<rowPages.current.ItemDialog {vm} id={modalShown} data={rowData?.(modalShown)} />{:else}<PageWait {vm} id={modalShown} as="modal" />{/if}{/if}
@@ -1351,8 +1499,10 @@
 		background: var(--background);
 	}
 	/* The dialog's parts lay themselves out (ItemDialog's columns), edge to edge. */
-	/* The view's search, marked where its items show it (parts/search-marks): tinted as the editor's Find and a browser's find tint a match. */
-	:global(::highlight(parasol-search-match)) {
+	/* The view's search, marked where its items show it (parts/search-marks): tinted as the editor's Find and a browser's find tint a match.
+	   On the items only, whose text inherits it: on every element (`::highlight()` alone), Chromium
+	   restyles an element's whole subtree whenever the element is restyled. */
+	.dv-view :global([data-row-id]::highlight(parasol-search-match)) {
 		background-color: color-mix(in oklab, var(--parasol-hue-yellow) 30%, transparent);
 		color: inherit;
 	}
@@ -1364,6 +1514,21 @@
 		flex-direction: column;
 		height: 100%;
 		overflow: auto;
-		overscroll-behavior: none;
+	}
+	/* Above the layout's Add row, which takes the rest of the height. */
+	:global(.dv-layout):has(> .dv-empty-lead) {
+		display: flex;
+		flex-direction: column;
+	}
+	.dv-empty-lead {
+		flex: none;
+	}
+	.dv-empty-lead + .dv-layouts {
+		flex: 1;
+		min-height: 0;
+	}
+	/* No rubber band, only while it scrolls (markScrolls), as the layouts do. */
+	.dv-empty-state:global([data-scrolls-y]) {
+		overscroll-behavior-y: none;
 	}
 </style>

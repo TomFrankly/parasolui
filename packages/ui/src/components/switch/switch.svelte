@@ -35,7 +35,7 @@
 	data-slot="switch"
 	class={cn(
 		switchTrackClass,
-		"parasol-focus aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 peer group/switch after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+		"parasol-focus aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 peer group/switch after:absolute after:-inset-x-3 after:inset-y-[min(--spacing(-2),calc(50%_-_var(--parasol-finger,0px)/2))] data-disabled:cursor-not-allowed data-disabled:opacity-50",
 		className
 	)}
 	{...restProps}

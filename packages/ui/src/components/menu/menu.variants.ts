@@ -46,6 +46,12 @@ export const MENU_SCALE_FROM = 0.96
 export const menuMotionClass = 'parasol-pop'
 
 /**
+ * A row (or label) that lines up with rows that have a leading icon: `data-inset`, for a menu that
+ * the automatic text column (kit.css, --parasol-menu-lead) doesn't cover.
+ */
+export const menuInsetClass = 'data-inset:[--parasol-menu-lead:var(--parasol-menu-text-start)]'
+
+/**
  * One row: an action, an option, a checkbox or radio row, a submenu trigger. The highlight
  * (pointer or keyboard) is the menu highlight colour on the rounded row: a focused row that is
  * highlighted shows that fill and no ring, as macOS menus do (`.parasol-menu-row`, app.css). A row holding the kit
@@ -53,7 +59,7 @@ export const menuMotionClass = 'parasol-pop'
  * height like every other row.
  */
 export const menuItemClass =
-	"parasol-menu-row relative flex w-full min-w-0 [&:has([data-slot=menu-item-text])]:whitespace-nowrap cursor-pointer select-none items-center parasol-focus-inset min-h-(--parasol-menu-item-h) gap-(--parasol-menu-item-gap) rounded-(--parasol-menu-item-radius) px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) has-[[data-slot=switch]]:py-0 text-left text-(length:--parasol-menu-text) leading-(--parasol-menu-line) data-highlighted:bg-parasol-menu-highlight data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--parasol-menu-icon)"
+	"parasol-menu-row relative flex w-full min-w-0 [&:has([data-slot=menu-item-text])]:whitespace-nowrap cursor-pointer select-none items-center parasol-focus-inset min-h-(--parasol-menu-item-h) gap-(--parasol-menu-item-gap) rounded-(--parasol-menu-item-radius) px-(--parasol-menu-item-px) ps-[var(--parasol-menu-lead,var(--parasol-menu-item-px))] py-(--parasol-menu-item-py) has-[[data-slot=switch]]:py-0 text-left text-(length:--parasol-menu-text) leading-(--parasol-menu-line) data-highlighted:bg-parasol-menu-highlight data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--parasol-menu-icon)"
 
 /**
  * A menu's rows (actions, checkbox, radio and submenu rows) are quieter than body text until
@@ -72,19 +78,27 @@ export const menuIndicatorPadClass = 'pr-[calc(var(--parasol-menu-item-px)*2+var
 
 /** Where the check sits in a row that has one. */
 export const menuIndicatorClass =
-	'pointer-events-none absolute right-(--parasol-menu-item-px) flex size-(--parasol-menu-indicator) items-center justify-center'
+	'pointer-events-none absolute top-0 right-(--parasol-menu-item-px) flex w-(--parasol-menu-indicator) h-(--parasol-menu-item-h) items-center justify-center'
 
-/** A section header: smaller than the rows, medium weight, muted (Notion's "Data source settings"). */
+/**
+ * A section header: smaller than the rows, medium weight, muted (Notion's "Data source settings").
+ * It starts at the rows' leading edge, where their icons start, as Notion's headings do; `inset`
+ * starts it at the text column instead.
+ */
 export const menuLabelClass =
-	'w-full px-(--parasol-menu-label-px) py-(--parasol-menu-label-py) text-left text-caption leading-(--parasol-menu-line) font-medium text-subtle-foreground select-none'
+	'w-full px-(--parasol-menu-label-px) data-inset:ps-(--parasol-menu-text-start) py-(--parasol-menu-label-py) text-left text-caption leading-(--parasol-menu-line) font-medium text-subtle-foreground select-none'
 
 /** A divider between groups, inset to line up with the row text. */
 export const menuSeparatorClass =
 	'pointer-events-none my-(--parasol-menu-separator-my) mx-(--parasol-menu-separator-mx) h-px bg-parasol-menu-separator'
 
-/** Keyboard shortcut text at the end of a row. */
+/**
+ * A row's shortcut at its end. Its chips (18px) are taller than the row's text line, so the
+ * holder is the line's height and the chips overflow it a hair: a row with a shortcut is the same
+ * height as one without (it was 0.66px taller).
+ */
 export const menuShortcutClass =
-	'ml-auto inline-flex shrink-0 items-center text-(length:--parasol-menu-text) text-subtle-foreground'
+	'ml-auto inline-flex shrink-0 items-center max-h-(--parasol-menu-line) text-(length:--parasol-menu-text) text-subtle-foreground'
 
 /**
  * The scrolling list inside a surface that also has fixed parts (a search field, a header, a
@@ -94,7 +108,7 @@ export const menuShortcutClass =
  * takes the inset with `menuPartClass`. A surface that scrolls as a whole (Select, DropdownMenu)
  * already has its scrollbar at the edge and needs none of this.
  */
-export const menuScrollClass = 'min-h-0 overflow-y-auto overscroll-contain px-(--parasol-menu-item-inset)'
+export const menuScrollClass = 'min-h-0 overflow-y-auto overscroll-none px-(--parasol-menu-item-inset)'
 
 /** Add after `menuSurfaceClass` on a surface whose list scrolls inside it (`menuScrollClass`). */
 export const menuSplitSurfaceClass = 'px-0'
@@ -102,9 +116,12 @@ export const menuSplitSurfaceClass = 'px-0'
 /** A fixed part (search, header, footer) next to a `menuScrollClass` list. */
 export const menuPartClass = 'shrink-0 px-(--parasol-menu-item-inset)'
 
-/** A search field at the top of a list: a subtle line, darker on hover, the focus grey at 2px on focus, no halo (rule 8). */
+/**
+ * A search field at the top of a list: a subtle line, darker on hover, the focus grey at 2px on focus, no halo (rule 8).
+ * Its corners are a field's (`--radius-md`, as SearchField's and GalleryPicker's searches), not a row's pill radius.
+ */
 export const menuSearchClass =
-	'w-full rounded-(--parasol-menu-item-radius) border border-border-subtle bg-transparent px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) text-(length:--parasol-menu-text) leading-(--parasol-menu-line) text-foreground placeholder:text-subtle-foreground outline-none transition-[border-color,box-shadow] hover:border-input-hover focus:border-input-focus focus:shadow-[inset_0_0_0_1px_var(--input-focus)]'
+	'parasol-field-text [--parasol-field-size:var(--parasol-menu-text)] w-full rounded-md border border-border-subtle bg-transparent px-(--parasol-menu-item-px) py-(--parasol-menu-item-py) text-(length:--parasol-menu-text) leading-(--parasol-menu-line) text-foreground placeholder:text-subtle-foreground outline-none transition-[border-color,box-shadow] hover:border-input-hover focus:border-input-focus focus:shadow-[inset_0_0_0_1px_var(--input-focus)]'
 
 /**
  * A row's name when something follows it (a SubTrigger's value, a switch row's switch): it takes

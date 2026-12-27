@@ -6,9 +6,8 @@
  * (model/ids.ts does both after the change).
  *
  * Pure state in, transaction out, so the rules are tested without a pointer (drop.test.ts); the
- * pointer side is target.ts. The depth rule is Bifocal's (main at 2004c62:
- * src/features/editor-drag/flat-list-item-drag.ts): clamped between the row below − 1 and the row
- * above + 1. The drop into a quote is its blockquote-drag.ts: never above a quote's first block.
+ * pointer side is target.ts. The depth is clamped between the row below − 1 and the row
+ * above + 1. A drop into a quote never goes above the quote's first block.
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
@@ -16,8 +15,8 @@ import { blockSet, blockStarts, containerAt, type Container } from '../../model/
 import { keepSelectionIn, settleDroppedListDepths, settleFrom, withGroups } from '../block-commands';
 import { withBlockSelection } from '../box-select';
 import { atomic } from '../history';
-import { depthOf, nests, withDepth } from '../../model/depth';
-import { dropBeside, type BesideTarget } from './beside';
+import { depthOf, isChildless, nests, withDepth } from '../../model/depth';
+import { dropBeside, emptying, takeEmptied, type BesideTarget } from './beside';
 
 /**
  * Where dragged blocks land: `at`, a position between two blocks of a container (that
@@ -50,10 +49,13 @@ function neighbours(doc: PMNode, from: { c: Container; set: number[] } | null, a
 	return { prev: p >= 0 ? c.node.child(p) : null, next: n < c.node.childCount ? c.node.child(n) : null };
 }
 
-/** The depths the first dragged block (of these starts) may take at `at`: up to the block above + 1, down to the block below − 1. */
+/**
+ * The depths the first dragged block (of these starts) may take at `at`: up to the block above + 1
+ * (a plain heading's own depth: only a toggle heading takes children, as in Notion), down to the block below − 1.
+ */
 export function dropDepths(doc: PMNode, positions: Iterable<number>, at: number): DepthRange {
 	const { prev, next } = neighbours(doc, dragged(doc, positions), at);
-	const max = prev ? depthOf(prev) + 1 : 0;
+	const max = prev ? depthOf(prev) + (isChildless(prev) ? 0 : 1) : 0;
 	const min = next && nests(next) ? Math.max(0, depthOf(next) - 1) : 0;
 	return { min: Math.min(min, max), max };
 }
@@ -113,8 +115,8 @@ export function dropBlocks(state: EditorState, positions: Iterable<number>, targ
 	if (starts.some((s, k) => target.at > s && target.at < s + nodes[k].nodeSize)) return null;
 	const tr = state.tr;
 	// A quote whose every line is dragged out goes with them (normalize.ts removes an empty container too).
-	const emptied = !options.copy && from.c.depth > 0 && from.set.length === from.c.node.childCount;
-	if (emptied) tr.delete(from.c.start - 1, from.c.start - 1 + from.c.node.nodeSize);
+	const emptied = !options.copy && emptying(from);
+	if (emptied) takeEmptied(tr, from.c);
 	else if (!options.copy) for (let k = starts.length - 1; k >= 0; k--) tr.delete(starts[k], starts[k] + nodes[k].nodeSize);
 	const at = tr.mapping.map(target.at);
 	const c = containerAt(tr.doc.resolve(at));

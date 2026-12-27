@@ -6,8 +6,9 @@ The landing page's live example of the kit's app shell. A switcher at the top of
 
 - `DesktopShell fill="parent" embedded`, so nothing is kept in localStorage and the page keeps its
   own `<main>`.
-- A `Sidebar` ("Studio"): Inbox and My tasks, then a Projects section with a hue dot and an open
-  count per project. Drag its edge to resize it (160 to 280px); its button collapses it to the icon
+- A `Sidebar` ("Studio"): Inbox and My tasks, then a Projects section with a hue dot and a task
+  count per project. A count is the number of tasks the view lists (`countOf` in `data.ts`), the
+  same number its list header shows. Drag its edge to resize it (160 to 280px); its button collapses it to the icon
   rail, where each row's label is its tooltip. At its foot, the kit's Theme menu (`ThemeMenu` with
   a `SidebarItem` trigger, as the demo apps have it), with its Look page (presets, backdrop,
   panels, edges, grain).
@@ -22,7 +23,10 @@ The example has its own theme and look (`scoped.svelte.ts`): the kit's `ThemeSta
 follows the page's until one is picked here, then goes on the section's box as the class the
 kit's theme cards scope a theme with (`ui-lab-<id>`, or `light-mode`). The look goes on the
 shell's frame with `applyLook`, which makes the frame a look root: this shell takes it, and the
-page and its other shells keep theirs. A pick in the Theme menu changes only this example.
+page and its other shells keep theirs (`kit.css` imports `parasol-nested-looks.css` for that). A pick in the Theme menu changes only this example.
+
+In a strip narrower than 19rem the switcher is a kit `Select` of the same four (a container query),
+so it never reaches the page's Full screen button at the strip's end.
 
 The switcher sets the look's layout with the sidebar and shadow the kit gives it: Floating and
 Inset put the sidebar on the window, Islands is the kit's Islands preset; the rest of the look

@@ -20,6 +20,14 @@
 			"type": "string | null",
 			"required": false,
 			"description": "A chord shortcut's key ('m'), shown as the full chord: ⌃ ⇧ M on a Mac, Alt Shift M elsewhere. Wins over `keys`."
+		},
+		{
+			"name": "always",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Shows the key caps on a touch screen too, for a place that is about the keys (shortcut settings, a page explaining them). Off by default: they hide there."
 		}
 	],
 	"extends": [

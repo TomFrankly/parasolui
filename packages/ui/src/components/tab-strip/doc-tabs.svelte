@@ -9,7 +9,10 @@
     on each side that has more and the open tab kept in view (rule 20). Pinned tabs come first,
     icon only, with no ×.
   - × on the open tab and under the pointer; an edited tab (`dirty`) shows a dot in its place.
-    Middle-click closes. Right-click (or ⇧F10) has Close, Close other tabs, Close tabs to the right, Pin.
+    Middle-click closes. Right-click (or ⇧F10) has Close Tab, Close Other Tabs, Close Tabs to the Right, Pin.
+  - Under a finger (`pointer: coarse`) a tab keeps room for a name, so the row scrolls sooner. The
+    open tab has a 44px ×, an edited one its dot beside it; no other tab closes on a tap. A finger's
+    drag scrolls the row and doesn't move a tab.
   - `onadd` draws + right after the last tab.
   - Drag a tab to move it (`onmove`), within its group (pinned or not): the tabs stay put while a
     line shows where it lands, and it moves on release. With `ondragout`, a tab
@@ -85,7 +88,7 @@
 		onadd?: () => void
 		/** The + button's name and tooltip. Default: 'New tab'. */
 		addLabel?: string
-		/** More items for a tab's right-click menu, after the row's own (DocGroups' Split right). */
+		/** More items for a tab's right-click menu, after the row's own (DocGroups’ Split Right). */
 		menu?: Snippet<[DocTab<Id>]>
 		/**
 		 * A dragged tab left the row (past its ends, or up or down off it): the row lets go and
@@ -238,7 +241,8 @@
 
 	let pressScroll = 0
 	function onpointerdown(event: PointerEvent, tid: Id) {
-		if (event.button !== 0 || (!onmove && !ondragout) || (event.target as HTMLElement).closest('.parasol-dtab-close')) return
+		// A finger scrolls the row.
+		if (event.button !== 0 || event.pointerType === 'touch' || (!onmove && !ondragout) || (event.target as HTMLElement).closest('.parasol-dtab-close')) return
 		const from = indexOf(tid)
 		const tabs = [...(list?.querySelectorAll<HTMLElement>(':scope > .parasol-dtab') ?? [])]
 		pressScroll = list?.scrollLeft ?? 0
@@ -296,6 +300,23 @@
 	let menuFor = $state<Id | undefined>()
 	const menuTab = $derived(items.find((t) => t.id === menuFor))
 	const menuIndex = $derived(indexOf(menuFor))
+
+	// ---- what each tab draws ----
+	/** A tab with all the row says of it. The same object while it says the same, so another choice wakes the two tabs it touches, not every one. */
+	type Drawn = { t: DocTab<Id>; id: Id; on: boolean; stop: boolean; lifted: boolean }
+	let last: Drawn[] = []
+	const drawn = $derived.by(() => {
+		const was = last
+		let byId: Map<Id, Drawn> | undefined
+		return (last = items.map((t, i) => {
+			const id = t.id
+			const old = was[i]?.id === id ? was[i] : (byId ??= new Map(was.map((d) => [d.id, d]))).get(id)
+			const on = id === value
+			const atStop = id === stop
+			const lifted = drag?.id === id
+			return old && old.t === t && old.on === on && old.stop === atStop && old.lifted === lifted ? old : { t, id, on, stop: atStop, lifted }
+		}))
+	})
 </script>
 
 <div class="parasol-dtabs {cls}" data-variant={variant} data-quiet={quiet || undefined} data-testid={testid}>
@@ -315,15 +336,14 @@
 			onwheel={(e) => list && wheelSideways(e, list)}
 			{onkeydown}
 		>
-			{#each items as t (t.id)}
-				{@const on = t.id === value}
+			{#each drawn as { t, id, on, stop, lifted } (id)}
 				<ContextMenu.Trigger value={t.id}>
 					{#snippet child({ props })}
 						<span
 							{...props}
 							class="parasol-dtab"
 							class:pinned={t.pinned}
-							class:lifted={drag?.id === t.id}
+							class:lifted={lifted}
 							data-id={t.id}
 							data-state={on ? 'on' : 'off'}
 							data-dirty={t.dirty ? '' : undefined}
@@ -354,7 +374,7 @@
 								aria-label={t.pinned ? t.label : undefined}
 								aria-describedby={t.dirty ? `${ids.tab(t.id)}-edited` : undefined}
 								aria-keyshortcuts={onclose && !t.pinned ? 'Delete' : undefined}
-								tabindex={t.id === stop ? 0 : -1}
+								tabindex={stop ? 0 : -1}
 								data-testid="doc-tab-{t.id}"
 								{@attach shellTooltip(t.tip ?? t.label)}
 								onclick={() => {
@@ -401,9 +421,9 @@
 		<ContextMenu.Content class="min-w-52" data-testid="doc-tabs-menu">
 			{#if menuTab}
 				{#if onclose}
-					<ContextMenu.Item onSelect={() => close([menuTab.id])}><ParasolIcon name="lucide:x" />Close</ContextMenu.Item>
-					<ContextMenu.Item disabled={items.length < 2} onSelect={() => close(items.filter((t) => t.id !== menuTab.id && !t.pinned).map((t) => t.id))}>Close other tabs</ContextMenu.Item>
-					<ContextMenu.Item disabled={menuIndex >= items.length - 1} onSelect={() => close(items.slice(menuIndex + 1).filter((t) => !t.pinned).map((t) => t.id))}>Close tabs to the right</ContextMenu.Item>
+					<ContextMenu.Item onSelect={() => close([menuTab.id])}><ParasolIcon name="lucide:x" />Close Tab</ContextMenu.Item>
+					<ContextMenu.Item disabled={items.length < 2} onSelect={() => close(items.filter((t) => t.id !== menuTab.id && !t.pinned).map((t) => t.id))}>Close Other Tabs</ContextMenu.Item>
+					<ContextMenu.Item disabled={menuIndex >= items.length - 1} onSelect={() => close(items.slice(menuIndex + 1).filter((t) => !t.pinned).map((t) => t.id))}>Close Tabs to the Right</ContextMenu.Item>
 				{/if}
 				{#if onpin}
 					{#if onclose}<ContextMenu.Separator />{/if}
@@ -629,13 +649,71 @@
 	.parasol-dtab[data-dirty] .parasol-dtab-close:hover .parasol-dtab-dot {
 		visibility: hidden;
 	}
-	.parasol-dtab-close:hover:not(:active) {
-		background: var(--parasol-tint-hover);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-dtab-close:hover:not(:active) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
 	}
 	.parasol-dtab-close:active {
 		background: var(--parasol-tint-active);
 		color: var(--foreground);
+	}
+
+	/* Under a finger: names that read before the row scrolls, a 44px × on the open tab alone. */
+	@media (pointer: coarse) {
+		.parasol-dtab {
+			--parasol-dtab-name: 11ch;
+			min-width: calc(var(--parasol-dtab-pad) + var(--parasol-icon-sm) + 0.375rem + var(--parasol-dtab-name) + var(--parasol-dtab-end));
+		}
+		.parasol-dtab:not(:has(:global(.parasol-dtab-icon))) {
+			min-width: calc(var(--parasol-dtab-pad) + var(--parasol-dtab-name) + var(--parasol-dtab-end));
+		}
+		.parasol-dtab.pinned,
+		.parasol-dtabs-add {
+			width: var(--parasol-finger);
+		}
+		.parasol-dtabs-add {
+			height: var(--parasol-finger);
+		}
+		.parasol-dtab.pinned {
+			min-width: 0;
+		}
+		.parasol-dtab:has(.parasol-dtab-close)[data-state='on'] {
+			--parasol-dtab-end: var(--parasol-finger);
+		}
+		/* A tap leaves its hover behind: the name keeps its room. */
+		.parasol-dtab:hover > [role='tab'] {
+			padding-right: var(--parasol-dtab-end);
+		}
+		.parasol-dtab.pinned:hover > [role='tab'] {
+			padding-right: 0;
+		}
+		.parasol-dtab:not([data-state='on']) .parasol-dtab-close {
+			pointer-events: none;
+		}
+		.parasol-dtab:not([data-state='on'], [data-dirty]) .parasol-dtab-close {
+			opacity: 0;
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close {
+			right: 0;
+			grid-auto-flow: column;
+			align-content: center;
+			justify-content: center;
+			gap: var(--parasol-space-1);
+			width: var(--parasol-finger);
+			height: var(--parasol-finger);
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close > :global(*) {
+			grid-area: auto;
+		}
+		.parasol-dtab[data-state='on'] .parasol-dtab-close :global(.parasol-dtab-x),
+		.parasol-dtab[data-state='on'] .parasol-dtab-close .parasol-dtab-dot {
+			visibility: visible;
+		}
+		.parasol-dtab-dot {
+			order: -1;
+		}
 	}
 
 	/* Quiet (a group that isn't the active one, VS Code's inactive editor group): its open tab is
@@ -656,8 +734,10 @@
 	}
 
 	/* Fill: the switchers' look. */
-	[data-variant='fill'] .parasol-dtab:hover:not([data-state='on']) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		[data-variant='fill'] .parasol-dtab:hover:not([data-state='on']) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	[data-variant='fill'] .parasol-dtab[data-state='on'] {
 		background: var(--parasol-tint-active);
@@ -684,8 +764,10 @@
 	[data-variant='joined'] .parasol-dtab[data-state='on'] {
 		background: var(--parasol-doc-tab-surface, var(--background));
 	}
-	[data-variant='joined'] .parasol-dtab:hover:not([data-state='on']) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		[data-variant='joined'] .parasol-dtab:hover:not([data-state='on']) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* A hairline between two tabs that are neither open nor pointed at. */
 	[data-variant='joined'] .parasol-dtab:not([data-state='on']):not(:hover) + .parasol-dtab:not([data-state='on']):not(:hover)::before {
@@ -717,9 +799,11 @@
 		width: var(--parasol-icon-sm);
 		height: var(--parasol-icon-sm);
 	}
-	.parasol-dtabs-add:hover:not(:active) {
-		background: var(--parasol-tint-hover);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-dtabs-add:hover:not(:active) {
+			background: var(--parasol-tint-hover);
+			color: var(--foreground);
+		}
 	}
 	.parasol-dtabs-add:active {
 		background: var(--parasol-tint-active);

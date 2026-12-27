@@ -49,7 +49,7 @@
 		label: string
 		/** How many things the panel holds (filters, sorts, hidden properties); shown when above zero. */
 		count?: number
-		/** The panel is in use though there's nothing to count (Group by a property): the primary colour, no number. */
+		/** The panel is in use though there's nothing to count (Group by a property): the primary color, no number. */
 		active?: boolean
 		/** `active` in words, the button's description for assistive tech: "On" by default. */
 		activeText?: string

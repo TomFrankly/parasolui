@@ -22,8 +22,10 @@ import { blockPosAt, withGroupsAt } from '../block-commands';
 import { gripSelection, selectBlocks } from '../box-select';
 import { BlockDrag } from './drag';
 import { blockAtPoint, boxedBlocks, firstLineMiddle, gripBlock, gutterBlock, scrollerOf } from './geometry';
+import { showBoxes } from '../../core/block-boxes';
 import { dropRects } from '../../core/rects';
 import { blockHandlesKey, sourcesField, sourcesOf } from './sources';
+import { touchHold, type BlockHoldOptions } from './touch-hold-later';
 
 export { blockHandlesKey };
 
@@ -33,7 +35,8 @@ const DRAG_THRESHOLD = 5;
 /** The grip is a narrow pill a line tall (design rule 88). */
 const GRIP_W = 16;
 const GRIP_H = 22;
-const GRIP_GAP = 4;
+/** As far as a selected block's box reaches past its text (editor-doc.css), so the grip stands clear of it. */
+const GRIP_GAP = 6;
 /** The room the grip needs above and below it inside the visible scroll area to show. */
 const GRIP_ROOM = 4;
 
@@ -59,7 +62,7 @@ const GRIP_SVG =
  */
 export type BlockMenuOpen = (menu: { pos: number; blocks: number[]; boxed: boolean; anchor: HTMLElement; keyboard: boolean }) => void;
 
-export interface BlockHandlesOptions {
+export interface BlockHandlesOptions extends BlockHoldOptions {
 	onmenu: BlockMenuOpen;
 	/** Dresses the grip once it is made (a tooltip); returns its clean-up. */
 	grip?: (grip: HTMLButtonElement) => (() => void) | void;
@@ -85,6 +88,8 @@ class BlockHandles implements PluginView {
 	/** The grip is pressed; `drag` once the pointer has moved far enough. */
 	private press: Press | null = null;
 	private drag: BlockDrag | null = null;
+	/** A finger's way to the same: hold the block itself. */
+	private letGo: () => void;
 
 	constructor(
 		private view: EditorView,
@@ -116,10 +121,13 @@ class BlockHandles implements PluginView {
 		view.dom.addEventListener('focusin', this.refresh);
 		view.dom.addEventListener('focusout', this.refresh);
 		window.addEventListener('scroll', this.scrolled, { capture: true, passive: true });
+		this.letGo = touchHold(view, this.host, this.line, options);
 		handles.set(view, this);
 	}
 
-	update(_view: EditorView, prev: EditorState) {
+	update(view: EditorView, prev: EditorState) {
+		const sources = sourcesOf(view.state);
+		if (sources !== sourcesOf(prev)) showBoxes(view, 'dragged', sources.find().map((d) => d.from));
 		if (!this.stays(prev)) this.place();
 	}
 
@@ -146,6 +154,7 @@ class BlockHandles implements PluginView {
 		return this.press?.pos ?? (this.held >= 0 ? this.held : this.hovered >= 0 ? this.hovered : caret);
 	}
 	destroy() {
+		this.letGo();
 		this.stopDrag();
 		if (this.undress) this.undress();
 		this.grip.remove();
@@ -156,6 +165,7 @@ class BlockHandles implements PluginView {
 		this.view.dom.removeEventListener('focusout', this.refresh);
 		window.removeEventListener('scroll', this.scrolled, { capture: true });
 		cancelAnimationFrame(this.scrollFrame);
+		showBoxes(this.view, 'dragged', []);
 		dropRects(this.view);
 		handles.delete(this.view);
 	}
@@ -219,7 +229,12 @@ class BlockHandles implements PluginView {
 		const { state } = this.view;
 		const pos = this.target(state);
 		const dom = blockOf(state.doc, pos) ? this.view.nodeDOM(pos) : null;
-		if (!(dom instanceof HTMLElement) || !this.view.editable || isEmptyDoc(state.doc)) {
+		// An empty page's one line shows its grip only under the pointer (Notion's), not for the caret
+		// alone: the page opens with the caret in it, and a grip there before anything is written is noise.
+		// A grip whose menu is open, or that is pressed, stays wherever the pointer goes: the menu hangs
+		// from it, and a hidden grip would hide the menu with it.
+		const quiet = isEmptyDoc(state.doc) && pos !== this.hovered && pos !== this.held && pos !== this.press?.pos;
+		if (!(dom instanceof HTMLElement) || !this.view.editable || quiet) {
 			this.grip.hidden = true;
 			this.pos = -1;
 			this.dom = null;
