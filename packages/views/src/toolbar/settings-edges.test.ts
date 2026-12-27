@@ -1,5 +1,5 @@
 // The settings panel's edges: beside a view it keeps its own (6px gutter, 6px in each row); when it
-// takes the view's place (stacked), it takes the list's (16px gutter, 12px in each row), so its title
+// takes the view's place (stacked), it takes the list's (its text on the page's gutter, 8px in each row), so its title
 // and rows start where the list's titles did. Every page keeps them: view-settings.spec.ts measures
 // each page's edges against the first page's, docked and stacked.
 import { describe, expect, it } from 'vitest'
@@ -23,12 +23,12 @@ describe('the settings panel’s edges', () => {
 		expect(panel).not.toMatch(/--dv-settings-field-inset/)
 	})
 	it('take the list’s when stacked in place of the view', () => {
-		expect(body).toMatch(/\[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-4\);\s*--dv-settings-pad: var\(--parasol-space-3\);/)
+		expect(body).toMatch(/\[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: calc\(var\(--parasol-gutter\) - var\(--parasol-space-2\)\);\s*--dv-settings-pad: var\(--parasol-space-2\);/)
 		expect(body).not.toMatch(/--dv-settings-field-inset/)
 	})
-	it('are 16px on a phone, as the list’s rows are there', () => {
+	it('follow the page’s gutter, as the list’s rows do, so a phone needs no edges of its own', () => {
 		const list = readFileSync(resolve(__dirname, '../list/List.svelte'), 'utf8')
-		expect(body).toMatch(/\[data-phone\] \[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-1\);/)
-		expect(list).toMatch(/\[data-phone\]\) \.dv-list \{[^}]*--dv-side-min: var\(--parasol-space-1\);/)
+		expect(body).not.toMatch(/\[data-phone\][^{]*\.dv-settings/)
+		expect(list).toMatch(/--dv-side-min: calc\(var\(--parasol-gutter\) - var\(--dv-row-inset\)\);/)
 	})
 })

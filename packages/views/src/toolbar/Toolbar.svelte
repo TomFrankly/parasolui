@@ -127,6 +127,8 @@
 	 * in Settings ("Status", "4 shown").
 	 */
 	const counted = $derived(ruleCount + vm.view.sorts.length)
+	/** What a count on Settings stands for, for its tooltip: "1 filter, 2 sorts". */
+	const countedSays = $derived(([[ruleCount, 'filter'], [vm.view.sorts.length, 'sort']] as const).flatMap(([n, word]) => (n ? [`${n} ${word}${n === 1 ? '' : 's'}`] : [])).join(', '))
 	const hiddenRows = $derived(vm.view.hiddenRows.length)
 	const findLabel = $derived(searchPlaceholder ?? `Find ${vm.words.rows}`)
 	const unhideAll = $derived(hiddenRows === 1 ? `Unhide the hidden ${vm.words.row}` : `Unhide all ${hiddenRows} ${vm.words.rows}`)
@@ -434,7 +436,7 @@
 			<!-- No Settings either (ViewHost's viewSettings). -->
 		{:else if compact}
 			<!-- Compact: Settings holds the panels, so it counts the rules and sorts and takes the colour while any are on, as the folded button does. -->
-			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties}, filter, sort and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
+			<Button variant="ghost" size={counted ? 'sm' : 'icon-sm'} class={[counted ? quiet : quietIcon, (vm.settings || counted > 0 || !!vm.view.group) && 'text-primary hover:text-primary', 'dv-settings']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : countedSays || `Layout, ${vm.words.properties}, filter, sort and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" />{#if counted}<span class="font-semibold tabular-nums" data-testid="settings-count"><NumberRoll value={counted} /></span>{/if}</Button>
 		{:else}
 		<Button variant="ghost" size="icon-sm" class={[quietIcon, vm.settings && 'text-primary hover:text-primary']} aria-label="Settings" aria-pressed={!!vm.settings} onclick={toggleSettings} data-testid="settings-toggle" {@attach shellTooltip({ text: vm.settings ? 'Close settings' : `Layout, ${vm.words.properties} and group` })}><ParasolIcon name="lucide:settings-2" class="size-4" /></Button>
 		{/if}
@@ -485,12 +487,13 @@
 		   padding hangs out (barEdges), so its glyphs line up with the page's other bars. */
 		padding-block: 0;
 		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-end, 0px));
-		border-bottom: 1px solid var(--border-subtle);
+		/* A shadow, so the line takes no height and the controls sit on whole pixels. */
+		box-shadow: inset 0 -1px 0 var(--border-subtle);
 		min-width: 0;
 		overflow: hidden;
 	}
 	.dv-toolbar[data-bare] {
-		border-bottom-color: transparent;
+		box-shadow: none;
 	}
 	/* A phone under a finger: the targets touch, so they all fit. */
 	@media (pointer: coarse) {

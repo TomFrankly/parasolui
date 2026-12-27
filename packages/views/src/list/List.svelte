@@ -27,6 +27,7 @@
 	import NewGroup from '../parts/NewGroup.svelte'
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import BulkEditor from '../parts/BulkEditor.svelte'
+	import { searchMissed } from '../parts/no-matches'
 	import { marquee } from '../parts/marquee'
 	import { edgeFadeOptions, listFade, RowWindow, searchScrollsToTop, type Positional } from '@parasolui/ui/list'
 	import { holdTopWhileFilling, windowWhileFilling } from '../parts/hold-top.svelte'
@@ -103,6 +104,8 @@
 	const reserve = $derived(lineFields.some((f) => !f.primary && f.id !== shownCover(vm.view)))
 	/** The property a row leads with, over its title (ListRows.headline). */
 	const headline = $derived(rows.headline ? vm.source.fields.find((f) => f.id === rows.headline) : undefined)
+	/** What follows the headline is all pills: they stay whole. Text there is cut before the headline is. */
+	const pills = $derived(lineFields.every((f) => f.type === 'choice' || f.type === 'multi'))
 	/** One line: title, then the properties at its end (ListRows.inline). */
 	const oneLine = $derived(!headline && (rows.inline || rows.lines === 1))
 	/**
@@ -183,11 +186,13 @@
 	 * are arithmetic (DataSource's `total`, `rowAt`, `positionOf`). Fixed for the view model.
 	 */
 	const positional = $derived(vm.positional)
+	/** The New row after the rows, or after each group's: not while a search has matched nothing (NoMatches says so, and offers the way back). */
+	const adds = $derived(!!vm.source.addRow && !searchMissed(vm))
 	/** The groups by place: each one's heading, rows, Load more (`moreOf`) and New. */
-	const order = $derived(vm.result.groups ? new GroupedOrder(vm.result.groups, (g) => (moreOf(g) ? 1 : 0) + (vm.source.addRow ? 1 : 0)) : null)
+	const order = $derived(vm.result.groups ? new GroupedOrder(vm.result.groups, (g) => (moreOf(g) ? 1 : 0) + (adds ? 1 : 0)) : null)
 	/** Whether a group's Load more line counts among the items: not as rows come in parts (ViewModel.fills). */
 	const moreOf = (g: RowGroup) => !positional && !g.collapsed && !!g.more
-	const count = $derived(order ? order.count : positional ? vm.order.length : vm.result.rows.length + (vm.result.more ? 1 : 0) + (vm.source.addRow ? 1 : 0))
+	const count = $derived(order ? order.count : positional ? vm.order.length : vm.result.rows.length + (vm.result.more ? 1 : 0) + (adds ? 1 : 0))
 	let made = new Map<string, Item>()
 	function itemAt(i: number): Item {
 		if (order) {
@@ -220,7 +225,7 @@
 			if (positional) return vm.order.indexOf(b)
 			const { rows, more } = vm.result
 			if (!a) return placeOfRow(rows)(b)
-			return b ? -1 : a === 'm' && more ? rows.length : a === 'n' && vm.source.addRow ? rows.length + (more ? 1 : 0) : -1
+			return b ? -1 : a === 'm' && more ? rows.length : a === 'n' && adds ? rows.length + (more ? 1 : 0) : -1
 		}
 		// A row (its group's key, then its id), else a group's heading, Load more or New.
 		const k = order.group(a)
@@ -230,7 +235,7 @@
 		if (g < 0) return -1
 		if (a === 'h') return order.head(g)
 		const [end, more] = [order.head(g) + 1 + rowsOf(order.groups[g]).length, moreOf(order.groups[g])]
-		return a === 'm' && more ? end : a === 'n' && vm.source.addRow ? end + (more ? 1 : 0) : -1
+		return a === 'm' && more ? end : a === 'n' && adds ? end + (more ? 1 : 0) : -1
 	}
 	/** The key a row is drawn by: in the first group that shows it. */
 	function keyOfRow(id: string): string {
@@ -366,7 +371,7 @@
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
 			{@const ticked = checkField ? checkOf(id) : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:folded class:ticks={canTick} class:single={oneLine || (!reserve && rows.lines !== 3)} class:headed={!!headline} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
+			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:folded class:ticks={canTick} class:single={oneLine || (!reserve && rows.lines !== 3)} class:headed={!!headline} class:yields={headline && !pills} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
 				<div class="dv-main" class:nest={nests || !!checkField} class:checked={ticked === 'checked'} role="gridcell">
 					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title; then its checkbox. On a phone the toggle is at the row's end instead. -->
@@ -453,7 +458,7 @@
 				<LoadMore {vm} group={vm.result.groups ? group : undefined} class="dv-new w-full justify-start" />
 			</div></div>
 		{/if}
-		{#if vm.source.addRow}
+		{#if adds}
 			<!-- In a row and cell of its own, so the grid always owns a row (axe aria-required-children). -->
 			<div class="dv-new-row" role="row"><div role="gridcell">
 				<Button variant="ghost" size="sm" class={['dv-new w-full justify-start gap-1.5 font-normal text-muted-foreground', vm.empty && 'dv-mock']} onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="list-new"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty ? `Add ${vm.words.row}` : 'New'}</Button>
@@ -463,7 +468,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} class:ticked={!!checkField} style:--dv-new-in={nests && !toggleAtEnd ? 'var(--parasol-space-6)' : undefined} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}
@@ -544,14 +549,13 @@
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;
-		/* The least room at the sides. On a phone 4px: a row's own 12 brings its text 16px in. */
-		--dv-side-min: var(--parasol-space-4);
+		/* What a row shows starts on the page's gutter, as the toolbar's title and icons do, at both
+		   ends and at every width; its fill hangs out past it by the row's own padding. */
+		--dv-row-inset: var(--parasol-space-2);
+		--dv-side-min: calc(var(--parasol-gutter) - var(--dv-row-inset));
 		--dv-side: var(--dv-side-min);
-		padding-block: var(--parasol-space-3) var(--parasol-space-6);
+		padding-block: var(--parasol-space-2) var(--parasol-space-6);
 		padding-inline: var(--dv-side) calc(var(--dv-side) - var(--dv-gutter, 0px));
-	}
-	:global([data-phone]) .dv-list {
-		--dv-side-min: var(--parasol-space-1);
 	}
 	/* ListRows.column: as wide as the column at most, the room left over split between the sides. */
 	.dv-list.column {
@@ -563,7 +567,7 @@
 	}
 	/* The app's heading over the rows (ViewHost `heading`), on the rows' own text edge. */
 	.dv-heading {
-		padding: var(--parasol-space-3) var(--parasol-space-3) var(--parasol-space-5);
+		padding: var(--parasol-space-3) var(--dv-row-inset) var(--parasol-space-5);
 	}
 	/* Where the kit draws the scrollbar, its kept gutter is part of the end's inset (as the
 	   calendar's is): a row ends as far from the list's side as it starts. */
@@ -591,10 +595,12 @@
 	   pushes it off; the list's top padding scrolls away above it. */
 	.dv-ghead {
 		position: sticky;
-		top: calc(-1 * var(--parasol-space-3));
+		top: calc(-1 * var(--parasol-space-2));
 		z-index: 2;
-		/* Sticky: its padded background hides rows scrolling under it. */
+		/* Sticky: its padded background hides rows scrolling under it. Its chevron starts where the
+		   rows' text does: the fold button's own padding and border are counted in. */
 		padding-block: var(--parasol-space-1-5);
+		padding-inline: calc(var(--dv-row-inset) - var(--parasol-space-1) - 1px) var(--dv-row-inset);
 		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
 	}
@@ -612,7 +618,7 @@
 	/* The row around a ListRow: ListPane's row (its side padding, radius and hover), at the height its lines need. */
 	.dv-item {
 		position: relative;
-		padding: var(--parasol-list-row-pad, var(--parasol-space-2-5)) var(--parasol-space-3);
+		padding: var(--parasol-list-row-pad, var(--parasol-space-2-5)) var(--dv-row-inset);
 		border-radius: var(--parasol-radius-6);
 		user-select: none;
 		cursor: default;
@@ -643,7 +649,8 @@
 		display: flex;
 		align-items: center;
 		flex: none;
-		min-height: calc(1em * var(--parasol-leading-body, 1.5));
+		/* The title line's own height, so the two centers meet. */
+		min-height: 1lh;
 	}
 	/* With the date above the title (ListRows.asidePlace), the toggle and the box stay with the title. */
 	.dv-main:has(:global(.parasol-list-item-meta[data-above])) > .dv-nest {
@@ -674,7 +681,7 @@
 			content: '';
 			position: absolute;
 			top: calc(-1px - var(--dv-row-pad));
-			left: calc(-1px - var(--parasol-space-3));
+			left: calc(-1px - var(--dv-row-inset));
 			width: var(--parasol-touch-target);
 			height: var(--parasol-touch-target);
 		}
@@ -725,9 +732,20 @@
 	.dv-item.headed :global(.parasol-list-item-title) {
 		flex: 0 1 auto;
 	}
+	/* Short of room, pills stay whole and the headline is cut, but keeps the larger part of the line. */
+	.dv-item.headed :global(.parasol-list-item-mark) {
+		max-width: 60%;
+	}
+	/* Text (a date, a name) is cut before the headline is: who it is matters more. */
+	.dv-item.headed.yields :global(.parasol-list-item-mark) {
+		flex: 0 1000 auto;
+		min-width: 0;
+		max-width: none;
+	}
 	.dv-head-fields {
 		display: flex;
 		align-items: center;
+		min-width: 0;
 		font-size: var(--parasol-type-label);
 	}
 	/* A pill here follows the headline, so it has no edge to hang past. */
@@ -767,9 +785,18 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	/* Under a finger, its target (DesktopShell). */
-	.dv-list :global(.dv-new) {
+	/* New sits where the next row will: its icon in the first column (the checkboxes', after a nested
+	   list's toggles; --dv-new-in), its label where the titles start. The border counts in the padding. */
+	.dv-list :global(.dv-new.dv-new) {
+		/* Under a finger, its target (DesktopShell). */
 		min-height: var(--parasol-finger, 0px);
+		padding-inline: calc(var(--dv-row-inset) + var(--dv-new-in, 0px) - 1px) var(--dv-row-inset);
+	}
+	.dv-list.ticked :global(.dv-new > svg) {
+		margin-inline: 1px calc(var(--parasol-space-1) + 1px);
+	}
+	.dv-new-group {
+		padding-inline-start: 0;
 	}
 	.dv-item:hover .dv-title-line :global(.dv-open),
 	.dv-title-line :global(.dv-open:focus-visible) {
@@ -887,15 +914,11 @@
 		height: 100%;
 		display: block;
 	}
-	.dv-empty {
-		color: var(--muted-foreground);
-	}
 	/* Nothing yet: Add row is a row of its own, an item's height and shape, where the first item will
 	   go (design rule 91): round like an item, and no rule under it, since there's no item below to
 	   divide it from. */
 	.dv-new-row :global(.dv-mock) {
 		height: calc(var(--parasol-space-12) + var(--parasol-space-2));
-		padding-inline: var(--parasol-space-2);
 		border-radius: var(--parasol-radius-6);
 	}
 </style>

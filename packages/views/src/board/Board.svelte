@@ -52,7 +52,7 @@
 			if (m.keys === keys) m.keys = null
 		}
 	})
-	const width = $derived({ s: 220, m: 272, l: 320 }[vm.view.gallery.size])
+	const width = $derived({ s: 240, m: 272, l: 320 }[vm.view.gallery.size])
 	const groups = $derived<RowGroup[]>(vm.result.groups ?? [{ key: '', label: 'All', hue: undefined, rows: vm.result.rows, collapsed: false, total: allRows(vm.result).length, more: vm.result.more }])
 
 	// Sub-groups (ViewConfig.subgroup) take the columns' place: their rows and arrow keys are Subgroups.svelte's.

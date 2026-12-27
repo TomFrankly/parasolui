@@ -27,6 +27,7 @@
 	import ParasolIcon from '../icon.svelte'
 	import DetailSkeleton from './DetailSkeleton.svelte'
 	import Skeleton from './Skeleton.svelte'
+	import { barEdges } from '../bar-edges'
 	import { shellTooltip } from './shellTooltip.svelte'
 	import PrevNext from './PrevNext.svelte'
 	import { scrollStop } from './scrollStop'
@@ -110,7 +111,7 @@
 {/snippet}
 
 <section class="parasol-detail" class:compact aria-label={loading ? 'Loading' : title} aria-busy={loading || undefined}>
-	<div class="parasol-detail-bar">
+	<div class="parasol-detail-bar" {@attach barEdges()}>
 		{#if onback}
 			<button type="button" class="parasol-detail-back" onclick={onback}>
 				<ParasolIcon name="lucide:chevron-left" class="size-4" />
@@ -179,7 +180,9 @@
 		gap: var(--parasol-gap);
 		flex: none;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding: 0 calc(var(--parasol-detail-pad) - 0.375rem);
+		/* Its first and last glyphs sit on the content's edges below, their buttons' padding hung out (barEdges). */
+		--parasol-bar-gutter: var(--parasol-detail-pad);
+		padding: 0 calc(var(--parasol-detail-pad) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-detail-pad) - var(--parasol-bar-hang-start, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	.parasol-detail-bar-end {
@@ -226,7 +229,8 @@
 		overflow-y: auto;
 		overscroll-behavior-y: none;
 		scrollbar-gutter: stable;
-		padding: var(--parasol-inset) var(--parasol-detail-pad) var(--parasol-section-gap);
+		/* The scrollbar's room comes out of the end side, so both sides look the same. */
+		padding: var(--parasol-inset) max(0px, calc(var(--parasol-detail-pad) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-detail-pad);
 	}
 	.parasol-detail-hero {
 		margin-bottom: var(--parasol-inset);
@@ -235,6 +239,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.375rem;
+	}
+	/* The first of the body stands off the head. */
+	.parasol-detail-head:has(> .parasol-detail-sub):not(:last-child) {
+		margin-bottom: var(--parasol-space-3);
 	}
 	.parasol-detail-title-skeleton {
 		display: block;

@@ -529,4 +529,37 @@ describe('<Toaster>', () => {
 		expect(next).not.toBe(first)
 		expect(next?.hasAttribute('data-changed')).toBe(true)
 	})
+	it('sits above a composer or a tab bar that is under it, and nowhere else', () => {
+		vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+		const area = document.createElement('div')
+		document.body.append(area)
+		const box = (el: Element, x: number, y: number, w: number, h: number) => (el.getBoundingClientRect = () => new DOMRect(x, y, w, h))
+		box(area, 0, 0, 900, 600)
+		const parent = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(area)
+		const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(270, 540, 360, 48))
+		try {
+			const field = document.createElement('div')
+			field.setAttribute('data-chat-composer', '')
+			area.append(field)
+			const bottom = (x: number, y: number) => {
+				box(field, x, y, 300, 60)
+				const t = createToaster({ clock })
+				const { container, unmount } = render(Toaster, { target: area, props: { toaster: t } })
+				t.success('Closed')
+				flushSync()
+				const at = (container.querySelector('.parasol-toaster') as HTMLElement).style.bottom
+				unmount()
+				return at
+			}
+			expect(bottom(300, 520)).toBe('calc(80px + var(--parasol-space-2))')
+			// Beside the toast, and a new chat's in the middle of the page.
+			expect(bottom(640, 520)).toBe('')
+			expect(bottom(300, 200)).toBe('')
+		} finally {
+			parent.mockRestore()
+			rects.mockRestore()
+			vi.unstubAllGlobals()
+			area.remove()
+		}
+	})
 })

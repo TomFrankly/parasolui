@@ -52,7 +52,9 @@
 
 	function send(question: string) {
 		if (running) return
-		const list = assistant.chats[id] ?? (assistant.chats[id] = [])
+		// Made first and then read back: what an assignment returns isn't the kept (reactive) list, so the first question wouldn't show.
+		assistant.chats[id] ??= []
+		const list = assistant.chats[id]
 		list.push({ id: `${id}-a${list.length}-${Date.now()}`, question, answer: '', tools: [], state: 'waiting' })
 		asked++
 		void reply(id, list[list.length - 1])
@@ -68,7 +70,7 @@
 </script>
 
 {#key id}
-	<ChatPane bind:this={pane} {asked} isEmpty={!turns.length} label="Assistant chat about this ticket">
+	<ChatPane bind:this={pane} class="hd-assist" scrollbarGutter="both" {asked} isEmpty={!turns.length} label="Assistant chat about this ticket">
 		{#snippet empty()}
 			<EmptyState icon="lucide:sparkles" title="Ask about this ticket" description="{modelOf(assistant.model).name} reads what the Context menu lets it: {customer}’s thread, purchases, past tickets and the help docs. Replies here are scripted." align="start" />
 			<ChatStarters items={STARTERS} onpick={send} />
@@ -111,3 +113,10 @@
 		{/snippet}
 	</ChatPane>
 {/key}
+
+<style>
+	/* The turns' text sits on the pane bar's gutter; the composer's box hangs 8px past it, as the reply box's does. */
+	:global(.hd-assist .chat-log > *) {
+		padding-inline: var(--parasol-space-2);
+	}
+</style>

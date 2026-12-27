@@ -60,8 +60,8 @@
 			"kind": "prop",
 			"type": "string",
 			"required": false,
-			"default": "'var(--parasol-space-4)'",
-			"description": "How far the composer reaches past the turns on each side (a CSS length)."
+			"default": "'calc(var(--parasol-space-3) + 1px)'",
+			"description": "How far the composer reaches past the turns on each side (a CSS length): unless given, its field's own padding and border, so what you type lines up with the turns' text."
 		},
 		{
 			"name": "scrollbarGutter",

@@ -34,7 +34,7 @@
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
 	import { sayUnsaved } from '../shared/save-error'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
@@ -210,7 +210,6 @@
 		return v
 	}
 	const NARROW = 600
-	const SIDEBAR = 208
 	const asc = (field: string) => [{ field, dir: 'asc' as const }]
 
 	// Each view has its own icon (Customize view, beside its name), as a Notion database's views do.

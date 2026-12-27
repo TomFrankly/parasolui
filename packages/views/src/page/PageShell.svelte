@@ -98,6 +98,7 @@
 	import { PaperDesk, PaperReposition, paperBackground, type PaperFocus } from '@parasolui/ui/paper'
 	import { writingSetting, columnVars, editorTextVars, styleText, type TextOptions } from '@parasolui/ui/writing'
 	import { quietShellTooltips } from '@parasolui/ui/desktop'
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { pageGutter } from './open-gutter'
 	import { FocusBars } from './focus-bars'
 	import { PAGE_COMMAND, type PageCommandDetail } from './page-command'
@@ -376,7 +377,7 @@
 <article bind:this={article} tabindex="-1" class="dv-page" class:full class:bare={!margins} class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid} onpointerover={pagePointer} onpointermove={pagePointer} onpointerleave={pagePointerOut}>
 	<!-- The bars over the page: Focus mode and Hide Toolbar slide them away together. -->
 	<div class="dv-bars" bind:this={barEl}>
-		<header class="dv-bar" data-stack-bar data-testid="page-bar">{@render bar()}</header>
+		<header class="dv-bar" data-stack-bar data-testid="page-bar" {@attach barEdges()}>{@render bar()}</header>
 		{@render subbar?.()}
 	</div>
 	<!-- Focus mode: the text fades out under where the bar was, taking no room (not on Paper, where the desk frames it). -->
@@ -411,7 +412,7 @@
 				{/if}
 				{#if hasIcon || onicon}
 					<!-- The icon's picker opens from it, or from Add icon while there's none. -->
-					<div class="dv-icon" class:none={!hasIcon}>
+					<div class="dv-icon" class:none={!hasIcon} class:glyph={iconOf(icon)?.type === 'icon'}>
 						<EditableIcon value={icon} onchange={onicon} sources={iconSources} onupload={oniconupload} bind:open={pickingIcon} anchor={hasIcon ? null : addIcon} size="var(--dv-icon-size)" label="Page icon" data-testid="page-icon" />
 					</div>
 				{/if}
@@ -592,8 +593,9 @@
 		/* A pane's top bar: the same height as the list's toolbar beside it (design rule 90). */
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		flex-shrink: 0;
-		padding: 0 var(--parasol-space-2);
-		border-bottom: 1px solid var(--border-subtle);
+		/* On the bar gutter, as the view's toolbar beside it. */
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-end, 0px));
+		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	/* Under a finger, the bar's buttons (Back or Close, previous and next, More) are 44px targets, as
 	   a phone's navigation bar is, and the bar grows to hold them. */
@@ -731,6 +733,11 @@
 	}
 	.dv-icon > :global(*) {
 		pointer-events: auto;
+	}
+	/* A line icon is drawn with a blank edge round it (about 2 of its 24 units): out by that much, so
+	   its line starts where the title does. */
+	.dv-icon.glyph {
+		margin-inline-start: calc(-1 * var(--dv-icon-size) / 12);
 	}
 	/* No icon yet: only the picker's anchor (Add icon) is in the page; this takes no room. */
 	.dv-icon.none {

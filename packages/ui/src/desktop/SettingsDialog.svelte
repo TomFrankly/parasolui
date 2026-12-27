@@ -41,6 +41,7 @@
 	import SidebarItem from './SidebarItem.svelte'
 	import SidebarSection from './SidebarSection.svelte'
 	import { shellTooltip } from './shellTooltip.svelte'
+	import { barEdges } from '../bar-edges'
 	import { listFade } from '../list-fade'
 	import { tick } from 'svelte'
 	import { quartOut } from 'svelte/easing'
@@ -319,7 +320,7 @@
 					{#if viewport.phone}
 						{@render phoneHead(current.label, `Back to ${title}`, back)}
 					{:else}
-						<div class="parasol-settings-bar">
+						<div class="parasol-settings-bar on-page" {@attach barEdges()}>
 							<div class="parasol-settings-title">
 								{#if !split}
 									<Button variant="ghost" size="icon-sm" aria-label="Back to {title}" aria-keyshortcuts={escBacks ? 'Escape' : undefined} onclick={back} {@attach shellTooltip({ text: `Back to ${title}`, keys: escBacks ? 'esc' : undefined })}>
@@ -361,7 +362,7 @@
 	     hidden from a screen reader (aria-keyshortcuts says them), so its name holds the text it shows. -->
 	<Button variant="ghost" size="sm" class="parasol-settings-close" aria-label="Close {title}" aria-keyshortcuts={escBacks ? undefined : 'Escape'} onclick={close}>
 		Close
-		{#if !escBacks}<ShortcutKeys keys="esc" aria-hidden="true" />{/if}
+		{#if !escBacks}<span class="inline-flex" data-boxed><ShortcutKeys keys="esc" aria-hidden="true" /></span>{/if}
 	</Button>
 {/snippet}
 
@@ -405,6 +406,12 @@
 		flex: none;
 		height: var(--parasol-bar-h-chrome);
 		padding-inline: var(--parasol-space-2);
+	}
+	/* The page's name starts where its settings do, and Close ends where their controls end: the body's
+	   padding and the column's own (below). */
+	.parasol-settings-bar.on-page {
+		--parasol-bar-gutter: calc(var(--parasol-space-4) + var(--parasol-space-2));
+		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px));
 	}
 	.parasol-settings-phone-head {
 		display: grid;
@@ -462,9 +469,6 @@
 		gap: var(--parasol-space-1);
 		flex: 1;
 		min-width: 0;
-	}
-	.split .parasol-settings-title {
-		padding-inline-start: var(--parasol-space-2);
 	}
 	.parasol-settings-crumbs {
 		display: flex;

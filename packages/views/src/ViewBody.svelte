@@ -100,13 +100,9 @@
 		z-index: 6;
 		width: auto;
 		border-inline-start: 0;
-		/* The list's edges (ListPane: a 16px gutter and 12px in each row), so the panel lines up with the rows it covers. */
-		--dv-settings-gutter: var(--parasol-space-4);
-		--dv-settings-pad: var(--parasol-space-3);
-	}
-	/* On a phone, the list's there: 4px and the row's 12. */
-	:global([data-phone] [data-stacked]) .dv-body > :global(.dv-settings) {
-		--dv-settings-gutter: var(--parasol-space-1);
+		/* The list's edges: a row's text on the page's gutter, its highlight 8px outside it, so the panel lines up with the rows it covers. */
+		--dv-settings-gutter: calc(var(--parasol-gutter) - var(--parasol-space-2));
+		--dv-settings-pad: var(--parasol-space-2);
 	}
 	.dv-layout {
 		position: relative;

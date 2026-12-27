@@ -42,7 +42,7 @@
 		jumpLabel = 'Jump to the end',
 		label = 'Chat',
 		measure = '48rem',
-		overhang = 'var(--parasol-space-4)',
+		overhang = 'calc(var(--parasol-space-3) + 1px)',
 		scrollbarGutter = 'end',
 		class: cls = '',
 		children,
@@ -61,7 +61,7 @@
 		label?: string
 		/** The widest the turns and the composer get (a CSS length); `none` for the pane's full width. */
 		measure?: string
-		/** How far the composer reaches past the turns on each side (a CSS length). */
+		/** How far the composer reaches past the turns on each side (a CSS length): unless given, its field's own padding and border, so what you type lines up with the turns' text. */
 		overhang?: string
 		/** Where the log keeps room for its scrollbar: at its end only, or on both sides so the turns sit evenly. */
 		scrollbarGutter?: 'end' | 'both'
@@ -351,9 +351,22 @@
 	.chat-pane[data-gutter='both'] .chat-log {
 		scrollbar-gutter: stable both-edges;
 	}
+	/* A turn that fills the log hangs its highlight 8px past the gutter, so its picture and text sit
+	   on the pane header's edges; the scrollbar's room is part of that. */
+	.chat-pane[data-gutter='both'] {
+		--chat-pad: max(0px, calc(var(--parasol-gutter) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter)));
+	}
+	/* The first turn's highlight starts 8px under the header, as a list's first row does. */
+	.chat-pane[data-gutter='both'] .chat-log {
+		padding-top: var(--parasol-space-2);
+	}
+	.chat-pane[data-gutter='both'] .chat-log > :global(:first-child:is(.chat-msg)),
+	.chat-pane[data-gutter='both'] .chat-log > :global(:first-child > .chat-msg:first-child) {
+		margin-top: 0;
+	}
 	.chat-pane[data-gutter='both'] .chat-composer-row {
 		inset-inline-end: 0;
-		padding-inline: max(var(--parasol-gap), calc(var(--chat-gutter) / 2 + max(0px, var(--chat-pad) - var(--chat-overhang))));
+		padding-inline: max(var(--parasol-gap), calc(var(--chat-gutter) / 2 + var(--chat-pad)));
 	}
 	.chat-composer-fit {
 		position: relative;

@@ -4,10 +4,9 @@
   height from the detail for nothing (rule 38). It is one line, the same height as DetailPanel's
   bar, so the two panes' lines meet.
 
-  It starts and ends on the list's box edge (rule 37): the rows' highlight edge (`--parasol-list-edge`,
-  `--parasol-list-edge-end`), where the search field's box starts and ends too. The title and the
-  controls at its end line up with the boxes below them, not with the text inside them. A filter
-  row under it is ListToolbar, on the same edges.
+  Its title and its last button's icon sit on the rows' text edges (rule 37): the list's box edge
+  plus a row's own padding, at both ends. A button's padding hangs out past that (barEdges), as a
+  row's highlight does. A filter row under it is ListToolbar, on the box edges.
 
   `onmenu` shows the sidebar button (a phone, where the sidebar is a drawer); no hand-rolled one.
 
@@ -17,6 +16,7 @@
 	import type { Snippet } from 'svelte'
 	import MenuButton from './MenuButton.svelte'
 	import SidebarToggle from './SidebarToggle.svelte'
+	import { barEdges } from '../bar-edges'
 
 	let {
 		title,
@@ -41,7 +41,7 @@
 	} = $props()
 </script>
 
-<header class="parasol-list-header" data-stack-bar>
+<header class="parasol-list-header" data-stack-bar {@attach barEdges()}>
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if onmenu}<div class="parasol-list-header-lead"><MenuButton onclick={onmenu} /></div>{/if}
 	{#if leading}<div class="parasol-list-header-lead">{@render leading()}</div>{/if}
@@ -57,8 +57,9 @@
 		gap: 0.5rem;
 		flex: none;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		/* Its start lines up with the rows' text below it: the list's edge plus a row's own inset (ListPane). */
-		padding-inline: calc(var(--parasol-list-edge, var(--parasol-inset)) + 0.5rem) var(--parasol-list-edge-end, var(--parasol-inset));
+		/* The rows' text edge below it: the list's edge plus a row's own padding (ListPane). */
+		--parasol-bar-gutter: calc(var(--parasol-list-edge, var(--parasol-inset)) + 0.5rem);
+		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	/* A leading button's box starts on the box edge, like the search field's. */

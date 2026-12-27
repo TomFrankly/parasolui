@@ -25,7 +25,7 @@
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
@@ -57,6 +57,9 @@
 	const isProjects = $derived(place === 'projects')
 	const title = $derived(SMART.find((s) => s.id === place)?.name ?? (isProjects ? 'Projects' : String(projects.cell(projectOf(place) ?? '', 'name').value ?? '')))
 
+	/** The project on screen, for the name at the start of its toolbar. */
+	const project = $derived(projectOf(place))
+
 	/** The active projects, as the sidebar lists them. */
 	const active = $derived(projects.rows.filter((p) => ACTIVE.includes(String(projects.cell(p, 'status').value))))
 	const counts = $derived(Object.fromEntries([...SMART.map((s) => [s.id, countOf(tasks, s.view)]), ...active.map((p) => [`project:${p}`, countOf(tasks, viewsOf(`project:${p}`)[0])])]))
@@ -66,7 +69,6 @@
 	let width = $state(0)
 	let pushed = $state(false)
 	let narrow = $state(false)
-	const SIDEBAR = 220
 
 	let opened = $state<string | null>(null)
 	async function go(p: string) {
@@ -202,6 +204,14 @@
 	<p class="tk-count text-muted-foreground">{countText(counts[place] ?? 0)}</p>
 {/snippet}
 
+<!-- A project's name, with its sidebar dot, before its views' tabs. -->
+{#snippet projectName()}
+	{#if project}
+		<!-- On a phone it's cut short where the toolbar's buttons need the room. -->
+		<h2 class="tk-project text-foreground-strong" class:narrow style:max-width={narrow ? `${width - 236}px` : undefined}><span class="tk-dot" style:background="var(--parasol-hue-{hueOfProject(project)})" aria-hidden="true"></span><span class="truncate">{title}</span></h2>
+	{/if}
+{/snippet}
+
 <div class="tk relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="tasks">
 	<DesktopShell fill="parent" embedded stack={BREAKPOINTS.phone} bind:pushed bind:narrow onsearch={search} searchLabel="Search tasks" searchKeys={paletteKeys}>
 		{#snippet sidebar()}
@@ -230,10 +240,11 @@
 						{view}
 						{views}
 						bind:opened
-						heading={projectOf(place) ? undefined : heading}
+						heading={project ? undefined : heading}
+						lead={project ? projectName : undefined}
 						container={root ?? 'parent'}
-						tabs={!!projectOf(place) && !narrow}
-						toolbar={projectOf(place) ? 'full' : 'compact'}
+						tabs={!!project && !narrow}
+						toolbar={project ? 'full' : 'compact'}
 						history="none"
 						paneId=""
 						strayKeys={false}
@@ -253,6 +264,25 @@
 		margin: 0;
 		font-size: var(--parasol-type-page-h2);
 		font-weight: var(--parasol-font-weight-semibold);
+	}
+	.tk-project {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+		min-width: 0;
+		margin: 0;
+		margin-inline-end: var(--parasol-space-2);
+		font-size: var(--parasol-type-body);
+		font-weight: var(--parasol-font-weight-semibold);
+	}
+	.tk-project.narrow {
+		margin-inline-end: 0;
+	}
+	.tk-dot {
+		flex: none;
+		width: var(--parasol-space-2);
+		aspect-ratio: 1;
+		border-radius: 50%;
 	}
 	.tk-count {
 		margin: var(--parasol-space-1) 0 0;

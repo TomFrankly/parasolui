@@ -387,11 +387,14 @@
 		pointer-events: none;
 		width: 0;
 	}
-	:global(:root) {
-		/* The inset from a list pane's sides to its rows' highlight and its search field. */
-		--parasol-list-edge: var(--parasol-inset);
-		/* The end side: the same, but never so little that the thumb comes within 4px of a row. */
-		--parasol-list-edge-end: max(var(--parasol-list-edge), calc(var(--parasol-scrollbar-gutter) + 0.25rem));
+	/* On a phone's shell too: it has a gutter of its own (DesktopShell). */
+	:global(:root),
+	:global(.parasol-desktop-shell[data-phone]) {
+		/* The inset from a list pane's sides to its rows' highlight and its search field: 8px outside the
+		   gutter the rows' text sits on, the same at both ends, and never so little that the thumb (3px
+		   in, 8 wide) comes within 4px of a row. */
+		--parasol-list-edge: max(calc(var(--parasol-gutter) - var(--parasol-space-2)), calc(var(--parasol-scrollbar-gutter) + 0.125rem));
+		--parasol-list-edge-end: var(--parasol-list-edge);
 	}
 	.parasol-list {
 		position: relative;

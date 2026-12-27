@@ -201,6 +201,11 @@
 		line-height: 1.4;
 	}
 
+	/* A relation on a card: outlined, as the chip's own fill all but matches the card's. */
+	:global(.parasol-record-card .parasol-ref-chip) {
+		background: none;
+		box-shadow: inset 0 0 0 1px var(--border);
+	}
 	/* The page icon before the title, on its first line (as a Notion card's). */
 	.dv-card-title {
 		display: flex;

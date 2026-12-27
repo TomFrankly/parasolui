@@ -29,7 +29,7 @@
 	import { motionReduced } from '@parasolui/ui/motion'
 	import { demoKeys } from '../shared/demo-keys'
 	import { lookRoot } from '../shared/appearance.svelte'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
@@ -52,7 +52,7 @@
 	let pushed = $state(false)
 	let tab = $state('home')
 	let sidebarMode = $state<SidebarMode>('open')
-	let sidebarWidth = $state(232)
+	let sidebarWidth = $state(SIDEBAR)
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	let root = $state<HTMLElement>()
@@ -287,9 +287,8 @@
 		queueMicrotask(() => store.save())
 	})
 
-	/** The sidebar header's buttons; a phone has them in its tab bar. */
+	/** The sidebar header's button (Search is at its foot, as in every demo); a phone has both in its tab bar. */
 	const sideButtons: SidebarButton[] = [
-		{ icon: 'lucide:search', label: 'Search chats', keys: actions.get('chat.search')?.keys?.[0], onclick: () => openPalette('chat.search'), testid: 'chat-search' },
 		{ icon: 'lucide:square-pen', label: 'New chat', keys: actions.get('chat.new')?.keys?.[0], onclick: () => void newChat(), testid: 'chat-new' },
 	]
 	const SPEEDS = { natural: 'Natural', fast: 'Fast' } as const
@@ -324,7 +323,7 @@
 	</Button>
 {/snippet}
 
-<!-- The sidebar's rows: the chats by date. New chat and Search chats are in its header (a rail has no header, so they're rows there; on a phone, the tab bar's). -->
+<!-- The sidebar's rows: the chats by date. New chat is in its header and Search at its foot; a rail has no header, so New chat and Search chats are rows there, and on a phone they're the tab bar's. -->
 {#snippet nav()}
 	{#if !phone && sidebarMode === 'rail'}
 		<SidebarSection>

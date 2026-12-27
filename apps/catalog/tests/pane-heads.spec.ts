@@ -9,7 +9,7 @@ import { appPages } from './app-pages'
 async function bars(page: Page) {
 	return page.evaluate(() => {
 		// The kit's pane tops, which draw their line with a shadow or a child rather than a border.
-		const HEADS = '.parasol-sidebar-head, .parasol-list-header, .parasol-detail-bar, .parasol-page-header, [data-pane-head]'
+		const HEADS = '.parasol-sidebar-head, .parasol-list-header, .parasol-detail-bar, .parasol-page-header, [data-stack-bar], [data-pane-head]'
 		const out: { what: string; left: number; bottom: number }[] = []
 		const shell = document.querySelector('.parasol-desktop') ?? document.body
 		const top = shell.getBoundingClientRect().top
@@ -44,6 +44,67 @@ for (const [name, url] of PAGES) {
 		const found = await bars(page)
 		const bottoms = new Set(found.map((b) => b.bottom))
 		expect(bottoms.size, JSON.stringify(found)).toBe(1)
+	})
+}
+
+/**
+ * Design rule 37: every pane's top bar starts its first glyph and ends its last one the same distance
+ * from the pane's edge, the gutter the rows and text under it sit on. The buttons' own padding hangs
+ * out past that (barEdges). The sidebar has edges of its own.
+ */
+async function barEnds(page: Page) {
+	return page.evaluate(() => {
+		const out: { what: string; start: number; end: number; gutter: number }[] = []
+		for (const bar of document.querySelectorAll<HTMLElement>('.parasol-list-header, .parasol-detail-bar, .parasol-page-header, .dv-toolbar, .dv-bar')) {
+			if (bar.closest('[inert], [aria-hidden="true"]') || bar.offsetWidth < 120 || bar.getBoundingClientRect().top > 80) continue
+			let left = Infinity
+			let right = -Infinity
+			const add = (r: DOMRect) => {
+				if (r.width <= 1) return
+				left = Math.min(left, r.left)
+				right = Math.max(right, r.right)
+			}
+			const shows = (el: Element) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+			// A filled or outline button is seen whole; a ghost one only by its icon and words.
+			for (const el of bar.querySelectorAll('svg, img, [data-slot="button"][data-variant="default"], [data-slot="button"][data-variant="outline"]')) if (shows(el)) add(el.getBoundingClientRect())
+			const texts = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT)
+			for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+				if (!n.textContent?.trim() || !n.parentElement || !shows(n.parentElement)) continue
+				const range = document.createRange()
+				range.selectNodeContents(n)
+				for (const r of range.getClientRects()) add(r)
+			}
+			const box = bar.getBoundingClientRect()
+			const probe = bar.appendChild(document.createElement('i'))
+			probe.style.cssText = 'position:absolute;width:var(--parasol-gutter)'
+			const gutter = probe.getBoundingClientRect().width
+			probe.remove()
+			out.push({ what: bar.className.split(' ')[0], start: left - box.left, end: box.right - right, gutter })
+		}
+		return out
+	})
+}
+
+for (const [name, url, open] of [
+	['a list beside a part', '/#/part/button', false],
+	['a view beside its open item', '/#/views', true],
+] as const) {
+	test(`pane top bars share their side edges: ${name}`, async ({ page }) => {
+		await page.setViewportSize({ width: 1500, height: 900 })
+		await page.goto(url)
+		if (open) {
+			await page.getByRole('button', { name: /^Open/ }).first().dispatchEvent('click')
+			await page.getByTestId('page-bar').waitFor()
+		}
+		await expect(async () => {
+			const found = await barEnds(page)
+			expect(found.length).toBeGreaterThan(1)
+			for (const b of found) {
+				expect(Math.abs(b.start - b.gutter), JSON.stringify(b)).toBeLessThan(1)
+				// A bar with nothing at its end (a title alone) has no end edge to share.
+				if (b.end < 60) expect(Math.abs(b.end - b.gutter), JSON.stringify(b)).toBeLessThan(1)
+			}
+		}).toPass({ timeout: 10_000 })
 	})
 }
 

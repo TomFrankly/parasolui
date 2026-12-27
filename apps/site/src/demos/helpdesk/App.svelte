@@ -22,7 +22,7 @@
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
@@ -41,8 +41,7 @@
 	/** On a phone: a view is pushed over home (the views). */
 	let pushed = $state(false)
 	let narrow = $state(false)
-	/** The sidebar's width, and the list's beside an open conversation. */
-	const SIDEBAR = 196
+	/** The list's width beside an open conversation. */
 	const LIST = 320
 
 	// Beside the list, a conversation is always open (design rule 48): the newest in the Inbox.

@@ -42,7 +42,7 @@
 		grid-template-columns: var(--parasol-fields-cols, minmax(6rem, max-content) minmax(0, 1fr));
 		column-gap: var(--parasol-gap);
 	}
-	@container parasol-fields (max-width: 24em) {
+	@container parasol-fields (max-width: 21em) {
 		.parasol-fields-group-grid {
 			grid-template-columns: minmax(0, 1fr);
 		}

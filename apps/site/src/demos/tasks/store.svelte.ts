@@ -14,7 +14,7 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
-import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
+import { groupBy, makeView, refKind, runQuery, setWidth, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
 import { createToaster } from '@parasolui/ui/toast'
 import { sayUnsaved } from '../shared/save-error'
 import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
@@ -391,16 +391,21 @@ export function projectViews(project: string): ViewConfig[] {
 	return [list, cards, board, calendar, table]
 }
 
+/** A table of the projects: Target deadline is wide enough for its name. */
+function projectTable(show: string[], patch: Partial<ViewConfig>): ViewConfig {
+	const v = view(PROJECT_FIELDS, show, { ...patch, kind: 'table' })
+	setWidth(v, 'deadline', 160)
+	return v
+}
 /** The canonical list of projects: every project, its status and its progress. */
 export const PROJECT_VIEWS: ViewConfig[] = $state([
-	view(PROJECT_FIELDS, ['name', 'status', 'progress', 'summary', 'deadline', 'owner'], {
+	projectTable(['name', 'status', 'progress', 'summary', 'deadline', 'owner'], {
 		id: 'projects-active',
 		name: 'Active',
-		kind: 'table',
 		scope: [{ id: 'active', field: 'status', op: 'is', value: ACTIVE }],
 	}),
 	grouped(PROJECT_FIELDS, 'status', ['name', 'progress', 'summary', 'deadline'], { id: 'projects-board', name: 'By status', kind: 'board' }),
-	view(PROJECT_FIELDS, ['name', 'status', 'progress', 'summary', 'deadline', 'owner', 'tasks'], { id: 'projects-all', name: 'All projects', kind: 'table' }),
+	projectTable(['name', 'status', 'progress', 'summary', 'deadline', 'owner', 'tasks'], { id: 'projects-all', name: 'All projects' }),
 ])
 
 /** How many rows a view lists. */

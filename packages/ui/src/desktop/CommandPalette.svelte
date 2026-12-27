@@ -1348,7 +1348,8 @@
 		gap: 0.625rem;
 		flex: none;
 		height: 2.75rem;
-		padding: 0 0.875rem;
+		/* The magnifier on the rows' icon column: the list's 0.5rem and a row's 0.625rem. */
+		padding: 0 1.125rem;
 		border-bottom: 1px solid var(--border-subtle);
 		& :global(.parasol-palette-glass) {
 			flex: none;
@@ -1656,7 +1657,7 @@
 		gap: 0.875rem;
 		flex: none;
 		height: 2.25rem;
-		padding: 0 0.875rem;
+		padding: 0 1.125rem;
 		border-top: 1px solid var(--border-subtle);
 		font-size: var(--parasol-type-caption);
 		color: var(--muted-foreground);

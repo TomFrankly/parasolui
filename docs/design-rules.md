@@ -587,7 +587,7 @@ so the selection jumped where the eye didn't expect it.
 - Keep the selection in view with `revealRow(list, row, rowSelector, { axis, fade })` from
   `packages/ui/src/list-fade.ts`, never `scrollIntoView` or hand-rolled scroll
   maths. `axis` is `'y'` (the default) for a list, `'x'` for a strip such as the launcher's
-  property rail; `fade` defaults to `LIST_FADE_PX`. The first row scrolls to the very start and
+  property rail; `fade` defaults to `LIST_FADE_PX` (`MENU_FADE_PX` in a menu). The first row scrolls to the very start and
   the last to the very end; any other is kept the fade's height plus its own from the edge
   (`revealSpan` in `virtual.ts`, which a windowed list uses from the numbers). A row under the pointer is
   left where it is: hover never scrolls. Every launcher list, Settings, CaptureHistory and the
@@ -1129,8 +1129,12 @@ above it looks unfinished. This is rule 35's sidebar edge, for the list beside i
 
 **Do instead:**
 
-- Use the kit list pane (ListPane, ListSearch, ListHeader from `@parasolui/ui/desktop`). The edge is `--parasol-list-edge` (the inset) from the pane's start, and
-  `--parasol-list-edge-end` from its end, the scrollbar's gutter counted in it.
+- Use the kit list pane (ListPane, ListSearch, ListHeader from `@parasolui/ui/desktop`). The edge is `--parasol-list-edge`
+  from the pane's start and `--parasol-list-edge-end` from its end: one value, so both sides look the
+  same, with the scrollbar's gutter counted in the end.
+- The bar over it (ListHeader, a view's toolbar, PageHeader, DetailPanel's bar) starts its title and
+  ends its last icon on the content edge, `--parasol-gutter`; a button's own padding hangs out past
+  it (`barEdges`), as a row's highlight does. Two bars side by side use the same edges.
 - ListSearch carries both edges and its own air above and below; put it straight between ListHeader and ListPane, with no wrapper.
 - Filter menus above the rows go in ListToolbar, which carries the two edges; anything else above
   the rows (tabs) takes the same two edges, not its own padding.
@@ -2166,7 +2170,8 @@ its padding.
 A data view with no rows that can add one shows an "Add row" row (a card in a gallery) where the
 first row will go, not a "No rows yet" message above a separate New row button. Once there's a
 row, the usual "New row" sits under the rows. A view that is empty because of its filter or search
-still says so, with a way to clear it, and shows nothing else: one message at a time. An app's own
+still says so, with a way to clear it, and shows nothing else: one message at a time. While a
+search matches nothing the New row is away too: a new row wouldn't match either. An app's own
 empty state goes above "Add row" (ViewHost's `empty`), not over the view. *(2026-11-20, from the catalog's empty Projects
 page.)*
 
