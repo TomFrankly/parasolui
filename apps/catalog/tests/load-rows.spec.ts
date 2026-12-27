@@ -139,7 +139,7 @@ test.beforeAll(async () => {
 	const file = Buffer.from(ndjson(ROWS))
 	writeFileSync(join(data, 'works.ndjson'), file)
 	firstPiece = file.subarray(0, Math.ceil(file.length / 40)).toString().split('\n').length - 1
-	site = await serve(dist, data)
+	site = await serve(dist, data, { smallest: true })
 })
 test.afterAll(async () => {
 	await site?.close()

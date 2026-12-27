@@ -65,16 +65,19 @@ const brotli = promisify(brotliCompress)
 /**
  * Serves a build, and `data` at `dataAt` (/data/), brotli-compressed when the browser accepts it, as
  * a static host would: a folder's index.html, a folder's address without its `/` sent to it with
- * one, and anything else a 404 (with the nearest 404.html, if the build has one). The build's files
- * get the strongest setting, as a build step would precompress them; data files a lighter one, as a
- * server compressing them once would. Each file is compressed once and kept, so a warm-up visit
- * keeps compression time out of the measured ones.
+ * one, and anything else a 404 (with the nearest 404.html, if the build has one). Each file is
+ * compressed once and kept, so a warm-up visit keeps compression time out of the measured ones.
+ *
+ * `smallest` is for a spec that measures sizes or load times: the build's files get the strongest
+ * setting, as a build step would precompress them (data files a lighter one, as a server compressing
+ * them once would). That takes seconds for an app's main file on its first visit, so without it they
+ * get a quick setting.
  *
  * A data file asked for with `?pieces=<n>&gap=<ms>` comes in n pieces, uncompressed: the first at
  * once, the rest only once `release()` is called, `gap` ms apart (0: all together). A spec picks
  * when the rows arrive and how fast, rather than leaving it to the machine.
  */
-export async function serve(dist: string, data?: string, { dataAt = '/data/' } = {}) {
+export async function serve(dist: string, data?: string, { dataAt = '/data/', smallest = false } = {}) {
 	const packed = new Map<string, Promise<Buffer>>()
 	let opened!: () => void
 	let gate = new Promise<void>((r) => (opened = r))
@@ -133,7 +136,7 @@ export async function serve(dist: string, data?: string, { dataAt = '/data/' } =
 		const ask = new URLSearchParams((req.url ?? '').split('?')[1] ?? '')
 		if (data && file.startsWith(normalize(data + sep)) && ask.has('pieces')) return paced(res, body, Number(ask.get('pieces')), Number(ask.get('gap') ?? 0))
 		if (!PACKED.has(ext) && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
-			const quality = file.startsWith(dist) ? constants.BROTLI_MAX_QUALITY : 9
+			const quality = !file.startsWith(dist) ? 9 : smallest ? constants.BROTLI_MAX_QUALITY : 4
 			if (!packed.has(file)) packed.set(file, brotli(body, { params: { [constants.BROTLI_PARAM_QUALITY]: quality, [constants.BROTLI_PARAM_SIZE_HINT]: body.length } }))
 			body = await packed.get(file)!
 			res.setHeader('Content-Encoding', 'br')
