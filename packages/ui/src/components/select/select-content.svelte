@@ -93,7 +93,7 @@
 	>
 		<SelectPrimitive.Viewport
 			class={cn(
-				"h-(--bits-select-anchor-height) w-full scroll-my-1 overscroll-contain"
+				"h-(--bits-select-anchor-height) w-full scroll-my-1 overscroll-none"
 			)}
 			{@attach listFade()}
 			{@attach revealHighlighted}

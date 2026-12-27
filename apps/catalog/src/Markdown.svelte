@@ -113,6 +113,7 @@
 		font-family: var(--parasol-font-mono);
 		font-size: var(--parasol-type-label);
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		tab-size: 2;
 	}
 	.md pre :global(code) {

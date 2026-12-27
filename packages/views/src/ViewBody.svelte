@@ -104,6 +104,10 @@
 		--dv-settings-gutter: var(--parasol-space-4);
 		--dv-settings-pad: var(--parasol-space-3);
 	}
+	/* On a phone, the list's there: 4px and the row's 12. */
+	:global([data-phone] [data-stacked]) .dv-body > :global(.dv-settings) {
+		--dv-settings-gutter: var(--parasol-space-1);
+	}
 	.dv-layout {
 		position: relative;
 		flex: 1;

@@ -2265,12 +2265,14 @@ pane. A rubber-band on a trackpad makes the whole app wobble like a web page.
 **Do:** use DesktopShell with `fill="window"`: while it is mounted it sets `overflow: hidden`,
 `overscroll-behavior: none` and `height: 100%` on html and body. The app's root stylesheet says the
 same (`html, body { height: 100%; overflow: hidden; overscroll-behavior: none }`), so the first
-paint is right too. DockPane keeps its grip inside the window when shut. A document page meant to
+paint is right too. A pane that scrolls stops dead at its ends: `overscroll-behavior: none` on the
+axis it scrolls (`contain` still stretches on iOS). DockPane keeps its grip inside the window when shut. A document page meant to
 scroll (a docs site) is not an app root; it says so with a `root-ok: <reason>` comment.
 
 **Enforced by:** `parasol-check` (`locked-root`, which warns and never fails a run), in any repo: a
 root stylesheet that makes html or body fill the window without `overflow: hidden` and
-`overscroll-behavior: none`.
+`overscroll-behavior: none`. And `scroll-bounce`, which warns too: a rule with `overflow: auto` or
+`scroll` that sets no `overscroll-behavior`, or `contain`.
 
 ## 96. A double-click opens a picture large, unless the picture stands for a row
 

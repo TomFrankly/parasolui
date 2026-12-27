@@ -75,14 +75,14 @@ test('a row page on a phone puts each label over its value', async ({ page }) =>
 	expect(value.y).toBeGreaterThanOrEqual(label.y + label.height - 1)
 })
 
-test('a row page’s text has 24px at each side on a phone', async ({ page }) => {
+test('a row page’s text has 16px at each side on a phone', async ({ page }) => {
 	await views(page)
 	await openRow(page).tap()
 	const column = page.locator('.dv-inner', { has: page.getByTestId('page-properties') })
 	for (const width of PHONE_WIDTHS) {
 		await page.setViewportSize({ width, height: 844 })
-		await expect(column).toHaveCSS('padding-left', '24px')
-		await expect(column).toHaveCSS('padding-right', '24px')
+		await expect(column).toHaveCSS('padding-left', '16px')
+		await expect(column).toHaveCSS('padding-right', '16px')
 	}
 	// Past the phone breakpoint it grows with the page again.
 	await page.setViewportSize({ width: 1000, height: 844 })
@@ -680,7 +680,7 @@ for (const [place, open] of Object.entries(EDITORS)) {
 }
 
 test('a row page’s values start under their labels at every phone width', async ({ page }) => {
-	for (const width of [320, 375, 390, 402, 430]) {
+	for (const width of [320, 375, 390, 402, 430, 440]) {
 		await page.setViewportSize({ width, height: 844 })
 		await views(page)
 		await openRow(page).tap()
@@ -1524,7 +1524,7 @@ test('no scroller keeps room for a scrollbar: a page’s cover reaches both edge
 	await expect(page.locator('.dv-inner').last()).toBeVisible()
 	expect(await kept()).toEqual([])
 	const [start, end] = await sides(page.locator('.dv-title-field').last(), '.dv-page')
-	expect([start, end]).toEqual([24, 24])
+	expect([start, end]).toEqual([16, 16])
 	await page.goto('/#/solo/part:listpane')
 	const row = page.locator('.parasol-list-row').first()
 	await expect(row).toBeVisible()
@@ -1568,9 +1568,9 @@ test('the view toolbar fits a phone in one line of 44px controls, one of them fo
 		await page.keyboard.press('Escape')
 		await expect(page.getByRole('menu')).toHaveCount(0)
 	}
-	for (const width of [320, 375, 440]) {
+	for (const width of [320, 355, 440]) {
 		await page.setViewportSize({ width, height: 800 })
-		await expect(bar).toHaveAttribute('data-step', width === 320 ? '5' : width === 375 ? '4' : '3')
+		await expect(bar).toHaveAttribute('data-step', width === 320 ? '5' : width === 355 ? '4' : '3')
 		// One button for the views: every view, then the current view's own items.
 		await expect(page.getByTestId('view-tabs').getByRole('button', { name: /All features/ })).toHaveCount(1)
 		await page.getByTestId('view-options').tap()
@@ -1746,6 +1746,7 @@ for (const how of ['shortens the page', 'lies over the page'] as const) {
 		const text = page.locator('.dv-page .ProseMirror')
 		await text.locator(':scope > *').last().tap()
 		await expect(text).toBeFocused()
+		await expect(page.locator('[data-keyboard-toolbar]')).toBeVisible()
 		await page.keyboard.press('ControlOrMeta+End')
 		const { width, height } = page.viewportSize()!
 		if (how === 'shortens the page') await page.setViewportSize({ width, height: height - 320 })
@@ -2016,4 +2017,35 @@ test('the site on a phone: every demo’s bars stay inside its frame, and the la
 		await server.close()
 		removeBuild(dist)
 	}
+})
+
+test('the settings panel and a list’s rows start their text 16px in on a phone', async ({ page }) => {
+	await views(page)
+	const inset = (el: Locator) => el.evaluate((el) => {
+		const range = document.createRange()
+		range.selectNodeContents(el)
+		return Math.round(range.getBoundingClientRect().left - el.closest('.dv-body, .dv-list')!.getBoundingClientRect().left)
+	})
+	await page.getByTestId('settings-toggle').first().tap()
+	await expect.poll(() => inset(page.locator('.dv-settings-title'))).toBe(16)
+	expect(await inset(page.locator('[data-settings-row]').first())).toBe(16)
+})
+
+// iOS pulls about a box that is one pixel over on an axis, and overscroll-behavior on the axis it does
+// scroll doesn't stop it: markScrolls shuts that axis.
+test('a wide table a pixel too tall can’t be dragged down', async ({ page }) => {
+	await views(page)
+	const table = page.locator('.dv-scroll[role], .dv-table .dv-scroll, .dv-scroll.parasol-scroll-inset').first()
+	await expect(table).toHaveAttribute('data-scrolls-x')
+	// Its own height set a pixel short of what it holds.
+	const over = (px: number) => table.evaluate((el, px) => {
+		el.style.height = 'auto'
+		el.style.maxHeight = 'none'
+		el.style.height = `${el.scrollHeight - px}px`
+	}, px)
+	await over(1)
+	await expect(table).toHaveCSS('overflow-y', 'hidden')
+	await over(100)
+	await expect(table).toHaveCSS('overflow-y', 'auto')
+	await expect(table).toHaveCSS('overscroll-behavior-y', 'none')
 })

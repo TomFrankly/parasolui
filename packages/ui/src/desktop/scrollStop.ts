@@ -81,16 +81,36 @@ export function scrollStop(set?: (on: boolean) => void) {
  */
 export function markScrolls() {
 	return (el: HTMLElement) => {
+		const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+		const was = { x: el.style.overflowX, y: el.style.overflowY }
+		const held = { x: false, y: false }
+		const hold = (axis: 'x' | 'y', on: boolean) => {
+			if (held[axis] === on) return
+			held[axis] = on
+			el.style[axis === 'x' ? 'overflowX' : 'overflowY'] = on ? 'hidden' : was[axis]
+		}
 		const check = () => {
 			const style = getComputedStyle(el)
-			el.toggleAttribute('data-scrolls-x', /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1)
-			el.toggleAttribute('data-scrolls-y', /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1)
+			// An axis held below was free to scroll before it was held.
+			const free = { x: held.x || /auto|scroll/.test(style.overflowX), y: held.y || /auto|scroll/.test(style.overflowY) }
+			const x = free.x && el.scrollWidth > el.clientWidth + 1
+			const y = free.y && el.scrollHeight > el.clientHeight + 1
+			el.toggleAttribute('data-scrolls-x', x)
+			el.toggleAttribute('data-scrolls-y', y)
+			// An axis one pixel over (a fraction, rounded up) has nothing to scroll, yet iOS pulls the whole
+			// box about on it: a table of four rows came down under a finger. Shut while that's so, a drag
+			// there goes on to the page.
+			if (!touch) return
+			hold('x', free.x && !x && el.scrollWidth > el.clientWidth)
+			hold('y', free.y && !y && el.scrollHeight > el.clientHeight)
 		}
 		// Only its own children: a change deeper down that moves the extent resizes one of them, and
 		// watching every change below would read layout on each hover button a row puts up.
 		const stop = watchScroll(el, check, false)
 		return () => {
 			stop()
+			hold('x', false)
+			hold('y', false)
 			el.removeAttribute('data-scrolls-x')
 			el.removeAttribute('data-scrolls-y')
 		}

@@ -666,6 +666,13 @@
 			--dv-column-pad: var(--parasol-space-6);
 		}
 	}
+	/* Under a finger there is no grip to make room for (editor-doc.css hides it): 16px, as on a phone's other screens. */
+	@media (max-width: 719.98px) and (hover: none) and (pointer: coarse) {
+		.dv-page {
+			--dv-column-pad: var(--parasol-space-4);
+			--dv-paper-pad: var(--parasol-space-4);
+		}
+	}
 	/* Without margins: a small inset round the text, top and sides. */
 	.dv-page.bare {
 		--dv-column-pad: var(--parasol-space-3);

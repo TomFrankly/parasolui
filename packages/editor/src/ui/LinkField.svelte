@@ -216,7 +216,7 @@
 		{:else}
 			<div
 				bind:this={list}
-				class="flex max-h-72 flex-col overflow-y-auto overscroll-contain"
+				class="flex max-h-72 flex-col overflow-y-auto overscroll-none"
 				{...listboxProps({ id: listId, label: 'Links' })}
 				tabindex="-1"
 				{@attach pointerIntent({ onhover: (row) => (active = Number(row.dataset.index)), resetOn: shown })}

@@ -97,4 +97,32 @@ describe('markScrolls', () => {
 		markScrolls()(el)
 		expect(el.hasAttribute('data-scrolls-y')).toBe(false)
 	})
+
+	it('on touch, shuts an axis that is a pixel over, and opens it again once there is more to scroll', async () => {
+		vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }))
+		const el = document.createElement('div')
+		el.style.overflowX = 'auto'
+		el.style.overflowY = 'auto'
+		let tall = 101
+		Object.defineProperty(el, 'clientHeight', { value: 100 })
+		Object.defineProperty(el, 'scrollHeight', { get: () => tall })
+		Object.defineProperty(el, 'clientWidth', { value: 200 })
+		Object.defineProperty(el, 'scrollWidth', { value: 900 })
+		document.body.append(el)
+		const change = async (to: number) => {
+			tall = to
+			el.append(document.createElement('p'))
+			await new Promise((r) => setTimeout(r))
+		}
+		const stop = markScrolls()(el)
+		expect([el.style.overflowX, el.style.overflowY]).toEqual(['auto', 'hidden'])
+		await change(400)
+		expect(el.style.overflowY).toBe('auto')
+		expect(el.hasAttribute('data-scrolls-y')).toBe(true)
+		await change(101)
+		expect(el.style.overflowY).toBe('hidden')
+		stop()
+		expect(el.style.overflowY).toBe('auto')
+		vi.unstubAllGlobals()
+	})
 })

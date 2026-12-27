@@ -88,7 +88,7 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 	}
 	.row {
 		display: flex;

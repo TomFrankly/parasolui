@@ -582,7 +582,7 @@
 	/* An upright phone's page is a little wider than that with no scrollbar's room taken from it:
 	   still each label over its value, as DetailFields stacks them. */
 	@media (pointer: coarse) {
-		@container parasol-fields (max-width: 28em) {
+		@container parasol-fields (max-width: 30em) {
 			.dv-props :global(.parasol-fields dl) {
 				grid-template-columns: minmax(0, 1fr);
 			}

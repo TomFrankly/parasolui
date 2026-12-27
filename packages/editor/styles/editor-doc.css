@@ -303,6 +303,7 @@
    them, Shift+arrows, a grip's row or column) get the selection tint. */
 .pm-doc .pm-table {
 	overflow-x: auto;
+	overscroll-behavior-x: none;
 	overflow-y: hidden;
 	max-width: 100%;
 	padding-block: var(--parasol-space-1);
@@ -661,6 +662,7 @@
 	border-radius: 0 0 var(--parasol-radius-6) var(--parasol-radius-6);
 	background: none;
 	overflow-x: auto;
+	overscroll-behavior-x: none;
 	tab-size: 2;
 }
 .pm-doc .pm-code-block > pre > code {

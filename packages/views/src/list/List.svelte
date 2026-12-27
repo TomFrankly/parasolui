@@ -544,13 +544,18 @@
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;
-		--dv-side: var(--parasol-space-4);
+		/* The least room at the sides. On a phone 4px: a row's own 12 brings its text 16px in. */
+		--dv-side-min: var(--parasol-space-4);
+		--dv-side: var(--dv-side-min);
 		padding-block: var(--parasol-space-3) var(--parasol-space-6);
 		padding-inline: var(--dv-side) calc(var(--dv-side) - var(--dv-gutter, 0px));
 	}
+	:global([data-phone]) .dv-list {
+		--dv-side-min: var(--parasol-space-1);
+	}
 	/* ListRows.column: as wide as the column at most, the room left over split between the sides. */
 	.dv-list.column {
-		--dv-side: max(var(--parasol-space-4), (100% - var(--parasol-list-column, 44rem)) / 2);
+		--dv-side: max(var(--dv-side-min), (100% - var(--parasol-list-column, 44rem)) / 2);
 	}
 	/* An age ("10m", "3d") needs little of the room a date keeps, so the title gets it. */
 	.dv-list.ages {

@@ -62,7 +62,7 @@
 	min-width: 0;
 	max-width: none;
 	max-height: 100%;
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 	/* The screen's own corner less the gap, where the screen has round corners (a Home indicator comes with them). */
 	border-radius: max(calc(var(--parasol-radius-12) * 2), min(calc(env(safe-area-inset-bottom, 0px) * 1.4), var(--parasol-space-12)));
 	padding-top: 0;

@@ -1293,6 +1293,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		padding: var(--parasol-inset);
 	}
@@ -1300,6 +1301,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		padding: var(--parasol-space-2) var(--parasol-space-1) var(--parasol-space-2) var(--parasol-space-2);
 	}

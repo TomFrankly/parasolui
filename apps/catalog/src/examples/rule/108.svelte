@@ -25,6 +25,7 @@
 		width: 100%;
 		resize: none;
 		overflow-y: scroll;
+		overscroll-behavior-y: none;
 		padding: var(--parasol-space-2);
 		border: 1px solid var(--border);
 		border-radius: var(--parasol-radius-8);

@@ -361,6 +361,8 @@ design-rules.md says how they nest: `gap < inset ≤ section gap ≤ page pad`.
 | `--parasol-gutter` | Between chrome (a header, a table's first column) and the window edge. Never above the page pad | 12px | 24px |
 | `--parasol-row-h` | Height of a list, table or nav row (a size, not a gap) | 32px | 32px |
 
+On a phone, `DesktopShell` sets `--parasol-page-pad` and `--parasol-gutter` to 16px at every density.
+
 `packages/tokens/build/density.test.ts` checks the order for both densities.
 
 ### Bar and control sizes

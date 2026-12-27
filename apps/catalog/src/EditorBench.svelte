@@ -149,6 +149,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-6);
 	}
 	/* `shell=1`: the page shell scrolls itself, a window tall, with the results beside it. */

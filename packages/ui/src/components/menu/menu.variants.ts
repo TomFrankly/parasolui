@@ -108,7 +108,7 @@ export const menuShortcutClass =
  * takes the inset with `menuPartClass`. A surface that scrolls as a whole (Select, DropdownMenu)
  * already has its scrollbar at the edge and needs none of this.
  */
-export const menuScrollClass = 'min-h-0 overflow-y-auto overscroll-contain px-(--parasol-menu-item-inset)'
+export const menuScrollClass = 'min-h-0 overflow-y-auto overscroll-none px-(--parasol-menu-item-inset)'
 
 /** Add after `menuSurfaceClass` on a surface whose list scrolls inside it (`menuScrollClass`). */
 export const menuSplitSurfaceClass = 'px-0'
