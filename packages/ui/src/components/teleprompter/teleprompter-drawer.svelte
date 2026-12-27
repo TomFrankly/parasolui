@@ -153,6 +153,7 @@
 		width: min(calc(var(--parasol-space-12) * 15), 100%);
 		max-height: 70%;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-3) var(--parasol-space-5) var(--parasol-space-5);
 		border: 1px solid var(--tp-line-colour);
 		border-bottom: 0;

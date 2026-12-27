@@ -233,12 +233,14 @@
 	.editor {
 		height: 100%;
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 	.mount {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--parasol-space-1);
 		overflow: auto;
+		overscroll-behavior: none;
 	}
 	.two {
 		display: flex;
@@ -252,6 +254,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding-bottom: 100dvh;
 	}
 	.embed {

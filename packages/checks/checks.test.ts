@@ -646,6 +646,26 @@ describe('toolbar-fit', async () => {
 	})
 })
 
+describe('scroll-bounce', async () => {
+	const { scrollBounce } = await import('./src/layout.mjs')
+	const lines = (text: string, file = 'src/app.css') => scrollBounce(file, text).map((f: { line: number }) => f.line)
+	it('flags a scrolling box that says nothing of its ends, and contain', () => {
+		expect(lines('.a {\n\toverflow-y: auto;\n}')).toEqual([1])
+		expect(lines('.a { color: red }\n.b .c {\n\toverflow: hidden scroll;\n}')).toEqual([2])
+		expect(lines('.a { overflow: auto; overscroll-behavior: contain }')).toEqual([1])
+		expect(lines('<ul class="overflow-y-auto overscroll-contain"></ul>', 'src/A.svelte')).toEqual([1])
+		expect(lines('@media print { .a { overflow: auto } }')).toEqual([1])
+	})
+	it('passes a box whose ends are set here or in another rule, a clip, the root and bounce-ok', () => {
+		expect(lines('.a { overflow: auto; overscroll-behavior: none }')).toEqual([])
+		expect(lines('.a { overflow-y: auto; overscroll-behavior-y: var(--parasol-overscroll, none) }')).toEqual([])
+		expect(lines('.a:global([data-scrolls-y]) { overscroll-behavior-y: none }\n.a { overflow: auto }')).toEqual([])
+		expect(lines('.a { overflow: hidden }\nhtml { overflow-y: scroll }')).toEqual([])
+		expect(lines('/* bounce-ok: a picture of a phone */\n.a { overflow: auto }')).toEqual([])
+		expect(lines('.a { overflow: auto }', 'tests/fixture.css')).toEqual([])
+	})
+})
+
 describe('locked-root', async () => {
 	const { analyze } = await import('./src/lints.mjs')
 	const hits = (text: string, file = 'src/app.css') => analyze(file, text).filter((f: { lint: string }) => f.lint === 'locked-root')

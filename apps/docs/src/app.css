@@ -24,6 +24,7 @@ body {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	scrollbar-gutter: stable;
 }
 .docs-top {
@@ -56,7 +57,7 @@ body {
 	overflow-y: auto;
 	padding: var(--parasol-space-5) var(--parasol-space-4) var(--parasol-space-12);
 	border-right: 1px solid var(--border);
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 }
 /* The nav's top: Search docs across its width, then the agents' index (PostShiba's). */
 .docs-side-top {
@@ -168,6 +169,7 @@ body {
 	box-sizing: border-box;
 	height: calc(100dvh - var(--parasol-space-12));
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	padding: var(--parasol-space-8) var(--parasol-space-5) var(--parasol-space-8) 0;
 }
 .docs-on-page {
@@ -235,6 +237,7 @@ body {
 	width: var(--container-3xs);
 	max-height: min(var(--container-md), 70dvh);
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 }
 
 /* The phone's page bar under the header (TJF's): the pages on the left, as the section and the page

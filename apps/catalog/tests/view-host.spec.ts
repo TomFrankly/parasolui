@@ -14,7 +14,8 @@ async function openView(page: Page, name: string) {
 	await page.locator('.parasol-desktop').getByText(name, { exact: true }).first().click()
 }
 
-const openNth = async (page: Page, n: number) => page.getByTestId('list-item').nth(n).dblclick({ position: { x: 300, y: 30 } })
+/** In the row's own padding, over its title: lower down, a value may sit there, and a click on one opens its editor. */
+const openNth = async (page: Page, n: number) => page.getByTestId('list-item').nth(n).dblclick({ position: { x: 300, y: 5 } })
 
 test('the open row is in the address, and Back and Forward close and reopen it', async ({ page }) => {
 	await openView(page, 'Feature list')

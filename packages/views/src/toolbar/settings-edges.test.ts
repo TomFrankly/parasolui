@@ -26,4 +26,9 @@ describe('the settings panel’s edges', () => {
 		expect(body).toMatch(/\[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-4\);\s*--dv-settings-pad: var\(--parasol-space-3\);/)
 		expect(body).not.toMatch(/--dv-settings-field-inset/)
 	})
+	it('are 16px on a phone, as the list’s rows are there', () => {
+		const list = readFileSync(resolve(__dirname, '../list/List.svelte'), 'utf8')
+		expect(body).toMatch(/\[data-phone\] \[data-stacked\]\) \.dv-body > :global\(\.dv-settings\) \{[^}]*--dv-settings-gutter: var\(--parasol-space-1\);/)
+		expect(list).toMatch(/\[data-phone\]\) \.dv-list \{[^}]*--dv-side-min: var\(--parasol-space-1\);/)
+	})
 })

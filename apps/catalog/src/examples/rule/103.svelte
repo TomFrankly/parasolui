@@ -60,6 +60,7 @@
 		flex: 1 1 0;
 		min-width: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(calc(var(--parasol-space-12) * 1.25), 1fr));
 		align-content: start;

@@ -62,6 +62,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.row {
 		display: flex;

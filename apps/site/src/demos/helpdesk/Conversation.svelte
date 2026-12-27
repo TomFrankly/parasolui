@@ -346,6 +346,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		padding: var(--parasol-inset) var(--parasol-inset) var(--parasol-section-gap);
 	}

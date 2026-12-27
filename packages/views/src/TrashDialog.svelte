@@ -82,6 +82,7 @@
 		flex-direction: column;
 		max-height: 60vh;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 	.dv-trash-row {
 		display: flex;

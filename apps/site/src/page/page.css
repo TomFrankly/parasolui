@@ -705,6 +705,7 @@ body {
 .lp-theme-list {
 	position: relative;
 	overflow-y: auto;
+	overscroll-behavior-y: none;
 	padding: 4px 8px 8px;
 	border-left: 1px solid var(--lp-line);
 }
@@ -1382,6 +1383,7 @@ body {
 	margin: 16px 0 0;
 	padding: 12px 14px;
 	overflow-x: auto;
+	overscroll-behavior-x: none;
 	border: 1px solid var(--lp-line);
 	border-radius: calc(8px + var(--lp-round));
 	font: 12px/18px ui-monospace, 'SF Mono', Menlo, monospace;
@@ -1727,6 +1729,7 @@ body {
 	.lp-demos {
 		display: flex;
 		overflow-x: auto;
+		overscroll-behavior-x: none;
 		margin: 16px calc(-1 * var(--lp-gut)) -4px;
 		padding: 4px var(--lp-gut);
 		scroll-padding: 0 var(--lp-gut);
@@ -2307,8 +2310,11 @@ body {
 	/* Back's room at the bar's start: the bar's inset, Back and a gap. */
 	--lp-x-room: 96px;
 }
+/* Full screen, an example is an app: the page under it neither scrolls nor bounces, and a list in it stops at its ends. */
 html[data-lp-expanded] {
 	overflow: hidden;
+	overscroll-behavior: none;
+	--parasol-embed-overscroll: none;
 }
 /* With a scroll bar that takes room: it stays, with nothing to scroll, and the page is held at its
    offset. (A kept gutter isn't enough: Chromium drops a styled scroll bar's gutter once the page's

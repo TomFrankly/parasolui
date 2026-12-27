@@ -409,6 +409,7 @@
 		min-height: 0;
 		margin: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 		font-family: var(--parasol-font-mono);

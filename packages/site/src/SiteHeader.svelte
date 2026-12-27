@@ -198,6 +198,7 @@
 		.parasol-site-links {
 			min-width: 0;
 			overflow-x: auto;
+			overscroll-behavior-x: none;
 			scrollbar-width: none;
 		}
 		.parasol-site-link {

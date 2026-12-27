@@ -265,6 +265,7 @@
 		gap: var(--parasol-space-4);
 		padding: 0 var(--parasol-inset) var(--parasol-space-4);
 		overflow: auto;
+		overscroll-behavior: var(--parasol-overscroll, none);
 		min-height: 0;
 	}
 	.shell-note {

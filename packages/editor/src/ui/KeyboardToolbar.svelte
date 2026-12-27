@@ -187,7 +187,7 @@
 	/* The row scrolls sideways under a finger; its scrollbar would sit on the tools. */
 	.pm-keyboard-row {
 		scrollbar-width: none;
-		overscroll-behavior-x: contain;
+		overscroll-behavior-x: none;
 		touch-action: pan-x;
 	}
 	.pm-keyboard-row::-webkit-scrollbar {

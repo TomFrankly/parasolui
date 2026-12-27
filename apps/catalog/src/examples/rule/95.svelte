@@ -60,6 +60,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		margin: 0;
 		padding: var(--parasol-space-1) var(--parasol-space-2);
 		list-style: none;

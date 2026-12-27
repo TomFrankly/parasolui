@@ -414,10 +414,17 @@
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
 	}
+	/* A phone's sides are 16px at every density, as its apps' are: a wider density's 24 and 40 are a
+	   desktop's, and take a fifth of a phone's width. */
+	.parasol-desktop-shell[data-phone] {
+		--parasol-gutter: var(--parasol-space-4);
+		--parasol-page-pad: var(--parasol-space-4);
+	}
 	/* Inside a larger page, a swipe that reaches the end of a list carries on scrolling that page
-	   (ListPane and SourceGrid read this). */
+	   (ListPane and SourceGrid read this). A page that holds still under it, showing the shell full
+	   screen, sets --parasol-embed-overscroll: none. */
 	.parasol-desktop-shell[data-embedded] {
-		--parasol-overscroll: auto;
+		--parasol-overscroll: var(--parasol-embed-overscroll, auto);
 	}
 	.parasol-desktop-shell[data-fill='window'] {
 		position: fixed;

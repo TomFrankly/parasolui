@@ -40,5 +40,6 @@
 		color: var(--card-foreground);
 		font-size: var(--parasol-type-body);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 	}
 </style>

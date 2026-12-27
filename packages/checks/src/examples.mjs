@@ -177,6 +177,11 @@ export const EXAMPLES = {
 		bad: `html,\nbody {\n\tmargin: 0;\n\theight: 100%;\n}`,
 		good: `html,\nbody {\n\tmargin: 0;\n\theight: 100%;\n\toverflow: hidden;\n\toverscroll-behavior: none;\n}`,
 	},
+	'scroll-bounce': {
+		file: 'Results.svelte',
+		bad: `<ul class="results">…</ul>\n\n<style>\n\t.results {\n\t\toverflow-y: auto;\n\t}\n</style>`,
+		good: `<ul class="results">…</ul>\n\n<style>\n\t.results {\n\t\toverflow-y: auto;\n\t\toverscroll-behavior-y: none;\n\t}\n</style>`,
+	},
 	'pane-bar-height': {
 		file: 'StatusBar.svelte',
 		bad: `<footer class="status">…</footer>\n\n<style>\n\t.status {\n\t\tdisplay: flex;\n\t\talign-items: center;\n\t\tmin-height: calc(var(--parasol-control-h-md) + var(--parasol-inset) / 2);\n\t}\n</style>`,
