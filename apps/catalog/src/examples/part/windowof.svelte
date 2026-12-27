@@ -67,6 +67,7 @@
 	}
 	.scroller {
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		border-radius: var(--parasol-radius-8);
 		background: var(--background);
 	}

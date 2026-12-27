@@ -4,10 +4,6 @@
 		"hover-over-selected": {
 			"packages/ui/src/desktop/DataTable.svelte": 1
 		},
-		"layout-transition": {
-			"packages/ui/src/components/toast/toast.svelte": 1,
-			"packages/ui/src/desktop/DockPane.svelte": 1
-		},
 		"virtualize": {
 			"apps/catalog/src/pages/Foundation.svelte": 1
 		},

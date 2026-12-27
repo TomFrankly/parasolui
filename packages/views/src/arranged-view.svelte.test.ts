@@ -11,7 +11,7 @@ import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { QuerySource, type QueryTransport } from './sources/query.svelte'
 import { ViewModel } from './view-model.svelte'
-import { answerFromSource, makeView, type Field, type QueryRequest, type ViewKind } from './core'
+import { answerFromSource, makeView, type Field, type QueryRequest, type Value, type ViewConfig, type ViewKind } from './core'
 import { loadAll } from './load-all'
 
 beforeAll(loadAll)
@@ -173,6 +173,89 @@ describe('a source that arranges', () => {
 		expect(g.find((x) => x.key === 'todo')!.rows).not.toContain(first)
 		expect(g.find((x) => x.key === 'done')!.rows[0]).toBe(first)
 		expect(g.find((x) => x.key === 'done')!.total).toBe(201)
+		stop()
+	})
+
+	it('a value written has only its own row read again for the groups, and each group keeps the list it had', async () => {
+		const { s } = source()
+		const vm = new ViewModel(s, makeView(s.fields, { kind: 'board' }))
+		vm.view.group = { field: 'status', collapsed: [] }
+		const stop = $effect.root(() => {
+			$effect(() => void vm.result)
+		})
+		await settle()
+		await settle()
+		const lists = () => vm.result.groups!.map((g) => g.rows)
+		const [was, all] = [lists(), vm.result.rows]
+		const asked: string[] = []
+		const cell = s.cell.bind(s)
+		s.cell = (row, field) => (asked.push(`${row} ${field}`), cell(row, field))
+		const put = (row: string, fields: Record<string, Value>) => (s.applyChanges([{ row, op: 'put', fields }]), flushSync())
+		put('r3', { n: 99 })
+		expect(asked.length).toBeLessThan(5)
+		expect(lists().every((l, i) => l === was[i]) && vm.result.rows === all).toBe(true)
+		asked.length = 0
+		put('r3', { status: 'done' })
+		expect(asked.length).toBeLessThan(5)
+		expect(lists()[1]).toBe(was[1])
+		expect(lists()[2]).toEqual(['r3', ...was[2]])
+		stop()
+	})
+
+	it("reads the values again at each answer, over a source whose values don't say when they change", async () => {
+		const { s } = source()
+		const vm = new ViewModel(s, makeView(s.fields, { kind: 'board' }))
+		vm.view.group = { field: 'status', collapsed: [] }
+		const stop = $effect.root(() => {
+			$effect(() => void vm.result)
+		})
+		await settle()
+		await settle()
+		const values = new Map(vm.result.groups!.flatMap((g) => g.rows.map((id) => [id, g.key])))
+		s.cell = (row) => ({ value: values.get(row) ?? null, origin: 'typed' })
+		const rowsOf = (key: string) => vm.result.groups!.find((g) => g.key === key)!.rows
+		s.arranged = { ...s.arranged! }
+		flushSync()
+		expect(rowsOf('todo')[0]).toBe('r0')
+		values.set('r0', 'done')
+		s.arranged = { ...s.arranged! }
+		flushSync()
+		expect(rowsOf('todo')).not.toContain('r0')
+		expect(rowsOf('done')[0]).toBe('r0')
+		stop()
+	})
+
+	it('says what a view made that moment does, whatever is written, grouped or folded', async () => {
+		let seed = 7
+		const rnd = (n: number) => Math.floor(((seed = (seed * 48271) % 2147483647) / 2147483647) * n)
+		const { s } = source()
+		s.fields.push({ id: 'tags', name: 'Tags', type: 'multi', options: STATUS })
+		const view = $state(makeView(s.fields, { kind: 'board' }))
+		const vm = new ViewModel(s, view)
+		vm.view.group = { field: 'status', collapsed: [] }
+		const stop = $effect.root(() => {
+			$effect(() => void vm.result)
+		})
+		await settle()
+		for (let k = 0; k < 70; k++) {
+			const row = `r${rnd(80)}`
+			const steps: (() => unknown)[] = [
+				() => s.applyChanges([{ row, op: 'put', fields: { n: rnd(9) } }]),
+				() => s.applyChanges([{ row, op: 'put', fields: { status: [...STATUS.map((o) => o.id), null, 'gone'][rnd(5)] } }]),
+				() => s.applyChanges([{ row, op: 'put', fields: { due: ['2026-03-04', '2026-11-30', null][rnd(3)], tags: [['todo'], ['todo', 'done'], null][rnd(3)] } }]),
+				() => (vm.view.group = { field: ['status', 'due', 'tags', 'n', 'nothing'][rnd(5)], collapsed: rnd(3) ? [] : ['done'] }),
+				() => (vm.view.group!.dateBy = rnd(2) ? 'month' : 'relative'),
+				() => vm.view.group && Object.assign(s.fields[2], { options: STATUS.slice(0, 2 + rnd(2)) }),
+			]
+			const which = rnd(steps.length)
+			const step = steps[which]
+			step()
+			flushSync()
+			// While another grouping is asked for, the view keeps the rows it had: compared once it's there.
+			if (which > 2 || rnd(2)) await settle()
+			const plain = $state.snapshot(new ViewModel(s, structuredClone($state.snapshot(vm.view)) as ViewConfig).result)
+			expect($state.snapshot(vm.result), `step ${k} ${step}`).toEqual(plain)
+		}
 		stop()
 	})
 })

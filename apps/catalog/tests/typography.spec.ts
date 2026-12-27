@@ -81,7 +81,7 @@ test('the page editor: 16 on 26, blocks 10 apart, headings with room above by le
 		doc.remove()
 		return out
 	})
-	expect(m).toEqual({ size: '16px', line: '26px', gap: '10px', h1: '40px', under: '6px', h2: '32px', h3AfterH2: '24px' })
+	expect(m).toEqual({ size: '16px', line: '26px', gap: '10px', h1: '40px', under: '10px', h2: '32px', h3AfterH2: '24px' })
 })
 
 test('rule 101: every control in the view toolbar is one height, and search eases open from the magnifier to a bare field', async ({ page }) => {

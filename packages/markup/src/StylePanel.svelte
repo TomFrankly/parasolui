@@ -292,7 +292,7 @@
 			data-testid="markup-style-search"
 		/>
 	</div>
-	<div class="text-body min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="markup-style-body">
+	<div class="text-body min-h-0 flex-1 overflow-y-auto overscroll-none" data-testid="markup-style-body">
 		{#each groups as g (g.id)}
 			{@const props = g.props.filter((p) => found || shows(p, styling.values))}
 			{@const open = found ? true : isOpen(g)}

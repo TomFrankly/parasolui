@@ -95,7 +95,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<label class={['parasol-search', collapsible && 'bare']} in:grow={collapsible} {onfocusout}>
 		<ParasolIcon name="lucide:search" class={collapsible ? 'size-4' : 'size-3.5'} />
-		<input type="search" bind:this={input} bind:value {placeholder} {disabled} autocomplete="off" spellcheck="false" aria-label={label ?? placeholder} {onkeydown} />
+		<input class="parasol-field-text" type="search" bind:this={input} bind:value {placeholder} {disabled} autocomplete="off" spellcheck="false" aria-label={label ?? placeholder} {onkeydown} />
 		{#if value && !disabled}
 			<button
 				type="button"
@@ -130,8 +130,10 @@
 		background: transparent;
 		color: var(--subtle-foreground);
 		transition: border-color var(--parasol-duration-fast) ease-out;
-		&:not(.bare):hover {
-			border-color: var(--input-hover);
+		@media (hover: hover) {
+			&:not(.bare):hover {
+				border-color: var(--input-hover);
+			}
 		}
 		/* Opened from the icon: no box, only the magnifier and the caret (rule 101's crowded bar). */
 		&.bare {
@@ -160,9 +162,11 @@
 		color: var(--muted-foreground);
 		background: transparent;
 		cursor: pointer;
-		&:hover:not(:disabled) {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover:not(:disabled) {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 		&:focus-visible {
 			outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
@@ -181,9 +185,11 @@
 		border-radius: var(--parasol-radius-4);
 		color: var(--muted-foreground);
 		background: transparent;
-		&:hover {
-			background: var(--parasol-tint-hover);
-			color: var(--foreground);
+		@media (hover: hover) {
+			&:hover {
+				background: var(--parasol-tint-hover);
+				color: var(--foreground);
+			}
 		}
 	}
 	input {
@@ -202,10 +208,6 @@
 		}
 		&::-webkit-search-cancel-button {
 			display: none;
-		}
-		/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-		@media (pointer: coarse) {
-			font-size: max(1rem, var(--parasol-type-body));
 		}
 	}
 </style>

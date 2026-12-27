@@ -56,7 +56,7 @@
 		</div>
 		<div class="line">
 			<Button size="sm" variant="secondary">Archive</Button>
-			<ShortcutKeys keys="⌘E" />
+			<ShortcutKeys always keys="⌘E" />
 			<StatusBadge tone="ok" label="Synced" />
 		</div>
 	</div>

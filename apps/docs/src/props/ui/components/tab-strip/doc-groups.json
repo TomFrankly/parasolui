@@ -120,6 +120,14 @@
 			"description": "No tab bar while there's one group with one tab (or none)."
 		},
 		{
+			"name": "splitKey",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "⌘\\ (Ctrl+\\) splits the active group. False leaves the key to the app (its own Toggle Sidebar, say). Default: true."
+		},
+		{
 			"name": "canClose",
 			"kind": "prop",
 			"type": "(docs: Doc[]) => boolean | Promise<boolean>",

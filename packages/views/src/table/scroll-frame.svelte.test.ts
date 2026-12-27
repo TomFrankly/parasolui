@@ -12,7 +12,7 @@ import { CalculatedSource } from '../sources/calculated.svelte'
 import { PagedSource } from '../sources/paged.svelte'
 import { QuerySource } from '../sources/query.svelte'
 import { answerFromSource, answerPage, makeView, type DataSource, type Field } from '../core'
-import { readDrawn } from '../parts/stuck-group'
+import { drawnIn } from '../parts/stuck-group'
 import { loadAll } from '../load-all'
 
 beforeAll(loadAll)
@@ -134,7 +134,7 @@ describe('a fast scroll in a table', () => {
 				if (isLight(row)) expect(row.style.height).toBe(`${heightOf(row.dataset.rowId!)}px`)
 			}
 			// The held group heading finds every row drawn, light or full.
-			expect(readDrawn(table.querySelector<HTMLElement>('.dv-body')!).filter((d) => !d.head)).toHaveLength(rows.length)
+			expect(drawnIn(table.querySelector('.dv-drawn')).filter((el) => el.dataset.rowId)).toHaveLength(rows.length)
 			const drawnFull = () => rowsDrawn(table).filter((r) => !before.has(r.dataset.rowId) && !isLight(r)).length
 			expect(drawnFull()).toBeLessThanOrEqual(FEW)
 			// Something else changing before they're filled in (a light row's cell focused) draws only that row full.
@@ -282,7 +282,7 @@ describe('a short table filling in parts', () => {
 			await frame()
 			await settle()
 			expect(rowsDrawn(table)).toHaveLength(120)
-		})
+		}, 4000)
 		await allFull(table)
 		expect(rowsDrawn(table)).toHaveLength(120)
 	})

@@ -6,6 +6,8 @@
  */
 import type { MarkType, Node } from 'prosemirror-model';
 import type { Command, EditorState } from 'prosemirror-state';
+import { nodeAt } from '../../model/blocks';
+import { addMark, removeMark, setAttributes } from '../../model/together';
 import { noteColor } from './last';
 import { isBlockColor, isColor, type BlockColor, type ColorName } from './palette';
 
@@ -28,8 +30,8 @@ export const setColor =
 		if (dispatch) {
 			const tr = state.tr;
 			for (const { $from: a, $to: b } of ranges) {
-				tr.removeMark(a.pos, b.pos, type);
-				if (color) tr.addMark(a.pos, b.pos, type.create({ color }));
+				removeMark(tr, a.pos, b.pos, type);
+				if (color) addMark(tr, a.pos, b.pos, type.create({ color }));
 			}
 			dispatch(noteColor(tr, { mark, color }).scrollIntoView());
 		}
@@ -64,13 +66,9 @@ export const colorsAt = (state: EditorState) => ({
 export const setBlockColor =
 	(positions: number[], color: BlockColor | null): Command =>
 	(state, dispatch) => {
-		const blocks = positions.filter((pos) => 'color' in (state.doc.nodeAt(pos)?.attrs ?? {}));
+		const blocks = positions.filter((pos) => 'color' in (nodeAt(state.doc, pos)?.attrs ?? {}));
 		if (!blocks.length) return false;
-		if (dispatch) {
-			const tr = state.tr;
-			for (const pos of blocks) tr.setNodeAttribute(pos, 'color', color);
-			dispatch(tr);
-		}
+		if (dispatch) dispatch(setAttributes(state.tr, 'color', blocks.map((pos) => ({ pos, value: color }))));
 		return true;
 	};
 

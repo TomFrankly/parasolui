@@ -1,6 +1,6 @@
 <!--
   A side pane beside the main area (Obsidian's right sidebar: outline, properties, backlinks),
-  with rules for when there isn't room (after Bifocal's details pane). A DockPane underneath: drag its edge to resize, double-click to reset, `id`
+  with rules for when there isn't room. A DockPane underneath: drag its edge to resize, double-click to reset, `id`
   remembers its width and whether it's open, and its width eases open and shut (none under reduced
   motion).
 
@@ -9,7 +9,8 @@
     it floats over the main area's edge instead (DockPane `float`): its bar level with the main
     area's, not pushing or cropping it. The window opening it again never floats it.
   - Floating, it shuts with Escape (inside it, or with the keyboard still on its button), a click
-    anywhere in `within` outside it (the click goes on to what it hit), or its own Close (the app's:
+    anywhere in `within` outside it (the click goes on to what it hit; on a phone, where only a
+    strip of the main area is left, the strip is dimmed and the tap only shuts the pane), or its own Close (the app's:
     `children` is told `floating`, and the wrapper has `data-floating`, since a floating pane
     covers the button that opened it). The window widening docks it without shutting it; from then
     on a narrowing shuts it again.
@@ -82,6 +83,7 @@
 	/** It floats open now (DockPane's `data-floating` with `data-open`). */
 	let floating = $state(false)
 	let dock = $state<HTMLElement | null>(null)
+	let scrim = $state<HTMLElement>()
 	/** Set while DockPane itself opens or shuts it (the window, a drag, Escape), not someone's button. */
 	let byPane = false
 	const setOpen = (v: boolean) => {
@@ -136,12 +138,14 @@
 		}
 	}
 
-	// A click in the main area shuts a floating pane (Bifocal's), and goes on to what it clicked.
+	// A click in the main area shuts a floating pane, and goes on to what it clicked.
 	$effect(() => {
 		if (!floating) return
 		const area = within ?? dock?.parentElement?.closest('main') ?? document.documentElement
 		const down = (e: PointerEvent) => {
 			const t = e.target as Element | null
+			// The dimmed strip shuts it on the tap itself, once the finger is up, so nothing under it is pressed.
+			if (t === scrim) return
 			if (!t || !area.contains(t) || dock?.contains(t) || isToggle(t)) return
 			open = false
 		}
@@ -161,6 +165,9 @@
 	})
 </script>
 
+<!-- A phone's strip of the main area beside the floating pane: dimmed, and a tap on it shuts the pane, as Escape does. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div bind:this={scrim} class="parasol-side-scrim" data-on={floating || undefined} aria-hidden="true" onclick={() => (open = false)}></div>
 <DockPane {id} {side} {defaultSize} {min} {max} {room} {label} {onclosed} collapse float={floats} bind:open={() => !!open, setOpen} bind:size>
 	<div class="parasol-side-pane" data-floating={floating || undefined} {@attach watch}>
 		{@render children({ floating })}
@@ -168,6 +175,26 @@
 </DockPane>
 
 <style>
+	.parasol-side-scrim {
+		display: none;
+	}
+	@media (max-width: 719.98px) {
+		.parasol-side-scrim {
+			display: block;
+			position: absolute;
+			inset: 0;
+			/* Under the floating pane (DockPane's 3). */
+			z-index: 2;
+			background: var(--color-parasol-dialog-scrim);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity var(--parasol-duration-base) var(--parasol-ease-standard);
+		}
+		.parasol-side-scrim[data-on] {
+			opacity: 1;
+			pointer-events: auto;
+		}
+	}
 	.parasol-side-pane {
 		display: flex;
 		flex-direction: column;

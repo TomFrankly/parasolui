@@ -1,7 +1,7 @@
 // ↑ ↓ from a selected block, as in Notion: ↓ to the start of the next block, or that block
 // selected when it holds no text; ↑ to the end of the block above the same way. Before, the gap
 // cursor stopped between two pictures first (a caret drawn nowhere), and the next press went on.
-import { describe, it } from 'vitest';
+import { afterEach, describe, it, vi } from 'vitest';
 import type { EditorView } from 'prosemirror-view';
 import { check, doc, editorWith, expectDoc, h1, hr, img, page, p, press, quote, type Case } from '../testing';
 
@@ -32,6 +32,12 @@ describe('the browser’s reset of a selected block', () => {
 		const text = view.dom.querySelector('p')!.firstChild!;
 		getSelection()!.collapse(text, 0);
 	};
+	/** As the browser tells of it, some time after the focus (ProseMirror puts back a reset that comes with that). */
+	const told = () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
+		document.dispatchEvent(new Event('selectionchange'));
+	};
+	afterEach(() => void vi.useRealTimers());
 	it('a key finds the caret at the page’s start: the block stays selected, and ↓ goes on from it', () => {
 		const view = editorWith(doc(p('a'), img('one.png'), '<node>', img('two.png'), img('three.png')));
 		atStart(view);
@@ -40,6 +46,22 @@ describe('the browser’s reset of a selected block', () => {
 		atStart(view);
 		press(view, 'ArrowDown');
 		expectDoc(view, doc(p('a'), img('one.png'), img('two.png'), '<node>', img('three.png')));
+	});
+	it('the browser tells of it before the key: the block stays selected', () => {
+		const view = editorWith(doc(p('a'), img('one.png'), '<node>', img('two.png'), img('three.png')));
+		atStart(view);
+		told();
+		expectDoc(view, doc(p('a'), img('one.png'), '<node>', img('two.png'), img('three.png')));
+		press(view, 'ArrowDown');
+		expectDoc(view, doc(p('a'), img('one.png'), img('two.png'), '<node>', img('three.png')));
+	});
+	it('a key the browser moves the caret with (⌘↑, Home): the caret goes there', () => {
+		const view = editorWith(doc(p('ab'), img('one.png'), '<node>', img('two.png')));
+		view.focus();
+		press(view, 'Shift');
+		atStart(view);
+		told();
+		expectDoc(view, doc(p('<>ab'), img('one.png'), img('two.png')));
 	});
 	it('a press put the caret there: the key acts on it', () => {
 		const view = editorWith(doc(p('ab'), img('one.png'), '<node>', img('two.png')));

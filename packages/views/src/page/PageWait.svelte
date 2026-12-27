@@ -62,8 +62,8 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section class="dv-page-wait" tabindex="-1" aria-label="{title}, loading" aria-busy={!rowPages.error} data-testid="page-wait" {onkeydown} {@attach hold}>
-	<div class="dv-page-wait-bar">
-		{#if closes}<Button variant="ghost" size="icon-sm" aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
+	<div class="dv-page-wait-bar" data-stack-bar>
+		{#if closes}<Button variant="ghost" size="icon-sm" data-stack-back={back ? '' : undefined} aria-label={back ? 'Back' : 'Close'} onclick={() => vm.close()} data-testid="page-close" {@attach shellTooltip({ text: back ? 'Back (Esc)' : 'Close (Esc)' })}><ParasolIcon name={back ? 'lucide:chevron-left' : as === 'center' ? 'lucide:x' : as === 'page' ? 'lucide:arrow-left' : 'lucide:panel-right-close'} class={back ? 'size-5' : undefined} /></Button>{/if}
 	</div>
 	{#if rowPages.error}
 		<div class="dv-page-wait-column"><LoadFailed code={rowPages} what="This page" /></div>
@@ -112,10 +112,20 @@
 		margin: 0 auto;
 		padding: var(--parasol-space-8) var(--dv-column-pad);
 	}
+	@media (max-width: 719.98px) {
+		.dv-page-wait-column {
+			--dv-column-pad: var(--parasol-space-6);
+		}
+	}
+	@media (max-width: 719.98px) and (hover: none) and (pointer: coarse) {
+		.dv-page-wait-column {
+			--dv-column-pad: var(--parasol-space-4);
+		}
+	}
 	.dv-page-wait-row {
 		display: grid;
 		/* The properties' columns (ItemPage .dv-props). */
-		grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr);
+		grid-template-columns: 10rem minmax(0, 1fr);
 		gap: var(--parasol-space-3);
 	}
 </style>

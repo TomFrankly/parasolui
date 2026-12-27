@@ -1,18 +1,18 @@
 /**
  * The Help desk demo's made-up support inbox: Bramblewood, a fictional maker of a project planner,
  * its four agents, its customers and their conversations. Times are minutes before the page loaded,
- * so the inbox always reads as current. Every name and address here is invented.
+ * so the inbox always reads as current. Every name and address but Thomas Frank's name is invented.
  */
 
 export type Agent = { id: string; name: string }
 export const AGENTS: Agent[] = [
-	{ id: 'maya', name: 'Maya Ortiz' },
+	{ id: 'thomas', name: 'Thomas Frank' },
 	{ id: 'sam', name: 'Sam Whitfield' },
 	{ id: 'priya', name: 'Priya Nair' },
 	{ id: 'leo', name: 'Leo Brandt' },
 ]
 /** The agent using the demo: Assign to me, and the author of replies and notes. */
-export const ME = 'maya'
+export const ME = 'thomas'
 
 /** Name, email, plan. */
 export const CUSTOMERS: [string, string, string][] = [
@@ -43,9 +43,9 @@ export const RAW: Raw[] = [
 	['Can’t sign in after a password reset', 0, 'open', 'high', '', 'Account', 0, [
 		['c', 12, 'I reset my password this morning, but the sign-in page still says the password is wrong. I tried in two different browsers. Could you take a look?'],
 	]],
-	['Charged twice for March', 1, 'open', 'urgent', 'maya', 'Billing', 0, [
+	['Charged twice for March', 1, 'open', 'urgent', 'thomas', 'Billing', 0, [
 		['c', 95, 'My card was charged $48 twice on March 3. We only have one workspace. Please refund the extra charge.'],
-		['!maya', 80, 'The payment log shows two invoices: the second came from a retry after a timeout. Refund the second one and reply once it goes through.'],
+		['!thomas', 80, 'The payment log shows two invoices: the second came from a retry after a timeout. Refund the second one and reply once it goes through.'],
 	]],
 	['Calendar sync stopped working', 2, 'open', 'normal', 'sam', 'Sync, Bug', 0, [
 		['c', 3 * H, 'Since yesterday, tasks with due dates don’t show up in my calendar anymore. Nothing changed on my side.'],
@@ -64,9 +64,9 @@ export const RAW: Raw[] = [
 	['Invite link expired for a new teammate', 5, 'open', 'high', '', 'Account', 0, [
 		['c', 25, 'I invited a new designer on Friday, and today the link says it has expired. Can you send a new one, or tell me how to?'],
 	]],
-	['Upgrading to the Team plan', 6, 'waiting', 'normal', 'maya', 'Billing', 0, [
+	['Upgrading to the Team plan', 6, 'waiting', 'normal', 'thomas', 'Billing', 0, [
 		['c', 2 * D, 'We’re growing to six people. If we upgrade to Team now, do we pay the full month or only the rest of it?'],
-		['maya', 2 * D - 4 * H, 'Only the rest of it. We credit the unused part of your current plan, so the first Team invoice is smaller. Want me to switch it for you?'],
+		['thomas', 2 * D - 4 * H, 'Only the rest of it. We credit the unused part of your current plan, so the first Team invoice is smaller. Want me to switch it for you?'],
 	]],
 	['Attachments won’t upload on a tablet', 7, 'open', 'normal', '', 'Mobile, Bug', 0, [
 		['c', 4 * H, 'When I attach a photo to a task on my tablet, the progress bar fills and then the file disappears. It works fine on my laptop.'],
@@ -82,9 +82,9 @@ export const RAW: Raw[] = [
 		['c', 3 * D, 'I’m closing my company and would like my account and all of its data deleted.'],
 		['priya', 3 * D - 2 * H, 'Sorry to see you go, Ben. To confirm, reply to this email with the word DELETE and we’ll remove the account and everything in it within 7 days.'],
 	]],
-	['Change the billing email', 10, 'closed', 'low', 'maya', 'Billing', 0, [
+	['Change the billing email', 10, 'closed', 'low', 'thomas', 'Billing', 0, [
 		['c', 4 * D, 'Invoices should go to accounts@example.com from now on instead of my own address.'],
-		['maya', 4 * D - H, 'Done. The next invoice goes to accounts@example.com. You can change it yourself anytime in Settings › Billing.'],
+		['thomas', 4 * D - H, 'Done. The next invoice goes to accounts@example.com. You can change it yourself anytime in Settings › Billing.'],
 		['c', 4 * D - 2 * H, 'Perfect, thanks.'],
 	]],
 	['Timeline view shows the wrong dates', 11, 'open', 'high', 'leo', 'Bug', 0, [
@@ -108,14 +108,19 @@ export const RAW: Raw[] = [
 		['sam', 9 * D - 2 * H, 'We found a slow query that affected larger workspaces and fixed it this afternoon. It should open in a few seconds now.'],
 		['c', 8 * D, 'Much better now, thanks.'],
 	]],
-	['Two-factor codes aren’t arriving', 1, 'open', 'urgent', '', 'Account', 0, [
-		['c', 8, 'I’m locked out: the sign-in code text message never arrives. I’ve tried four times in the last hour.'],
+	['Two-factor codes aren’t arriving', 1, 'open', 'urgent', 'thomas', 'Account', 0, [
+		['c', 46, 'I’m locked out: the sign-in code text message never arrives. I’ve tried four times in the last hour.'],
+		['thomas', 38, 'Sorry about that, Marcus. Let’s get you back in. Did you change your phone or your number recently? The codes go to a number ending in 42.'],
+		['c', 31, 'Ah, that’s it. I switched carriers last week and got a new number. The old one doesn’t work anymore.'],
+		['!thomas', 24, 'The account email matches the one on the invoices. OK to turn off text codes once Marcus confirms from that address.'],
+		['thomas', 22, 'That explains it. I can turn off text codes so you can sign in with just your password, then you can add the new number in Settings › Security. Can you reply “confirm” from this address so I know it’s you?'],
+		['c', 8, 'Confirm! I have a client call at 3, so the sooner the better. Thank you!'],
 	]],
-	['Discount for a nonprofit', 2, 'waiting', 'low', 'maya', 'Billing', 0, [
+	['Discount for a nonprofit', 2, 'waiting', 'low', 'thomas', 'Billing', 0, [
 		['c', 4 * D, 'I also volunteer for a small food bank. Do you offer a discount for nonprofits?'],
-		['maya', 4 * D - 3 * H, 'We do: 50% off any paid plan. Send us a document that shows the organization’s nonprofit status and we’ll apply it.'],
+		['thomas', 4 * D - 3 * H, 'We do: 50% off any paid plan. Send us a document that shows the organization’s nonprofit status and we’ll apply it.'],
 	]],
-	['Template gallery is empty', 3, 'open', 'normal', 'maya', 'Bug', 0, [
+	['Template gallery is empty', 3, 'open', 'normal', 'thomas', 'Bug', 0, [
 		['c', 9 * H, 'When I click New project › From a template, the gallery opens but shows no templates at all.'],
 		['!priya', 8 * H, 'Free plan accounts made last week are missing the starter templates. Engineering knows; a fix is going out tomorrow.'],
 	]],
@@ -136,9 +141,9 @@ export const RAW: Raw[] = [
 		['c', 3 * D, 'Does the phone app work offline? I’m often on trains with no signal.'],
 		['leo', 3 * D - 5 * H, 'It does for projects you’ve opened recently. Changes you make offline sync when you’re back online. Which projects do you need most?'],
 	]],
-	['Reminders use the wrong time zone', 8, 'open', 'normal', 'maya', 'Bug', 16, [
+	['Reminders use the wrong time zone', 8, 'open', 'normal', 'thomas', 'Bug', 16, [
 		['c', 2 * D, 'Reminders for tasks come an hour late since the clocks changed.'],
-		['maya', 2 * D - 2 * H, 'Thanks, Nina. We’re testing a fix for this and expect it out tomorrow. I’ll follow up once it’s live.'],
+		['thomas', 2 * D - 2 * H, 'Thanks, Nina. We’re testing a fix for this and expect it out tomorrow. I’ll follow up once it’s live.'],
 	]],
 	['Paying for a teammate who left', 9, 'open', 'low', '', 'Billing', 0, [
 		['c', 6 * H, 'Someone left our team last month. Are we still paying for their seat?'],
@@ -148,10 +153,10 @@ export const RAW: Raw[] = [
 		['priya', 9 * H, 'Thanks, Sofia. Could you check that Comments is turned on in Settings › Notifications › Daily summary?'],
 		['c', 7 * H, 'It is. I turned it off and on again and today’s email still has no comments.'],
 	]],
-	['Setting up single sign-on', 11, 'waiting', 'high', 'maya', 'Account, Integrations', 0, [
+	['Setting up single sign-on', 11, 'waiting', 'high', 'thomas', 'Account, Integrations', 0, [
 		['c', 3 * D, 'We’d like everyone to sign in through our identity provider. What do you need from us?'],
-		['maya', 3 * D - 3 * H, 'Single sign-on is part of the Business plan, so you’re all set. I’ve sent the setup guide. We’ll need your sign-in URL and certificate.'],
-		['!maya', 3 * D - 3 * H + 5, 'Their admin asked for a call. Offered Thursday at 10.'],
+		['thomas', 3 * D - 3 * H, 'Single sign-on is part of the Business plan, so you’re all set. I’ve sent the setup guide. We’ll need your sign-in URL and certificate.'],
+		['!thomas', 3 * D - 3 * H + 5, 'Their admin asked for a call. Offered Thursday at 10.'],
 	]],
 	['Printing a board view', 12, 'closed', 'low', 'sam', 'How-to', 0, [
 		['c', 10 * D, 'Can I print a board so it fits on one page?'],
@@ -162,7 +167,7 @@ export const RAW: Raw[] = [
 		['leo', 10 * H, '600 a minute per workspace, with short bursts of up to 100 a second. The response headers tell you how many you have left.'],
 		['c', 8 * H, 'Thanks. Can the limit be raised for the first big import?'],
 	]],
-	['Card declined at renewal', 14, 'open', 'high', 'maya', 'Billing', 0, [
+	['Card declined at renewal', 14, 'open', 'high', 'thomas', 'Billing', 0, [
 		['c', 3 * H, 'Our renewal failed and the app says the workspace will be read-only in 3 days. The card is fine and has funds.'],
 	]],
 	['Keyboard shortcuts on a PC', 0, 'closed', 'low', 'priya', 'How-to', 0, [

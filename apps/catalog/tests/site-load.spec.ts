@@ -154,12 +154,14 @@ test.describe('the landing page’s first load', () => {
 						all.map((box) => ({
 							id: (box as HTMLElement).dataset.section!,
 							below: Math.round(box.getBoundingClientRect().top - innerHeight),
+							height: Math.round(box.getBoundingClientRect().height),
 							asked: box.hasAttribute('data-loading') || box.hasAttribute('data-mounted'),
 							done: box.hasAttribute('data-mounted') || box.hasAttribute('data-missing'),
 						})),
 					)
+				const first = await boxes()
 				// Unscrolled, only a box within the 600px margin may have asked for its code.
-				for (const b of await boxes()) expect.soft(b.asked && b.below > 600, `${b.id} loaded ${b.below}px below the window before any scrolling`).toBe(false)
+				for (const b of first) expect.soft(b.asked && b.below > 600, `${b.id} loaded ${b.below}px below the window before any scrolling`).toBe(false)
 				// Read to the end a little at a time; whatever asks for its code must be near.
 				const height = await page.evaluate(() => document.documentElement.scrollHeight)
 				for (let y = 0; y <= height; y += 300) {
@@ -174,6 +176,8 @@ test.describe('the landing page’s first load', () => {
 				await expect.poll(async () => (await boxes()).every((b) => b.done), { message: 'every section mounted or reported missing', timeout: 60_000 }).toBe(true)
 				await page.waitForTimeout(1500)
 				const all = await boxes()
+				// Checked by size too: a box that changes only moves the page when what's under it is in the window as it mounts.
+				for (const b of all) expect.soft(b.height, `${b.id}'s box is as tall as before its section mounted`).toBe(first.find((f) => f.id === b.id)!.height)
 				const load = await page.evaluate(() => ({ ...(window as any).__load, marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('section:')).map((m) => ({ id: m.name.slice(8), at: m.startTime })) }))
 				const entries = await resources(page)
 				const htmlBytes = await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).encodedBodySize)
@@ -199,7 +203,8 @@ test.describe('the landing page’s first load', () => {
 				await page.locator('#theme-btn').click()
 				const menu = page.getByTestId('theme-menu')
 				await expect(menu, 'the theme picker opened').toBeVisible()
-				expect(await menu.locator('[data-theme], [role="option"]').count(), 'the picker lists every theme').toBeGreaterThanOrEqual(35)
+				// The first cards draw with the menu, the rest just after.
+				await expect.poll(() => menu.locator('[data-theme], [role="option"]').count(), 'the picker lists every theme').toBeGreaterThanOrEqual(35)
 				const picker = fetched((await resources(page)).slice(before), isCode)
 				await page.keyboard.press('Escape')
 				await expect(menu).toBeHidden()
@@ -271,7 +276,7 @@ test.describe('the landing page’s first load', () => {
 		})
 	}
 
-	test('with scripts off, the page shows its text, its links and the still, in either theme', async ({ browser }) => {
+	test('with scripts off, the page shows its text, its links and the still, in the site’s default theme', async ({ browser }) => {
 		const backgrounds: Record<string, Set<string>> = { light: new Set(), dark: new Set() }
 		for (const size of Object.keys(WINDOWS) as (keyof typeof WINDOWS)[])
 			for (const colorScheme of ['light', 'dark'] as const) {
@@ -289,20 +294,23 @@ test.describe('the landing page’s first load', () => {
 					await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), `${what}: the still loaded`).toBe(true)
 					const [hero, img, src] = await Promise.all([page.locator('#hero').boundingBox(), still.boundingBox(), still.evaluate((img: HTMLImageElement) => img.currentSrc)])
 					expect(img, `${what}: the still fills the app's box`).toEqual(hero)
-					expect(src, `${what}: the still for this window and theme`).toContain(`/hero/${size}-${colorScheme}`)
+					expect(src, `${what}: the still for this window`).toMatch(new RegExp(`/hero/${size}(@2x)?\\.webp$`))
 					await expect(page.locator('#theme-btn'), `${what}: the Theme button, which needs scripts`).toBeHidden()
 					await expect(page.locator('.lp-media[data-section] .lp-ph').first(), `${what}: the live sections' placeholders`).toBeVisible()
 					expect(await page.locator('.lp-sec h2').count(), `${what}: the sections' headings`).toBeGreaterThanOrEqual(6)
 					// The packages aren't on npm yet (site.config.mjs `published`), so nothing says to install them.
-					await expect(page.getByText(/npm (i|install) /), `${what}: no install command while unpublished`).toHaveCount(0)
+					// (The agent prompt's plain `npm install`, which installs the copied app, isn't one.)
+					await expect(page.getByText(/npm (i|install) @/), `${what}: no install command while unpublished`).toHaveCount(0)
 					backgrounds[colorScheme].add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))
 				} finally {
 					await context.close()
 				}
 			}
-		// The page's own colors follow the system's theme too, so a dark still never sits on a light page.
-		expect([backgrounds.light.size, backgrounds.dark.size], 'one background per theme, whatever the window').toEqual([1, 1])
-		expect([...backgrounds.dark][0], 'the dark page’s background').not.toBe([...backgrounds.light][0])
+		// The site's default theme (apps/site/src/theme-options.ts) whatever the computer's setting, as the still is: dark.
+		const all = new Set([...backgrounds.light, ...backgrounds.dark])
+		expect(all.size, 'one background, whatever the window or the computer’s setting').toBe(1)
+		const [r, g, b] = [...all][0].match(/\d+/g)!.map(Number)
+		expect(r + g + b, 'a dark background').toBeLessThan(150)
 	})
 
 	// The Look lab too: its attributes and variables, its boot script and the kit's tact.css it brings

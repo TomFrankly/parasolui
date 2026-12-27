@@ -82,6 +82,7 @@
 		box-sizing: border-box;
 		min-height: 0;
 		overflow: auto;
+		overscroll-behavior: none;
 		padding: var(--parasol-space-6);
 	}
 	.none {

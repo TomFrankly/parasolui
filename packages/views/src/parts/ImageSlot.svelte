@@ -13,9 +13,9 @@
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { ActionBar, type BarAction } from '@parasolui/ui/action-bar'
 	import { announce } from '@parasolui/ui/a11y'
-	import { acceptOf, dragHasFiles, pasteHasFiles, rejectionMessage, takeFile, type FileSource, type UploadRule } from '@parasolui/uploads'
+	import { acceptOf, dragHasFiles, pasteHasFiles, rejectionMessage, takeFile, type FileSource, type MetadataLevel, type UploadRule } from '@parasolui/uploads'
 
-	let { value, label, onput, testid }: { value: string | null; label: string; onput: (file: Blob | null) => void | Promise<void>; testid?: string } = $props()
+	let { value, label, metadata, onput, testid }: { value: string | null; label: string; metadata?: MetadataLevel; onput: (file: Blob | null) => void | Promise<void>; testid?: string } = $props()
 
 	let input = $state<HTMLInputElement>()
 	let over = $state(false)
@@ -24,7 +24,7 @@
 	/** Pictures only, checked and cleaned by @parasolui/uploads; a turned-away file is announced. */
 	const PICTURE: UploadRule = { kinds: ['image', 'svg'], maxFiles: 1 }
 	async function take(source: FileSource) {
-		const { file, rejected } = await takeFile(source, PICTURE)
+		const { file, rejected } = await takeFile(source, { ...PICTURE, metadata })
 		const message = rejectionMessage(rejected)
 		if (message) announce(message, { assertive: true })
 		if (file) await put(file)
@@ -107,9 +107,13 @@
 		border: 1px solid transparent;
 		border-radius: var(--parasol-radius-4);
 	}
-	.dv-slot:hover,
 	.dv-slot.over {
 		border-color: var(--border);
+	}
+	@media (hover: hover) {
+		.dv-slot:hover {
+			border-color: var(--border);
+		}
 	}
 	.dv-slot.over {
 		background: var(--accent);

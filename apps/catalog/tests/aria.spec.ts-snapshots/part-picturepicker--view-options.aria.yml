@@ -1,0 +1,8 @@
+- menu:
+  - text: Layout
+  - group:
+    - menuitemradio "Landscape (4:3)" [checked]
+    - menuitemradio /Wide \(\d+:9\)/
+    - menuitemradio "Square (1:1)"
+    - menuitemradio "Portrait (3:4)"
+    - menuitemradio "Masonry"

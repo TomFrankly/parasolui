@@ -13,14 +13,14 @@
     - navigation "Notes sidebar":
       - text: ""
       - group "Library":
-        - text: ""
+        - button "Library" [expanded]
         - list:
           - listitem:
             - button "All notes"
           - listitem:
             - button "Starred"
       - group "Tags":
-        - text: ""
+        - button "Tags" [expanded]
         - list:
           - listitem:
             - button "Work"

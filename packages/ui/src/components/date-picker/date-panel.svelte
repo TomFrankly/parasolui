@@ -520,7 +520,8 @@
 
 	const focusField = (el: HTMLInputElement) => {
 		if (autofocus !== 'field' && !seed) return
-		el.focus()
+		// No scroll: a panel that floats over a value focuses before it's placed, and the page would jump to where it was.
+		el.focus({ preventScroll: true })
 		el.setSelectionRange(el.value.length, el.value.length)
 	}
 
@@ -576,7 +577,7 @@
 		{#each rows as w (w)}
 			<div class="parasol-date-row" class:active={endDate && active === w}>
 				<input
-					class="parasol-date-input parasol-field-focus"
+					class="parasol-date-input parasol-field-text parasol-field-focus"
 					type="text"
 					bind:value={texts[w]}
 					placeholder={w === 'end' ? 'End date' : wide && endDate ? 'Start date' : 'Empty'}
@@ -594,7 +595,7 @@
 				/>
 				{#if timeOn && part(w)}
 					<input
-						class="parasol-date-input parasol-date-time parasol-field-focus"
+						class="parasol-date-input parasol-date-time parasol-field-text parasol-field-focus"
 						type="text"
 						bind:value={timeTexts[w]}
 						placeholder="Time"
@@ -764,6 +765,23 @@
 		color: var(--popover-foreground);
 		font-size: var(--parasol-type-body);
 	}
+	/* A finger's sizes: 44px fields, days, arrows and options, each day as wide as its seventh of the
+	   panel. */
+	@media (pointer: coarse) {
+		.parasol-date-panel {
+			--date-finger: var(--parasol-touch-target);
+			--date-day-w: 100%;
+			--date-columns: fixed;
+			--date-time-w: calc(var(--parasol-space-12) * 2);
+		}
+	}
+	/* So does a phone's sheet, whatever points at it. */
+	:global([data-phone-sheet]) .parasol-date-panel {
+		--date-finger: var(--parasol-touch-target);
+		--date-day-w: 100%;
+		--date-columns: fixed;
+		--date-time-w: calc(var(--parasol-space-12) * 2);
+	}
 	/* Its own popover surface, when its owner places it (a cell's editor). */
 	.parasol-date-surface {
 		padding: var(--parasol-space-3) 0 var(--parasol-space-1);
@@ -784,7 +802,7 @@
 	.parasol-date-input {
 		flex: 1;
 		min-width: 0;
-		height: var(--parasol-space-7);
+		height: var(--date-finger, var(--parasol-space-7));
 		padding: 0 var(--parasol-space-2);
 		/* The kit's text field: no fill of its own (it sits on the panel's surface), the input border. */
 		border: 1px solid var(--input);
@@ -795,8 +813,10 @@
 		outline: none;
 		transition: border-color 120ms;
 	}
-	.parasol-date-input:hover {
-		border-color: var(--input-hover);
+	@media (hover: hover) {
+		.parasol-date-input:hover {
+			border-color: var(--input-hover);
+		}
 	}
 	:global(:root[data-focus-source='keyboard']) .parasol-date-input:focus-visible {
 		border-color: var(--input-focus);
@@ -806,7 +826,7 @@
 		color: var(--muted-foreground);
 	}
 	.parasol-date-time {
-		flex: 0 0 calc(var(--parasol-space-12) + var(--parasol-space-8));
+		flex: 0 0 var(--date-time-w, calc(var(--parasol-space-12) + var(--parasol-space-8)));
 	}
 	/* The end being picked, in a range. */
 	.parasol-date-row.active .parasol-date-input:not(.parasol-date-time) {
@@ -834,13 +854,17 @@
 		gap: var(--parasol-space-0-5);
 		padding: 0 var(--parasol-space-2) var(--parasol-space-1) var(--parasol-space-3);
 	}
+	.parasol-date-head :global([data-slot='button']) {
+		min-width: var(--date-finger, 0);
+		min-height: var(--date-finger, 0);
+	}
 	/* The month's name: a button that opens the month and year grid. */
 	.parasol-date-month {
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
 		min-width: 0;
-		height: var(--parasol-space-6);
+		height: var(--date-finger, var(--parasol-space-6));
 		margin-inline-start: calc(var(--parasol-space-1) * -1);
 		margin-inline-end: auto;
 		padding: 0 var(--parasol-space-1);
@@ -857,8 +881,10 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.parasol-date-month:hover:not(:disabled) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-date-month:hover:not(:disabled) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.parasol-date-month:disabled {
 		cursor: default;
@@ -919,6 +945,7 @@
 		outline-offset: var(--parasol-focus-ring-offset-inset);
 	}
 	.parasol-date-panel :global(.parasol-date-grid) {
+		table-layout: var(--date-columns, auto);
 		width: 100%;
 		border-collapse: collapse;
 		margin-bottom: var(--parasol-date-grid-gap);
@@ -958,8 +985,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: var(--parasol-space-8);
-		height: var(--parasol-space-8);
+		width: var(--date-day-w, var(--parasol-space-8));
+		height: var(--date-finger, var(--parasol-space-8));
 		margin: 0 auto;
 		border-radius: var(--parasol-date-day-radius);
 		color: var(--parasol-date-day-fg);
@@ -968,8 +995,10 @@
 		cursor: pointer;
 		user-select: none;
 	}
-	.parasol-date-panel :global(.parasol-date-day:hover) {
-		background: var(--parasol-date-hover-bg);
+	@media (hover: hover) {
+		.parasol-date-panel :global(.parasol-date-day:hover) {
+			background: var(--parasol-date-hover-bg);
+		}
 	}
 	.parasol-date-panel :global(.parasol-date-day[data-outside-month]) {
 		color: var(--parasol-date-outside-fg);
@@ -1005,14 +1034,16 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		min-height: var(--parasol-space-8);
+		min-height: var(--date-finger, var(--parasol-space-8));
 		padding: 0 var(--parasol-space-2);
 		border-radius: var(--parasol-radius-6);
 		cursor: pointer;
 	}
 	/* Each option is a row the same height, lit on hover like a menu item. */
-	.parasol-date-option:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-date-option:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* The Date format row: the menu's trigger, drawn like the option rows. */
 	.parasol-date-options :global(.parasol-date-format) {
@@ -1020,7 +1051,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--parasol-space-2);
-		min-height: var(--parasol-space-8);
+		min-height: var(--date-finger, var(--parasol-space-8));
 		padding: 0 var(--parasol-space-2);
 		border: 0;
 		border-radius: var(--parasol-radius-6);
@@ -1030,12 +1061,18 @@
 		white-space: nowrap;
 		cursor: pointer;
 	}
-	.parasol-date-options :global(.parasol-date-format:hover),
 	.parasol-date-options :global(.parasol-date-format[data-state='open']) {
 		background: var(--parasol-tint-hover);
 	}
-	.parasol-date-preset:hover:not(.on):not(:disabled) {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-date-options :global(.parasol-date-format:hover) {
+			background: var(--parasol-tint-hover);
+		}
+	}
+	@media (hover: hover) {
+		.parasol-date-preset:hover:not(.on):not(:disabled) {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.parasol-date-option-value {
 		display: flex;
@@ -1055,11 +1092,15 @@
 		color: var(--muted-foreground);
 		cursor: default;
 	}
-	.parasol-date-button:disabled:hover {
-		background: none;
+	@media (hover: hover) {
+		.parasol-date-button:disabled:hover {
+			background: none;
+		}
 	}
-	.parasol-date-panel :global(.parasol-date-zoom-cell:hover:not(:disabled):not([data-on])) {
-		background: var(--parasol-date-hover-bg);
+	@media (hover: hover) {
+		.parasol-date-panel :global(.parasol-date-zoom-cell:hover:not(:disabled):not([data-on])) {
+			background: var(--parasol-date-hover-bg);
+		}
 	}
 
 	/* The wide panel: presets on the left, two months, the options in one row under them. */
@@ -1090,7 +1131,7 @@
 		border-inline-end: 1px solid var(--border);
 	}
 	.parasol-date-preset {
-		min-height: var(--parasol-space-7);
+		min-height: var(--date-finger, var(--parasol-space-7));
 		padding: 0 var(--parasol-space-2);
 		border: 0;
 		border-radius: var(--parasol-radius-6);

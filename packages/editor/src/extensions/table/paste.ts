@@ -4,12 +4,11 @@
  *   975 cells       inside a table: copied cells, an HTML table or a table in plain text go into
  *                   the cells from the caret's on (prosemirror-tables' `handlePaste`, which also
  *                   fills a selection of cells); anything else lands in the cell as paragraphs,
- *                   never as blocks that would split the table.
+ *                   never as blocks that would split the table. Pictures, clips and players, which a
+ *                   cell can't hold, go under the table, and the editor says so.
  *   295 text-table  elsewhere: plain text that is a table (tabs, lined-up columns, pipe rows with
  *                   no delimiter row: text-tables.ts) lands as a table. A Markdown pipe table is
  *                   the Markdown paste's (290); an HTML table, the HTML paste's.
- *
- * The plain-text forms are Bifocal's.
  */
 import { Fragment, Slice, type Node, type Schema } from 'prosemirror-model';
 import { handlePaste as pasteCells, isInTable } from 'prosemirror-tables';
@@ -19,6 +18,7 @@ import { runtimeOf } from '../../core/runtime';
 import { looksLikeMarkdown, placeBlocks, textToBlocks } from '../paste';
 import { keepHeader, tableAround } from './model';
 import { hasHeaderRow } from './schema';
+import { underTable } from '../../model/blocks';
 import { textTable } from './text-tables';
 
 /** The text blocks of `nodes` as paragraphs (a heading's or a row's text kept with its marks); blocks with no text dropped. */
@@ -33,6 +33,18 @@ export function asParagraphs(nodes: readonly Node[], schema: Schema): Node[] {
 			if (last) out[out.length - 1] = last.copy(last.content.addToEnd(node));
 			else out.push(schema.nodes.paragraph.create(null, node));
 		} else node.forEach(visit);
+	};
+	nodes.forEach(visit);
+	return out;
+}
+
+/** The pictures, clips and other blocks without text among `nodes`, which a cell can't hold (a divider is left out). */
+function withoutText(nodes: readonly Node[]): Node[] {
+	const out: Node[] = [];
+	const visit = (node: Node) => {
+		if (node.isInline || node.isTextblock) return;
+		if (!node.isAtom) node.forEach(visit);
+		else if (node.type.name !== 'horizontal_rule') out.push(node);
 	};
 	nodes.forEach(visit);
 	return out;
@@ -75,8 +87,17 @@ function pasteInTable(view: EditorView, event: ClipboardEvent, slice: Slice): bo
 	if (!html && text && markdownOn(view) && looksLikeMarkdown(text)) nodes = textToBlocks(text, schema) ?? [];
 	else slice.content.forEach((n) => void nodes.push(n));
 	const paragraphs = asParagraphs(nodes, schema);
-	if (!paragraphs.length) return false;
-	view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1)).scrollIntoView());
+	const under = withoutText(nodes);
+	// A picture that came as a file is stored first (the media extension's paste, which puts it under the table too).
+	if (!paragraphs.length && (!under.length || (event.clipboardData?.files?.length && !/data-src=/.test(html)))) return false;
+	const tr = view.state.tr;
+	if (paragraphs.length) tr.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1));
+	if (under.length && table) {
+		const at = tr.mapping.map(table.pos, -1);
+		tr.insert(at + tr.doc.nodeAt(at)!.nodeSize, under);
+	}
+	view.dispatch(tr.scrollIntoView());
+	if (under.length) runtimeOf(view.state)?.ctx.options.onerror?.(underTable(under[0].type.name === 'image', under.length > 1));
 	return true;
 }
 
@@ -85,7 +106,7 @@ function pasteTextTable(view: EditorView, event: ClipboardEvent): boolean {
 	const text = event.clipboardData?.getData('text/plain') ?? '';
 	if (!text || /<table/i.test(html) || view.state.selection.$from.parent.type.spec.code) return false;
 	// The Markdown pipe table is the Markdown paste's; the plain forms are read here.
-	if (/^\s*\|?\s*:?-+:?\s*\|/m.test(text)) return false;
+	if (/^[^\S\n]*(?:\|[^\S\n]*)?:?-+:?[^\S\n]*\|/m.test(text)) return false;
 	const table = textTable(text, view.state.schema, { markdown: markdownOn(view) });
 	if (!table) return false;
 	placeBlocks(view, [table]);

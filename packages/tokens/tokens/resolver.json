@@ -22,7 +22,8 @@
 				{ "$ref": "semantic/shape.json" },
 				{ "$ref": "semantic/tact.json" },
 				{ "$ref": "semantic/glass.json" },
-				{ "$ref": "semantic/look.json" }
+				{ "$ref": "semantic/look.json" },
+				{ "$ref": "semantic/chip.json" }
 			]
 		},
 		"component": {
@@ -35,7 +36,8 @@
 				{ "$ref": "component/focus-ring.json" },
 				{ "$ref": "component/shadow.json" },
 				{ "$ref": "component/icon.json" },
-				{ "$ref": "component/resize-handle.json" }
+				{ "$ref": "component/resize-handle.json" },
+				{ "$ref": "component/settings.json" }
 			]
 		}
 	},
@@ -43,8 +45,8 @@
 		"theme": {
 			"default": "light",
 			"contexts": {
-				"light": [{ "$ref": "semantic/color.light.json" }, { "$ref": "semantic/elevation.light.json" }],
-				"dark": [{ "$ref": "semantic/color.dark.json" }, { "$ref": "semantic/elevation.dark.json" }],
+				"light": [{ "$ref": "semantic/color.light.json" }, { "$ref": "semantic/elevation.light.json" }, { "$ref": "semantic/chip.light.json" }],
+				"dark": [{ "$ref": "semantic/color.dark.json" }, { "$ref": "semantic/elevation.dark.json" }, { "$ref": "semantic/chip.dark.json" }],
 				"sepia": [{ "$ref": "semantic/color.sepia.json" }, { "$ref": "semantic/elevation.sepia.json" }],
 				"warmStudioLight": [{ "$ref": "semantic/color.warmStudioLight.json" }, { "$ref": "semantic/elevation.warmStudioLight.json" }],
 				"warmStudioDark": [{ "$ref": "semantic/color.warmStudioDark.json" }, { "$ref": "semantic/elevation.warmStudioDark.json" }],
@@ -243,6 +245,7 @@
 							"icon": "lucide:terminal",
 							"channel": "insider",
 							"monochrome": true,
+							"hues": { "neutral": { "angle": 148, "chroma": 0.2 } },
 							"effects": {
 								"offers": ["glow", "crt", "phosphor", "terminal-font", "editor-terminal-font", "line-bubbles", "monochrome-media"],
 								"default": "subtle",
@@ -260,6 +263,7 @@
 							"icon": "lucide:square-terminal",
 							"channel": "insider",
 							"monochrome": true,
+							"hues": { "neutral": { "angle": 75, "chroma": 0.16 } },
 							"effects": {
 								"offers": ["glow", "crt", "phosphor", "terminal-font", "editor-terminal-font", "line-bubbles", "monochrome-media"],
 								"default": "subtle",
@@ -389,7 +393,7 @@
 					"contexts": {
 						"compact": { "label": "Compact" },
 						"desktop": { "label": "Desktop", "selectors": [".parasol-desktop", "[data-parasol-density='desktop']"] },
-						"large": { "label": "Large", "selectors": ["[data-parasol-density='large']"] }
+						"large": { "label": "Large", "selectors": ["[data-parasol-density='large']", "[data-parasol-density='large'] .parasol-desktop"] }
 					}
 				}
 			}

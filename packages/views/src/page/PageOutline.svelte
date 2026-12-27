@@ -1,8 +1,8 @@
 <!--
-  A page's outline (Bifocal's, beside its document): its headings, indented by level. A click on a
+  A page's outline (beside its document): its headings, indented by level. A click on a
   heading goes there; while a section is shown (drilled into) it shows that heading's section
   instead, and ⌘-click (Ctrl-click) drills in or out either way. Pointing at a heading shows its
-  drill-in button (Bifocal's: an expand icon at the row's end, 12 px in a 20 px button); on the
+  drill-in button (an expand icon at the row's end, 12 px in a 20 px button); on the
   shown section's own heading it stays, as a collapse icon that shows the whole page again.
 
   Sections are the host's to offer: without `ondrill` the outline is a plain list of headings, each
@@ -100,9 +100,13 @@
 	.drills .dv-outline-row :global(.dv-outline-go) {
 		padding-inline-end: var(--parasol-space-6);
 	}
-	.dv-outline-row :global(.dv-outline-go:hover),
 	.dv-outline-row.here :global(.dv-outline-go) {
 		color: var(--foreground);
+	}
+	@media (hover: hover) {
+		.dv-outline-row :global(.dv-outline-go:hover) {
+			color: var(--foreground);
+		}
 	}
 	.dv-outline-row.here :global(.dv-outline-go) {
 		font-weight: 500;
@@ -114,7 +118,7 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* Bifocal's: at the row's end, shown while the row is pointed at or holds focus, and always on the shown section's heading. */
+	/* At the row's end, shown while the row is pointed at or holds focus, and always on the shown section's heading. */
 	.dv-outline-row :global(.dv-outline-drill) {
 		position: absolute;
 		inset-inline-end: var(--parasol-space-1);

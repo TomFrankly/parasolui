@@ -4,10 +4,11 @@
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { closeHistory } from 'prosemirror-history';
-import { Plugin } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { decorateAll, forView, redecorate } from '../../core/decorations';
-import { spanFrom, type Span } from '../../model/changes';
+import { Plugin, type Transaction } from 'prosemirror-state';
+import { Decoration, type EditorView } from 'prosemirror-view';
+import { BlockDecorations, decorateAll, forView, rebuilt, redecorate } from '../../core/decorations';
+import { changedSpan, spanFrom, type Span } from '../../model/changes';
+import { numberWidth } from './number-width';
 import { countsRestartAfter, isFlatListItem, listOrdinalsIn } from './rows';
 import { TODO_STEP, toggleTodosAt } from './todo';
 
@@ -27,12 +28,33 @@ function widen(doc: PMNode, span: Span): Span {
 	return spanFrom(doc, first, last);
 }
 
+/**
+ * The set after a change that left each block the kind, depth and start it was (a letter typed):
+ * the page's rows keep their numbers however long their list is, and only the rows inside a
+ * changed block are counted. Null after any other change.
+ */
+function stillNumbered(set: BlockDecorations, tr: Transaction): BlockDecorations | null {
+	const { before, doc } = tr;
+	const span = set.doc === before && before.childCount === doc.childCount ? changedSpan([tr]) : null;
+	if (!span) return null;
+	for (let i = span.first; i <= span.last; i++) if (!doc.child(i).sameMarkup(before.child(i))) return null;
+	let out = new BlockDecorations(doc, set.entries, set.filled);
+	for (let i = span.first; i <= span.last; i++) {
+		const block = doc.child(i);
+		if (block === before.child(i) || block.isTextblock || block.isLeaf) continue;
+		const { from, to } = spanFrom(doc, i, i);
+		out = rebuilt(out, from, to, ordinals);
+	}
+	return out;
+}
+
 export function buildFlatListPlugin(options?: { markersOnly?: boolean }): Plugin {
-	return new Plugin<DecorationSet>({
+	return new Plugin<BlockDecorations>({
 		state: {
 			init: (_, state) => decorateAll(state.doc, ordinals),
-			apply: (tr, previous) => redecorate(previous, tr, ordinals, widen),
+			apply: (tr, previous) => (tr.docChanged ? (stillNumbered(previous, tr) ?? redecorate(previous, tr, ordinals, widen)) : previous),
 		},
+		view: numberWidth,
 		// A to-do toggle is an undo step of its own: typing after it starts the next one.
 		appendTransaction: (trs, _old, state) => (trs.some((tr) => tr.getMeta(TODO_STEP)) ? closeHistory(state.tr) : null),
 		props: {
@@ -49,8 +71,10 @@ function toggleTodoFromClick(view: EditorView, event: MouseEvent): boolean {
 	if (!(target instanceof Element)) return false;
 	const el = target.closest('.flat-list-item');
 	if (!(el instanceof HTMLElement) || el.dataset.kind !== 'todo') return false;
-	const rect = el.getBoundingClientRect();
-	if (event.clientX > rect.left + 28) return false;
+	// The box sits in the row's start padding, before its text: a press there checks it, and a
+	// press from where the text starts (its first letter) is the text's.
+	const textStart = el.getBoundingClientRect().left + el.clientLeft + (parseFloat(getComputedStyle(el).paddingLeft) || 0);
+	if (event.clientX >= textStart) return false;
 
 	const inside = view.posAtDOM(el, 0);
 	const $pos = view.state.doc.resolve(inside);

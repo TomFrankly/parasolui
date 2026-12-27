@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { markKnown } from './known'
 import { STARTER } from './views-helpers'
 
 /**
@@ -138,5 +137,3 @@ test('rule 96’s example: the card opens its page, and the page’s picture ope
 	await opensLarge(page)
 	await expect(page.getByTestId('rule96-dont-page')).toHaveCount(0)
 })
-
-markKnown()

@@ -3,7 +3,7 @@
     - text: Mail
     - button "Collapse sidebar" [expanded]
     - group "Library":
-      - text: ""
+      - button "Library" [expanded]
       - list:
         - listitem:
           - button "Inbox"

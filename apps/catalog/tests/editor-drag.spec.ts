@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
+import { pointerFree } from './views-helpers'
 
 // A grip drag with the real pointer (rule 81's example, alone): the ghost that
 // follows the pointer, the depth picked by moving sideways, Alt to duplicate, a drop into a quote.
@@ -18,6 +19,7 @@ async function open(page: Page) {
 
 /** Hovers a block and returns its grip's middle. */
 async function gripOf(page: Page, text: string) {
+	await pointerFree(page)
 	const box = (await block(page, text).boundingBox())!
 	await page.mouse.move(box.x + 8, box.y + box.height / 2)
 	const grip = page.getByTestId('block-grip')

@@ -178,8 +178,8 @@ test.describe('later parts', () => {
 		await expect(wait).toBeVisible()
 		// Beside the view, the page leaves the focus on the row.
 		await expect(page.getByRole('grid')).toBeFocused()
-		// The list has taken the table's place and the peek has opened, so the toolbar is where it stays.
-		await expect(page.getByTestId('list')).toBeFocused()
+		// The table stays a table beside the peek (ViewConfig.sidePeek's default). Once the peek has opened, the toolbar is where it stays.
+		await expect(page.getByTestId('list')).toHaveCount(0)
 		await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
 		// A click on blank space (the toolbar's, between its controls) lets the focus go: the placeholder doesn't pull it back.
 		const blank = await page.evaluate(() => {
@@ -192,7 +192,9 @@ test.describe('later parts', () => {
 		})
 		expect(blank).not.toBeNull()
 		await page.mouse.click(blank!.x, blank!.y)
+		await expect(page.getByRole('grid')).not.toBeFocused()
 		await page.waitForTimeout(300)
+		await expect(wait).toBeVisible()
 		expect(await wait.evaluate((el) => el.contains(document.activeElement))).toBe(false)
 		release()
 	})

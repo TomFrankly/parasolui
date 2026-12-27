@@ -41,7 +41,7 @@
 	} = $props()
 </script>
 
-<header class="parasol-list-header">
+<header class="parasol-list-header" data-stack-bar>
 	{#if sidebarToggle}<SidebarToggle />{/if}
 	{#if onmenu}<div class="parasol-list-header-lead"><MenuButton onclick={onmenu} /></div>{/if}
 	{#if leading}<div class="parasol-list-header-lead">{@render leading()}</div>{/if}
@@ -57,7 +57,8 @@
 		gap: 0.5rem;
 		flex: none;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding-inline: var(--parasol-list-edge, var(--parasol-inset)) var(--parasol-list-edge-end, var(--parasol-inset));
+		/* Its start lines up with the rows' text below it: the list's edge plus a row's own inset (ListPane). */
+		padding-inline: calc(var(--parasol-list-edge, var(--parasol-inset)) + 0.5rem) var(--parasol-list-edge-end, var(--parasol-inset));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	/* A leading button's box starts on the box edge, like the search field's. */
@@ -65,8 +66,14 @@
 		display: flex;
 		flex: none;
 	}
+	/* First on a phone, the menu's lines start on the text's edge, as Back's chevron does (app.css). */
+	.parasol-list-header-lead:first-child:has(:global(> .parasol-menu-button)) {
+		margin-inline-start: calc((1rem - var(--parasol-control-h-md)) / 2 - 0.125rem);
+	}
+	/* The count sits right after the title (as Mail's and Notion's do), not out at the end where it
+	   reads as one of the header's buttons; the buttons take the end. */
 	.parasol-list-header-title {
-		flex: 1;
+		flex: 0 1 auto;
 		min-width: 0;
 		margin: 0;
 		overflow: hidden;
@@ -83,10 +90,20 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--subtle-foreground);
 	}
+	/* Even to the eye: a ghost icon button's own padding is the room round its icon, so two sit
+	   flush (icon to icon is that padding twice); a filled button (New) keeps the gap, which with
+	   the ghost's padding beside it comes to the same distance. */
 	.parasol-list-header-actions {
+		margin-inline-start: auto;
 		display: flex;
 		align-items: center;
 		gap: 0.375rem;
 		flex: none;
+	}
+	.parasol-list-header-actions:has(:global(> [data-variant='ghost'] + [data-variant='ghost'])) {
+		gap: 0;
+	}
+	.parasol-list-header-actions > :global(:not([data-variant='ghost']):not(:first-child)) {
+		margin-inline-start: 0.375rem;
 	}
 </style>

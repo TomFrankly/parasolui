@@ -13,7 +13,7 @@
   Keys: ⌘B ⌘I ⌘U ⌘⇧X toggle the marks, ⌘K links the selection (or edits the link the caret is
   in), ⌘Z ⌘⇧Z undo and redo; Enter keeps it and moves down,
   Shift+Enter starts a paragraph where the value wraps (else moves up), Tab and Shift+Tab move
-  across, Esc drops it. A press outside keeps it and does nothing else (design rule 89). A bar over
+  across, Esc drops it. A press outside keeps it and goes on to what it landed on (design rule 89). A bar over
   a selection has the marks as buttons, and Link: a field in the bar to type or paste the address
   (one with no scheme gets https://), which goes through the link guard (webHref, rule 75) before
   it's kept; ↵ links it, an empty one unlinks, Esc goes back to the text.
@@ -38,6 +38,7 @@
 	import type { IconName } from '@parasolui/ui/icon'
 	import { fixedAt } from './fixed-place'
 	import { keepEditorKey } from './edit-keys'
+	import { onLeave } from './leave'
 
 	type Move = 'down' | 'up' | 'right' | 'left' | null
 
@@ -110,6 +111,7 @@
 	let box = $state<HTMLDivElement>()
 	let view: EditorView | undefined
 	let done = false
+	let typed = false
 	let bar = $state<{ x: number; y: number; below: boolean } | null>(null)
 	let active = $state<Record<RichMark, boolean>>({ bold: false, italic: false, underline: false, strike: false })
 	let linked = $state(false)
@@ -301,18 +303,19 @@
 		})
 		view = new EditorView(host, {
 			state,
-			attributes: { class: 'dv-rich-doc', role: 'textbox', 'aria-multiline': String(wrap), 'aria-label': label, 'data-testid': 'rich-field' },
+			attributes: { class: 'dv-rich-doc parasol-field-text', role: 'textbox', 'aria-multiline': String(wrap), 'aria-label': label, 'data-testid': 'rich-field' },
 			dispatchTransaction(tr: Transaction) {
 				if (!view) return
 				const next = view.state.apply(tr)
 				view.updateState(next)
+				if (tr.docChanged) typed = true
 				if (tr.docChanged && !done) onlive?.(text())
 				sync(next)
 			},
 			handleDOMEvents: {
-				blur: () => {
+				blur: (_, e) => {
 					// After this turn: focus that went to the bar (it never takes it) or stayed in the field isn't a leave.
-					queueMicrotask(() => view && !inside() && commit(null))
+					if (box) onLeave(e, box, () => queueMicrotask(() => view && !inside() && commit(null)), () => view?.focus())
 					return false
 				},
 			},
@@ -322,6 +325,8 @@
 		view.focus()
 	})
 	onDestroy(() => {
+		// Taken off the page while it's typed in: what was typed is kept, as a click away keeps it.
+		if (view && (typed || seed !== null)) commit(null)
 		const v = view
 		view = undefined
 		v?.destroy()
@@ -338,7 +343,7 @@
 <!-- Typed in place, its keys are its own: Enter that ends the edit mustn't also reach the view around it. A ⌘ key its keymap
      didn't take (its ⌘K makes a link) goes on to the app (keepEditorKey). -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={keepEditorKey} {@attach clickAway(() => commit(null))}>
+<div bind:this={box} class="dv-rich parasol-field-focus" class:wrap onkeydown={keepEditorKey} {@attach clickAway(() => commit(null), { through: true })}>
 	<div bind:this={host} class="dv-rich-host"></div>
 	{#if bar}
 		<div class="dv-rich-bar" class:below={bar.below} {@attach fixedAt(() => ({ left: bar!.x, top: bar!.y }))} role="toolbar" aria-label="Text formatting" data-testid="format-bar">
@@ -346,7 +351,7 @@
 				<!-- field-ok: the link field in the floating format bar, the bar's control height (rule 101). -->
 				<Input
 					type="url"
-					class="dv-rich-link h-7"
+					class="dv-rich-link h-[max(--spacing(7),var(--parasol-finger,0px))]"
 					placeholder="Paste or type a link"
 					aria-label="Link address"
 					aria-invalid={linkBad}
@@ -404,6 +409,7 @@
 	}
 	/* focus-ok: the field's frame shows its focus (.dv-rich:focus-within, the lifted card), as the plain field's does. */
 	.dv-rich-host :global(.dv-rich-doc) {
+		--parasol-field-size: 1em;
 		padding: var(--parasol-edit-pad-y, var(--parasol-space-1-5)) var(--parasol-space-2);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;

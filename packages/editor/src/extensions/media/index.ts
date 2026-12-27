@@ -14,18 +14,19 @@ import { PictureView } from './picture-view';
 import { VideoView } from './view';
 import { EmbedView } from './embed-view';
 import { togglePlaySelected } from './play-key';
+import { sidedPlugin } from './sided';
 
 export * from './paths';
 export { paragraphAfterSelectedNode } from './commands';
 export { PictureView, type PictureBar, type PictureControl, type PictureDress, type PictureLook } from './picture-view';
 export { pictureDOM, inlineImage } from './schema';
-export { setPictureAlt, setPictureCaption, setPicturePixels, setPictureWidth } from './attrs';
+export { deletePicture, duplicateBlock, removeBlock, setEmbedCaption, setPictureAlt, setPictureCaption, setPictureLink, setPicturePixels, setPictureWidth } from './attrs';
 export { pictureSize, withPixelWidth, type PictureSize } from './align';
 export { centerResize, readWidth } from './width';
 export { holdObjectUrl, releaseObjectUrl } from './object-urls';
-export { ACCEPT, buildMediaPlugins, insertFiles, mediaType, setUploader, upload, type Uploader } from './upload';
+export { ACCEPT, buildMediaPlugins, holdPlace, insertFiles, mediaType, setUploader, upload, type Uploader } from './upload';
 export { chooseMedia, hasChooser } from './choose';
-export { EmbedView, providerOf } from './embed-view';
+export { EmbedView, providerOf, type EmbedBar, type EmbedControl, type EmbedDress, type EmbedLook } from './embed-view';
 export { VideoView } from './view';
 
 declare module '../../core/options' {
@@ -58,6 +59,7 @@ export const media: Extension = {
 	plugins: () => [
 		// 941: the "Saving …" markers, next to the files handler (no events of its own).
 		{ plugin: pendingPlugin(), priority: 941 },
+		{ plugin: sidedPlugin(), priority: 0 },
 		// 990: a double-click on a picture is its lightbox's (the view's own prop before; first among plugins).
 		{ plugin: new Plugin({ props: { handleDoubleClickOn: (_view, _pos, node) => node.type.name === 'image' } }), priority: 990 },
 	],

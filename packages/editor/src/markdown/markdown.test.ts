@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { withoutIds } from '../testing/editor';
-import type { Node as PMNode } from 'prosemirror-model';
+import type { Mark, Node as PMNode } from 'prosemirror-model';
 import { fromMarkdown as read, writeMarkdown as toMarkdown } from '.';
 import { docsSchema as schema } from '../testing/markdown-nodes';
 
@@ -150,26 +150,25 @@ describe('markdown for the page editor', () => {
 	it('keeps picture paths exactly', () => {
 		const d = roundTrip('![The canvas](media/canvas-1.webp)\n\n![](https://example.com/a.png)\n');
 		expect(d.child(0).type.name).toBe('image');
-		expect(withoutIds(d.child(0).toJSON()).attrs).toEqual({ src: 'media/canvas-1.webp', alt: 'The canvas', width: null, caption: null, attributes: null });
+		expect(withoutIds(d.child(0).toJSON()).attrs).toEqual({ src: 'media/canvas-1.webp', alt: 'The canvas', width: null, caption: null, attributes: null, link: null });
 		expect(d.child(1).attrs.alt).toBe('');
 	});
 
-	it('keeps pasted pictures saved as data addresses, but no other data address', () => {
+	it('keeps pictures and clips saved as data addresses, but makes nothing of any other data address', () => {
 		const png = 'data:image/png;base64,iVBORw0KGgo=';
-		const d = fromMarkdown(`![shot](${png})\n\n![x](data:image/svg+xml;base64,PHN2Zz4=)\n\n![video](data:video/mp4;base64,AAAA)\n`);
-		expect(d.childCount).toBe(1);
-		expect(d.child(0).type.name).toBe('image');
+		const d = roundTrip(`![shot](${png})\n\n![x](data:image/svg+xml;base64,PHN2Zz4=)\n\n![video](data:video/mp4;base64,AAAA)\n`);
+		expect(d.content.content.map((n) => n.type.name)).toEqual(['image', 'image', 'video']);
 		expect(d.child(0).attrs.src).toBe(png);
-		roundTrip(`![shot](${png})\n`);
+		expect(fromMarkdown('![x](data:text/html;base64,PGI+)').child(0).type.name).toBe('paragraph');
 	});
 
-	it('says in development which picture it left out, and why', () => {
+	it('keeps a picture’s line as text when it can’t be one, and says so in development', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		const svg = 'data:image/svg+xml;base64,PHN2Zz4=';
-		expect(fromMarkdown(`![x](${svg})`).textContent).toBe('');
-		expect(fromMarkdown(`a ![x](${svg}) b`).textContent).toBe('a !x b');
+		expect(fromMarkdown('![x](javascript:alert(1))').textContent).toBe('![x](javascript:alert(1))');
+		expect(fromMarkdown('a ![x](javascript:alert(1)) b').textContent).toBe('a ![x](javascript:alert(1)) b');
+		expect(fromMarkdown('![x](javascript:alert(1))').firstChild!.firstChild!.marks).toEqual([]);
 		fromMarkdown('![shot](media/a.png) ![x](https://example.com/b.png)');
-		expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringContaining('data:image/svg+xml;base64'), expect.stringContaining('data:image/svg+xml;base64')]);
+		expect(warn).toHaveBeenCalledTimes(3);
 		warn.mockRestore();
 	});
 
@@ -240,6 +239,33 @@ describe('markdown for the page editor', () => {
 	});
 });
 
+describe('a long block', () => {
+	it('is written as a short one is, wherever its pieces fall', () => {
+		const { link, highlight, textColor, strong } = schema.marks;
+		const t = (text: string, ...marks: Mark[]) => schema.text(text, marks);
+		const a = link.create({ href: 'https://e.com' });
+		const br = schema.nodes.hard_break.create();
+		const written = (nodes: PMNode[]) => toMarkdown(schema.node('doc', null, [schema.node('paragraph', null, nodes)]));
+		// What a piece's text is depends on how the text before it ends, and on what comes after it.
+		const ends = [
+			[t('!'), t('b', a)],
+			[t('\\!'), t('b', a)],
+			[t('\\\\\\!'), t('b', a)],
+			[t('b', a), t('{x=1} (y)')],
+			[t('b]'), t('(y)', strong.create())],
+			[t('=x=', highlight.create({ color: 'yellow' })), t('$5')],
+			[t('$1 <u>'), t('$2', strong.create()), br, t('</u> red', textColor.create({ color: 'red' }))],
+		];
+		for (const end of ends)
+			for (const between of [[], [t('\\'.repeat(70), strong.create())]])
+				for (let n = 2030; n < 2052; n++) {
+					const long = written([t('a'.repeat(n)), ...between, ...end, t('z'.repeat(2200), strong.create()), ...end]);
+					const short = written([t('aa'), ...between, ...end, t('zz', strong.create()), ...end]);
+					expect(long).toBe('a'.repeat(n - 2) + short.replace('zz', 'z'.repeat(2200)));
+				}
+	});
+});
+
 describe('screenshots to take', () => {
 	it('round-trips a screenshot line, brackets and all', () => {
 		const md = 'Before.\n\n::screenshot[The Border toggle [on\\] with a \\\\ path]\n\nAfter.\n'
@@ -250,5 +276,30 @@ describe('screenshots to take', () => {
 	})
 	it('keeps an empty one', () => {
 		expect(toMarkdown(fromMarkdown('::screenshot[]\n'))).toBe('::screenshot[]\n')
+	})
+})
+
+describe('footnotes written mid-page', () => {
+	it('read at the page’s end, where saving puts them', () => {
+		const d = fromMarkdown('a[^1]\n\n[^1]: x\n\nb\n')
+		expect(d.content.content.map((n) => n.type.name)).toEqual(['paragraph', 'paragraph', 'footnote'])
+		expect(toMarkdown(d)).toBe('a[^1]\n\nb\n\n[^1]: x\n')
+	})
+})
+
+describe('text the editor has no markup for', () => {
+	it('is written as typed, and reads back the same', () => {
+		for (const text of ['See [[Other Note]] and [[Another one]].', 'Press <kbd>Cmd</kbd>', 'mc<sup>2</sup>', 'Mail <me@example.com>', 'a<b and a < b', '<span style="color: #ff0000">x</span>', 'C:\\new', 'a <!-- b --> c']) {
+			const md = toMarkdown(doc(p(text)))
+			expect(md).toBe(text + '\n')
+			expect(fromMarkdown(md).textContent).toBe(text)
+		}
+	})
+	it('is escaped where it would read as markup', () => {
+		for (const text of ['[[a]](b)', '<u>not underlined</u>', '<https://example.com>', 'line<br>break', '[x](y)', '[[*x*]]', '<span style="color: red">x</span>']) {
+			const md = toMarkdown(doc(p(text)))
+			expect(md).not.toBe(text + '\n')
+			expect(fromMarkdown(md).textContent).toBe(text)
+		}
 	})
 })

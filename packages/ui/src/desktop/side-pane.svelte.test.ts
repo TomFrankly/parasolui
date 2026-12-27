@@ -54,6 +54,20 @@ describe('SidePane', () => {
 		expect(state.open).toBe(false)
 	})
 
+	it('a tap on the dimmed strip beside it on a phone shuts it when the finger lifts, so the tap reaches nothing under it', async () => {
+		const { state, dock, settle } = await mount(400, false)
+		state.open = true
+		await settle()
+		const strip = dock().parentElement!.querySelector<HTMLElement>('.parasol-side-scrim')!
+		expect(strip.dataset.on).toBe('true')
+		strip.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+		await settle()
+		expect(state.open).toBe(true)
+		strip.click()
+		await settle()
+		expect(state.open).toBe(false)
+	})
+
 	it('a click on its own button is not a click outside', async () => {
 		const { state, getByTestId, settle } = await mount(400, false)
 		state.open = true

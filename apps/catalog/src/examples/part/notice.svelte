@@ -26,7 +26,8 @@
 			<Notice icon="lucide:loader-circle">Syncing 3 notes…</Notice>
 		{/if}
 	</div>
-	<div class="overflow-hidden rounded-lg border border-border">
+	<!-- A column that pads its text by the page pad gives a bar in it the same gutter. -->
+	<div class="overflow-hidden rounded-lg border border-border [--parasol-bar-gutter:var(--parasol-page-pad)]">
 		<div class="px-(--parasol-page-pad) py-2 text-(length:--parasol-type-label) font-medium">Invoice and export for my refund</div>
 		<Notice tone="warn" variant="bar" icon="lucide:triangle-alert">
 			One attachment is a file type that can run code.

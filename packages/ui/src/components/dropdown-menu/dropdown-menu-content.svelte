@@ -7,14 +7,17 @@
 	import { blockBehindMenu, onlyOwnPresses } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
-	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
-	import { focusBeside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
+	import LatePortal from "../../LatePortal.svelte";
+	import type DropdownMenuPortal from "./dropdown-menu-portal.svelte";
+	import { focusBeside, focusPlacedOutside, holdScrollAround, restoreFocusTo } from "../../restore-focus";
 	import { getMenuRoot } from "./submenu.js";
 	import { installFocusFit } from "../../focus-fit";
 	import { tick, type ComponentProps } from "svelte";
 	import { menuSearchClass } from "../menu/menu.variants.js";
 	import { FILTER_FROM, filterMenuRows, menuRows, quickPickRow, quickPickRows, setMenuNumbers, typesText } from "./menu-keys.js";
 	import { keepScrollGutter } from "../../scroll-gutter";
+	import { phoneSheet } from "../../phone-sheet";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -55,8 +58,12 @@
 	$effect(() => void installFocusFit());
 
 	const root = getMenuRoot();
-	/** The trigger, found while open (it points at the content with aria-controls only then). */
+	const isOpen = rootOpen("Menu.Root | Menu.Sub");
+	/** The trigger, found while open: it points at the content with aria-controls only then, so by the time focus goes back to it, it can't be found. */
 	let trigger: HTMLElement | null = null;
+	$effect(() => {
+		if (ref?.id && isOpen()) trigger = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(ref.id)}"]`);
+	});
 
 	/** What's typed into the search line (type to filter); empty, there is none. */
 	let query = $state("");
@@ -187,7 +194,7 @@
 	(upstream fixed it to the trigger width) and grows to the widest row, up to the menu cap
 	(`wide`: the window). A note (a <p> in the menu) wraps to the rows' width and never widens it. A customAnchor (a point or rect) also anchors the
 	popup iframe room. -->
-<DropdownMenuPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<DropdownMenuPrimitive.Content
 		bind:ref
 		data-slot="dropdown-menu-content"
@@ -203,21 +210,20 @@
 			// Tab doesn't stay in a menu: it closes it and moves on (rule 15's keys).
 			if (event.defaultPrevented || event.key !== "Tab" || !root) return;
 			event.preventDefault();
-			const id = event.currentTarget.id;
-			trigger = id ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`) : null;
 			root.tab(event.shiftKey);
 		}}
 		onCloseAutoFocus={(event: Event) => {
 			onCloseAutoFocus?.(event);
 			const tabbed = root?.tabbed;
 			if (root) root.tabbed = null;
-			if (!tabbed && !event.defaultPrevented && ref?.id) holdScrollAround(document.querySelector(`[aria-controls="${CSS.escape(ref.id)}"]`));
-			if (!tabbed || event.defaultPrevented) return;
+			// A row that put focus somewhere on purpose (Rename's field, an editor) keeps it there.
+			if (!tabbed && !event.defaultPrevented && focusPlacedOutside(ref)) return event.preventDefault();
 			const from = trigger;
-			trigger = null;
+			if (!tabbed && !event.defaultPrevented) holdScrollAround(from);
+			if (!tabbed || event.defaultPrevented) return;
 			if (!from) return;
 			event.preventDefault();
-			if (!focusBeside(from, tabbed.back, ref)) restoreFocusTo(from);
+			if (!focusBeside(from, tabbed.back, ref)) restoreFocusTo(from, { preventScroll: true });
 		}}
 		class={cn(
 			menuMotionClass,
@@ -231,6 +237,7 @@
 		{@attach pointerIntent()}
 		{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
 		{@attach paperMenu(() => customAnchor)}
+		{@attach phoneSheet({ close: () => root?.close() })}
 		{@attach filterable || quickPick ? menuKeys : undefined}
 		{...restProps}
 	>
@@ -253,4 +260,4 @@
 		{/if}
 		{@render children?.()}
 	</DropdownMenuPrimitive.Content>
-</DropdownMenuPortal>
+</LatePortal>

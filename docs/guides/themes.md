@@ -9,4 +9,5 @@ What this page will cover:
 
 - `createTheme` and the Vite plugin's `theme` option
 - The `ThemeMenu` and Appearance settings
+- A look on part of a page: `applyLook(look, element)`, with `parasol-nested-looks.css` in place of `parasol.css`
 - The color roles to style with

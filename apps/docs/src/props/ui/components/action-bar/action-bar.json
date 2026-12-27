@@ -34,6 +34,14 @@
 			"description": "Actions that live in a ⋯ menu at the end of the bar, never as buttons."
 		},
 		{
+			"name": "menuAll",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "The ⋯ menu lists the buttons' actions too, above the `more` ones (as Notion's picture menu does), so every action is in one list."
+		},
+		{
 			"name": "menuEnd",
 			"kind": "snippet",
 			"type": "Snippet",

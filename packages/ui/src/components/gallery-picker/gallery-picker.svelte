@@ -39,6 +39,7 @@
 	import { pointerIntent } from '../../pointer-intent'
 	import { hitArea } from '../button/button.variants'
 	import { listFade, revealRow } from '../../list-fade'
+	import { viewport } from '../../viewport.svelte'
 	import { announce } from '../../announce'
 	import { comboboxProps, optionId, optionProps } from '../../listbox-combobox'
 	import { isContextMenuKey } from '../context-menu'
@@ -192,6 +193,24 @@
 		return () => cancelAnimationFrame(frame)
 	})
 
+	/**
+	 * On a phone, every card made before the picker shows holds it up. It opens with the cards that fit
+	 * the screen (down to the chosen one), and the rest follow once it has opened.
+	 */
+	const FIRST_CARDS = 14
+	const OPENED_MS = 450
+	let drawn = $state(viewport.phone ? FIRST_CARDS : Infinity)
+	const groupsNow = $derived.by(() => {
+		if (drawn === Infinity || query) return shown
+		const to = Math.max(drawn, cards.findIndex((c) => key(c.item) === chosen) + FIRST_CARDS / 2)
+		return shown.map((g) => ({ ...g, cards: g.cards.filter((c) => c.index < to) })).filter((g) => g.cards.length > 0)
+	})
+	$effect(() => {
+		if (drawn === Infinity) return
+		const timer = setTimeout(() => (drawn = Infinity), OPENED_MS)
+		return () => clearTimeout(timer)
+	})
+
 	const cardEls = () => [...(scroller?.querySelectorAll<HTMLElement>('[data-gallery-card]') ?? [])]
 
 	function reveal() {
@@ -201,6 +220,7 @@
 
 	function moveTo(i: number) {
 		if (i < 0 || i >= cards.length) return
+		drawn = Infinity
 		active = i
 		keyboard = true
 		void tick().then(reveal)
@@ -319,7 +339,7 @@
 			<label class="parasol-gallery-text">
 			<ParasolIcon name="lucide:search" class="size-3.5 shrink-0 text-muted-foreground" />
 			<!-- focus-ok: the field's own border and halo show focus (the label's focus-within) -->
-			<input bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" placeholder={placeholder ?? `Search ${noun[1]}`} {...comboboxProps({ listId, activeIndex: active, label: searchLabel ?? placeholder ?? `Search ${noun[1]}` })} data-testid="gallery-search" {onkeydown} />
+			<input class="parasol-field-text" bind:this={input} bind:value={query} type="search" autocomplete="off" spellcheck="false" placeholder={placeholder ?? `Search ${noun[1]}`} {...comboboxProps({ listId, activeIndex: active, label: searchLabel ?? placeholder ?? `Search ${noun[1]}` })} data-testid="gallery-search" {onkeydown} />
 			{#if query}
 				<button type="button" class={['parasol-gallery-clear parasol-focus', hitArea]} aria-label="Clear the search" onclick={() => ((query = ''), input?.focus())}><ParasolIcon name="lucide:x" class="size-3.5" /></button>
 			{/if}
@@ -343,7 +363,7 @@
 				keyboard = false
 			},
 		})}>
-		{#each shown as group (group.id)}
+		{#each groupsNow as group (group.id)}
 			<div role="group" aria-labelledby={group.label ? `${uid}-${group.id}` : undefined} aria-label={group.label ? undefined : label}>
 				{#if group.label}<div id="{uid}-{group.id}" class="parasol-gallery-heading">{group.label}</div>{/if}
 				<div class="parasol-gallery-grid">
@@ -420,8 +440,10 @@
 		border: 1px solid var(--border-subtle);
 		border-radius: var(--parasol-radius-6);
 		transition: border-color var(--parasol-duration-fast) ease-out;
-		&:hover {
-			border-color: var(--input-hover);
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--input-hover);
+			}
 		}
 		&:focus-within {
 			border-color: var(--input-focus);
@@ -443,10 +465,6 @@
 			outline: none;
 			font-size: var(--parasol-type-body);
 			text-overflow: ellipsis;
-			/* iOS zooms into a field under 16px when it takes focus (rule 76). */
-			@media (pointer: coarse) {
-				font-size: max(1rem, var(--parasol-type-body));
-			}
 			&::placeholder {
 				color: var(--muted-foreground);
 			}
@@ -464,9 +482,11 @@
 		margin-inline-end: calc(-1 * var(--parasol-space-1));
 		border-radius: var(--parasol-radius-4);
 		color: var(--muted-foreground);
-		&:hover {
-			color: var(--foreground);
-			background: var(--parasol-tint-hover);
+		@media (hover: hover) {
+			&:hover {
+				color: var(--foreground);
+				background: var(--parasol-tint-hover);
+			}
 		}
 	}
 	.parasol-gallery-list {
@@ -526,9 +546,10 @@
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 	}
+	/* A name that wraps keeps its icons on its first line: each icon is one line tall and centered in it. */
 	.parasol-gallery-name {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: var(--parasol-space-1);
 		min-width: 0;
 		margin-top: var(--parasol-space-1);
@@ -538,6 +559,9 @@
 		.chosen &,
 		.lit & {
 			color: var(--foreground);
+		}
+		& > :global(svg) {
+			height: 1lh;
 		}
 	}
 	/* A card's ⋯ menu: top right, shown while the card is pointed at, active, or its menu is open. */

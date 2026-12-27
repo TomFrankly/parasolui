@@ -1,7 +1,7 @@
 import type { FormulaVariableOption } from './types'
 import type { FormulaDocument, FormulaRef } from '../types'
 import { describe, expect, it } from 'vitest'
-import { EditorState } from 'prosemirror-state'
+import { EditorState, TextSelection } from 'prosemirror-state'
 import {
 	FORMULA_INDENT,
 	backspaceIndent,
@@ -20,6 +20,7 @@ import {
 	formulaListBlocks,
 	initialCollapsedSections,
 	definedNamesAt,
+	listKeeper,
 	referenceRows,
 } from './referenceFilter'
 import { signatureHint } from './signatureHint'
@@ -33,6 +34,8 @@ import {
 } from './formulaSerialize'
 import { formulaFromPastedText } from './pastedFormula'
 import { formulaHighlightPlugin } from './formulaHighlight'
+import { tokensBefore } from './tokens'
+import { lexFormula } from '../lexer'
 import type { DecorationSet } from 'prosemirror-view'
 
 function applied(source: string, edit: ReturnType<typeof newlineEdit>, refs: Record<string, FormulaRef> = {}) {
@@ -551,5 +554,74 @@ describe('formula paste from outside the app', () => {
 		expect(formulaFromPastedText('upper("a")', [icons])).toBeNull()
 		expect(formulaFromPastedText('{Icons} # oops', [icons])).toBeNull()
 		expect(formulaFromPastedText('{{ref:files-icons}}', [icons])).toBeNull()
+	})
+})
+
+describe('work kept between keys', () => {
+	it('reads the tokens before the caret as if the source ended there', () => {
+		const bits = ['if(', 'let(', 'and', 'a1', '"a (b"', '"', '\\"', '/* x */', '/*', '*/', '{{ref:p1}}', '{{ref:', '==', '&&', '=', '1.5', '1.', '.', ',', ' ', '\n', ')', '[', '@', 'é', '🌊']
+		let seed = 7
+		const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+		for (let round = 0; round < 300; round++) {
+			const source = Array.from({ length: 1 + next(12) }, () => bits[next(bits.length)]).join('')
+			for (let caret = 0; caret <= source.length; caret++) {
+				expect(tokensBefore(source, caret), `${JSON.stringify(source)} at ${caret}`).toEqual(lexFormula(source.slice(0, caret)).tokens)
+			}
+		}
+		const long = 'a + '.repeat(3000)
+		expect(() => lexFormula(long)).toThrow()
+		expect(tokensBefore(long, 5)).toEqual(lexFormula('a + a').tokens)
+	})
+
+	it('draws the colors again only when the formula, the brackets or the errors change', () => {
+		let errors = [{ kind: 'type' as const, message: 'A', from: 0, to: 5 }]
+		const plugin = formulaHighlightPlugin(() => errors)
+		const formula = { version: 1 as const, source: 'upper(title) + 12', refs: {} }
+		let state = EditorState.create({ doc: docFromFormula(formula), plugins: [plugin] })
+		const draw = () => plugin.props.decorations!.call(plugin, state) as DecorationSet
+		const caret = (at: number) => (state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, at))))
+		const classes = () => draw().find().map((d) => (d as unknown as { type: { attrs: { class: string } } }).type.attrs.class)
+		caret(9)
+		const first = draw()
+		caret(10)
+		errors = errors.map((error) => ({ ...error }))
+		expect(draw()).toBe(first)
+		caret(7)
+		expect(classes().length).toBeGreaterThan(first.find().length)
+		caret(9)
+		errors = []
+		expect(classes()).not.toContain('formula-tok-error')
+		errors = [{ kind: 'type', message: 'A', from: 0, to: 5 }]
+		expect(classes()).toContain('formula-tok-error')
+		state = state.apply(state.tr.insertText('/*', 1))
+		expect(new Set(classes())).toEqual(new Set(['formula-tok-comment', 'formula-tok-error']))
+	})
+
+	it('keeps rows and blocks that say the same, and takes any change', () => {
+		const keep = listKeeper()
+		const list = (word: string, name = 'Title', value = '') => {
+			const variables: FormulaVariableOption[] = [
+				{ key: 'p1', name, value, ref: { id: 'p1', name } },
+				{ key: 'p2', name: 'Title', value: '', ref: { id: 'p2', name: 'Title' } },
+			]
+			return referenceRows({ context: { mode: 'word', word }, receiverType: null, variables, registry: builtinFormulaRegistry })
+		}
+		const rows = keep.rows(list('ti'))
+		const blocks = keep.blocks(formulaListBlocks(rows, {}, true))
+		expect(keep.rows(list('ti'))).toBe(rows)
+		expect(keep.blocks(formulaListBlocks(rows, {}, true))).toBe(blocks)
+		for (const next of [list('t'), list('ti', 'Tint'), list('ti', 'Title', 'New'), []]) {
+			const kept = keep.rows(next)
+			expect(kept).toEqual(next)
+			expect(keep.blocks(formulaListBlocks(kept, {}, true))).toEqual(formulaListBlocks(next, {}, true))
+		}
+	})
+
+	it('gives the app refs of its own', () => {
+		const doc = docFromFormula({ version: 1, source: '{{ref:p1}}', refs: { p1: { id: 'p1', name: 'Title' } } })
+		const given = formulaDocumentFromDoc(doc)
+		given.refs.p1.name = 'Changed'
+		expect(formulaDocumentFromDoc(doc).refs.p1.name).toBe('Title')
+		expect(mapFormulaDoc(doc).refs.p1.name).toBe('Title')
 	})
 })

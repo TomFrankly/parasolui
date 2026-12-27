@@ -94,6 +94,11 @@ jobs:
         run: npm audit --audit-level=high --omit=dev
       - run: npm run check
       - run: npm run check:design
+      - name: Names this public repo must never contain
+        # On its own, so no package check:design runs can read the list: the script uses only Node and git.
+        run: node packages/checks/bin/private-words.mjs
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
       - name: Warnings in what this pull request adds (never fails)
         if: github.event_name == 'pull_request'
         continue-on-error: true

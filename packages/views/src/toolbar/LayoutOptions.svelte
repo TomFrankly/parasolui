@@ -2,9 +2,11 @@
   Layout settings: Layout type (the view's layout, a searchable dropdown of cards), then that layout's own options, each a SettingRow with a
   dropdown or a Switch (rule 83), saved in the view. A table: Row height (Compact, Normal, Roomy), Row style (Lines, Alternating colors, None) and Vertical lines. A list:
   Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
-  row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date),
-  Lines (Auto, 1, 2, 3) and Preview (the third line: page content or a text property), Unread (a
-  checkbox property that marks a row unread), Property
+  row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date)
+  and its Position (Beside title, Above title), Lines (Auto, 1, 2, 3), Preview (the third line: page
+  content or a text property) and Preview lines (1–3), Wrap titles (two lines), Unread (a
+  checkbox property that marks a row unread), Empty properties (Hide, or a placeholder a click on
+  sets the property: its Icon, Name, or Icon and name; ListRows.empty; off for a card), Property
   names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
   or a picture property; the page ones when rows have pages), Preview height for a page, Fit, Card size, Masonry and Property names. Every
   layout then has Show page icon (when the rows have page icons) and ends with Open pages in (Side peek, Center peek, Full page: Notion's), when the host shows
@@ -15,7 +17,7 @@
 	import { Switch } from '@parasolui/ui/switch'
 	import { Button } from '@parasolui/ui/button'
 	import { SettingRow } from '@parasolui/ui/desktop'
-	import { OPEN_IN, PEEK_SHOWS, ROW_HEIGHTS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
+	import { OPEN_IN, PEEK_SHOWS, ROW_HEIGHTS, PREVIEW_LENGTHS, ROW_STYLES, rowStyleOf, calendarOf, peekShows, type PeekShows, graphOf, cardPreview, listCard, listRows, openIn, showsPageIcons, type ListRows, type OpenIn, type PreviewLength, type ViewKind } from '../core/view'
 	import { LAYOUTS, type Layout } from '../layouts'
 	import { TilePicker } from '@parasolui/ui/tile-picker'
 	import { pagePreview } from '../gallery/page-preview'
@@ -23,6 +25,7 @@
 	import type { ViewModel } from '../view-model.svelte'
 	import { switchKind } from './switch-kind'
 	import { iconField } from '../core/commands'
+	import { canCheck } from '../core/check'
 	import type { IconName } from '@parasolui/ui/icon'
 
 	let { vm }: { vm: ViewModel } = $props()
@@ -63,11 +66,31 @@
 	const asideNow = $derived(asides.find((o) => o.id === (rows.aside ?? '')) ?? NO_FIELD)
 	const previews = $derived([NO_FIELD, ...(vm.source.body ? [{ id: 'content', name: 'Page content', icon: 'lucide:file-text' } as Pick] : []), ...vm.source.fields.filter((f) => !f.primary && f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const previewNow = $derived(previews.find((o) => o.id === (rows.preview ?? '')) ?? NO_FIELD)
+	/**
+	 * Checkbox (ListRows.check): a checkbox property, or a choice property whose groups count as
+	 * Unchecked and Checked (ChoiceGroup.counts). A choice property without them is listed grayed
+	 * out, with what it lacks, so the setting can be found before it can be used.
+	 */
+	type CheckPick = Pick & { off?: string }
+	const checks = $derived([NO_FIELD as CheckPick, ...vm.source.fields.filter((f) => f.type === 'checkbox' || f.type === 'choice').map((f): CheckPick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName, ...(canCheck(f) ? {} : { off: 'Needs a group that counts as Unchecked and one that counts as Checked (Edit property)' }) }))])
+	const checkNow = $derived(checks.find((o) => o.id === (rows.check ?? '') && !o.off) ?? NO_FIELD)
 	const unreads = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'checkbox').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const unreadNow = $derived(unreads.find((o) => o.id === (rows.unread ?? '')) ?? NO_FIELD)
 	const initialsFrom = $derived([NO_FIELD, ...vm.source.fields.filter((f) => f.type === 'text').map((f): Pick => ({ id: f.id, name: f.name, icon: vm.icon(f) as IconName }))])
 	const initialsNow = $derived(initialsFrom.find((o) => o.id === (rows.initials ?? '')) ?? NO_FIELD)
 	const linesNow = $derived(LINES.find((o) => o.id === String(rows.lines ?? '')) ?? LINES[0])
+	/** With Lines on Auto: the most lines a title takes (ListRows.titleLines), Auto for as many as it needs. */
+	const titleLinesNow = $derived(LINES.find((o) => o.id === String(vm.view.list?.titleLines ?? '')) ?? LINES[0])
+	/** Where the title line's property goes (ListRows.asidePlace): at the line's end, or on a line above the title (Evernote's date). */
+	const PLACES: Pick[] = [{ id: 'end', name: 'Beside title', icon: 'lucide:arrow-right' }, { id: 'above', name: 'Above title', icon: 'lucide:arrow-up-to-line' }]
+	const placeNow = $derived(PLACES.find((o) => o.id === rows.asidePlace) ?? PLACES[0])
+	/** How many lines the preview may take (ListRows.previewLines, Mail's List Preview). */
+	const PREVIEW_LINES: Pick[] = [1, 2, 3].map((n) => ({ id: String(n), name: n === 1 ? '1 line' : `${n} lines`, icon: n === 1 ? 'lucide:minus' : n === 2 ? 'lucide:rows-2' : 'lucide:menu' }))
+	const previewLinesNow = $derived(PREVIEW_LINES.find((o) => o.id === String(rows.previewLines)) ?? PREVIEW_LINES[0])
+	const card = $derived(listCard(vm.view))
+	/** Empty properties (ListRows.empty): left out, or a placeholder that reads as the property's icon, name or both. */
+	const EMPTIES: Pick[] = [{ id: '', name: 'Hide', icon: 'lucide:eye-off' }, { id: 'icon', name: 'Icon', icon: 'lucide:calendar' }, { id: 'name', name: 'Name', icon: 'lucide:type' }, { id: 'icon-name', name: 'Icon and name', icon: 'lucide:tag' }]
+	const emptyNow = $derived(EMPTIES.find((o) => o.id === (vm.view.list?.empty ?? '')) ?? EMPTIES[0])
 	type Cover = { id: string; name: string; icon: IconName; field: string | null; preview?: 'content' | 'image' }
 	const fieldCovers = $derived(pictures.map((f): Cover => ({ id: f.id, name: f.name, icon: 'lucide:image', field: f.id })))
 	const NONE: Cover = { id: 'none', name: 'None', icon: 'lucide:image-off', field: null }
@@ -92,6 +115,8 @@
 	// A calendar: the date it shows rows by, an optional End date property, and the week's first day.
 	type DateProp = { id: string; name: string }
 	const cal = $derived(calendarOf(vm.view, vm.source.fields))
+	/** A calendar's Title lines (CalendarPrefs.titleLines): Auto for as many as a title needs, or 1, 2 or 3. */
+	const calTitleLinesNow = $derived(LINES.find((o) => o.id === (cal.titleLines === 'auto' ? '' : String(cal.titleLines))) ?? LINES[1])
 	const dates = $derived(vm.source.fields.filter((f) => f.type === 'date').map((f): DateProp => ({ id: f.id, name: f.name })))
 	const NO_END: DateProp = { id: '', name: 'None' }
 	const ends = $derived([NO_END, ...dates.filter((d) => d.id !== cal.field?.id)])
@@ -112,9 +137,8 @@
 	<div class="dvp-panel-body">
 		<!-- Layout type: a dropdown of the layouts as cards, searchable (the Theme menu's GalleryPicker, as TilePicker). A pick closes it (rule 80). -->
 		<SettingRow size="sm" label="Layout type">
-			<TilePicker label="Layout type" noun={['layout', 'layouts']} groups={kindGroups} value={kind} key={(l: Layout) => l.id} name={(l: Layout) => l.label} keywords={(l: Layout) => KIND_WORDS[l.id]} locked={(l: Layout) => !vm.canShowAs(l.id)} onpick={(l: Layout) => switchKind(vm, l.id)} columns={2} fit closeOnPick align="end" bind:open={kindsOpen} data-testid="layout-kind">
+			<TilePicker label="Layout type" noun={['layout', 'layouts']} groups={kindGroups} value={kind} key={(l: Layout) => l.id} name={(l: Layout) => l.label} keywords={(l: Layout) => KIND_WORDS[l.id]} locked={(l: Layout) => !vm.canShowAs(l.id)} onpick={(l: Layout) => switchKind(vm, l.id)} thumbIcon={(l: Layout) => l.icon} columns={2} fit closeOnPick align="end" bind:open={kindsOpen} data-testid="layout-kind">
 				{#snippet preview(l: Layout)}<span class="dv-kind" data-kind={l.id}><ParasolIcon name={l.icon} class="size-6" /></span>{/snippet}
-				{#snippet thumb(l: Layout)}<span class="dv-kind-thumb"><ParasolIcon name={l.icon} class="size-4" /></span>{/snippet}
 			</TilePicker>
 		</SettingRow>
 		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph need every row. This list loads its rows as you scroll.</p>{/if}
@@ -142,6 +166,9 @@
 			</SettingRow>
 			<SettingRow size="sm" label="Start week on Monday">
 				<Switch checked={cal.weekStart === 1} onCheckedChange={(v) => setCal({ mondays: v || undefined })} aria-label="Start week on Monday" data-testid="calendar-mondays" />
+			</SettingRow>
+			<SettingRow size="sm" label="Title lines">
+				<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === calTitleLinesNow.id} onSelect={(o: Pick) => setCal({ titleLines: o.id === '' ? 'auto' : o.id === '1' ? undefined : (Number(o.id) as 2 | 3) })} search={false} listLabel="Title lines" align="end" name="Title lines" value={calTitleLinesNow.name} valueIcon={calTitleLinesNow.icon} testid="calendar-title-lines" itemTestid={(o: Pick) => `calendar-title-lines-${o.id || 'auto'}`} />
 			</SettingRow>
 			<SettingRow size="sm" label="Show weekends">
 				<Switch checked={cal.weekends} onCheckedChange={(v) => setCal({ weekends: v ? undefined : false })} aria-label="Show weekends" data-testid="calendar-weekends" />
@@ -178,20 +205,56 @@
 						</SettingRow>
 					{/if}
 				{/if}
+				<SettingRow size="sm" label="Checkbox">
+					<PanelPick items={checks} key={(o: CheckPick) => o.id} label={(o: CheckPick) => o.name} icon={(o: CheckPick) => o.icon} selected={(o: CheckPick) => o.id === checkNow.id} disabled={(o: CheckPick) => !!o.off} onSelect={(o: CheckPick) => setRows({ check: o.id || undefined })} listLabel="Checkbox" align="end" name="Checkbox" value={checkNow.name} valueIcon={checkNow.icon} testid="list-check" itemTestid={(o: CheckPick) => `list-check-${o.id || 'none'}`}>
+						{#snippet row(o: CheckPick)}
+							<ParasolIcon name={o.icon} class="text-muted-foreground" />
+							<span class="flex min-w-0 flex-col" data-testid="list-check-{o.id || 'none'}">
+								<span class="truncate" data-slot="menu-item-text">{o.name}</span>
+								{#if o.off}<span class="dv-pick-hint">{o.off}</span>{/if}
+							</span>
+						{/snippet}
+					</PanelPick>
+				</SettingRow>
 				<SettingRow size="sm" label="Beside title">
 					<PanelPick items={asides} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === asideNow.id} onSelect={(o: Pick) => setRows({ aside: o.id || undefined })} listLabel="Beside title" align="end" name="Beside title" value={asideNow.name} valueIcon={asideNow.icon} testid="list-aside" itemTestid={(o: Pick) => `list-aside-${o.id || 'none'}`} />
 				</SettingRow>
+				{#if rows.aside}
+					<SettingRow size="sm" label="Position" sub>
+						<PanelPick items={PLACES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === placeNow.id} onSelect={(o: Pick) => setRows({ asidePlace: o.id === 'above' ? 'above' : undefined })} search={false} listLabel="Position" align="end" name="Position" value={placeNow.name} valueIcon={placeNow.icon} testid="list-aside-place" itemTestid={(o: Pick) => `list-aside-place-${o.id}`} />
+					</SettingRow>
+				{/if}
 				<SettingRow size="sm" label="Lines">
 					<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} selected={(o: Pick) => o.id === linesNow.id} onSelect={(o: Pick) => setRows({ lines: o.id ? (Number(o.id) as 1 | 2 | 3) : undefined })} search={false} listLabel="Lines" align="end" name="Lines" value={linesNow.name} testid="list-lines" itemTestid={(o: Pick) => `list-lines-${o.id || 'auto'}`} />
 				</SettingRow>
+				{#if !rows.lines && !rows.inline}
+					<SettingRow size="sm" label="Title lines">
+						<PanelPick items={LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} selected={(o: Pick) => o.id === titleLinesNow.id} onSelect={(o: Pick) => setRows({ titleLines: o.id ? (Number(o.id) as 1 | 2 | 3) : undefined })} search={false} listLabel="Title lines" align="end" name="Title lines" value={titleLinesNow.name} testid="list-title-max" itemTestid={(o: Pick) => `list-title-max-${o.id || 'auto'}`} />
+					</SettingRow>
+				{/if}
 				{#if rows.lines === 3}
 					<SettingRow size="sm" label="Preview">
 						<PanelPick items={previews} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === previewNow.id} onSelect={(o: Pick) => setRows({ preview: o.id || undefined })} listLabel="Preview" align="end" name="Preview" value={previewNow.name} valueIcon={previewNow.icon} testid="list-preview-source" itemTestid={(o: Pick) => `list-preview-source-${o.id || 'none'}`} />
+					</SettingRow>
+					{#if rows.preview}
+						<SettingRow size="sm" label="Preview lines" sub>
+							<PanelPick items={PREVIEW_LINES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === previewLinesNow.id} onSelect={(o: Pick) => setRows({ previewLines: o.id === '1' ? undefined : (Number(o.id) as 2 | 3) })} search={false} listLabel="Preview lines" align="end" name="Preview lines" value={previewLinesNow.name} valueIcon={previewLinesNow.icon} testid="list-preview-lines" itemTestid={(o: Pick) => `list-preview-lines-${o.id}`} />
+						</SettingRow>
+					{/if}
+				{/if}
+				{#if rows.lines === 2 || rows.lines === 3}
+					<SettingRow size="sm" label="Wrap titles">
+						<Switch checked={rows.titleLines > 1} onCheckedChange={(v) => setRows({ titleLines: v ? 2 : undefined })} aria-label="Wrap titles" data-testid="list-title-lines" />
 					</SettingRow>
 				{/if}
 				{#if unreads.length > 1}
 					<SettingRow size="sm" label="Unread">
 						<PanelPick items={unreads} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === unreadNow.id} onSelect={(o: Pick) => setRows({ unread: o.id || undefined })} listLabel="Unread" align="end" name="Unread" value={unreadNow.name} valueIcon={unreadNow.icon} testid="list-unread" itemTestid={(o: Pick) => `list-unread-${o.id || 'none'}`} />
+					</SettingRow>
+				{/if}
+				{#if vm.source.can.edit && rows.lines !== 1}
+					<SettingRow size="sm" label="Empty properties" disabled={card} reason={card ? 'Off while the preview shares its lines with the properties' : undefined}>
+						<PanelPick items={EMPTIES} key={(o: Pick) => o.id} label={(o: Pick) => o.name} icon={(o: Pick) => o.icon} selected={(o: Pick) => o.id === emptyNow.id} onSelect={(o: Pick) => setRows({ empty: (o.id || undefined) as ListRows['empty'] })} search={false} listLabel="Empty properties" align="end" name="Empty properties" value={emptyNow.name} valueIcon={emptyNow.icon} testid="list-empty" itemTestid={(o: Pick) => `list-empty-${o.id || 'hide'}`} />
 					</SettingRow>
 				{/if}
 			{/if}
@@ -231,33 +294,30 @@
 </div>
 
 <style>
+	/* What a grayed-out row still needs, under its name. */
+	.dv-pick-hint {
+		color: var(--muted-foreground);
+		font-size: var(--parasol-type-label);
+		white-space: normal;
+	}
 	/* The rows sit on the panel's own padding; SettingRow keeps them one height. */
 	.dvp-panel-body {
 		gap: 0;
 		padding: var(--parasol-space-1) var(--parasol-space-3) var(--parasol-space-2);
 	}
-	/* A layout's card: its icon on a tinted chip, the name under it (GalleryPicker's). Two to a row,
-	   so the chip is a wide, short tile. */
+	/* A layout's card: its icon on a wide, short chip. A text tint (rule 82): --muted, a page fill, sank into a dark menu. */
 	.dv-kind {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		height: var(--parasol-space-14);
 		border-radius: var(--parasol-radius-6);
-		background: var(--muted);
+		background: var(--parasol-tint-active);
 		color: var(--muted-foreground);
 	}
 	.dv-kinds-note {
 		margin: 0 0 var(--parasol-space-2);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
-	}
-	.dv-kind-thumb {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		height: 100%;
-		color: var(--muted-foreground);
 	}
 </style>

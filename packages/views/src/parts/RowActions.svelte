@@ -1,6 +1,6 @@
 <!--
   What can be done to a row (or the selected rows, when it's one of them), as menu items: the
-  right-click menu's and the table gutter's. `field` is the value under the pointer in the table,
+  right-click menu's and the table gutter's. In a grouped view, Move to puts them in another group. `field` is the value under the pointer in the table,
   which adds its own items (edit it, fill down, filter by it). It opens from the keyboard with ⌘/
   at the selected row or value. Each item shows its key: ⌘↵ Open, F2 Rename, ⌫ Clear on a value
   and Delete on rows (design rule 32). The app's own items (ViewHost's `menu`) go above Delete.
@@ -13,13 +13,16 @@
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import type { ViewModel } from '../view-model.svelte'
+	import { Tag } from '@parasolui/ui/tag'
+	import { placeInGroup } from '../core/group-places'
+	import { choiceHue } from '../hue'
 	import SortOnceItems from './SortOnceItems.svelte'
 
 	let { vm, row, field }: { vm: ViewModel; row: string; field?: string } = $props()
 
 	const targets = $derived(vm.rowsFor(row))
 	/** "Delete 3 items": the count in the layout's word (a row, an item, a card). */
-	const many = $derived(targets.length > 1 ? ` ${targets.length} ${vm.noun}s` : '')
+	const many = $derived(targets.length > 1 ? ` ${targets.length} ${vm.words.items}` : '')
 	const hidden = $derived(targets.every((id) => vm.view.hiddenRows.includes(id)))
 	const f = $derived(field ? vm.field(field) : undefined)
 	const range = $derived(vm.sel.cells.length > 1)
@@ -33,6 +36,13 @@
 	const selectAll = $derived(targets.length > 1 && vm.layout !== 'table' && !vm.sel.all && targets.length < vm.rowCount)
 	/** Select all over a query source picks rows not loaded here: changes to them wait, as the bar's do. */
 	const partial = $derived(vm.sel.isRow(row) && vm.sel.all && vm.sel.count > targets.length)
+	/** Move to: the other groups the rows can go to, when the view groups by a property rows move between (the way to move that isn't a drag). */
+	const moveTo = $derived.by(() => {
+		const groups = vm.result.groups
+		if (!groups || !vm.canRegroup) return []
+		const home = groups.find((g) => targets.every((id) => placeInGroup(g.rows, id) >= 0))
+		return groups.filter((g) => g !== home)
+	})
 	// Edit property's editor hangs where the menu was: from its item, else the point it opened at.
 	let sub = $state<HTMLElement | null>(null)
 	const here = (): DOMRect => sub?.getBoundingClientRect() ?? DOMRect.fromRect({ x: vm.menu?.x ?? 0, y: vm.menu?.y ?? 0, width: 0, height: 0 })
@@ -44,14 +54,7 @@
 	const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
 	const mod = isMac ? '⌘' : 'Ctrl+'
 
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(vm.copy())
-			vm.tell('Copied', null)
-		} catch {
-			vm.tell(`Copy didn't go through; use ${mod}C`, null)
-		}
-	}
+	const copy = () => vm.copyTo(null)
 </script>
 
 <!-- In a read-only source the app's actions are what a row is for: they come first. -->
@@ -60,19 +63,19 @@
 	<DropdownMenu.Separator />
 {/if}
 {#if partial}
-	<DropdownMenu.Label class="font-normal text-muted-foreground" data-testid="menu-partial">Can't change all {vm.sel.count.toLocaleString()} {vm.noun}s at once here. Pick the {vm.noun}s to change.</DropdownMenu.Label>
+	<DropdownMenu.Label class="font-normal text-muted-foreground" data-testid="menu-partial">Can't change all {vm.sel.count.toLocaleString()} {vm.words.items} at once here. Pick the {vm.words.items} to change.</DropdownMenu.Label>
 	<DropdownMenu.Separator />
 {/if}
 {#if selectAll}
 	<DropdownMenu.Item onSelect={() => vm.sel.selectAllRows()} data-testid="menu-select-all"><ParasolIcon name="lucide:list-checks" />Select all {vm.rowCount.toLocaleString()}<DropdownMenu.Shortcut keys="{mod}A" /></DropdownMenu.Item>
 	<DropdownMenu.Separator />
 {/if}
-{#if targets.length === 1 && (vm.canOpen || (vm.primary && !vm.primary.readOnly))}
+{#if targets.length === 1 && (vm.canOpen || vm.canRename)}
 	{#if vm.canOpen}
 	<DropdownMenu.Item onSelect={() => vm.open(row, 'side')} data-testid="menu-open"><ParasolIcon name="lucide:panel-right-open" />Open<DropdownMenu.Shortcut keys="{mod}↵" /></DropdownMenu.Item>
 	{#if vm.rowIn !== 'app'}<DropdownMenu.Item onSelect={() => vm.open(row, 'page')}><ParasolIcon name="lucide:maximize-2" />Open as a page</DropdownMenu.Item>{/if}
 	{/if}
-	{#if vm.primary && !vm.primary.readOnly}
+	{#if vm.canRename}
 		<DropdownMenu.Item onSelect={() => (vm.layout === 'table' ? vm.sel.edit({ row, field: vm.primary!.id }) : (vm.renaming = row))} data-testid="menu-rename"><ParasolIcon name="lucide:pencil" />Rename<DropdownMenu.Shortcut keys="F2" /></DropdownMenu.Item>
 	{/if}
 	<DropdownMenu.Separator />
@@ -82,16 +85,26 @@
 	{#if vm.canSortOnce && sortsKids}<SortOnceItems {vm} scope={{ parent: row }} label="Sort sub-items" testid="menu-sort-subitems" />{/if}
 	<DropdownMenu.Separator />
 {/if}
-{#if f && !f.primary && !f.readOnly && !range}
+{#if f && !f.primary && vm.writes(f) && !range}
 	{#if targets.length > 1}
 		<DropdownMenu.Item onSelect={() => setLater(f.id)} data-testid="menu-edit-field"><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} after={many} /></DropdownMenu.Item>
 	{:else}
-		<DropdownMenu.Item onSelect={() => vm.sel.edit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => vm.startEdit({ row, field: f.id })}><ParasolIcon name="lucide:text-cursor-input" /><DropdownMenu.ItemText before="Edit " text={f.name} /></DropdownMenu.Item>
 	{/if}
+{/if}
+{#if moveTo.length && !range}
+	<DropdownMenu.Sub>
+		<DropdownMenu.SubTrigger disabled={partial} data-testid="menu-move-to"><ParasolIcon name="lucide:arrow-right-left" />Move to</DropdownMenu.SubTrigger>
+		<DropdownMenu.SubContent>
+			{#each moveTo as g (g.key)}
+				<DropdownMenu.Item onSelect={() => vm.moveToGroup(targets, g.key)} data-testid="menu-move-to-{g.key}">{#if g.hue}<Tag hue={choiceHue(g.hue)} label={g.label} size="sm" />{:else}<DropdownMenu.ItemText text={g.label} />{/if}</DropdownMenu.Item>
+			{/each}
+		</DropdownMenu.SubContent>
+	</DropdownMenu.Sub>
 {/if}
 {#if settable.length && !range}
 	<DropdownMenu.Sub>
-		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit property</DropdownMenu.SubTrigger>
+		<DropdownMenu.SubTrigger bind:ref={sub} disabled={partial} data-testid="menu-edit-property"><ParasolIcon name="lucide:list" />Edit {vm.words.property}</DropdownMenu.SubTrigger>
 		<DropdownMenu.SubContent class="min-w-52">
 			{#each settable as p (p.id)}
 				<DropdownMenu.Item onSelect={() => setLater(p.id)} data-testid="menu-edit-{p.id}"><ParasolIcon name={vm.icon(p)} /><DropdownMenu.ItemText text={p.name} /></DropdownMenu.Item>
@@ -123,7 +136,7 @@
 	<DropdownMenu.Separator />
 	{@render vm.rowMenu({ row, rows: targets, field })}
 {/if}
-{#if vm.source.removeRows}
+{#if vm.canRemove}
 	<DropdownMenu.Separator />
-	<DropdownMenu.Item variant="destructive" disabled={partial} onSelect={() => vm.removeRows(targets)} data-testid="menu-delete"><ParasolIcon name="lucide:trash-2" />Delete{many}{#if !field}<DropdownMenu.Shortcut keys="⌫" />{/if}</DropdownMenu.Item>
+	<DropdownMenu.Item variant="destructive" disabled={partial} onSelect={() => vm.removeRows(targets)} data-testid="menu-delete"><ParasolIcon name="lucide:trash-2" />{vm.deleteWords?.label ?? `Delete${many}`}{#if !field}<DropdownMenu.Shortcut keys="⌫" />{/if}</DropdownMenu.Item>
 {/if}

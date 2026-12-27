@@ -1,6 +1,7 @@
 <!--
   A table in reading content (an answer, an article, a note): a rounded edge, a tinted header row, striped rows that tint under the pointer, cells
-  that wrap at word boundaries, and a wide table scrolling sideways inside its edge. Under its
+  that wrap at word boundaries, and a wide table scrolling sideways inside its edge, which fades on
+  each side with more to scroll to. Under its
   end corner hangs a Copy as Markdown tab (tableToMarkdown). The tab's label is drawn by CSS, so
   selecting across the table never picks it up. Pass a plain <table>; without a <thead> the first
   row is styled as the header when it is all <th>. Search words: table, grid, rows, markdown,
@@ -15,6 +16,7 @@
 	import { Button } from '../button'
 	import ParasolIcon from '../../icon.svelte'
 	import { kitHost } from '../../host'
+	import { stripFade } from '../../list-fade'
 	import { tableToMarkdown } from './table-markdown'
 
 	let {
@@ -31,6 +33,7 @@
 	} = $props()
 
 	let scroll = $state<HTMLElement | null>(null)
+	const fade = stripFade()
 	let phase = $state<'idle' | 'copied' | 'failed'>('idle')
 	let timer: ReturnType<typeof setTimeout> | undefined
 	$effect(() => () => clearTimeout(timer))
@@ -65,7 +68,8 @@
 	data-content-table="">
 	<div
 		class="parasol-content-table-scroll"
-		bind:this={scroll}>
+		bind:this={scroll}
+		{@attach fade}>
 		{@render children()}
 	</div>
 	{#if copy}
@@ -145,8 +149,10 @@
 	.parasol-content-table :global(table[data-head-row] tbody tr:nth-child(even) > td) {
 		background: var(--background);
 	}
-	.parasol-content-table :global(tbody tr:hover > td) {
-		background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+	@media (hover: hover) {
+		.parasol-content-table :global(tbody tr:hover > td) {
+			background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+		}
 	}
 	.parasol-content-table :global(:is(th, td) > :last-child) {
 		margin-bottom: 0;
@@ -160,6 +166,7 @@
 	}
 	.parasol-content-table-tools :global(.parasol-content-table-copy) {
 		height: auto;
+		min-height: var(--parasol-finger, 0px);
 		gap: 0.4rem;
 		padding: 0.4rem 0.75rem;
 		border: 1px solid var(--parasol-editor-table-edge);
@@ -171,9 +178,11 @@
 		font-weight: 500;
 		line-height: 1;
 	}
-	.parasol-content-table-tools :global(.parasol-content-table-copy:hover) {
-		background: var(--color-parasol-bg-1);
-		color: var(--foreground);
+	@media (hover: hover) {
+		.parasol-content-table-tools :global(.parasol-content-table-copy:hover) {
+			background: var(--color-parasol-bg-1);
+			color: var(--foreground);
+		}
 	}
 	.parasol-content-table-tools :global(.parasol-content-table-copy[data-copied]) {
 		color: var(--primary-text, var(--foreground));

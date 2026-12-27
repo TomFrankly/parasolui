@@ -1,0 +1,5 @@
+- main:
+  - 'button "Roast: Dark"'
+  - paragraph: "Press the button: the list opens under the finger and stays open, with nothing picked. Then pick a roast."
+  - code: "import { onlyOwnClicks } from '@parasolui/ui/pointer' <div role=\"group\" {@attach onlyOwnClicks}>…</div>"
+  - button "Copy the code"

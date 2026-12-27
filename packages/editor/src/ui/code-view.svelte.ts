@@ -10,22 +10,23 @@
  *   the blocks a change, a selection move or a defaults change touched. A grammar loads the first
  *   time a block names its language; the blocks are coloured once it's in. A token that straddles
  *   the caret on the block's last line is left plain, so the caret doesn't jump while typing at the
- *   end of a block (Bifocal's).
+ *   end of a block.
  * - Line numbers are widgets at each line's start: not editable, not selectable, never copied.
  * - A collapsed block stops at COLLAPSED_HEIGHT and scrolls inside; Expand shows it all. Collapsed
  *   is the view's, never saved; Wrap and Line numbers are the block's (`wrap`, `lineNumbers`), or
  *   the app's defaults while nobody has set them. On a read-only page Wrap is the view's too.
- *
- * After Bifocal's buildCodeBlockDecorations (src/editor.ts).
  */
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView, type NodeView, type ViewMutationRecord } from 'prosemirror-view';
+import { Decoration, type EditorView, type NodeView, type ViewMutationRecord } from 'prosemirror-view';
 import { mount, unmount } from 'svelte';
 import { codeTokens, highlightNow, type CodeToken } from '@parasolui/ui/code-highlight';
 import type { Extension } from '../core/extension';
-import { decorateAll, redecorate, type BuildDecorations } from '../core/decorations';
+import { decorateAll, forView, rebuilt, redecorate, type BlockDecorations, type BuildDecorations } from '../core/decorations';
+import { nodesIn } from '../model/blocks';
 import { COLLAPSED_HEIGHT, NO_SPELLCHECK, codeBlockLook, codeDefaultsKey, codeDefaultsOf, type CodeBlockDefaults } from '../extensions/code';
+import { confirmShellTip } from '@parasolui/ui/desktop';
+import { writeClipboard } from '../extensions/clipboard';
 import CodeBlockHead, { type CodeHeadState } from './CodeBlockHead.svelte';
 
 /** How long Copy shows its tick. */
@@ -87,7 +88,7 @@ function caretBlock(state: EditorState): [number, number] | null {
 /** Each editor's code block views, so a change of read-only reaches them. */
 const shown = new WeakMap<EditorView, Set<CodeBlockView>>();
 
-type CodeDecorations = { set: DecorationSet; caret: [number, number] | null };
+type CodeDecorations = { set: BlockDecorations; caret: [number, number] | null };
 export const codeDecorationsKey = new PluginKey<CodeDecorations>('codeDecorations');
 /** A grammar arrived: colour the blocks again. */
 const LOADED = 'code-grammar-loaded';
@@ -111,19 +112,13 @@ export function codeDecorationsPlugin(): Plugin<CodeDecorations> {
 		(doc, span) => {
 			const out: Decoration[] = [];
 			const at = { selection: state.selection, defaults: codeDefaultsOf(state) };
-			doc.nodesBetween(span.from, span.to, (node, pos) => {
+			nodesIn(doc, span.from, span.to, (node, pos) => {
 				if (!node.type.spec.code || !node.isTextblock) return !node.isTextblock;
 				if (pos >= span.from && pos + node.nodeSize <= span.to) out.push(...blockDecorations(node, pos, at, loading));
 				return false;
 			});
 			return out;
 		};
-	/** The set with one block's decorations made again. */
-	const redo = (set: DecorationSet, doc: Node, [from, to]: [number, number], build: BuildDecorations) => {
-		if (to > doc.content.size) return set;
-		const stale = set.find(from, to).filter((d) => d.from >= from && d.to <= to);
-		return set.remove(stale).add(doc, build(doc, { from, to }));
-	};
 	return new Plugin<CodeDecorations>({
 		key: codeDecorationsKey,
 		state: {
@@ -137,8 +132,8 @@ export function codeDecorationsPlugin(): Plugin<CodeDecorations> {
 				// The caret moved in or out of a block, or along its last line: those blocks again.
 				if (tr.selectionSet || tr.docChanged) {
 					const was = value.caret && [tr.mapping.map(value.caret[0]), tr.mapping.map(value.caret[1], -1)] as [number, number];
-					if (was && (!caret || was[0] !== caret[0])) set = redo(set, tr.doc, was, build);
-					if (caret && !before.selection.eq(after.selection)) set = redo(set, tr.doc, caret, build);
+					if (was && (!caret || was[0] !== caret[0])) set = rebuilt(set, was[0], was[1], build);
+					if (caret && !before.selection.eq(after.selection)) set = rebuilt(set, caret[0], caret[1], build);
 				}
 				return { set, caret };
 			},
@@ -162,7 +157,7 @@ export function codeDecorationsPlugin(): Plugin<CodeDecorations> {
 			};
 		},
 		props: {
-			decorations: (state) => codeDecorationsKey.getState(state)?.set,
+			decorations: (state) => forView(codeDecorationsKey.getState(state)?.set),
 		},
 	});
 }
@@ -263,12 +258,11 @@ export class CodeBlockView implements NodeView {
 	}
 
 	private async copy() {
-		try {
-			await navigator.clipboard.writeText(this.node.textContent);
-		} catch {
-			return;
-		}
+		if (!(await writeClipboard({ text: this.node.textContent }))) return;
 		this.look.copied = true;
+		// Copied from the ⋯ menu, which has closed: said at its button.
+		const more = this.head.querySelector<HTMLElement>('[data-folded] button');
+		if (more) confirmShellTip(more, 'Copied');
 		clearTimeout(this.copiedTimer);
 		this.copiedTimer = setTimeout(() => (this.look.copied = false), COPIED_MS);
 	}

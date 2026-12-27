@@ -1,19 +1,11 @@
 // IconPicker in the browser: Lucide from the catalog's own copy, the search keeping focus while the arrows move across the grid by row, Enter picking, Color recoloring the icon in use,
-// Recent joining the rail, Remove, Emoji's list (Iconify's API is mocked: no network), and the catalog's own
+// Recent joining the rail, Remove, Emoji's list (the kit's own; Iconify's API is blocked: no network), and the catalog's own
 // Artworks source (the dev server's museum data, scripts/museum.mjs).
 import { expect, test } from '@playwright/test'
 import { markKnown } from './known'
 
-const EMOJI_REPLY = {
-	prefix: 'noto',
-	categories: { 'Smileys & Emotion': ['grinning-face'], 'Food & Drink': ['hot-beverage'] },
-	chars: { '1f600': 'grinning-face', '2615': 'hot-beverage' },
-}
-
 test.beforeEach(async ({ page }) => {
-	// The last route added is tried first.
 	await page.route('https://api.iconify.design/**', (r) => r.fulfill({ status: 404, body: '' }))
-	await page.route('https://api.iconify.design/collection?prefix=noto**', (r) => r.fulfill({ json: EMOJI_REPLY }))
 	await page.goto('/#/solo/part:iconpicker')
 })
 
@@ -84,10 +76,10 @@ test('Color recolours the icon in use; Remove clears it', async ({ page }) => {
 test('Emoji load when first shown, in groups, and search', async ({ page }) => {
 	const picker = page.getByTestId('icon-picker')
 	await picker.getByRole('tab', { name: 'Emoji' }).click()
-	await expect(picker.getByRole('option')).toHaveCount(2)
+	await expect(picker.getByRole('option').first()).toHaveAccessibleName('Grinning face')
 	await expect(picker.getByText('Smileys & Emotion')).toBeVisible()
-	await picker.getByRole('combobox', { name: 'Search Emoji' }).fill('hot')
-	await expect(picker.getByRole('option')).toHaveCount(1)
+	await picker.getByRole('combobox', { name: 'Search Emoji' }).fill('hot bev')
+	await expect(picker.getByRole('option').first()).toHaveAccessibleName('Hot beverage')
 	await picker.getByRole('option', { name: 'Hot beverage' }).click()
 	await expect(page.getByTestId('icon-picked')).toHaveText(/Hot beverage/)
 })
@@ -161,6 +153,20 @@ test('Look closer: Space shows a big icon under the grid that follows the arrows
 	await search.press('Escape')
 	await expect(peek).toHaveCount(0)
 	await expect(search).toHaveValue('house')
+})
+
+test('Space in a card’s menu is Look closer, with no row highlighted and the pointer anywhere', async ({ page }) => {
+	const picker = page.getByTestId('icon-picker')
+	await picker.getByRole('combobox', { name: 'Search Lucide' }).fill('house')
+	const house = picker.getByRole('option', { name: 'House', exact: true })
+	await house.click({ button: 'right' })
+	const menu = page.getByTestId('icon-picker-menu')
+	await expect(menu).toBeVisible()
+	const box = (await menu.boundingBox())!
+	await page.mouse.move(box.x + box.width + 40, box.y + box.height + 40)
+	await page.keyboard.press('Space')
+	await expect(menu).toHaveCount(0)
+	await expect(page.getByTestId('icon-picker-peek')).toContainText('House')
 })
 
 test('a source’s own actions: the Artworks menu and Recent’s Remove from Recent', async ({ page }) => {

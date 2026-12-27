@@ -54,9 +54,35 @@ describe('SiteHeader', () => {
 })
 
 describe('AudienceSwitch', () => {
-	it('is a radio group: a click or an arrow key picks, and says so', async () => {
+	it('is a dropdown in the header: the menu opens on the chosen side, a pick closes it and says so', async () => {
 		const picks: string[] = []
 		const { container } = render(AudienceSwitch, { onchange: (who: string) => picks.push(who) })
+		const trigger = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!
+		const menu = () => container.querySelector<HTMLElement>('[role="menu"]')
+		expect(trigger).toHaveAttribute('aria-label', 'Show the page for: Human')
+		expect(menu()).toBeNull()
+		trigger.click()
+		await waitFor(() => expect(menu()).not.toBeNull())
+		const [human, agent] = [...menu()!.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')]
+		expect(trigger).toHaveAttribute('aria-expanded', 'true')
+		await waitFor(() => expect(document.activeElement).toBe(human))
+		human.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+		expect(document.activeElement).toBe(agent)
+		agent.click()
+		await waitFor(() => expect(menu()).toBeNull())
+		expect(trigger).toHaveAttribute('aria-label', 'Show the page for: Agent')
+		expect(document.activeElement).toBe(trigger)
+		// Escape closes it without a pick.
+		trigger.click()
+		await waitFor(() => expect(menu()).not.toBeNull())
+		menu()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+		await waitFor(() => expect(menu()).toBeNull())
+		expect(picks).toEqual(['agent'])
+	})
+
+	it('is a radio group in the phone menu: a click or an arrow key picks, and says so', async () => {
+		const picks: string[] = []
+		const { container } = render(AudienceSwitch, { place: 'menu', onchange: (who: string) => picks.push(who) })
 		const group = container.querySelector('[role="radiogroup"]')!
 		expect(group).toHaveAttribute('aria-label', 'Show the page for')
 		const [human, agent] = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')]

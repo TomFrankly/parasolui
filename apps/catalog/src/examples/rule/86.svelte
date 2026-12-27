@@ -53,6 +53,7 @@
 	.scroll {
 		height: calc(var(--parasol-space-12) * 4);
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		border: 1px solid var(--border);
 		border-radius: var(--parasol-radius-8);
 	}

@@ -1,5 +1,5 @@
-// Flourish 44: a small icon button gets an invisible 24px hit area (a ::before that reaches out
-// only on a side shorter than 24px), and a bigger or text button is left alone.
+// Flourish 44: a small icon button gets an invisible 24px hit area, 44px under a finger (a ::before that
+// reaches out only on a side shorter than that), and a bigger or text button is left alone.
 import { render } from '@testing-library/svelte'
 import { createRawSnippet } from 'svelte'
 import { describe, expect, it } from 'vitest'
@@ -9,8 +9,8 @@ import { buttonVariants, hitArea } from './button.variants'
 const HIT = hitArea.split(' ')
 
 describe('Button hit area', () => {
-	it('reaches out to 24px from the center, and never shrinks a bigger button', () => {
-		expect(hitArea).toContain('before:inset-[min(0px,calc(50%_-_12px))]')
+	it('reaches out to 24px from the center, 44px under a finger, and never shrinks a bigger button', () => {
+		expect(hitArea).toContain('before:inset-[min(0px,calc(50%_-_max(12px,var(--parasol-finger,0px)/2)))]')
 		expect(hitArea).toContain('before:absolute')
 		expect(hitArea).toContain('relative')
 	})

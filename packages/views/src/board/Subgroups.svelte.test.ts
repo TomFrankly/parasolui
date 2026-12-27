@@ -250,7 +250,8 @@ describe('without sub-groups, and in other layouts', () => {
 		expect(screen.queryByTestId('board-subgroups')).toBeNull()
 		expect(screen.getAllByTestId('board-column').map((el) => el.dataset.key)).toEqual(['todo', 'done'])
 		expect(document.querySelector('[data-drop-subgroup]')).toBeNull()
-		expect(screen.getByTestId('board')).toHaveAttribute('aria-rowcount', '8')
+		// Its rows and the row with New group under them.
+		expect(screen.getByTestId('board')).toHaveAttribute('aria-rowcount', '9')
 	})
 
 	for (const kind of ['table', 'list'] as const) {

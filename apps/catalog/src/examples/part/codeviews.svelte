@@ -40,7 +40,7 @@
 			</Select.Root>
 		</div>
 	</div>
-	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4">
+	<div class="h-96 max-w-2xl overflow-auto rounded-lg border p-4 pl-10">
 		<PageEditor {doc} onchange={(d) => (doc = d)} codeBlocks={o} />
 	</div>
 </div>

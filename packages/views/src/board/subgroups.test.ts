@@ -2,7 +2,8 @@
 // board's arrow keys walked sub-group by sub-group.
 import { describe, expect, it } from 'vitest'
 import type { RowGroup, Subgroup } from '../core/query'
-import { subgroupArrow, subgroupRows } from './subgroups'
+import { placeInGroup } from '../core/group-places'
+import { subgroupArrow, subgroupRows, subgroupStep } from './subgroups'
 
 const col = (key: string, rows: string[], more: Partial<RowGroup> = {}): RowGroup => ({ key, label: key, rows, collapsed: false, ...more })
 const sub = (key: string, groups: RowGroup[], collapsed = false): Subgroup => ({ key, label: key, rows: [...new Set(groups.flatMap((g) => g.rows))], collapsed, groups })
@@ -61,5 +62,18 @@ describe('subgroupArrow', () => {
 		const shut = BOARD.map((s) => ({ ...s, groups: s.groups.map((g) => (g.key === 'done' ? { ...g, collapsed: true } : g)) }))
 		expect(subgroupArrow(shut, 'a', 'ArrowRight')).toBe('a')
 		expect(subgroupArrow(shut, 'c', 'ArrowLeft')).toBeUndefined()
+	})
+
+	it('goes to the same card when the columns say where a card is as when they are looked through', () => {
+		let seed = 5
+		const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n
+		for (let run = 0; run < 400; run++) {
+			let n = 0
+			const cols = 1 + rnd(4)
+			const board = Array.from({ length: 1 + rnd(4) }, (_, s) =>
+				sub(`s${s}`, Array.from({ length: cols }, (_, c) => col(`c${c}`, Array.from({ length: rnd(5) }, () => (n && !rnd(5) ? `r${rnd(n)}` : `r${n++}`)), { collapsed: !rnd(5) })), !rnd(5)),
+			)
+			for (let r = 0; r <= n; r++) for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) expect(subgroupStep(board, `r${r}`, key, placeInGroup), `run ${run} r${r} ${key}`).toBe(subgroupArrow(board, `r${r}`, key))
+		}
 	})
 })

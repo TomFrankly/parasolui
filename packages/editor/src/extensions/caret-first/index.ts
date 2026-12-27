@@ -5,7 +5,8 @@
  * task of its own, and input tasks go first: a key pressed right after a click (End, Enter) can
  * reach the keymaps while the state still holds the caret from before the click. ProseMirror's own
  * keydown only flushes changes it already knows are pending, so this reads the DOM selection
- * first. Same for copy, cut and paste, which read the selection without flushing at all. It must
+ * first. Same for copy, cut and paste, which read the selection without flushing at all, and for a word
+ * composed or text put in with no key before it (dictation, an on-screen keyboard). It must
  * come before every other plugin with these events.
  *
  * Except when the browser has thrown the selection away. A selected picture, divider or
@@ -17,6 +18,10 @@
  * range (the one ProseMirror still holds as its own, so its later `selectionchange` changes
  * nothing) and the key acts on the selected block. ProseMirror does the same for the reset that
  * comes with focus (its DOMObserver.flush).
+ *
+ * About one time in a hundred Chrome tells of the reset before the key, and ProseMirror took it for the caret. So
+ * `selectionchange` is heard here first too. A key the browser moves the caret with itself (⌘↑, Home) is no
+ * reset: the block was selected when that key was pressed, and what it did is left to ProseMirror.
  */
 import { NodeSelection, Plugin, Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
@@ -57,6 +62,22 @@ export function caretFirstPlugin(): Plugin {
 	// Each view's selection when its last press began (a plugin may serve more than one view).
 	const atPress = new WeakMap<EditorView, Selection>();
 	const pressed = (view: EditorView) => (atPress.set(view, view.state.selection), false);
+	// Its selection when the last key was pressed, and the one put back since: once a key, so a browser that
+	// throws it away at once isn't fought.
+	const atKey = new WeakMap<EditorView, Selection>();
+	const putBack = new WeakMap<EditorView, Selection>();
+	const keydown = (view: EditorView) => {
+		atKey.set(view, view.state.selection);
+		putBack.delete(view);
+		return read(view);
+	};
+	const changed = (view: EditorView) => {
+		const sel = view.state.selection;
+		if (sel === atKey.get(view) || sel === putBack.get(view) || view.composing || !view.hasFocus()) return;
+		if (!resetByBrowser(view, atPress.get(view))) return;
+		putBack.set(view, sel);
+		restore(view);
+	};
 	const read = (view: EditorView) => {
 		const observer = (view as unknown as { domObserver?: Observer }).domObserver;
 		if (!observer || view.composing) return false;
@@ -67,7 +88,16 @@ export function caretFirstPlugin(): Plugin {
 	};
 	// Chrome resets the range again as the key comes up; put it back before `selectionchange` reads it.
 	const keyup = (view: EditorView) => (resetByBrowser(view, atPress.get(view)) && restore(view), false);
-	return new Plugin({ props: { handleDOMEvents: { keydown: read, keyup, copy: read, cut: read, paste: read, mousedown: pressed, touchstart: pressed } } });
+	return new Plugin({
+		view(view) {
+			const doc = view.dom.ownerDocument;
+			const heard = () => changed(view);
+			// In the capture phase, so before ProseMirror's own listener, which is on the document too.
+			doc.addEventListener('selectionchange', heard, true);
+			return { destroy: () => doc.removeEventListener('selectionchange', heard, true) };
+		},
+		props: { handleDOMEvents: { keydown, keyup, compositionstart: read, beforeinput: read, copy: read, cut: read, paste: read, mousedown: pressed, touchstart: pressed } },
+	});
 }
 
 export const caretFirst: Extension = {

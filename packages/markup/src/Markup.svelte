@@ -37,7 +37,8 @@
 	import { layoutTips } from './tip-layout';
 	import { markKind, report, summary } from './report';
 	import { COPY_ATTR, followMarkup, markup, markupConfig, newId, saveMarkup, sendSettings, setMarkup, withoutMark, type Mark, type SentMark, type Tool } from './state.svelte';
-	import { chainLabel, pickOf, type Pick } from './pick';
+	import { chainLabel, pickOf, whereOf, type Pick } from './pick';
+	import { startOfText } from './words';
 	import { snapshotOf } from './snapshot';
 	import { dropShot, putShot } from './shots';
 	import { STATE_LABEL, clearSent, followAgent, sendMarks, waiting } from './send.svelte';
@@ -151,7 +152,7 @@
 	}
 
 	// Note tool: the note being written, new or one already pinned.
-	let noting = $state<{ el: Element | null; id: string | null; text: string; box: Box; tip?: string; pick?: Pick; shot?: Promise<Blob | null>; shotUrl?: string; inner?: Element[] } | null>(null);
+	let noting = $state<{ el: Element | null; id: string | null; text: string; box: Box; tip?: string; pick?: Pick; shot?: Promise<Blob | null>; shotUrl?: string; inner?: Element[]; was?: Mark } | null>(null);
 	/** The Note and Inspect panels' drawn heights, so they're placed by their real size as their fields grow. */
 	let notePanelH = $state(0);
 	let inspectPanelH = $state(0);
@@ -180,10 +181,19 @@
 		flashTimer = setTimeout(() => (flash = null), 2200);
 	}
 
+	/** Words, a tooltip or a style are being changed: the marks change with every letter. */
+	const typing = $derived(!!editing || !!tipEdit || !!styling);
 	$effect(() => {
-		JSON.stringify(markup.marks);
+		// Reads every mark whole, so it runs again for any change to one.
 		saveMarkup();
-		live.refresh();
+		live.refresh(typing);
+	});
+
+	/** Shown by the toolbar for as long as it's true, not for a moment. */
+	const NOT_SAVED = 'This browser couldn’t save your marks. Copy them before you close the page.';
+	const notSaved = $derived(markup.unsaved && markup.marks.length > 0);
+	$effect(() => {
+		if (notSaved) announce(NOT_SAVED, { assertive: true });
 	});
 
 	const boxOf = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
@@ -236,7 +246,7 @@
 
 	/** What the hover box says: the part, the components it sits in, and its source line. */
 	function hoverLabel(el: Element): string {
-		const p = pickOf(el);
+		const p = whereOf(el);
 		const chain = chainLabel(p.chain.slice(0, -1), 3);
 		return [describe(el), chain, p.source ?? sourceLabel(sourceOf(el))].filter(Boolean).join(' · ');
 	}
@@ -376,7 +386,7 @@
 
 	function editorStyle(node: Text): string {
 		const cs = getComputedStyle(node.parentElement!);
-		return [`font: ${cs.font}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
+		return [`font: ${cs.font}`, `--parasol-field-size: ${cs.fontSize}`, `letter-spacing: ${cs.letterSpacing}`, `text-transform: ${cs.textTransform}`, `text-align: ${cs.textAlign === 'center' ? 'center' : 'left'}`].join('; ');
 	}
 
 	/** Where the words being typed are; an empty copy's are where its block is. */
@@ -572,7 +582,8 @@
 	async function startNote(el: Element | null, id: string | null, text = '', tip?: string, inner: Element[] = []) {
 		const box = el ? boxOf(el.getBoundingClientRect()) : { left: vw / 2, top: vh / 2, width: 0, height: 0 };
 		if (noting?.shotUrl) URL.revokeObjectURL(noting.shotUrl);
-		noting = { el, id, text, box, tip: tip ?? markup.marks.find((m) => m.id === id)?.tip, inner };
+		const was = id ? ($state.snapshot(markup.marks.find((m) => m.id === id)) as Mark | undefined) : undefined;
+		noting = { el, id, text, box, tip: tip ?? was?.tip, inner, was };
 		hover = null;
 		// A new note on a part records where it is and takes a picture around it.
 		if (el && !id) {
@@ -613,6 +624,13 @@
 		endOnce();
 	}
 
+	/** Esc: a note with something typed in it is kept, as when a click elsewhere puts it away. Cancel is what drops it. */
+	function leaveNote() {
+		if (!noting?.text.trim() || noting.text === noting.was?.note) return cancelNote();
+		saveNote();
+		say('Note saved');
+	}
+
 	function saveNote() {
 		if (!noting) return;
 		const text = noting.text.trim();
@@ -620,6 +638,8 @@
 			const m = markup.marks.find((x) => x.id === noting!.id);
 			if (m && text) m.note = text;
 			else if (m) removeMark(m.id);
+			// Sent, or removed in another window, while it was being changed: what's typed is a note of its own.
+			else if (text && noting.was && text !== noting.was.note) markup.marks.push({ ...noting.was, id: newId(), note: text, shot: undefined, created: new Date().toISOString() });
 		} else if (text && noting.el) {
 			const s = sourceOf(noting.el);
 			const mark: Mark = {
@@ -629,7 +649,7 @@
 				element: describe(noting.el),
 				at: s?.at ?? null,
 				usedFrom: s?.usedFrom ?? [],
-				quote: (noting.el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40),
+				quote: startOfText(noting.el, 40).slice(0, 40),
 				...(noting.tip != null ? { on: 'tooltip' as const, tip: noting.tip } : {}),
 				...(noting.pick ? { pick: noting.pick } : {}),
 				created: new Date().toISOString()
@@ -640,7 +660,10 @@
 				if (!b) return;
 				await putShot(mark.id, b);
 				const m = markup.marks.find((x) => x.id === mark.id);
-				if (m) m.shot = true;
+				if (!m) return;
+				m.shot = true;
+				// Markup may have been turned off meanwhile.
+				saveMarkup();
 			});
 		}
 		if (noting.shotUrl) URL.revokeObjectURL(noting.shotUrl);
@@ -677,11 +700,12 @@
 		const candidates = new Set<Element>([...shellTipped(), ...document.body.querySelectorAll('[data-tip], [title], button[aria-label], a[aria-label], [role="button"][aria-label]')]);
 		for (const el of candidates) {
 			if (out.length >= MAX_TIPS) break;
+			// Most of a long page is off screen.
+			const r = el.getBoundingClientRect();
+			if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
 			if (isOwnUi(el)) continue;
 			const tip = tipOf(el);
 			if (!tip) continue;
-			const r = el.getBoundingClientRect();
-			if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
 			if (!el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) || !inView(el, r)) continue;
 			out.push({ el, text: tip.text, box: boxOf(r) });
 		}
@@ -1010,13 +1034,19 @@
 		return `left: ${x(at[0])}px; top: ${y(at[1])}px; width: ${w}px; max-height: ${maxH}px`;
 	}
 
+	type Pin = { m: Mark; n: number; at: { x: number; y: number } | null };
+	/** Each mark's pin, the one it had while the mark hasn't moved: most looks at the page find nothing new. */
+	let pinned: Pin[] = [];
 	const pins = $derived.by(() => {
 		void tickN;
-		return markup.marks.map((m, i) => {
+		pinned = markup.marks.map((m, i): Pin => {
 			const el = live.anchor(m.id);
 			const r = el?.getBoundingClientRect();
-			return { m, n: i + 1, at: r && r.width + r.height > 0 ? { x: r.left, y: r.top } : null };
+			const at = r && r.width + r.height > 0 ? { x: r.left, y: r.top } : null;
+			const was = pinned[i];
+			return was?.m === m && was.at?.x === at?.x && was.at?.y === at?.y ? was : { m, n: i + 1, at };
 		});
+		return pinned;
 	});
 
 	function openMark(m: Mark) {
@@ -1069,7 +1099,7 @@
 			if (e.key === 'Escape') {
 				if (editing) endEdit(false);
 				else if (tipEdit) endTip(false);
-				else if (noting) cancelNote();
+				else if (noting) leaveNote();
 				else if (inspecting) inspecting = null;
 				else if (styling) styling = null;
 				else if (markup.listOpen || markup.settingsOpen) markup.listOpen = markup.settingsOpen = false;
@@ -1137,7 +1167,15 @@
 		const timer = setInterval(bump, 400);
 		const unfollow = followMarkup();
 		if (waiting().length) followAgent();
+		// The page is going (a reload, the tab closed): what's open is kept, as when it's turned off.
+		const leave = () => {
+			closeAll();
+			saveMarkup();
+		};
+		addEventListener('pagehide', leave);
 		return () => {
+			leave();
+			removeEventListener('pagehide', leave);
 			unfollow();
 			removeEventListener('pointerdown', down, opts);
 			for (const t of ['mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu'] as const) removeEventListener(t, swallow, opts);
@@ -1157,7 +1195,7 @@
 
 	const count = $derived(markup.marks.length);
 	// The inspected part's source line and the components it sits in (from the source tags when the dev server adds them).
-	const inspectPick = $derived(inspecting ? pickOf(inspecting.el) : null);
+	const inspectPick = $derived(inspecting ? whereOf(inspecting.el) : null);
 	const inspectAt = $derived(inspectPick?.source ?? inspecting?.source?.at ?? null);
 	const inspectChain = $derived(inspectPick?.chain ?? []);
 	const canSend = !!markupConfig.send;
@@ -1254,7 +1292,7 @@
 	>
 		<textarea
 			data-markup-tip
-			class="parasol-markup-tip-field text-label min-w-40 resize-none rounded px-1.5 py-1"
+			class="parasol-markup-tip-field parasol-field-text text-label min-w-40 resize-none rounded px-1.5 py-1"
 			rows="1"
 			aria-label="Tooltip text"
 			placeholder="New tooltip"
@@ -1298,7 +1336,7 @@
 {#if editing}
 	<textarea
 		bind:this={editor}
-		class="parasol-markup-inline fixed z-[2147483003] resize-none overflow-x-hidden overflow-y-auto rounded-sm p-0"
+		class="parasol-markup-inline parasol-field-text fixed z-[2147483003] resize-none overflow-x-hidden overflow-y-auto rounded-sm p-0"
 		style="{editing.style}; left: {editing.box.left - 3}px; top: {editing.box.top - 2}px; min-width: {Math.max(24, editing.box.width + 6)}px; max-width: {vw - editing.box.left - EDGE}px; min-height: {editing.box.height + 4}px; max-height: {Math.max(editing.box.height + 4, vh - editing.box.top - EDGE)}px; padding: 2px 3px"
 		rows="1"
 		spellcheck="true"
@@ -1367,7 +1405,7 @@
 						{#if f.attr}<code class="bg-muted text-muted-foreground text-caption rounded px-1">{f.attr}</code>{/if}
 						{#if f.source && f.source.at !== inspecting.source?.at}<span class="text-muted-foreground text-caption ml-auto truncate font-mono font-normal">{f.source.at.replace(/:\d+$/, '')}</span>{/if}
 					</span>
-					<textarea class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
+					<textarea class="parasol-markup-field parasol-field-text parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5" rows="1" value={inspecting.values[i]} oninput={(e) => typeField(i, e.currentTarget.value)}></textarea>
 					{#if was != null}<span class="text-muted-foreground text-caption block truncate">Was “{was}”</span>{/if}
 				</label>
 			{:else}
@@ -1431,7 +1469,7 @@
 		{/if}
 		<textarea
 			data-markup-note
-			class="parasol-markup-field parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5"
+			class="parasol-markup-field parasol-field-text parasol-focus bg-background text-body w-full resize-none rounded-md border border-input px-2 py-1.5"
 			rows="3"
 			aria-label="Note"
 			placeholder={noting.tip != null ? 'What should this tooltip say or do?' : 'What should change here?'}
@@ -1588,9 +1626,9 @@
 	{/if}
 	<Button variant="ghost" size="icon-sm" class="size-8" {@attach shellTooltip({ text: 'Turn Off Markup (your marks stay)', keys: ['⌥', '⇧', 'M'] })} aria-label="Turn off markup" onclick={() => setMarkup(false)} data-testid="markup-off"><ParasolIcon name="lucide:x" /></Button>
 </div>
-{#if (passing && markup.tool) || flash}
-	<div class="bg-foreground text-background text-label pointer-events-none fixed z-[2147483005] rounded px-2 py-0.5" style="left: {tbPos.x + 8}px; top: {tbPos.y - 26}px" role="status" data-testid="markup-flash">
-		{flash ?? 'Using the app'}
+{#if (passing && markup.tool) || flash || notSaved}
+	<div class="bg-foreground text-background text-label pointer-events-none fixed z-[2147483005] rounded px-2 py-0.5" style="left: {tbPos.x + 8}px; bottom: {vh - tbPos.y + 6}px; max-width: {vw - tbPos.x - 16}px" role="status" data-testid="markup-flash">
+		{flash ?? (notSaved ? NOT_SAVED : 'Using the app')}
 	</div>
 {/if}
 
@@ -1709,8 +1747,10 @@
 		overflow-y: auto;
 		overscroll-behavior-y: none;
 	}
-	.parasol-markup-mark:hover {
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.parasol-markup-mark:hover {
+			background: var(--parasol-tint-hover);
+		}
 	}
 	/* Copy Prompt (or Send) shows its name when the window has room for it; on a phone it's its icon. */
 	.parasol-markup-tool-label {

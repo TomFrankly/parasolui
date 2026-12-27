@@ -52,6 +52,14 @@
 			"description": "Offer Colour in the picker (off where the icon's colour isn't kept). Default: true."
 		},
 		{
+			"name": "backgrounds",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Offer Background for an emoji, where the app draws a tile behind it (IconPicker's). Default: false."
+		},
+		{
 			"name": "size",
 			"kind": "prop",
 			"type": "string",

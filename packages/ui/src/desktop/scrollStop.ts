@@ -23,7 +23,30 @@ export function scrolls(el: HTMLElement): boolean {
 
 /** Does it need its own tab stop: it scrolls and nothing inside it takes focus. */
 export function needsStop(el: HTMLElement): boolean {
-	return scrolls(el) && !el.querySelector(FOCUSABLE)
+	// The search first: most regions hold a button, and then each change inside costs no layout.
+	return !el.querySelector(FOCUSABLE) && scrolls(el)
+}
+
+/**
+ * Calls `check` whenever the element or its content may have changed how far it scrolls: its size or
+ * a child's (a child that grows changes how far it scrolls), and a child added or removed. With
+ * `subtree`, any change below it too (scrollStop, which looks for something focusable inside).
+ */
+function watchScroll(el: HTMLElement, check: () => void, subtree = true): () => void {
+	check()
+	const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+	sized?.observe(el)
+	for (const child of el.children) sized?.observe(child)
+	const changed = new MutationObserver((records) => {
+		// Only what came in: the rest is watched already.
+		for (const r of records) if (r.target === el) for (const node of r.addedNodes) if (node.parentNode === el && node.nodeType === 1) sized?.observe(node as Element)
+		check()
+	})
+	changed.observe(el, { childList: true, subtree })
+	return () => {
+		sized?.disconnect()
+		changed.disconnect()
+	}
 }
 
 /** Without `set`, it puts tabindex="0" on the region while it needs one and takes it off after. */
@@ -36,26 +59,60 @@ export function scrollStop(set?: (on: boolean) => void) {
 				if (on) el.setAttribute('tabindex', '0')
 				else el.removeAttribute('tabindex')
 			})
-		const check = () => {
+		return watchScroll(el, () => {
 			const on = needsStop(el)
 			if (on === last) return
 			last = on
 			apply(on)
-		}
-		const sized = new ResizeObserver(check)
-		sized.observe(el)
-		const watchChildren = () => {
-			for (const child of el.children) sized.observe(child)
-		}
-		watchChildren()
-		const changed = new MutationObserver(() => {
-			watchChildren()
-			check()
 		})
-		changed.observe(el, { childList: true, subtree: true })
+	}
+}
+
+/**
+ * Marks the axes a scroller scrolls on now, `data-scrolls-x` and `data-scrolls-y`, kept current as
+ * its size and content change. For `overscroll-behavior: none` only where it scrolls: on a box that
+ * has nothing to scroll (a view grown to fit its rows inside a page that scrolls) it would still
+ * end the wheel there, and the page wouldn't scroll under the pointer.
+ *
+ *   <div class="body" {@attach markScrolls()}>…</div>
+ *   .body:global([data-scrolls-y]) { overscroll-behavior-y: none }
+ *
+ * (`:global`, in a component's own style: Svelte drops a selector for an attribute the markup doesn't write.)
+ */
+export function markScrolls() {
+	return (el: HTMLElement) => {
+		const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+		const was = { x: el.style.overflowX, y: el.style.overflowY }
+		const held = { x: false, y: false }
+		const hold = (axis: 'x' | 'y', on: boolean) => {
+			if (held[axis] === on) return
+			held[axis] = on
+			el.style[axis === 'x' ? 'overflowX' : 'overflowY'] = on ? 'hidden' : was[axis]
+		}
+		const check = () => {
+			const style = getComputedStyle(el)
+			// An axis held below was free to scroll before it was held.
+			const free = { x: held.x || /auto|scroll/.test(style.overflowX), y: held.y || /auto|scroll/.test(style.overflowY) }
+			const x = free.x && el.scrollWidth > el.clientWidth + 1
+			const y = free.y && el.scrollHeight > el.clientHeight + 1
+			el.toggleAttribute('data-scrolls-x', x)
+			el.toggleAttribute('data-scrolls-y', y)
+			// An axis one pixel over (a fraction, rounded up) has nothing to scroll, yet iOS pulls the whole
+			// box about on it: a table of four rows came down under a finger. Shut while that's so, a drag
+			// there goes on to the page.
+			if (!touch) return
+			hold('x', free.x && !x && el.scrollWidth > el.clientWidth)
+			hold('y', free.y && !y && el.scrollHeight > el.clientHeight)
+		}
+		// Only its own children: a change deeper down that moves the extent resizes one of them, and
+		// watching every change below would read layout on each hover button a row puts up.
+		const stop = watchScroll(el, check, false)
 		return () => {
-			sized.disconnect()
-			changed.disconnect()
+			stop()
+			hold('x', false)
+			hold('y', false)
+			el.removeAttribute('data-scrolls-x')
+			el.removeAttribute('data-scrolls-y')
 		}
 	}
 }

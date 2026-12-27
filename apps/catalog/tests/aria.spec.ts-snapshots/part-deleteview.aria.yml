@@ -1,0 +1,13 @@
+- main:
+  - list "Views":
+    - listitem:
+      - text: All artworks
+      - button "Delete All artworks"
+    - listitem:
+      - text: On loan
+      - button "Delete On loan"
+    - listitem:
+      - text: Seen
+      - button "Delete Seen"
+  - code: "import { deleteView, type SavedViews } from '@parasolui/views' const views: SavedViews = { get all() { return all }, select, remove: (view) => (all = all.filter((v) => v.id !== view.id)), restore: (view, at) => (all = all.toSpliced(at, 0, view)), } deleteView(views, view, toaster)"
+  - button "Copy the code"

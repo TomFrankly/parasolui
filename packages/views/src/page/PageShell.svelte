@@ -6,9 +6,10 @@
   as Notion's) and the title typed in place, and whatever the host puts under the title (`children`: properties,
   the editor, sub-pages). Only that body differs between pages; the shell is shared so they never
   drift apart. The scroll keeps the scrollbar's room on its end side (`scrollbar-gutter: stable`) and
-  pads its start side by as much (`gutterVariable`, measured: 0 with overlay scrollbars), so the
+  pads its start side by as much (`pageGutter`, measured: 0 with overlay scrollbars), so the
   column and Paper mode's sheet sit centered in the pane with classic scrollbars, while the cover
-  takes that padding back and runs from the pane's start edge to the scrollbar.
+  takes that padding back and runs from the pane's start edge to the scrollbar. On a page that fits,
+  with no scrollbar, it runs to the pane's end edge too (`pageGutter`).
 
   The cover is the kit's Cover: pointing at it shows Change and Reposition (its focal point and
   zoom), with `oncoverheight` its height choices and drag edge, and a page with no cover offers
@@ -16,10 +17,15 @@
 
   The icon is a value (@parasolui/ui/icon-value: a set's icon in its colour, an emoji, a picture; or a
   string such as "lucide:house"), drawn by the kit's Icon as the sidebar, breadcrumbs and data views
-  draw it. With `onicon`, pointing at a page with none shows Add icon over the title (as Notion's),
+  draw it. With `onicon`, a page with none offers Add icon over the title (as Notion's),
   and a click on the icon opens the IconPicker (`iconSources`, else the app's) to change or remove it.
   An app's menus open the same pickers and Reposition with `sendPageCommand` (page-command.ts),
   finding the page by `page`.
+
+  Add icon and Add cover show while the pointer is over the page's top, as Notion's do: from the
+  bar's bottom to the title's (to their own with `titleHidden`), across the pane's whole width, and
+  not over the bar or the text. They stay while their picker is open or one of them has focus, and
+  always show on touch.
 
   A host body that doesn't flow (`after`: a data view under a row's properties) is the column's
   last part, at the text's width and a pane tall, so scrolled to it it fills the pane and scrolls
@@ -28,6 +34,8 @@
   title, properties and tabs keep the text's width (PageTabsBody's rule); Paper mode keeps it on
   the sheet.
   `empty` stands in for the page when there's none to show (the bar stays).
+  Paper mode is off while `empty` shows, desk and all, so an app switching pages should keep the
+  old page until the next one has loaded rather than pass `empty` in between, or the desk blinks.
 
   Once drawn, the page takes focus when nothing else has it (focus fell to the document), so
   Escape and the page's keys work at once. A page embedded in a larger page (a demo in a frame on
@@ -41,19 +49,20 @@
   the rail then stays away while the title and properties fill the pane, and fades in once the text
   fills its height on screen. A page with no such box shows it throughout.
 
-  Writing modes (@parasolui/ui/writing, after Bifocal's). `paper` sets the page's column on a sheet of
+  Writing modes (@parasolui/ui/writing). `paper` sets the page's column on a sheet of
   paper over a desk (the app's colour or picture, writingSetting.paper): the sheet keeps light
   paper's colors in a dark theme. Its menus (the format bar, / menu, emoji menu, link preview,
-  block and right-click menus, popovers opened from the sheet) take the paper as their surface, as
-  Bifocal's; `paperMenus: 'app'` keeps them in the app's theme. `focus` (Focus mode) hides the
+  block and right-click menus, popovers opened from the sheet) take the paper as their surface;
+  `paperMenus: 'app'` keeps them in the app's theme. `focus` (Focus mode) hides the
   table of contents, and the bar slides up out of sight without moving the text (focus-bars.ts); a
   fade at the top of the text takes its place. The bar comes back while the pointer is near the top, and stays while it's
-  pointed at, holds focus or has a menu open. `barHidden` hides the bar the same way outside Focus
+  pointed at, holds focus or has a menu open. On touch it comes back on scrolling up or a tap at
+  the top, and goes on scrolling down, as a phone browser's bars do. `barHidden` hides the bar the same way outside Focus
   mode (the app's Hide Toolbar, writingSetting.view.toolbar), and the table of contents rail with
   it: both come back together at the top edge, and pointing at either keeps both; after Focus it
   stays as it was.
   `subbar` is a second bar under it (a shown section's HeadingPathBar): the two are one stack that
-  slides away and comes back together, and pointing at either brings both (Bifocal's).
+  slides away and comes back together, and pointing at either brings both.
 
   `titleBadge` puts a small tag before the title (a shown section's "H2": the title is then its heading's).
 
@@ -70,10 +79,12 @@
   The title and the PageEditor under it share the keyboard (Notion's): Enter, Down and Tab go from
   the title into the page, Up and Backspace come back, Escape leaves the title, and a paste of
   several lines comes in as one. It's @parasolui/editor's TitleFlow, handed down here, so every page gets
-  it; a host's `ontitlekeydown` runs first and keeps a key by calling preventDefault.
+  it; a host's `ontitlekeydown` runs first and keeps a key by calling preventDefault. The title is
+  PageTitleField, which a page of an app's own can use on its own.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import type { MetadataLevel } from '@parasolui/uploads'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { Cover, type CoverHeight } from '@parasolui/ui/cover'
@@ -82,11 +93,12 @@
 	import type { Picture } from '@parasolui/ui/picture'
 	// Its own module, not the editor's barrel: a page's shell doesn't load the editor (ItemPage loads it when a page opens).
 	import { TitleFlow, setTitleFlow } from '@parasolui/editor/title-flow'
+	import PageTitleField from './PageTitleField.svelte'
 	import { PageTableOfContents, tocSetting } from '@parasolui/ui/table-of-contents'
-	import { PaperDesk, paperBackground } from '@parasolui/ui/paper'
+	import { PaperDesk, PaperReposition, paperBackground, type PaperFocus } from '@parasolui/ui/paper'
 	import { writingSetting, columnVars, editorTextVars, styleText, type TextOptions } from '@parasolui/ui/writing'
 	import { quietShellTooltips } from '@parasolui/ui/desktop'
-	import { gutterVariable } from '@parasolui/ui/scroll-area'
+	import { pageGutter } from './open-gutter'
 	import { FocusBars } from './focus-bars'
 	import { PAGE_COMMAND, type PageCommandDetail } from './page-command'
 
@@ -100,6 +112,7 @@
 		coverEditable = false,
 		oncover,
 		oncoverupload,
+		coverMetadata,
 		coverHeight,
 		oncoverheight,
 		coverHeightLabel = 'Cover height',
@@ -115,15 +128,21 @@
 		ontitleblur,
 		ontitlekeydown,
 		onkeydown,
+		onblank,
 		children,
 		after,
 		afterWide = false,
 		empty,
 		toc = true,
 		paper = false,
+		desk: ownDesk,
+		deskRepositioning = $bindable(false),
 		paperMenus = 'paper',
 		focus = false,
+		focusLead,
 		barHidden = false,
+		titleHidden = false,
+		margins = true,
 		text,
 		label = 'Page',
 		focusOnMount = true,
@@ -148,6 +167,8 @@
 		oncover?: (picture: Picture | null) => void
 		/** A file from Change → Upload. */
 		oncoverupload?: (file: File) => void
+		/** What a cover photo says about itself that goes when it's uploaded: where it was taken ('location'), everything but what drawing it needs ('all'), or nothing ('keep'). Default: 'location'. */
+		coverMetadata?: MetadataLevel
 		/** The cover's height; nothing is Medium. */
 		coverHeight?: CoverHeight
 		/** Offers the height choices and the drag edge; gets the new height. */
@@ -178,6 +199,8 @@
 		ontitlekeydown?: (e: KeyboardEvent) => void
 		/** Keys on the page as a whole (Esc to close, say). */
 		onkeydown?: (e: KeyboardEvent) => void
+		/** A click on the page's own blank room (its margins, and under its end), not on anything in it. */
+		onblank?: (e: MouseEvent) => void
 		/** What goes under the title, in the page's column. */
 		children?: Snippet
 		/** A body that doesn't flow: the column's last part, a pane tall, scrolling inside itself. */
@@ -193,12 +216,25 @@
 		toc?: boolean
 		/** Paper mode: the column on a sheet of paper over a desk (writingSetting.paper). */
 		paper?: boolean
+		/** Paper mode's desk for this page (its own Paper Background, pageDesk.desk(id)). Default the app's, writingSetting.paper. */
+		desk?: { color: string; image: string | null }
+		/** Paper mode: the desk picture's Reposition is open over the desk (paperFocus keeps what's saved). */
+		deskRepositioning?: boolean
 		/** In Paper mode, menus opened from the sheet's text: the paper's look (default) or the app's theme. */
 		paperMenus?: 'app' | 'paper'
 		/** Focus mode: the bar and the table of contents step away; the bar returns near the top. */
 		focus?: boolean
+		/**
+		 * A bar just above the page, outside it (the pane's tab bar), that Focus mode slides away
+		 * with the page's own bar, the two as one block. Given the page; read as Focus turns on.
+		 */
+		focusLead?: (page: HTMLElement) => HTMLElement | null | undefined
 		/** The bar is hidden outside Focus mode too (Hide Toolbar): it slides away and comes back near the top, as in Focus mode. */
 		barHidden?: boolean
+		/** No title over the text (an editor of a file's whole text, as VS Code's): the page's `label` still names it. */
+		titleHidden?: boolean
+		/** The room round the column. False: a small inset, the text close to the pane's sides and top, as a code editor's. */
+		margins?: boolean
 		/** The page's text (width, size, font, spacing, weight): a page's own (pageText.text(id)). Default the app's, writingSetting.text. */
 		text?: TextOptions
 		/** The page's accessible name. Default: 'Page'. */
@@ -225,6 +261,40 @@
 	let pickingIcon = $state(false)
 	let addIcon = $state<HTMLElement | null>(null)
 	const adds = $derived((!!onicon && !hasIcon) || (coverEditable && !cover))
+	// The title's end on screen (`topEnd`) is kept until the page scrolls, the title changes size or
+	// the pointer crosses onto another element, so a pointer's move reads no layout.
+	let addRow = $state<HTMLElement>()
+	let atTop = $state(false)
+	let pointerY: number | null = null
+	let topEnd: number | null = null
+	function settleTop() {
+		if (pointerY !== null && adds) topEnd ??= (titleHidden ? addRow : titleEl)?.getBoundingClientRect().bottom ?? null
+		atTop = pointerY !== null && topEnd !== null && pointerY <= topEnd
+	}
+	function pagePointer(e: PointerEvent) {
+		if (e.type === 'pointerover') topEnd = null
+		pointerY = (e.target as Element).closest('.dv-bars, .dv-desk-edit') ? null : e.clientY
+		settleTop()
+	}
+	// A lifted finger leaves too, and the buttons its tap showed stay.
+	function pagePointerOut(e: PointerEvent) {
+		if (e.pointerType === 'touch') return
+		pointerY = null
+		settleTop()
+	}
+	// The page moves under a still pointer.
+	function topMoved() {
+		topEnd = null
+		if (pointerY !== null) settleTop()
+	}
+	$effect(() => {
+		// Watched anew when a cover or an icon comes or goes over the title: the first report settles it.
+		void [cover, hasIcon, adds]
+		if (!titleEl || typeof ResizeObserver !== 'function') return
+		const sizes = new ResizeObserver(topMoved)
+		sizes.observe(titleEl)
+		return () => sizes.disconnect()
+	})
 
 	// Switching between beside the view and a whole page draws the page anew, and focus falls to the
 	// document: it comes to the page, so Escape and the keys still work.
@@ -233,8 +303,13 @@
 	let column = $state<HTMLElement>()
 	const tocSide = $derived(toc && !empty && !focus ? tocSetting.placement : 'off')
 	const paperOn = $derived(paper && !empty)
-	const desk = $derived(writingSetting.paper)
+	const desk = $derived(ownDesk ? { ...writingSetting.paper, ...ownDesk } : writingSetting.paper)
 	const deskImage = $derived(desk.image ? (paperBackground(desk.image) ?? null) : null)
+	const deskEditing = $derived(deskRepositioning && paperOn && !!deskImage)
+	let deskDraft = $state<PaperFocus>()
+	$effect(() => {
+		if (!deskEditing) deskDraft = undefined
+	})
 	// The text width (and Paper's sheet round it) and the editor's text, from the app's settings.
 	const textNow = $derived(text ?? writingSetting.text)
 	const textStyle = $derived(styleText({ ...columnVars(textNow.width, paperOn), ...editorTextVars(textNow) }) || undefined)
@@ -245,14 +320,14 @@
 		if (!article || !barEl || !scroll) return
 		const page = article
 		// Outside Focus mode the table of contents rail hides with the bar (Hide Toolbar) and comes back with it.
-		const made = new FocusBars({ page, bar: barEl, scroll, with: () => [page.querySelector<HTMLElement>(':scope > .dv-toc-layer')] })
+		const made = new FocusBars({ page, bar: barEl, scroll, with: () => [page.querySelector<HTMLElement>(':scope > .dv-toc-layer')], lead: () => (focus ? focusLead?.(page) : null) })
 		bars = made
 		return () => {
 			made.destroy()
 			bars = null
 		}
 	})
-	// The bar moves under a still pointer: no stray tooltips flash while Focus turns on or off (Bifocal's 520 ms).
+	// The bar moves under a still pointer: no stray tooltips flash while Focus turns on or off (520 ms).
 	let wasFocus = false
 	$effect(() => {
 		if (focus !== wasFocus) quietShellTooltips()
@@ -298,10 +373,10 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<article bind:this={article} tabindex="-1" class="dv-page" class:full class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid}>
+<article bind:this={article} tabindex="-1" class="dv-page" class:full class:bare={!margins} class:hosted={!!after} class:focus class:paper={paperOn} class:pm-indent-guides={writingSetting.view.indentGuides} aria-label={label} {onkeydown} data-page={page} data-testid={testid} onpointerover={pagePointer} onpointermove={pagePointer} onpointerleave={pagePointerOut}>
 	<!-- The bars over the page: Focus mode and Hide Toolbar slide them away together. -->
 	<div class="dv-bars" bind:this={barEl}>
-		<header class="dv-bar" data-testid="page-bar">{@render bar()}</header>
+		<header class="dv-bar" data-stack-bar data-testid="page-bar">{@render bar()}</header>
 		{@render subbar?.()}
 	</div>
 	<!-- Focus mode: the text fades out under where the bar was, taking no room (not on Paper, where the desk frames it). -->
@@ -309,23 +384,27 @@
 
 	{#if paperOn}
 		<!-- Behind the page's scroll: the desk's colour, or its picture (moving gently when Motion is on). -->
-		<div class="dv-desk"><PaperDesk color={desk.color} image={deskImage} motion={desk.motion} motionSettings={desk.effects} /></div>
+		<div class="dv-desk"><PaperDesk color={desk.color} image={deskImage} motion={desk.motion} motionSettings={desk.effects} focus={deskEditing ? deskDraft : undefined} /></div>
+		{#if deskEditing && deskImage}
+			<div class="dv-desk dv-desk-edit"><PaperReposition image={deskImage} bind:focus={deskDraft} ondone={() => (deskRepositioning = false)} data-testid="desk-reposition" /></div>
+		{/if}
 	{/if}
 	<!-- The text's variables go on the scroll, not the page: Focus mode's bar sets the page's own inline style.
 	     data-pm-page: Hemingway mode's room above the text goes above the cover and title, not under the title. -->
-	<div class="dv-scroll" data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach gutterVariable('--parasol-end-gutter', article)} data-parasol-paper={paperOn ? '' : undefined} style={textStyle}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the text takes the keys itself; this is a click beside it) -->
+	<div class="dv-scroll" onclick={(e) => (e.target as HTMLElement).matches('.dv-scroll, .dv-inner') && onblank?.(e)} onscroll={topMoved} data-pm-page data-box-select-area data-print-page bind:this={scroll} {@attach pageGutter} data-parasol-paper={paperOn ? '' : undefined} data-empty={empty ? '' : undefined} style={textStyle}>
 		{#if empty}
 			{@render empty()}
 		{:else}
 			<!-- The cover spans the scroll area edge to edge (stopping at its scrollbar) at a fixed height,
 			     cropped to fit. A double-click opens it large (rule 96). -->
 			{#if covered}
-				<Cover class="dv-hero" picture={cover} previous={coverPrevious} onshown={oncovershown} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
+				<Cover class="dv-hero" picture={cover} previous={coverPrevious} onshown={oncovershown} editable={coverEditable} bind:picking={pickingCover} bind:repositioning pickerAnchor={addCover} onchange={oncover} onupload={oncoverupload} metadata={coverMetadata} label="Cover" height={coverHeight} onheight={oncoverheight} heightLabel={coverHeightLabel} data-testid="page-hero" />
 			{/if}
 			<div class="dv-inner" class:iconed={hasIcon && !!cover} bind:this={column} data-parasol-paper-sheet={paperOn ? '' : undefined} data-parasol-paper-tone={paperOn ? desk.tone : undefined} data-parasol-paper-menus={paperOn ? paperMenus : undefined}>
 				{#if adds}
-					<!-- Notion's Add icon and Add cover: over the title, shown while the page is pointed at (always on touch). -->
-					<div class="dv-page-add" data-print="hide">
+					<!-- Notion's Add icon and Add cover: over the title, shown while the page's top is pointed at (always on touch). -->
+					<div class="dv-page-add" class:shown={atTop || pickingIcon || pickingCover} bind:this={addRow} data-print="hide">
 						{#if onicon && !hasIcon}<span bind:this={addIcon}><Button variant="ghost" size="sm" onclick={() => (pickingIcon = true)} data-testid="page-add-icon"><ParasolIcon name="lucide:smile-plus" />Add icon</Button></span>{/if}
 						{#if coverEditable && !cover}<span bind:this={addCover}><Button variant="ghost" size="sm" onclick={() => (pickingCover = true)} data-testid="page-add-cover"><ParasolIcon name="lucide:image" />Add cover</Button></span>{/if}
 					</div>
@@ -337,23 +416,20 @@
 					</div>
 				{/if}
 				<!-- The title is the page's heading, typed in place: its caret shows focus, as in the editor below it (data-focus-park). -->
-				{#if titleBadge}<div class="dv-title-row"><span class="dv-title-badge" data-testid="page-title-badge">{titleBadge}</span>{@render titleField()}</div>{:else}{@render titleField()}{/if}
+				{#if titleHidden}{:else if titleBadge}<div class="dv-title-row"><span class="dv-title-badge" data-testid="page-title-badge">{titleBadge}</span>{@render titleField()}</div>{:else}{@render titleField()}{/if}
 				{#snippet titleField()}
-				<textarea
-					data-focus-park
-					bind:this={titleEl}
+				<PageTitleField
+					bind:el={titleEl}
 					bind:value={title}
+					{flow}
+					size={full ? 'page' : 'h1'}
 					class="dv-title-field font-semibold"
-					rows="1"
-					placeholder="Untitled"
-					aria-label="Title"
 					readonly={titleReadonly}
 					oninput={ontitleinput}
 					onblur={ontitleblur}
-					onkeydown={(e) => (ontitlekeydown?.(e), flow.keydown(e))}
-					onpaste={(e) => flow.paste(e)}
+					onkeydown={ontitlekeydown}
 					data-testid="page-title"
-				></textarea>
+				/>
 				{/snippet}
 				{@render children?.()}
 				<!-- A body that doesn't flow is the column's last part, so it has the text's width and, in
@@ -429,7 +505,8 @@
 	}
 	.dv-page:global([data-focus-lifted]) > .dv-bars {
 		position: absolute;
-		inset: 0 0 auto 0;
+		/* Under a lead bar lifted with it (the pane's tab bar), which lies over the page's top. */
+		inset: var(--dv-focus-lead, 0px) 0 auto 0;
 		z-index: 6;
 		background: var(--parasol-pane-fill, var(--background));
 		transition: transform var(--dv-focus-slide, 0ms) ease;
@@ -441,7 +518,7 @@
 		padding-top: var(--dv-focus-room, 0px);
 	}
 	/* The fade over the top of the text, under the bar: text scrolling up dissolves instead of being
-	   cut by the edge (Bifocal's). It stops at the scrollbar. */
+	   cut by the edge. It stops at the scrollbar. */
 	.dv-focus-fade {
 		display: none;
 	}
@@ -460,6 +537,11 @@
 		inset: var(--dv-bars-h) 0 0 0;
 		overflow: hidden;
 	}
+	/* Reposition: over the page's scroll, so the desk takes the pointer. */
+	.dv-desk-edit {
+		z-index: 6;
+		overflow: visible;
+	}
 	.dv-page:global([data-focus-lifted]) .dv-desk {
 		inset-block-start: 0;
 	}
@@ -470,13 +552,19 @@
 	/* The sheet: the page's column at the paper's width, with room round it on the desk. The room at
 	   the sides and the sheet's side margins grow with the pane (cqi is the scroll area's width): in
 	   a side peek or on a phone the desk is a thin edge and the text keeps the width; in a wide
-	   window, 40px of desk and 60px of paper round the text, as Bifocal's. The room above the title
+	   window, 40px of desk and 60px of paper round the text. The room above the title
 	   is fixed (40px of desk, 48px of paper): it doesn't move as the pane is made wider or narrower. */
 	.paper {
 		--dv-desk-gap: clamp(var(--parasol-space-2), 4cqi, 40px);
 		--dv-desk-top: var(--parasol-space-10);
 		--dv-paper-pad: clamp(var(--parasol-space-5), 6cqi, 60px);
 		--dv-paper-top: var(--parasol-space-12);
+	}
+	/* A phone's width goes to the text: a thin edge of desk at the sides. */
+	@media (max-width: 719.98px) {
+		.paper {
+			--dv-desk-gap: var(--parasol-space-2);
+		}
 	}
 	.paper .dv-inner {
 		width: calc(100% - 2 * var(--dv-desk-gap));
@@ -514,13 +602,17 @@
 			height: max(calc(var(--parasol-control-h-md) + var(--parasol-inset)), var(--parasol-touch-target));
 			gap: 0;
 		}
-		.dv-bar :global([data-slot='button']) {
+		/* A Button that opens a menu or popover takes the trigger's data-slot in place of its own. */
+		.dv-bar :global(:is([data-slot='button'], [data-slot='dropdown-menu-trigger'], [data-slot='popover-trigger'])) {
 			min-width: var(--parasol-touch-target);
 			min-height: var(--parasol-touch-target);
 		}
 	}
 	/* The page's one scroll. Its height is the unit a host's body is sized in (100cqh: a pane tall). */
+	/* A page's column places what's in it (its tabs, a relation's view) on the column's own edge,
+	   not the window's bar gutter. */
 	.dv-scroll {
+		--parasol-bar-gutter: initial;
 		flex: 1;
 		min-height: 0;
 		display: flex;
@@ -529,7 +621,7 @@
 		overscroll-behavior: none;
 		/* The scrollbar's room is kept while the bar is away (flourish 136): switching to a page that
 		   scrolls, or one whose text arrives a moment later, doesn't move the page sideways. The same
-		   room as padding on the start side (gutterVariable), so the column and Paper mode's sheet sit
+		   room as padding on the start side (pageGutter), so the column and Paper mode's sheet sit
 		   centered in the pane; a gutter on both sides would do that too, but nothing draws in a
 		   gutter, and the cover would stop a scrollbar short of the pane's start edge. */
 		scrollbar-gutter: stable;
@@ -538,6 +630,17 @@
 		/* What's under the properties is swapped whole (a host's tabs): the browser's scroll anchoring
 		   would chase a node that's gone and move the page, and the tabs with it (rule 93). */
 		overflow-anchor: none;
+	}
+	/* Nothing to scroll: the same room as padding, so the cover can reach the pane's end edge. */
+	.dv-scroll:global([data-gutter-open]) {
+		scrollbar-gutter: auto;
+		padding-inline-end: var(--parasol-end-gutter, 0px);
+	}
+	/* `empty` in the page's place (a file's own viewer, a message) fills the pane edge to edge:
+	   it scrolls itself if it needs to, so no scrollbar room on either side. */
+	.dv-scroll[data-empty] {
+		scrollbar-gutter: auto;
+		padding-inline: 0;
 	}
 	/* One column for the title, the properties and the page's text: they share its left edge (the
 	   editor adds no inset of its own), and beside the view or as a whole page alike it stops at the
@@ -557,6 +660,27 @@
 	.full .dv-inner {
 		padding-top: var(--parasol-space-10);
 	}
+	/* A phone has no width to spare: the least room there is, whatever its width. PageWait has the same. */
+	@media (max-width: 719.98px) {
+		.dv-page {
+			--dv-column-pad: var(--parasol-space-6);
+		}
+	}
+	/* Under a finger there is no grip to make room for (editor-doc.css hides it): 16px, as on a phone's other screens. */
+	@media (max-width: 719.98px) and (hover: none) and (pointer: coarse) {
+		.dv-page {
+			--dv-column-pad: var(--parasol-space-4);
+			--dv-paper-pad: var(--parasol-space-4);
+		}
+	}
+	/* Without margins: a small inset round the text, top and sides. */
+	.dv-page.bare {
+		--dv-column-pad: var(--parasol-space-3);
+	}
+	.bare .dv-inner {
+		padding-top: var(--parasol-space-3);
+		padding-bottom: var(--parasol-space-8);
+	}
 	/* A cover is a band across the page, as Notion's: the same height at any width (a wider pane
 	   crops more, never grows it), taller as a whole page than beside the view. */
 	/* It takes back the scroll's start padding, so it runs from the pane's start edge to the scrollbar. */
@@ -566,10 +690,13 @@
 		margin-inline-start: calc(-1 * var(--parasol-end-gutter, 0px));
 		--parasol-cover-height: calc(var(--parasol-space-12) * 4);
 	}
+	.dv-scroll:global([data-gutter-open]) > :global(.dv-hero) {
+		width: calc(100% + 2 * var(--parasol-end-gutter, 0px));
+	}
 	.full .dv-scroll > :global(.dv-hero) {
 		--parasol-cover-height: calc(var(--parasol-space-12) * 6);
 	}
-	/* Add icon and Add cover sit over the title, out of the way until the page is pointed at or one has focus. */
+	/* Add icon and Add cover sit over the title, out of the way until the page's top is pointed at or one has focus. */
 	/* Pulled out by a small button's inset (its 10px padding and 1px border), so Add icon's glyph
 	   starts at the title's left edge, as the tabs' icons do: the fills hang out, the content lines up. */
 	.dv-page-add {
@@ -579,7 +706,7 @@
 		opacity: 0;
 		transition: opacity var(--parasol-duration-fast, 0.12s) ease-out;
 	}
-	.dv-scroll:hover .dv-page-add,
+	.dv-page-add.shown,
 	.dv-page-add:focus-within {
 		opacity: 1;
 	}
@@ -598,6 +725,12 @@
 		align-items: flex-end;
 		margin-bottom: calc(-1 * var(--parasol-space-1));
 		color: var(--muted-foreground);
+		/* The row is the column's width but only the icon takes a press: the rest of the cover's
+		   edge, beside it, still drags. */
+		pointer-events: none;
+	}
+	.dv-icon > :global(*) {
+		pointer-events: auto;
 	}
 	/* No icon yet: only the picker's anchor (Add icon) is in the page; this takes no room. */
 	.dv-icon.none {
@@ -610,29 +743,8 @@
 	.dv-inner.iconed .dv-icon {
 		margin-top: calc(-1 * var(--parasol-space-10));
 	}
-	.dv-title-field {
-		field-sizing: content;
-		width: 100%;
-		resize: none;
-		/* It grows with its lines (field-sizing), so it never scrolls inside. */
-		overflow: hidden;
-		/* A long unbroken title (a file name, a slug) wraps rather than running out of the page. */
-		overflow-wrap: anywhere;
-		border: 0;
-		background: transparent;
-		/* A page's title is its biggest text: a Heading 1 beside the view, a step over it as a whole
-		   page (30 and 40, as Notion's side peek and page). */
-		font-size: var(--parasol-type-page-h1);
-		/* The page's font (writingSetting.text.font); unset, the app's. */
-		font-family: var(--parasol-editor-font);
-		font-weight: 700;
-		line-height: var(--parasol-leading-page-heading);
-		color: var(--foreground);
-	}
-	.full .dv-title-field {
-		font-size: var(--parasol-type-page-title);
-	}
-	/* A shown section's level before its heading as the title (Bifocal's H-badge: 28 by 24, bold). */
+	/* The title's own look is PageTitleField's; `.dv-title-field` is its class here (focus-bars.ts finds it). */
+	/* A shown section's level before its heading as the title (an H-badge: 28 by 24, bold). */
 	.dv-title-row {
 		display: flex;
 		align-items: flex-start;
@@ -658,9 +770,6 @@
 		color: var(--muted-foreground);
 		/* Centered on the title's first line. */
 		margin-top: calc((var(--dv-title-line) - var(--parasol-space-6)) / 2);
-	}
-	.dv-title-field::placeholder {
-		color: var(--muted-foreground);
 	}
 	/* With a host's body that doesn't flow (a relation tab's data view), the body is the column's
 	   last part, at the text's width, a pane tall: scrolled to the end it fills the pane, and

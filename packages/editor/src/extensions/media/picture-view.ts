@@ -24,15 +24,15 @@
  * `MediaPaths.srcset` the browser picks a copy as wide as the picture is shown.
  *
  * Plain DOM, no Svelte: the page UI dresses it (the lightbox on the picture, tooltips on the
- * controls) through `PictureDress`. Bifocal's MediaImageNodeView (main at 2004c62:
- * src/features/editor-media/media-image-node-view.ts) and its selected look.
+ * controls) through `PictureDress`.
  */
 import type { Node } from 'prosemirror-model';
 import { NodeSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import type { MediaPaths } from '../../core/services';
 import { pictureAlign, picturePixels, pictureSize, type PictureSize } from './align';
-import { setPictureAlt, setPictureCaption, setPicturePixels, setPictureWidth } from './attrs';
+import { deletePicture, duplicateBlock, setPictureAlt, setPictureCaption, setPictureLink, setPicturePixels, setPictureWidth } from './attrs';
+import { canTrash } from './paths';
 import { readWidth } from './width';
 import { Caption } from './caption';
 import { paragraphAfterSelectedNode } from './commands';
@@ -64,6 +64,10 @@ export type PictureLook = {
 	file: string;
 	/** The page can be changed (not read-only). */
 	editable: boolean;
+	/** The address a click on it opens ('' for none). */
+	link: string;
+	/** Delete moves its file to the app's trash too (`MediaPaths.trash`, and the picture is one of the app's files: `canTrash`). */
+	trash: boolean;
 };
 
 /** What a picture's bar can do to its picture. */
@@ -75,6 +79,18 @@ export type PictureControl = {
 	setAlt(alt: string): void;
 	/** Puts the caret back in the page with the picture selected (the alt flyout closed). */
 	select(): void;
+	/** The picture's img (to open it in the lightbox, or copy it). */
+	img(): HTMLImageElement;
+	/** Stores the address a click on it opens (one undo step); null takes it away. */
+	setLink(link: string | null): void;
+	/** Puts a copy of it right after it. */
+	duplicate(): void;
+	/**
+	 * Delete: takes it out of the page. When `look().trash`, its file goes to the app's trash
+	 * first (unless another picture on the page shows it), and it stays when the file couldn't be
+	 * moved (`deletePicture`).
+	 */
+	remove(): Promise<void>;
 };
 
 /** A drawn bar. */
@@ -123,6 +139,7 @@ export class PictureView implements NodeView {
 		// Only pictures near the screen load, and decoding one doesn't hold up typing.
 		this.img.setAttribute('loading', 'lazy');
 		this.img.setAttribute('decoding', 'async');
+		this.img.referrerPolicy = 'no-referrer';
 		this.frame.append(this.img);
 
 		for (const side of ['left', 'right'] as const) {
@@ -146,6 +163,19 @@ export class PictureView implements NodeView {
 					if (pos !== undefined && this.view.editable) setPictureAlt(this.view, pos, alt);
 				},
 				select: () => this.onLeave('select'),
+				img: () => this.img,
+				setLink: (link) => {
+					const pos = this.getPos();
+					if (pos !== undefined && this.view.editable) setPictureLink(this.view, pos, link);
+				},
+				duplicate: () => {
+					const pos = this.getPos();
+					if (pos !== undefined && this.view.editable) duplicateBlock(this.view, pos);
+				},
+				remove: async () => {
+					const pos = this.getPos();
+					if (pos !== undefined && this.view.editable) await deletePicture(this.view, pos, this.paths);
+				},
 			});
 			// A page that turned read-only since the last change: the bar is told when it next shows (pointed at, or focused).
 			this.frame.addEventListener('pointerenter', this.onEnter);
@@ -230,8 +260,11 @@ export class PictureView implements NodeView {
 		return {
 			alt: String(this.node.attrs.alt ?? ''),
 			caption: typeof this.node.attrs.caption === 'string' || !this.caption.dom.hidden,
-			file: src ? (this.paths.original?.(src) ?? this.paths.url(src)) : '',
+			// A picture the app keeps as a file is shown from an object URL: Copy and Download read that.
+			file: src ? (this.paths.original?.(src) ?? (/^blob:/.test(this.img.src) ? this.img.src : this.paths.url(src))) : '',
 			editable: this.view.editable,
+			link: typeof this.node.attrs.link === 'string' ? this.node.attrs.link : '',
+			trash: canTrash(src, this.paths),
 		};
 	}
 

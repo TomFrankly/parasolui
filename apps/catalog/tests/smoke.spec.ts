@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { markKnown } from './known'
-import { DOCS_WIDTH, eachOpened, exampleIds, opened, overflowing, squareSurfaces } from './examples'
+import { DOCS_WIDTH, dragsWindow, eachOpened, exampleIds, opened, overflowing, squareSurfaces } from './examples'
 
 // Every example, alone (#/solo/<entry id>): it draws, anything in it that opens opens on screen
-// and closes again with the theme's corners, and nothing reaches the console as an error. Then the
+// (never under a title strip's drag region) and closes again with the theme's corners, and nothing reaches the console as an error. Then the
 // same at the docs column's width (DOCS_WIDTH.column) and at its width on a phone (DOCS_WIDTH.phone,
 // in a phone-sized window), where nothing in it may stick out sideways.
 
@@ -17,12 +17,29 @@ function watchConsole(page: Page) {
 	return errors
 }
 
+/**
+ * What opened past the window's edge. Only the part that shows counts: a list inside a scroller (a
+ * picker's long listbox) is cut to the scroller's box, which is what has to stay on screen.
+ */
 async function offScreen(page: Page) {
 	const size = page.viewportSize()!
 	return opened(page).evaluateAll(
 		(els, { width, height }) =>
 			els
-				.map((el) => ({ el, r: el.getBoundingClientRect() }))
+				.map((el) => {
+					const b = el.getBoundingClientRect()
+					const r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }
+					for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+						const cs = getComputedStyle(up)
+						if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+						const c = up.getBoundingClientRect()
+						r.left = Math.max(r.left, c.left)
+						r.top = Math.max(r.top, c.top)
+						r.right = Math.min(r.right, c.right)
+						r.bottom = Math.min(r.bottom, c.bottom)
+					}
+					return { el, r }
+				})
 				.filter(({ r }) => r.width > 0 && (r.left < -1 || r.top < -1 || r.right > width + 1 || r.bottom > height + 1))
 				.map(({ el, r }) => `${el.getAttribute('role')} "${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 40)}" at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`),
 		size,
@@ -46,6 +63,7 @@ async function drawsOpensCloses(page: Page, id: string, width?: number) {
 	const stuck = await eachOpened(page, async (name) => {
 		for (const p of await offScreen(page)) problems.push(`"${name}" opened ${p}, past the window's edge`)
 		for (const p of await squareSurfaces(page, opened(page))) problems.push(`"${name}" opened ${p} with square corners`)
+		for (const p of await dragsWindow(page, opened(page))) problems.push(`"${name}" opened ${p}, which a title strip's drag region would take the clicks of (no app-region: no-drag)`)
 	})
 	for (const name of stuck) problems.push(`"${name}" opened something Escape doesn't close`)
 

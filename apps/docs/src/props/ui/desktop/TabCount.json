@@ -1,0 +1,26 @@
+{
+	"file": "packages/ui/src/desktop/TabCount.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "TabCount"
+		}
+	],
+	"props": [
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "number | null",
+			"required": true,
+			"description": "The number, or null while it isn't known yet (a placeholder holds its room)."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The count's data-testid."
+		}
+	],
+	"extends": []
+}

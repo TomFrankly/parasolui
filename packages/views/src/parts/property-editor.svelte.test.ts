@@ -71,31 +71,35 @@ describe('Edit property on a MemorySource', () => {
 		expect(screen.getByTestId('prop-time-format')).toBeInTheDocument()
 		d.unmount()
 		render(PropertyEditor, { vm, field: 'state' })
-		expect(screen.getByTestId('prop-option-todo')).toBeInTheDocument()
+		expect(screen.getByTestId('option-pill-todo')).toBeInTheDocument()
+		expect(screen.getByTestId('prop-option-sort')).toBeInTheDocument()
 	})
 
 	it("adds, renames and removes a choice's options", async () => {
 		const { s, vm } = model()
 		render(PropertyEditor, { vm, field: 'state' })
+		// Add an option is placeholder text until clicked, then a field that stays open for the next.
+		expect(screen.queryByTestId('prop-option-new')).toBeNull()
+		await fireEvent.click(screen.getByTestId('option-add'))
 		const add = screen.getByTestId('prop-option-new') as HTMLInputElement
 		await fireEvent.input(add, { target: { value: 'Done' } })
 		await fireEvent.keyDown(add, { key: 'Enter' })
 		await settle()
 		expect(field(s, 'state')?.options?.map((o) => o.label)).toEqual(['To do', 'Done'])
-		const todo = screen.getByTestId('prop-option-todo') as HTMLInputElement
-		await fireEvent.change(todo, { target: { value: 'Next' } })
+		await fireEvent.dblClick(screen.getByTestId('option-pill-todo'))
+		await settle()
+		const rename = screen.getByTestId('option-rename') as HTMLInputElement
+		await fireEvent.input(rename, { target: { value: 'Next' } })
+		await fireEvent.keyDown(rename, { key: 'Enter' })
 		expect(field(s, 'state')?.options?.[0].label).toBe('Next')
-		await fireEvent.click(screen.getByTestId('prop-option-remove-todo'))
+		await fireEvent.pointerDown(screen.getByTestId('option-menu-todo'), { button: 0, pointerType: 'mouse' })
+		await fireEvent.pointerUp(screen.getByTestId('option-menu-todo'), { button: 0, pointerType: 'mouse' })
+		await fireEvent.click(screen.getByTestId('option-menu-todo'))
+		await settle()
+		await fireEvent.click(await screen.findByTestId('option-delete'))
 		expect(field(s, 'state')?.options?.map((o) => o.label)).toEqual(['Done'])
 		// The row that held the option it removed holds nothing now.
 		expect(s.cell('a', 'state').value ?? undefined).toBeUndefined()
-	})
-
-	it('hides and shows the property in this view', async () => {
-		const { vm } = model()
-		render(PropertyEditor, { vm, field: 'cost' })
-		await fireEvent.click(screen.getByTestId('prop-shown'))
-		expect(vm.view.fields.find((x) => x.id === 'cost')?.hidden).toBe(true)
 	})
 
 	it('duplicates a property with its values, just after it', async () => {
@@ -183,8 +187,6 @@ describe('Edit property on a source with some of the methods', () => {
 		render(PropertyEditor, { vm, field: 'cost' })
 		expect(screen.getByTestId('prop-name')).toBeDisabled()
 		for (const id of ['prop-description', 'prop-number-format', 'prop-duplicate', 'prop-delete']) expect(screen.queryByTestId(id)).toBeNull()
-		// Showing it in this view is the view's, not the source's.
-		expect(screen.getByTestId('prop-shown')).toBeInTheDocument()
 	})
 
 	it('makes a relation two-way: Show on <database>, then its name there', async () => {
@@ -252,7 +254,7 @@ describe('Edit property: its edges', () => {
 		const name = screen.getByTestId('prop-name')
 		expect(name).toHaveClass('dvpe-name-field', 'min-w-0')
 		expect(name.parentElement?.querySelector('.dvpe-name-icon')).not.toBeNull()
-		for (const id of ['prop-option-groups', 'prop-duplicate', 'prop-delete']) {
+		for (const id of ['prop-duplicate', 'prop-delete']) {
 			const row = screen.queryByTestId(id)
 			if (!row) continue
 			expect(row.tagName).toBe('BUTTON')

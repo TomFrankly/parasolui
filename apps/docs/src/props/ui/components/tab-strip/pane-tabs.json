@@ -40,10 +40,10 @@
 		{
 			"name": "icons",
 			"kind": "prop",
-			"type": "boolean",
+			"type": "boolean | 'only'",
 			"required": false,
 			"default": "false",
-			"description": "Shows each tab's icon before its name."
+			"description": "Shows each tab's icon before its name; `'only'` shows the icon alone, with the name as its accessible name and tooltip."
 		},
 		{
 			"name": "overflow",

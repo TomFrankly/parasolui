@@ -1,0 +1,9 @@
+- main:
+  - textbox "Page":
+    - button "Change icon"
+    - button "Tip"
+    - paragraph: GitHub’s alert, as GitHub writes it.
+    - button "Change icon"
+    - button "Can it fold?"
+    - paragraph: Obsidian’s type, with a fold mark and a title. FAQ takes the Warning color; the fold mark is kept and written back.
+  - text: "> [!TIP] > GitHub’s alert, as GitHub writes it. > [!faq]- Can it fold? > Obsidian’s type, with a fold mark and a title. FAQ takes the Warning color; the fold mark is kept and written back."

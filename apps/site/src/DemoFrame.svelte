@@ -1,9 +1,13 @@
 <!-- The chosen demo app, filling the box it's mounted in. `onready` runs once the first one has drawn. -->
 <script lang="ts">
+	import { installUndoRouter } from '@parasolui/ui/undo'
 	import { stage } from './stage.svelte'
 
 	let { onready }: { onready?: () => void } = $props()
 	const App = $derived(stage.app)
+	// ⌘Z and ⇧⌘Z reach the last thing changed in any demo, wherever focus is (a checked task that left
+	// its list, a theme picked in the sidebar), as in the apps they stand for.
+	$effect(() => installUndoRouter())
 	let told = false
 	$effect(() => {
 		if (!App || told) return

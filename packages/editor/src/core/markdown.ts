@@ -19,8 +19,8 @@ export interface MarkdownReader {
 	text(lines: string[]): Node[];
 	/** The rule that starts a block at line `at` (and so ends a paragraph above it), or null. */
 	blockAt(lines: readonly string[], at: number): string | null;
-	/** `[label](destination "title")` with its `[` at `at`: the label's raw Markdown, the address, the title (if any) and where it ends. */
-	link(text: string, at: number): { label: string; href: string; title?: string; end: number } | null;
+	/** `[label](destination "title")` with its `[` at `at`: the label's raw Markdown, the address, the title (if any) and where it ends. A link by reference (`[text][label]`) too, with its label as `ref`. */
+	link(text: string, at: number): { label: string; href: string; title?: string; end: number; ref?: string } | null;
 	/** The `]` closing the `[` at `at` (nested brackets, code spans and escapes allowed), or -1. */
 	bracketClose(text: string, at: number): number;
 	/** Text with Markdown's backslash escapes taken out. */
@@ -49,9 +49,13 @@ export interface MarkdownWriter {
 	escape(text: string): string;
 	/** A link or picture address as Markdown writes it (in `<…>` when it has spaces or brackets). */
 	dest(href: string): string;
+	/** The address the page gives a reference's label (`[label]: https://…`), or null. */
+	reference(label: string): { href: string; title: string | null } | null;
 	/** Where the block being written sits: its parent and its index there. */
 	parent: Node;
 	index: number;
+	/** True when a new line alone reads back as a line break (`lineBreaks: 'paragraph'`), not as a space. */
+	eachLine?: boolean;
 }
 
 /** Reads a block that starts at line `at`. Returns what it made (none, one or more) and how many lines it used. */
@@ -88,8 +92,11 @@ export type MarkdownMarkWriter = {
 	span?: boolean;
 };
 
-/** Writes a node: a block as its lines, an inline atom (a mention) as its text. */
-export type MarkdownNodeWriter = (node: Node, md: MarkdownWriter) => string;
+/**
+ * Writes a node: a block as its lines, an inline atom (a mention) as its text. Where an earlier
+ * extension writes the same node, `before` is its writer, for the nodes this one leaves to it.
+ */
+export type MarkdownNodeWriter = (node: Node, md: MarkdownWriter, before?: MarkdownNodeWriter) => string;
 
 export type MarkdownRules = {
 	blocks?: MarkdownBlockRule[];
@@ -105,6 +112,8 @@ export type MarkdownRules = {
 	column?: Record<string, (node: Node, md: MarkdownWriter) => number>;
 	/** True when `node` follows the block before it with no blank line (the rows of one list, footnotes). */
 	tight?(node: Node, md: MarkdownWriter): boolean;
+	/** Looks over a container's blocks once they're all read, for what one block can't tell by itself (which numbered row begins its list). */
+	settle?(blocks: Node[]): Node[];
 	/** Rearranges a document before it's written (footnotes go last). */
 	prepare?(doc: Node): Node;
 };

@@ -3,13 +3,16 @@
  *
  *   locked-root (rule 95)   an app's root stylesheet fills the window but lets the page scroll or
  *                           rubber-band: no `overscroll-behavior: none`, or no `overflow: hidden`.
+ *   scroll-bounce (rule 95) a scrolling box that says nothing of its ends (or says `contain`), so iOS
+ *                           stretches it past them.
  *   toolbar-fit (rule 58)   a bar holding a segmented switcher and other controls with nothing that
  *                           measures it (fitBar, a ResizeObserver, a container query), so it clips
  *                           or wraps at some width. The kit's PageHeader and ListToolbar measure
  *                           themselves: a switcher inside one is fine.
  *
  * Escapes, with a reason after the colon: `root-ok:` (the page is meant to scroll: a document
- * site) and `fit-ok:` (the bar can't run out of room), anywhere in the file.
+ * site), `fit-ok:` (the bar can't run out of room), anywhere in the file; and
+ * `bounce-ok:` (the box is meant to bounce), in its rule or just above it.
  */
 
 const EXEMPT = [/\.(?:test|spec)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
@@ -41,7 +44,7 @@ export function lockedRoot(rel, text) {
 	const found = []
 	for (const { css, at } of styleOf(rel, text)) {
 		const body = css.replace(/\/\*[\s\S]*?\*\//g, blank)
-		const roots = [...body.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)].filter((m) => ROOT_SELECTOR.test(m[1].trim()))
+		const roots = [...body.matchAll(/(?<![^{}@;])([^{}@;]+)\{([^{}]*)\}/g)].filter((m) => ROOT_SELECTOR.test(m[1].trim()))
 		const fill = roots.find((m) => FILLS.test(m[2]))
 		if (!fill) continue
 		const decls = roots.map((m) => m[2]).join(';')
@@ -49,6 +52,37 @@ export function lockedRoot(rel, text) {
 		if (!missing.length) continue
 		found.push({ line: lineAt(text, at + fill.index + fill[0].search(/\S/)), what: `${fill[1].trim().replace(/\s+/g, ' ').slice(0, 40)} fills the window without ${missing.join(' or ')}` })
 	}
+	return found
+}
+
+// ── A scrolling box stops dead at its ends (rule 95) ──────────────────────────────────────────
+const BOUNCE_OK = /\/\*\s*bounce-ok:\s*\S/
+const SCROLLS = /(?:^|[;{\s])overflow(?:-[xy])?\s*:\s*[^;]*\b(?:auto|scroll)\b/
+const ENDS = /(?:^|[;{\s])overscroll-behavior(?:-[xy])?\s*:\s*([^;}]+)/g
+/** What a selector is about: its last class, id or tag, whatever state it's in (`[data-x]`, `:hover`, `:global(…)`). */
+const subjectOf = (selector) => selector.replace(/\[[^\]]*\]/g, '').replace(/::?[\w-]+(?:\(\s*\))?/g, '').match(/[.#]?[\w-]+(?=[^\w-]*$)/)?.[0]
+
+/**
+ * Rule 95: a rule that scrolls (`overflow: auto` or `scroll`) sets `overscroll-behavior`, itself or
+ * in another rule of the file for the same box. `contain` keeps iOS's stretch, so it's reported too;
+ * `auto` and a variable are a choice the author made. An html or body rule is locked-root's.
+ */
+export function scrollBounce(rel, text) {
+	if (EXEMPT.some((re) => re.test(rel))) return []
+	const found = []
+	for (const { css, at } of styleOf(rel, text)) {
+		const body = css.replace(/\/\*[\s\S]*?\*\//g, blank)
+		const rules = [...body.matchAll(/(?<![^{}@;])([^{}@;]+)\{([^{}]*)\}/g)].map((m) => ({ at: m.index + m[0].search(/\S/), selector: m[1].trim(), decls: m[2], raw: css.slice(css.lastIndexOf('}', m.index - 1) + 1, m.index + m[0].length) }))
+		const said = new Set(rules.filter((r) => r.decls.match(ENDS)).flatMap((r) => r.selector.split(',').map(subjectOf)))
+		for (const r of rules) {
+			if (BOUNCE_OK.test(r.raw)) continue
+			const name = r.selector.replace(/\s+/g, ' ').slice(0, 40)
+			const line = lineAt(text, at + r.at)
+			if ([...r.decls.matchAll(ENDS)].some((m) => /\bcontain\b/.test(m[1]))) found.push({ line, what: `${name}: overscroll-behavior: contain still bounces` })
+			else if (SCROLLS.test(r.decls) && !ROOT_SELECTOR.test(r.selector) && !r.selector.split(',').every((s) => said.has(subjectOf(s)))) found.push({ line, what: `${name} scrolls and bounces at its ends` })
+		}
+	}
+	if (/\.svelte$/.test(rel) || /\.[jt]s$/.test(rel)) for (const m of text.matchAll(/(?<![\w-])overscroll(?:-[xy])?-contain(?![\w-])/g)) found.push({ line: lineAt(text, m.index), what: `${m[0]} still bounces` })
 	return found
 }
 

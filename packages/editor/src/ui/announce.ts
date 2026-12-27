@@ -9,14 +9,16 @@
  *
  * In ui/ because it speaks through the UI kit.
  */
+import { RELOAD } from '../core/runtime';
 import type { Node as PMNode } from 'prosemirror-model';
 import { isHistoryTransaction } from 'prosemirror-history';
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
 import { AttrStep, ReplaceAroundStep } from 'prosemirror-transform';
 import { announce } from '@parasolui/ui/a11y';
 import type { Extension } from '../core/extension';
-import { containerAt } from '../model/blocks';
+import { containerAt, nodesIn } from '../model/blocks';
 import { blocksInSpan, changedSpan } from '../model/changes';
+import { changesIn } from '../model/together';
 import { blockKind, MOVED_RANGE, TURN_INTO, type MovedRange } from '../extensions/block-commands';
 import { selectedBlocks } from '../extensions/box-select';
 
@@ -85,14 +87,14 @@ function checked(tr: Transaction, before: PMNode): string | null {
 	return once(tr, before, 'check', checkedNow);
 }
 function checkedNow(tr: Transaction, before: PMNode): string | null {
-	if (!tr.steps.length || !tr.steps.every((s) => s instanceof ReplaceAroundStep || s instanceof AttrStep)) return null;
+	if (!tr.steps.length || !tr.steps.flatMap(changesIn).every((s) => s instanceof ReplaceAroundStep || s instanceof AttrStep)) return null;
 	let on = 0;
 	let off = 0;
 	// Only the blocks the change touched, as `turned` does.
 	const span = changedSpan([tr]);
 	if (!span) return null;
 	const grew = tr.doc.content.size - before.content.size;
-	before.nodesBetween(span.from, span.to - grew, (node, pos) => {
+	nodesIn(before, span.from, span.to - grew, (node, pos) => {
 		if (node.type.name !== 'flat_list_item' || node.attrs.kind !== 'todo') return !node.isTextblock;
 		const now = tr.doc.nodeAt(tr.mapping.map(pos));
 		if (now && now.attrs.kind === 'todo' && !!now.attrs.checked !== !!node.attrs.checked) now.attrs.checked ? on++ : off++;
@@ -131,10 +133,10 @@ function selection(before: EditorState, after: EditorState): string | null {
 
 /**
  * What to say about a change, or null. Undo and redo say nothing here (PageEditor says them with
- * their step), nor does typing: the caret already reads what was typed.
+ * their step), nor does a page that came in (`reloadDoc`), nor typing: the caret already reads what was typed.
  */
 export function describeChange(tr: Transaction, before: EditorState, after: EditorState): string | null {
-	if (isHistoryTransaction(tr)) return null;
+	if (isHistoryTransaction(tr) || tr.getMeta(RELOAD)) return null;
 	if (tr.docChanged) return moved(tr, before.doc) ?? turned(tr, before.doc) ?? checked(tr, before.doc);
 	return selection(before, after);
 }

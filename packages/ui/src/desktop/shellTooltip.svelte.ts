@@ -14,7 +14,7 @@ import { TOOLTIP_SKIP_DELAY_MS } from '../components/tooltip/tooltip.variants'
  * iframe's name); design rule 23.
  *
  * When (tooltip-rules.svelte.ts): never while the app's Show tooltips is off
- * (`tooltips.enabled`), while the trigger's own menu is open (`aria-expanded="true"`), during a
+ * (`tooltips.enabled`), while the trigger's own menu is open (`aria-haspopup` and `aria-expanded="true"`), during a
  * drag, or after coming back to the window until the pointer moves. The timing: the first
  * waits TOOLTIP_DELAY_MS (700ms); once one has shown, the next shows at once, until the pointer
  * has been off every tooltip control for TOOLTIP_SKIP_DELAY_MS (400ms).
@@ -96,8 +96,8 @@ const now = () => Date.now()
 
 /**
  * No tooltip shows for `ms` (520 by default), and the open one closes: for a moment when the
- * layout moves under a still pointer, so stray tips don't flash (Focus mode turning on or off,
- * Bifocal's).
+ * layout moves under a still pointer, so stray tips don't flash (Focus mode turning on or
+ * off).
  */
 export function quietShellTooltips(ms = 520) {
 	quietUntil = Math.max(quietUntil, now() + ms)

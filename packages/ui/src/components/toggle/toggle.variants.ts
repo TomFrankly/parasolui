@@ -11,9 +11,9 @@ export const toggleVariants = tv({
 			outline: "border-input border bg-transparent",
 		},
 		size: {
-			default: "h-8 min-w-8 [--parasol-pill-half:--spacing(4)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
-			sm: "h-7 min-w-7 rounded-[min(var(--radius-md),12px)] [--parasol-pill-half:--spacing(3.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] text-label has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3.5",
-			lg: "h-9 min-w-9 [--parasol-pill-half:--spacing(4.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
+			default: "h-[max(--spacing(8),var(--parasol-finger,0px))] min-w-[max(--spacing(8),var(--parasol-finger,0px))] [--parasol-pill-half:--spacing(4)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
+			sm: "h-[max(--spacing(7),var(--parasol-finger,0px))] min-w-[max(--spacing(7),var(--parasol-finger,0px))] rounded-[min(var(--radius-md),12px)] [--parasol-pill-half:--spacing(3.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] text-label has-data-[icon=inline-end]:pr-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(1.5)+var(--parasol-pill-edge,0px))] [&_svg:not([class*='size-'])]:size-3.5",
+			lg: "h-[max(--spacing(9),var(--parasol-finger,0px))] min-w-[max(--spacing(9),var(--parasol-finger,0px))] [--parasol-pill-half:--spacing(4.5)] px-[calc(--spacing(2.5)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-end]:pr-[calc(--spacing(2)+var(--parasol-pill-edge,0px))] has-data-[icon=inline-start]:pl-[calc(--spacing(2)+var(--parasol-pill-edge,0px))]",
 		},
 	},
 	defaultVariants: {

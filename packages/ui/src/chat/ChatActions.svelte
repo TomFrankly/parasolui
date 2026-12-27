@@ -87,10 +87,12 @@
 		display: flex;
 		align-items: center;
 		gap: 2px;
-		margin: var(--parasol-gap) 0 0 -6px;
+		/* Under a finger each button is 44px, its icon still under the text's edge: half of what it grew hangs out. */
+		--chat-actions-hang: max(0px, calc((var(--parasol-finger, 0px) - 1.5rem) / 2));
+		margin: calc(var(--parasol-gap) - var(--chat-actions-hang)) 0 0 calc(-6px - var(--chat-actions-hang));
 	}
 	.chat-actions[data-align='end'] {
 		justify-content: flex-end;
-		margin: 2px 0 0;
+		margin: max(0px, calc(2px - var(--chat-actions-hang))) calc(-1 * var(--chat-actions-hang)) 0 0;
 	}
 </style>

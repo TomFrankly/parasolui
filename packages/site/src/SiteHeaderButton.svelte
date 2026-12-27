@@ -57,8 +57,10 @@
 		-webkit-tap-highlight-color: transparent;
 		touch-action: manipulation;
 	}
-	.parasol-site-icon:hover {
-		background: var(--parasol-tone-hover, color-mix(in srgb, currentColor 8%, transparent));
+	@media (hover: hover) {
+		.parasol-site-icon:hover {
+			background: var(--parasol-tone-hover, color-mix(in srgb, currentColor 8%, transparent));
+		}
 	}
 	.parasol-site-icon :global(.parasol-site-glyph) {
 		display: block;

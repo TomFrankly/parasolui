@@ -244,6 +244,45 @@ describe('dependency pins', () => {
 	})
 })
 
+// ── The starter, copied out of the repo ─────────────────────────────────────────────────────────
+
+type Deps = Record<string, string>
+const depsOf = (pkg: Pkg): Deps => ({ ...((pkg.dependencies ?? {}) as Deps), ...((pkg.devDependencies ?? {}) as Deps) })
+
+/**
+ * What a copy of the starter would lack: a peer of one of its kit packages it doesn't list, or a
+ * library at another version than the one the kit is tested with (the root's).
+ */
+function starterProblems(starter: Pkg, root: Pkg, kit: Map<string, Pkg>): string[] {
+	const own = depsOf(starter)
+	const tested = depsOf(root)
+	const out: string[] = []
+	for (const name of Object.keys(own).filter((n) => kit.has(n)))
+		for (const peer of Object.keys((kit.get(name)!.peerDependencies ?? {}) as Deps))
+			if (!(peer in own)) out.push(`${name} needs ${peer}, which the starter doesn't list`)
+	for (const [name, version] of Object.entries(own))
+		if (!kit.has(name) && name in tested && tested[name] !== version) out.push(`${name} is ${version}; the kit is tested with ${tested[name]}`)
+	return out
+}
+
+describe('the starter, copied out of the repo', () => {
+	it('finds a missing peer and a version that differs from the root', () => {
+		const kit = new Map<string, Pkg>([['@parasolui/ui', { peerDependencies: { '@parasolui/tokens': '*', 'bits-ui': '^2.0.0' } }]])
+		const root = { dependencies: { 'bits-ui': '2.19.5' }, devDependencies: { vite: '6.4.6' } }
+		expect(starterProblems({ dependencies: { '@parasolui/ui': '*' }, devDependencies: { vite: '6.4.5' } }, root, kit)).toEqual([
+			"@parasolui/ui needs @parasolui/tokens, which the starter doesn't list",
+			"@parasolui/ui needs bits-ui, which the starter doesn't list",
+			'vite is 6.4.5; the kit is tested with 6.4.6',
+		])
+		expect(starterProblems({ dependencies: { '@parasolui/ui': '*', '@parasolui/tokens': '*', 'bits-ui': '2.19.5' }, devDependencies: { vite: '6.4.6' } }, root, kit)).toEqual([])
+	})
+
+	it('holds for apps/starter', () => {
+		const kit = new Map(tracked.filter((rel) => /^packages\/[^/]+\/package\.json$/.test(rel)).map((rel) => JSON.parse(read(rel)) as Pkg).map((pkg) => [pkg.name!, pkg]))
+		expect(starterProblems(JSON.parse(read('apps/starter/package.json')), JSON.parse(read('package.json')), kit)).toEqual([])
+	})
+})
+
 describe('Svelte 5 syntax, in TypeScript', () => {
 	it('finds export let, $:, on:event, <slot>, createEventDispatcher and a script without lang="ts"', () => {
 		const svelte = `<script lang="ts">
@@ -390,5 +429,61 @@ const sum = 1 +
 			return lines.length ? [`${rel}: line${lines.length > 1 ? 's' : ''} ${lines.slice(0, 5).join(', ')}${lines.length > 5 ? ` and ${lines.length - 5} more` : ''}`] : []
 		})
 		expect(problems, 'indent with tabs').toEqual([])
+	})
+})
+
+// ── What a website or a dependency could reach ────────────────────────────────────────────────
+
+describe('dev server endpoints', () => {
+	// A plugin's middleware runs before Vite's host check, so each one brings its own (@parasolui/ui/dev-guard).
+	it('go through guarded()', () => {
+		const open = tracked
+			.filter((rel) => /\.(?:mjs|js|ts)$/.test(rel) && !/\.test\.\w+$/.test(rel))
+			.flatMap((rel) => {
+				const text = read(rel)
+				return [...text.matchAll(/\bmiddlewares\.use\((?!(?:[^\n]*,\s*)?guarded\()[^\n]*/g)].map((m) => `${rel}:${lineAt(text, m.index)}  ${m[0]}`)
+			})
+		expect(open).toEqual([])
+	})
+})
+
+describe('workflows', () => {
+	const files = tracked.filter((rel) => /^\.github\/(?:workflows|actions)\/.*\.ya?ml$/.test(rel))
+	/** Each job's text, by `<file> <job>`. */
+	const jobs = files.flatMap((rel) => {
+		const [, body = ''] = read(rel).split(/^jobs:\n/m)
+		return body.split(/^(?= {2}[\w-]+:\n)/m).filter((job) => /^ {2}[\w-]+:\n/.test(job)).map((job) => ({ name: `${rel} ${job.trim().split(':')[0]}`, steps: job.split(/^(?= {6}- )/m).slice(1), text: job }))
+	})
+	const privileged = jobs.filter((job) => /^\s+environment:|id-token: write/m.test(job.text))
+
+	it('never run the repo’s dependencies in a job that can publish or deploy', () => {
+		expect(privileged.map((job) => job.name)).toEqual(['.github/workflows/deploy-bench.yml deploy', '.github/workflows/release.yml publish'])
+		for (const job of privileged)
+			for (const step of job.steps) if (/\bnpm (?:ci|install|i|test|run|exec)\b|\bnpx\b|\bvitest\b/.test(step)) expect(step, job.name).toContain('working-directory: apps/bench/deploy')
+	})
+
+	it('take only the site’s files from the build that isn’t trusted with the deploy’s token', () => {
+		const text = read('.github/workflows/deploy-bench.yml')
+		expect([...text.matchAll(/name: bench-site\n\s+path: (\S+)/g)].map((m) => m[1])).toEqual(['apps/bench/deploy/out/public', 'apps/bench/deploy/out/public'])
+		const deploy = privileged[0].text
+		expect(deploy.indexOf('run: node config.mjs')).toBeGreaterThan(deploy.indexOf('download-artifact'))
+		expect(deploy.indexOf('wrangler deploy')).toBeGreaterThan(deploy.indexOf('run: node config.mjs'))
+		// The script Wrangler uploads is one the repo has, not one a build could have written.
+		expect(tracked).toContain('apps/bench/deploy/worker/missing.mjs')
+	})
+
+	it('never run with the repo’s rights on a fork’s code, or put a title or branch name in a command', () => {
+		for (const rel of files) {
+			const text = read(rel)
+			expect(text, rel).not.toMatch(/^\s*(?:pull_request_target|workflow_run)\b/m)
+			// A value goes in `env:` and is read as "$NAME": written into a command it would run as code.
+			for (const [run] of text.matchAll(/^([ ]{6,})(?:- )?run:.*(?:\n\1[ ]{2,}.*)*/gm)) expect(run, rel).not.toMatch(/\$\{\{\s*(?:github\.(?:event|head_ref|ref_name)|inputs)\b/)
+		}
+	})
+
+	it('give the private names to one step that runs no package', () => {
+		const steps = jobs.flatMap((job) => job.steps).filter((step) => /secrets\.PRIVATE_WORDS/.test(step))
+		expect(steps).toHaveLength(1)
+		expect(steps[0]).toMatch(/run: node packages\/checks\/bin\/private-words\.mjs\n/)
 	})
 })

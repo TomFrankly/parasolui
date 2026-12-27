@@ -1,7 +1,7 @@
 // ChatPane: `scrollbarGutter` keeps the scrollbar's room at the log's end (default) or on both sides.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
-import { tick } from 'svelte'
+import { createRawSnippet, tick } from 'svelte'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import ChatPane from './ChatPane.svelte'
@@ -54,5 +54,29 @@ describe('ChatPane follow="end"', () => {
 		log.scrollTop = 788
 		log.dispatchEvent(new Event('scroll'))
 		expect(log.scrollTop).toBe(788)
+	})
+})
+
+describe('ChatPane update', () => {
+	async function measured(html: string) {
+		const { container, component } = render(ChatPane, { children: createRawSnippet(() => ({ render: () => html })) })
+		await tick()
+		const read: string[] = []
+		const spy = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+			read.push(this.dataset.chatTurn ?? '')
+			return 0
+		})
+		const list = vi.spyOn(container.querySelector('[data-chat-log]')!, 'querySelectorAll')
+		component.update()
+		spy.mockRestore()
+		return { read, lists: list.mock.calls.length }
+	}
+
+	it('measures the newest turn, without listing every turn', async () => {
+		const turns = Array.from({ length: 50 }, (_, i) => `<div data-chat-turn="${i}"><p>${i}</p></div>`).join('')
+		// createRawSnippet draws one element, so the turns sit in a wrapper: still the newest.
+		expect(await measured(`<div>${turns}</div>`)).toEqual({ read: ['49'], lists: 0 })
+		expect(await measured('<div data-chat-turn="only"></div>')).toEqual({ read: ['only'], lists: 0 })
+		expect(await measured('<div data-chat-turn="outer"><i data-chat-turn="inner"></i></div>')).toEqual({ read: ['inner'], lists: 0 })
 	})
 })

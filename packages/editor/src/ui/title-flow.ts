@@ -1,5 +1,5 @@
 /**
- * The keyboard between a page's title and its text, as Notion and Bifocal have it. The
+ * The keyboard between a page's title and its text, as Notion has it. The
  * title is the page shell's field (PageShell in @parasolui/views), kept by the host (a tree node's title,
  * a row's title), never in the document; the text is a PageEditor. The shell makes a `TitleFlow`
  * and hands it down (`setTitleFlow`); the first PageEditor under it (`getTitleFlow`) becomes its
@@ -10,8 +10,6 @@
  * field, and a paste of several lines comes in as one line. In the text: Up on the first line goes
  * to the title's last line at the same x, Backspace in an empty first paragraph to the title's end
  * (extensions/page-title).
- *
- * From Bifocal (main at 2004c62): src/app.ts (title keys), commit 4c628c0.
  */
 import { getContext, setContext } from 'svelte';
 import type { PageTitle } from '../extensions/page-title';
@@ -21,6 +19,8 @@ import { offsetOnLastLine, caretPoint, onLastLine } from './textarea-caret';
 export interface TitleBody {
 	/** Can't be reached now (a section is showing): the keys stay in the title. */
 	hidden?(): boolean;
+	/** The page can't be changed: Enter in the title leaves the title's text where it is. */
+	locked?(): boolean;
 	/** Enter: a new first paragraph holding `text`, the caret at its start. */
 	enter(text: string): void;
 	/** Down: the caret on the first line nearest `x` (viewport pixels). */
@@ -71,7 +71,7 @@ export class TitleFlow {
 			if (!body) return;
 			let rest = '';
 			// The text after the caret moves down into the new paragraph (a selection goes, as typing would take it).
-			if (!field.readOnly && field.selectionStart < field.value.length) {
+			if (!field.readOnly && !body.locked?.() && field.selectionStart < field.value.length) {
 				rest = field.value.slice(field.selectionEnd);
 				field.setRangeText('', field.selectionStart, field.value.length, 'end');
 				changed(field);

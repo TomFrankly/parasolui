@@ -6,6 +6,15 @@
 			"name": "WritingSettings"
 		}
 	],
-	"props": [],
+	"props": [
+		{
+			"name": "sections",
+			"kind": "prop",
+			"type": "WritingSection[]",
+			"required": false,
+			"default": "WRITING_SECTIONS",
+			"description": "Which sections to draw, in order, so an app can give each mode a settings page of its own (WRITING_SECTION_PAGES). A single section hides its heading. Default: WRITING_SECTIONS (all but 'new')."
+		}
+	],
 	"extends": []
 }

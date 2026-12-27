@@ -19,7 +19,7 @@
 	bind:ref
 	class={look === "parasol" ? className : cn(
 		buttonVariants({ variant: "ghost" }),
-		"flex size-(--cell-size) flex-col items-center justify-center gap-1 p-0 leading-none font-normal whitespace-nowrap select-none",
+		"flex size-(--cell-size) pointer-coarse:min-w-0 flex-col items-center justify-center gap-1 p-0 leading-none font-normal whitespace-nowrap select-none",
 		// Parasol UI: today is a ring and a bold number in the primary text color (Linear's), quieter than the chosen day's fill and never the error red.
 		"[&[data-today]:not([data-selected])]:text-primary-text [&[data-today]:not([data-selected])]:font-semibold [&[data-today]:not([data-selected])]:ring-1 [&[data-today]:not([data-selected])]:ring-inset [&[data-today]:not([data-selected])]:ring-primary-text [&[data-today][data-disabled]]:text-muted-foreground",
 		"data-[selected]:bg-primary dark:data-[selected]:hover:bg-accent/50 data-[selected]:text-primary-foreground",

@@ -3,7 +3,8 @@
  * in a document of its own with no window, so its pictures don't load and its scripts don't run,
  * with script-like elements taken out and the text its own markup hides from a reader dropped
  * (a page can put words on the clipboard for an AI or a notes app to find, out of sight), and the
- * newlines its own style shows as line breaks made `<br>`s.
+ * newlines its own style shows as line breaks made `<br>`s. The look a page's CSS gave its headings,
+ * links and quotes isn't read as bold, underlined or italic text.
  *
  * There is no separate parser for the editor's own nodes (this schema has none a page couldn't
  * write anyway) and no removal log.
@@ -131,6 +132,92 @@ export function keepStyledNewlines(root: Element): void {
 	}
 }
 
+/**
+ * What a table can't hold here, put where it can be read: a caption becomes a line above its table,
+ * and a table inside a cell becomes lines in that cell, one for each of its own.
+ */
+function plainTables(root: Element) {
+	const doc = root.ownerDocument;
+	const line = (from: Element) => {
+		const p = doc.createElement('p');
+		p.append(...from.childNodes);
+		return p;
+	};
+	for (const caption of root.querySelectorAll('table > caption')) {
+		const table = caption.parentElement!;
+		if (caption.textContent?.trim()) table.before(line(caption));
+		caption.remove();
+	}
+	// The innermost first, so a table three deep comes out as lines too.
+	for (const inner of [...root.querySelectorAll('td table, th table')].reverse()) {
+		const cells = [...inner.querySelectorAll('td, th')];
+		inner.replaceWith(...cells.flatMap((cell) => (cell.querySelector('p, div, ul, ol, h1, h2, h3, h4, h5, h6, pre, blockquote') ? [...cell.childNodes] : [line(cell)])));
+	}
+}
+
+/** Elements a page gives a look of their own (a heavy heading, an italic quote, an underlined link): that look isn't formatting on their words. */
+const STYLED = 'h1, h2, h3, h4, h5, h6, th, dt, caption, figcaption, summary, blockquote, a[href]';
+/** What a browser's copy writes on each outermost piece, with every other inherited property. */
+const WHOLE_STYLE = '[style*="orphans"][style*="widows"]';
+/** What the marks' rules read from a style, the tags that say the same on purpose, and the values that say a tag doesn't show as that. */
+const LOOKS = [
+	{ props: ['font-weight'], tags: 'strong, b', off: /^(normal|lighter|[1-4]\d{2})$/, styled: STYLED },
+	// A link isn't italic by itself.
+	{ props: ['font-style'], tags: 'em, i', off: /^normal$/, styled: STYLED.replace(', a[href]', '') },
+	{ props: ['text-decoration', 'text-decoration-line'], tags: 'u, s, strike, del', off: /^none\b/, styled: STYLED },
+];
+/** Some elements have no `style` to read (MathML in some browsers). */
+type Styled = Element & { style?: CSSStyleDeclaration };
+const lookOf = (el: Styled, props: string[]) => props.map((p) => el.style?.getPropertyValue(p)).find(Boolean) ?? '';
+/** Takes a look out of an element's style. A line through its words says something, whatever has it: it stays. */
+function dropLook(el: Styled, props: string[]): void {
+	const struck = lookOf(el, props).includes('line-through');
+	for (const p of props) el.style?.removeProperty(p);
+	if (struck) el.style?.setProperty('text-decoration', 'line-through');
+}
+
+/**
+ * A look isn't formatting. A browser copying a page writes what the page's CSS gave each element
+ * into its style, so a plain `<h2>` arrives as `<h2 style="font-weight: 700">`, and the marks'
+ * rules would read its text as bold (a link's as underlined, a quote's as italic). Gone here:
+ *
+ * - the look of an element a page styles (STYLED), and of what's in it that only repeats it;
+ * - a quote's look on every paragraph in it: on some, it's a bold paragraph among plain ones;
+ * - the look of a copy of part of a text, whose pieces come in spans with every inherited property
+ *   written out (WHOLE_STYLE), when all of them have it: on some, it's bold words in a sentence. One
+ *   piece alone keeps it: a bold word copied by itself comes just as a header cell's text does;
+ * - an underline inside a link (Google Docs puts it on a span there);
+ * - `<b>`, `<em>`, `<u>` and the like whose own style says they don't show as that.
+ *
+ * What's marked with a tag stays, and so does a style on a few words (Google Docs' bold).
+ */
+export function dropOwnLook(root: Element): void {
+	const pieces = [...root.querySelectorAll<Styled>(WHOLE_STYLE)];
+	for (const { props, tags, off, styled } of LOOKS) {
+		const drop = (el: Styled) => dropLook(el, props);
+		// A tag with no look written says it by itself (a browser leaves out what the tag gives).
+		const looks = new Set(pieces.filter((el) => lookOf(el, props) || !el.matches(tags)).map((el) => lookOf(el, props)));
+		for (const el of root.querySelectorAll<Styled>(`:is(${tags})[style]`)) {
+			if (!off.test(lookOf(el, props))) continue;
+			while (el.firstChild) el.before(el.firstChild);
+			el.remove();
+		}
+		if (looks.size === 1 && pieces.length > 1) pieces.forEach(drop);
+		for (const el of root.querySelectorAll<Styled>(styled)) {
+			const look = lookOf(el, props);
+			drop(el);
+			// A quote's look is often on the paragraphs in it.
+			if (el.matches('blockquote')) {
+				const lines = [...el.querySelectorAll<Styled>('p, div')];
+				const theirs = new Set(lines.filter((line) => !line.querySelector('p, div')).map((line) => lookOf(line, props)).map((l) => (off.test(l) ? '' : l)));
+				if (theirs.size === 1) lines.forEach(drop);
+			}
+			if (look) for (const c of el.querySelectorAll<Styled>('[style]')) if (lookOf(c, props) === look) drop(c);
+		}
+	}
+	for (const el of root.querySelectorAll<Styled>('a[href] [style*="underline"]')) dropLook(el, ['text-decoration', 'text-decoration-line']);
+}
+
 /** The HTML in the body of a windowless document, cleaned: nothing in it loads or runs, nothing hidden stays. */
 export function externalHtmlBody(html: string): HTMLElement {
 	const doc = document.implementation.createHTMLDocument('');
@@ -138,6 +225,8 @@ export function externalHtmlBody(html: string): HTMLElement {
 	doc.body.innerHTML = html.replace(/<!\[(?:end)?if[^\]]*\]>/gi, '');
 	dropStaticHidden(doc.body);
 	for (const el of doc.body.querySelectorAll(DROP)) el.remove();
+	plainTables(doc.body);
+	dropOwnLook(doc.body);
 	keepStyledNewlines(doc.body);
 	return doc.body;
 }

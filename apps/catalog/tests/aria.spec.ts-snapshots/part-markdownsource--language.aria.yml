@@ -1,0 +1,3 @@
+- listbox:
+  - option "Markdown" [selected]
+  - option "JavaScript"

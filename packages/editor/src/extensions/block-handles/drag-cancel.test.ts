@@ -44,6 +44,6 @@ describe('a block drag is called off', () => {
 		window.dispatchEvent(new FocusEvent('blur'));
 		document.dispatchEvent(new MouseEvent('mouseout', { relatedTarget: null }));
 		expect(cancel).not.toHaveBeenCalled();
-		expect(document.querySelector('.pm-dragging')).toBeNull();
+		expect(document.querySelector('.pm-dragging, .pm-drag-cover')).toBeNull();
 	});
 });

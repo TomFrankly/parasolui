@@ -5,4 +5,4 @@
  */
 import { VIEW_ICONS } from '@parasolui/views/icons'
 
-export const EXTRA = [...VIEW_ICONS, 'folder-kanban', 'list-todo', 'notebook-text', 'file-pen', 'clipboard-list', 'frame', 'sliders-horizontal', 'crown', 'map', 'map-pin', 'swords', 'git-branch', 'blocks', 'hourglass'] as const
+export const EXTRA = [...VIEW_ICONS, 'folder-kanban', 'list-todo', 'notebook-text', 'file-pen', 'clipboard-list', 'frame', 'sliders-horizontal', 'crown', 'map', 'map-pin', 'swords', 'git-branch', 'blocks', 'hourglass', 'percent'] as const

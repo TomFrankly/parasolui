@@ -35,6 +35,30 @@ export function keptBlockAttrs(node: Node): Record<string, unknown> {
 }
 
 /**
+ * `setBlockType` over a range that keeps every word: before a block becomes code, which holds only
+ * text, a mention in it becomes its name (`leafText`). Line breaks and new lines become each other
+ * by themselves (the hard break's `linebreakReplacement`).
+ */
+export function turnBlocks(tr: Transform, from: number, to: number, type: NodeType, attrs: Attrs | ((node: Node) => Attrs)): Transform {
+	const steps = tr.steps.length;
+	if (type.spec.code) {
+		const spelled: { pos: number; end: number; text: string }[] = [];
+		tr.doc.nodesBetween(from, to, (block, at) => {
+			if (!block.isTextblock) return true;
+			block.forEach((leaf, offset) => {
+				const text = leaf.isText ? '' : (leaf.type.spec.leafText?.(leaf) ?? '');
+				if (text) spelled.push({ pos: at + 1 + offset, end: at + 1 + offset + leaf.nodeSize, text });
+			});
+			return false;
+		});
+		const { schema } = tr.doc.type;
+		for (const s of spelled.reverse()) tr.replaceWith(s.pos, s.end, schema.text(s.text));
+	}
+	const moved = tr.mapping.slice(steps);
+	return tr.setBlockType(moved.map(from, -1), moved.map(to), type, attrs);
+}
+
+/**
  * prosemirror-commands' `setBlockType`, keeping what every block carries (`keptBlockAttrs`: its
  * colour, depth and an app's own `blockAttrs`) as Turn into does: the ⌘⌥ digit keys, the
  * `/` menu's Text and headings, and Backspace that makes a heading or code block text again.
@@ -45,7 +69,7 @@ export const setBlockKeeping =
 		if (!setBlockType(type, attrs)(state)) return false;
 		if (dispatch) {
 			const tr = state.tr;
-			for (const { $from, $to } of state.selection.ranges) tr.setBlockType($from.pos, $to.pos, type, (node) => ({ ...keptBlockAttrs(node), ...attrs }));
+			for (const { $from, $to } of [...state.selection.ranges].reverse()) turnBlocks(tr, $from.pos, $to.pos, type, (node) => ({ ...keptBlockAttrs(node), ...attrs }));
 			dispatch(tr.scrollIntoView());
 		}
 		return true;
@@ -122,7 +146,7 @@ export type Block = { container: Container; index: number; node: Node; pos: numb
  * instead of every `posOf` counting the blocks before it.
  */
 const starts = new WeakMap<Node, Int32Array>();
-function startsOf(parent: Node): Int32Array {
+export function startsOf(parent: Node): Int32Array {
 	let out = starts.get(parent);
 	if (!out) {
 		out = new Int32Array(parent.childCount + 1);
@@ -158,6 +182,26 @@ export function childIndexAt(parent: Node, offset: number): number {
 		else hi = mid;
 	}
 	return lo;
+}
+
+/** `doc.nodeAt(pos)`, without counting through every block before it: for a look at each of many places. */
+export function nodeAt(doc: Node, pos: number): Node | null {
+	const i = childIndexAt(doc, pos);
+	const at = pos - startsOf(doc)[i];
+	// Off the page: ProseMirror's answer (or its error).
+	if (i >= doc.childCount || at < 0) return doc.nodeAt(pos);
+	return at ? doc.child(i).nodeAt(at - 1) : doc.child(i);
+}
+
+/** `doc.nodesBetween(from, to, visit)`, starting at the block `from` is in: ProseMirror's own counts its way there through every block before it. */
+export function nodesIn(doc: Node, from: number, to: number, visit: (node: Node, pos: number, parent: Node | null, index: number) => boolean | void): void {
+	const s = startsOf(doc);
+	for (let i = childIndexAt(doc, from); i < doc.childCount && s[i] < to; i++) {
+		const child = doc.child(i);
+		if (visit(child, s[i], doc, i) === false || !child.content.size) continue;
+		const start = s[i] + 1;
+		child.nodesBetween(Math.max(0, from - start), Math.min(child.content.size, to - start), visit, start);
+	}
 }
 
 /** Where child `index` of the container starts in the document (where its content ends for `childCount`). */
@@ -199,9 +243,17 @@ export function blockAt($pos: ResolvedPos): Block | null {
 	return blockIn(container, $pos.index(container.depth));
 }
 
+/** `containerAt` for a place given by its position: between two of the page's own blocks, as most are, without counting through the ones before it. */
+export function containerAtPos(doc: Node, pos: number): Container {
+	return startsOf(doc)[childIndexAt(doc, pos)] === pos ? docContainer(doc) : containerAt(doc.resolve(pos));
+}
+
 /** The block that starts at `pos` (a block start, as box selection and the block menu keep them), or null. */
 export function blockOf(doc: Node, pos: number): Block | null {
 	if (pos < 0 || pos >= doc.content.size) return null;
+	// One of the page's own, as most are: found without counting through the blocks before it.
+	const i = childIndexAt(doc, pos);
+	if (startsOf(doc)[i] === pos) return blockIn(docContainer(doc), i);
 	const $pos = doc.resolve(pos);
 	if (!isContainer($pos.parent)) return null;
 	const block = blockIn({ node: $pos.parent, start: $pos.start(), depth: $pos.depth }, $pos.index());
@@ -211,7 +263,7 @@ export function blockOf(doc: Node, pos: number): Block | null {
 /** The nodes at these positions (block starts), skipping any that isn't one. */
 export const nodesAt = (doc: Node, positions: Iterable<number>): Node[] =>
 	[...positions].flatMap((p): Node[] => {
-		const n = doc.nodeAt(p);
+		const n = nodeAt(doc, p);
 		return n ? [n] : [];
 	});
 
@@ -277,3 +329,6 @@ export function deleteBlockRanges(tr: Transform, c: Container, ranges: { from: n
 /** True if there is nothing in it worth keeping. */
 export const isEmptyDoc = (doc: { childCount: number; firstChild: { type: { name: string }; content: { size: number } } | null }): boolean =>
 	doc.childCount === 1 && doc.firstChild?.type.name === 'paragraph' && doc.firstChild.content.size === 0;
+
+/** What the editor says when something pasted in a cell couldn't stay there. */
+export const underTable = (picture: boolean, several = false): string => `A table cell holds only text, so ${several ? 'the images went' : picture ? 'the image went' : 'the rest went'} under the table.`;

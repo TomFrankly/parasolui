@@ -6,9 +6,7 @@
       - /url: "#demo"
     - link "Docs":
       - /url: "#docs"
-  - radiogroup "Show the page for":
-    - radio "Human" [checked]
-    - radio "Agent"
+  - 'button "Show the page for: Human"'
   - button "Search docs"
   - button "Theme"
   - link "Parasol UI on GitHub":

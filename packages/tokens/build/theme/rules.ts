@@ -89,10 +89,12 @@ const syntaxHue =
 		color(ctx.hue(ctx.seed.syntax[role]))
 /** surface.raised-1's step above a dark page (OKLCH L): Dark's code block, #262626 on #1f1f1f. */
 export const RAISED_1_DL = 0.029
+/** The same step on a near-black page, where RAISED_1_DL barely reads. */
+export const RAISED_1_NEAR_BLACK_DL = 0.045
 /**
  * A dark page under this OKLCH lightness is near-black (Dark's #1f1f1f is 0.239; High Contrast
- * Dark, Yin, Hacker and Terminal Amber are 0.145 and under to 0.18): a lighter step barely
- * reads there, so code keeps the page colour and shows by its edge.
+ * Dark, Yin, Hacker and Terminal Amber are 0.145 and under to 0.18): a small step barely reads
+ * there, so surfaces that step up from the page take a bigger one.
  */
 export const NEAR_BLACK_L = 0.2
 /** annotator.stage's step above a near-black page (OKLCH L), the same as menu.panel-bg's. */
@@ -108,6 +110,15 @@ const seedOr =
 	(ctx, path) => {
 		const c = ctx.seed.colors[key]
 		return c ? color(c) : fallback(ctx, path)
+	}
+
+/** Whichever of two colours is darker (OKLCH L). */
+const darkerOf =
+	(a: Expr, b: Expr): Expr =>
+	(ctx, path) => {
+		const x = colorOf(ctx, a, path)
+		const y = colorOf(ctx, b, path)
+		return color(toOklch(x).l <= toOklch(y).l ? x : y)
 	}
 
 /** Shift lightness by `dl` (OKLCH L, 0–1), hue and chroma kept. */
@@ -622,8 +633,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	ring: ref('text.foreground-strong'),
 
 	// shadcn sidebar: refs only.
-	// Dark: the sidebar is the page's colour, lighter than the data views beside it (view-bg).
-	'sidebar.bg': s(ref('surface.bg-1'), ref('surface.bg-0')),
+	// A step below the main area in both schemes, so the sidebar reads as the app's chrome.
+	'sidebar.bg': ref('surface.bg-1'),
 	'sidebar.foreground': ref('text.foreground'),
 	'sidebar.primary': ref('fill.primary-solid'),
 	'sidebar.primary-foreground': ref('fill.primary-solid-foreground'),
@@ -660,7 +671,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	// Surfaces. bg-1 and bg-2 step darker in both schemes; hover steps toward the ink.
 	'surface.bg-0': BG0,
 	'surface.bg-1': seedOr('surface1', lift(BG0, s(-0.028, -0.025))),
-	'surface.bg-2': seedOr('surface2', lift(BG0, s(-0.052, -0.045))),
+	// bg-2 stays a step under bg-1 even when the seed sets bg-1 far below the page.
+	'surface.bg-2': seedOr('surface2', darkerOf(lift(BG0, s(-0.052, -0.045)), lift(ref('surface.bg-1'), s(-0.024, -0.02)))),
 	'surface.drawer-well': lift(BG0, s(-0.024, 0.019)),
 	'surface.hover': visibleFill(seedOr('hover', lift(BG0, s(-0.045, 0.042)))),
 	'surface.selection': selection(s(0.196, 0.25)),
@@ -671,9 +683,11 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'state.opened-mix': accentShare('opened'),
 	'state.selected-mix': accentShare('selected'),
 	'surface.card-bg': s(ref('surface.bg-0'), ref('surface.bg-2')),
+	// A gallery or board card's fill (--card): the view's own colour, drawn by its hairline.
+	'surface.card': ref('surface.bg-0'),
 	// One step above the page: Dark's code block (#262626 on #1f1f1f, +0.029 OKLCH L). Light raises
 	// with a shadow, not a lighter fill, so its raised-1 is the page.
-	'surface.raised-1': s(ref('surface.bg-0'), lift(BG0, RAISED_1_DL)),
+	'surface.raised-1': s(ref('surface.bg-0'), nearBlack(lift(BG0, RAISED_1_NEAR_BLACK_DL), lift(BG0, RAISED_1_DL))),
 	// A bounded text field's fill, a step above the surface it sits on (as Claude, Plane, Linear):
 	// light lifts toward white (a field on a tinted panel reads raised, on white stays white); dark
 	// lays a faint wash of the text color, so it lifts on any panel, menu or page.
@@ -681,11 +695,14 @@ export const COLOR_RULES: Record<string, Rule> = {
 		lit('color-mix(in srgb, var(--color-parasol-bg-0), #ffffff 60%)'),
 		lit('color-mix(in srgb, var(--color-parasol-text-1) 4%, transparent)'),
 	),
-	// The data views' own area: dark sinks it a step (bg-1) so the sidebar and an open page read lighter.
-	'surface.view-bg': s(ref('surface.bg-0'), ref('surface.bg-1')),
-	// Islands' frame (look.css): a step below the darker of the two cards, the sidebar (light) or the
-	// data views (dark), so both read as cards sitting on it.
+	// The data views' own area: the main area's colour, with the sidebar a step below it.
+	'surface.view-bg': ref('surface.bg-0'),
+	// Islands' frame (look.css): a step below the sidebar, the darker of the two cards, so both read
+	// as cards sitting on it.
 	'surface.island-frame': s(lift(ref('surface.bg-1'), -0.06), lift(ref('surface.bg-1'), -0.045)),
+	// What a page shows behind an app it presents (a landing page's demo window): the page in light,
+	// where the window's shadow lifts it; Islands' frame in dark, below every surface of the app.
+	'surface.backdrop': s(ref('surface.bg-0'), ref('surface.island-frame')),
 
 	// Menus and dialogs.
 	// A dark menu, popover or toast sits a step above the page (DARK_LAYER_LIFT): a shadow can't lift it there.
@@ -786,9 +803,8 @@ export const COLOR_RULES: Record<string, Rule> = {
 	...highlight('red'),
 
 	// Code: syntax colours from the seed's syntax hues at the text role's lightness, kept to 4.5:1 on code.bg.
-	// Dark themes: a step above the page (raised-1), never below it; near-black pages keep the page
-	// and show the block by its edge (design-tokens.md, Code blocks in dark themes).
-	'code.bg': s(ref('surface.bg-1'), nearBlack(ref('surface.bg-0'), ref('surface.raised-1'))),
+	// Dark themes: a step above the page (raised-1), never below it (design-tokens.md, Code blocks in dark themes).
+	'code.bg': s(ref('surface.bg-1'), ref('surface.raised-1')),
 	// Code text keeps 4.5:1 (its level's floor) on the code fill, which isn't one of the text surfaces.
 	'code.fg': refOrSolved('text.foreground', 4.5, ['code.bg']),
 	'code.edge': s(ref('tone.edge'), ref('border.1')),
@@ -866,7 +882,7 @@ export const COLOR_RULES: Record<string, Rule> = {
 	'ai.error': alpha(ref('text.destructive-text'), 0.1),
 	'ai.error-text': ref('text.destructive-text'),
 	// A chat message's bubble. Hacker and Terminal Amber set a wash of their glow by hand.
-	'ai.bubble': lit('color-mix(in srgb, var(--muted) 55%, transparent)'),
+	'ai.bubble': s(lit('color-mix(in srgb, var(--muted) 55%, transparent)'), lit('color-mix(in srgb, var(--muted) 85%, transparent)')),
 
 	// Tones: the older component palette.
 	'tone.sunken': s(ref('surface.bg-1'), ref('surface.bg-2')),
@@ -910,6 +926,7 @@ export const ELEVATION_RULES: Record<string, Rule> = {
 	'elevation.alpha.popover.a3': keep,
 	'elevation.alpha.popover.a4': keep,
 	'elevation.fab': keep,
+	'elevation.chat-box': keep,
 	'shadow.inset-top': keep,
 	'shadow.inset-bottom': keep,
 }
@@ -931,8 +948,8 @@ export const LEVEL_RULES: Record<ContrastLevel, Record<string, Rule>> = {
 		'control.track-edge': ref('border.2'),
 		'menu.border': ref('border.1'),
 		'formula.chip-selected': ref('surface.selection'),
-		// The bubble's 55% hover surface, laid solid on the page.
-		'ai.bubble': alpha(ref('surface.hover'), 0.55),
+		// The bubble's share of the hover surface, laid solid on the page.
+		'ai.bubble': alpha(ref('surface.hover'), s(0.55, 0.85)),
 		'elevation.edge.hair': (ctx) => color(ctx.color('border.1')),
 	},
 }

@@ -5,7 +5,7 @@
  * Only the rows on the days shown are read as dates: the rest are passed over by their text.
  */
 import { addDays, dayDate, dayKey, daysBetween } from '@parasolui/ui/date-picker'
-import { positionsOf } from '../core/columns'
+import { idsOf, positionsOf } from '../core/columns'
 import type { DataSource, Value } from '../core/model'
 import { dayOf } from '../core/types'
 import { lineStep } from '../parts/line-step'
@@ -71,13 +71,14 @@ const SLACK = 7
  * ignored. With `span` (the first and last day shown), only the events on those days: a row whose
  * date is written well outside them (its text starts with a day more than a week away, and so does
  * its end's) is passed over before its date is read. `value` gets each row's place in `rows` too.
+ * With `only`, just the rows from place `from` to before `to`, and each event's row's place goes on `places`.
  */
-export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads): CalEvent[] {
+export function eventsIn(rows: readonly string[], value: (row: string, field: string, at: number) => Value, field: string, endField: string | null, span: readonly [string, string] | null, dates: DateReads, only?: { from: number; to: number; places: number[] }): CalEvent[] {
 	const out: CalEvent[] = []
 	// Every date value starts with its `YYYY-MM-DD`, so comparing the text with these finds the far ones.
 	const lo = span ? addDays(span[0], -SLACK) : ''
 	const hi = span ? addDays(span[1], SLACK + 1) : ''
-	for (let at = 0; at < rows.length; at++) {
+	for (let at = only?.from ?? 0; at < (only?.to ?? rows.length); at++) {
 		const id = rows[at]
 		const v = value(id, field, at)
 		let w: Value | undefined
@@ -99,6 +100,7 @@ export function eventsIn(rows: readonly string[], value: (row: string, field: st
 		const endTime = typeof w === 'string' && w.includes('T') && e >= start && r.ms !== null ? new Date(r.ms) : null
 		const end = e && e > start ? e : start
 		if (span && (start > span[1] || end < span[0])) continue
+		only?.places.push(at)
 		out.push({ id, start, end, time, endTime: endTime && time && endTime > time ? endTime : null })
 	}
 	return out
@@ -118,8 +120,9 @@ export function eventsOf(rows: readonly string[], value: (row: string, field: st
 export function columnReader(source: DataSource): (row: string, field: string) => Value {
 	const cells = (row: string, field: string) => source.cell(row, field).value
 	if (!source.column || (source as { raw?: boolean }).raw === false) return cells
-	const at = positionsOf(source.rows)
-	if (at.size !== source.rows.length) return cells
+	const ids = idsOf(source)
+	const at = positionsOf(ids)
+	if (at.size !== ids.length) return cells
 	const cols = new Map<string, readonly Value[]>()
 	return (row, field) => {
 		const i = at.get(row)
@@ -151,6 +154,26 @@ export function eventsByWeek(weeks: readonly (readonly string[])[], events: read
 			const w = weeks[i]
 			if (w.length && e.start <= w[w.length - 1] && e.end >= w[0]) out[i].push(e)
 		}
+	return out
+}
+
+/** Events in the order a day lists them and the arrows walk them: by date, then time (all day first), then the order given. `t` is minutes from midnight, -1 all day. */
+function inOrder(events: readonly CalEvent[]): { e: CalEvent; i: number; t: number }[] {
+	return events
+		.map((e, i) => ({ e, i, t: e.time && !Number.isNaN(e.time.getTime()) ? minutesOf(e.time) : -1 }))
+		.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : a.t - b.t || a.i - b.i))
+}
+
+/** The events on each of `days` (in date order), for a month too narrow for bars: one pass over the events, a day with none left out. */
+export function eventsByDay(days: readonly string[], events: readonly CalEvent[]): Map<string, CalEvent[]> {
+	const out = new Map<string, CalEvent[]>()
+	for (const { e } of inOrder(events)) {
+		for (let i = days.findIndex((d) => d >= e.start); i >= 0 && i < days.length && days[i] <= e.end; i++) {
+			const list = out.get(days[i])
+			if (list) list.push(e)
+			else out.set(days[i], [e])
+		}
+	}
 	return out
 }
 
@@ -191,16 +214,23 @@ export function stepAnchor(anchor: string, span: CalSpan, n: number): string {
 	return dayKey(new Date(d.getFullYear(), d.getMonth() + n, 1))
 }
 
+/** The space under each lane of events, in px. */
+export const LANE_GAP = 2
+
+/** The most lines an event's title takes: an hour block's, and any event's with Title lines on Auto. */
+export const MAX_TITLE_LINES = 4
+
 /** A bar in a week: its event, the column it starts in (0–6), how many days it covers there, its lane, and whether it runs on from the week before or into the next. */
 export type Bar = { ev: CalEvent; col: number; span: number; lane: number; before: boolean; after: boolean }
 
 /**
  * A week's events in lanes: each takes the lowest lane free across its days (earlier starts first,
- * then longer ones). With `lanes` rows of room, everything fits, or the last row is kept for
- * "+N more" and the events that don't fit above it are counted on each of their days (`more`), and
+ * then longer ones). With `lanes` rows of room, everything fits, or `keep` rows of events stay (by
+ * default all but the last, whose room "+N more" takes; fewer when an event is taller than that
+ * line) and the events that don't fit in them are counted on each of their days (`more`), and
  * listed there (`hidden`).
  */
-export function layWeek(week: readonly string[], events: readonly CalEvent[], lanes: number): { bars: Bar[]; more: number[]; hidden: CalEvent[][]; used: number } {
+export function layWeek(week: readonly string[], events: readonly CalEvent[], lanes: number, keep = lanes - 1): { bars: Bar[]; more: number[]; hidden: CalEvent[][]; used: number } {
 	const n = week.length
 	const from = week[0]
 	const to = week[n - 1]
@@ -221,6 +251,9 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	}
 	order.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : b.days - a.days || a.i - b.i))
 	const taken: boolean[][] = []
+	// Each day's first free lane: an event's search starts at the furthest of its days', as every lane
+	// above that is taken on that day.
+	const open: number[] = Array(n).fill(0)
 	const all: Bar[] = []
 	// Lanes past `lanes` are never drawn: an event that finds none free below it only needs to be
 	// known as one that doesn't fit, so the search stops there.
@@ -228,6 +261,7 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	for (const { e, at } of order) {
 		const [col, last] = at
 		let lane = 0
+		for (let c = col; c <= last; c++) lane = Math.max(lane, open[c])
 		const free = (l: number) => {
 			const row = taken[l]
 			if (!row) return true
@@ -237,7 +271,10 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 		while (lane < lanes && !free(lane)) lane++
 		if (lane < lanes) {
 			taken[lane] ??= Array(n).fill(false)
-			for (let c = col; c <= last; c++) taken[lane][c] = true
+			for (let c = col; c <= last; c++) {
+				taken[lane][c] = true
+				while (taken[open[c]]?.[c]) open[c]++
+			}
 		} else over = true
 		all.push({ ev: e, col, span: last - col + 1, lane, before: e.start < week[col], after: e.end > week[last] })
 	}
@@ -245,7 +282,7 @@ export function layWeek(week: readonly string[], events: readonly CalEvent[], la
 	const more = Array(n).fill(0)
 	const hidden: CalEvent[][] = Array.from({ length: n }, (): CalEvent[] => [])
 	if (used <= lanes) return { bars: all, more, hidden, used }
-	const room = Math.max(0, lanes - 1)
+	const room = Math.max(0, Math.min(keep, lanes))
 	const bars: Bar[] = []
 	for (const b of all) {
 		if (b.lane < room) bars.push(b)
@@ -315,28 +352,45 @@ export function atMinutes(day: string, minutes: number): string {
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
- * A date value `minutes` on: a moment moves by them (written as local `YYYY-MM-DDTHH:mm`), a day by
- * the whole days in them.
+ * A moment written as `v` was: with seconds (and what's under one) when it had them, and in its time
+ * zone when it had one (`Z`, `+02:00`), else as local `YYYY-MM-DDTHH:mm`.
+ */
+function writtenAs(v: string, d: Date): string {
+	const [, sec = '', part = '', zone = ''] = /(:\d{2}(\.\d+)?)?(z|[+-]\d{2}:?\d{2})?$/i.exec(v.slice(16)) ?? []
+	const [, sign, h, m] = /([+-])(\d{2}):?(\d{2})/.exec(zone) ?? []
+	const off = zone ? (sign ? (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m)) : 0) : -d.getTimezoneOffset()
+	const iso = new Date(d.getTime() + off * 60_000).toISOString()
+	return `${iso.slice(0, 16)}${sec ? `${iso.slice(16, 19)}${part}` : ''}${zone}`
+}
+
+/**
+ * A date value `minutes` on, as it was written: a moment moves by them (keeping its seconds and time
+ * zone), a day by the whole days in them.
  */
 export function shiftMinutes(v: string, minutes: number): string {
 	if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return addDays(v, Math.round(minutes / 1440))
 	const d = new Date(v)
 	if (Number.isNaN(d.getTime())) return v
 	d.setMinutes(d.getMinutes() + minutes)
-	return `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+	return writtenAs(v, d)
 }
 
 /**
  * A date value `n` days on, as it was written: a day stays a day; a moment keeps its time of day
- * (local) and is written as local `YYYY-MM-DDTHH:mm`, with seconds when it had them.
+ * (local), its seconds and its time zone.
  */
 export function shiftDate(v: string, n: number): string {
 	if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return addDays(v, n)
 	const d = new Date(v)
 	if (Number.isNaN(d.getTime())) return v
 	d.setDate(d.getDate() + n)
-	const s = d.getSeconds()
-	return `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}${s ? `:${pad(s)}` : ''}`
+	return writtenAs(v, d)
+}
+
+/** A new moment (a day and minutes from midnight) for a value that holds `v`: in the time zone `v` was written in, if it had one. */
+export function momentLike(v: unknown, day: string, minutes: number): string {
+	const at = atMinutes(day, minutes)
+	return typeof v === 'string' && /T.*(z|[+-]\d{2}:?\d{2})$/i.test(v) ? writtenAs(v, new Date(at)) : at
 }
 
 /**
@@ -348,9 +402,7 @@ export function shiftDate(v: string, n: number): string {
  */
 export function calendarArrow(events: readonly CalEvent[], from: string, key: string, span: CalSpan, weekStart: 0 | 1, weekends = true): string | undefined {
 	const shown = events.filter((e) => weekends || !allWeekend(e))
-	// By date, then time (all day first), then the view's order: the order the calendar draws them in.
-	const order = shown.map((e, i) => ({ e, i, t: e.time && !Number.isNaN(e.time.getTime()) ? minutesOf(e.time) : -1 }))
-	order.sort((a, b) => (a.e.start < b.e.start ? -1 : a.e.start > b.e.start ? 1 : a.t - b.t || a.i - b.i))
+	const order = inOrder(shown)
 	const ids = order.map((o) => o.e.id)
 	const at = ids.indexOf(from)
 	if (at < 0) return undefined
@@ -361,7 +413,9 @@ export function calendarArrow(events: readonly CalEvent[], from: string, key: st
 		const lines = new Map<string, string[]>()
 		for (const o of order) {
 			const k = lineOf(o.e)
-			lines.set(k, [...(lines.get(k) ?? []), o.e.id])
+			const line = lines.get(k)
+			if (line) line.push(o.e.id)
+			else lines.set(k, [o.e.id])
 		}
 		return [...lines.values()]
 	}
@@ -377,8 +431,107 @@ export function calendarArrow(events: readonly CalEvent[], from: string, key: st
 	return day[Math.max(0, Math.min(day.length - 1, day.indexOf(from) + by))]
 }
 
+/**
+ * The first day past `day` (`by` 1) or before it (-1) that a row the calendar draws starts on, ''
+ * when there is none that way. One pass over the dates' texts, reading only those that could be nearer.
+ */
+export function nextDay(d: RowDates, day: string, by: 1 | -1, dates: DateReads, weekends = true): string {
+	let best = ''
+	// Past these no text can fall on a nearer day (SLACK).
+	let lo = by > 0 ? addDays(day, 1 - SLACK) : ''
+	let hi = by > 0 ? '\uffff' : addDays(day, SLACK)
+	for (let at = 0; at < d.start.length; at++) {
+		const v = d.start[at]
+		if (typeof v !== 'string' || v < lo || v >= hi) continue
+		const start = dates.read(v).day
+		if (!start || start === best || (by > 0 ? start <= day || (best && start > best) : start >= day || start < best)) continue
+		if (!weekends && isWeekend(start)) {
+			const end = dates.read(d.end?.[at] ?? null).day
+			if (allWeekend({ start, end: end > start ? end : start })) continue
+		}
+		best = start
+		if (by > 0) hi = addDays(start, SLACK + 1)
+		else lo = addDays(start, -SLACK)
+	}
+	return best
+}
+
+/**
+ * The events an arrow key's step from `e` can touch (calendarArrow): its line's (its week in a
+ * month, its day in the hours) and the next line's that has any, so a step costs those and not
+ * every row on the calendar. `shown` is the events on the days shown (`days`, the first and last):
+ * a step that stays among them reads nothing else. `next` finds the nearest other day with an
+ * event (nextDay) and `on` the events of some days.
+ */
+export function eventsNear(
+	e: CalEvent,
+	key: string,
+	{ span, weekStart, weekends = true, shown, days, next, on }: { span: CalSpan; weekStart: 0 | 1; weekends?: boolean; shown: readonly CalEvent[]; days: readonly [string, string] | null; next: (day: string, by: 1 | -1) => string; on: (days: [string, string]) => readonly CalEvent[] },
+): CalEvent[] {
+	const across = key === 'ArrowLeft' || key === 'ArrowRight'
+	const by = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1
+	const line = (day: string): [string, string] => {
+		if (span !== 'month' || across) return [day, day]
+		const from = weekStartOf(day, weekStart)
+		return [from, addDays(from, 6)]
+	}
+	const [a, b] = line(e.start)
+	const inShown = (from: string, to: string) => !!days && from >= days[0] && to <= days[1]
+	let day = ''
+	if (span === 'month' || across) {
+		if (inShown(a, b))
+			for (const o of shown) {
+				if (by > 0 ? o.start <= b || (day && o.start >= day) : o.start >= a || o.start <= day) continue
+				if (inShown(...line(o.start)) && (weekends || !allWeekend(o))) day = o.start
+			}
+		day ||= next(by > 0 ? b : a, by)
+	}
+	const to = day ? line(day) : [a, b]
+	const range: [string, string] = by > 0 ? [a, to[1]] : [to[0], b]
+	return (inShown(...range) ? shown : on(range)).filter((o) => o.start >= range[0] && o.start <= range[1])
+}
+
 /** Every day of the event is a Saturday or Sunday. */
-function allWeekend(e: CalEvent) {
+function allWeekend(e: { start: string; end: string }) {
 	for (let d = e.start; d <= e.end; d = addDays(d, 1)) if (!isWeekend(d)) return false
 	return true
+}
+
+/**
+ * Each lane's top in a week, in px from the first lane's: a lane is as tall as its tallest bar
+ * (`height`), with LANE_GAP under it. It has one entry more than the lanes: the last is where they end.
+ */
+export function laneTops(bars: readonly Bar[], height: (b: Bar) => number): number[] {
+	const tall: number[] = []
+	for (const b of bars) tall[b.lane] = Math.max(tall[b.lane] ?? 0, height(b))
+	const tops = [0]
+	for (let l = 0; l < tall.length; l++) tops.push(tops[l] + (tall[l] ?? 0) + LANE_GAP)
+	return tops
+}
+
+/**
+ * How many of a week's lanes (their `tops`, from laneTops) `room` px holds, and how many leave room
+ * for a "+N more" line `more` px tall under them: layWeek's `lanes` and `keep`. Two lanes and one
+ * kept at the least, the room the CSS gives a week before it's measured.
+ */
+export function fitLanes(tops: readonly number[], room: number, more: number): { lanes: number; keep: number } {
+	let lanes = 0
+	let keep = 0
+	for (let l = 1; l < tops.length; l++) {
+		if (tops[l] <= room) lanes = l
+		if (tops[l] + more <= room) keep = l
+	}
+	lanes = Math.max(2, lanes)
+	return { lanes, keep: Math.max(1, Math.min(lanes, keep)) }
+}
+
+/**
+ * How many of a week's lanes need their bars' real heights for fitLanes to say what fits in `room`:
+ * the two a week always has, and those that start in the room. A lane that starts past it doesn't
+ * fit however tall it is, nor any after it, so a day of a thousand events measures the few that could show.
+ */
+export function lanesThatCould(tops: readonly number[], room: number): number {
+	let n = 0
+	while (n < tops.length - 1 && tops[n] <= room) n++
+	return Math.max(2, n)
 }

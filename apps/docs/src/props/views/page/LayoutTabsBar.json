@@ -66,9 +66,9 @@
 		{
 			"name": "count",
 			"kind": "prop",
-			"type": "(tab: ShownTab) => number | null | undefined",
+			"type": "(tab: ShownTab) => TabCountValue",
 			"required": false,
-			"description": "A number after a tab's name (its related rows)."
+			"description": "A number after a tab's name (its related rows), null while it isn't known yet (as PageTabs')."
 		},
 		{
 			"name": "viewOf",

@@ -3,8 +3,10 @@
 	import { popupBoundary } from "../../portal.js";
 	import { cn } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
+	import { rootOpen } from "../../bits-root";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
-	import TooltipPortal from "./tooltip-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type TooltipPortal from "./tooltip-portal.svelte";
 	import type { ComponentProps } from "svelte";
 	import {
 		TOOLTIP_COLLISION_PADDING,
@@ -43,9 +45,10 @@
 	} = $props();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
+	const isOpen = rootOpen("Tooltip.Root");
 </script>
 
-<TooltipPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<TooltipPrimitive.Content
 		bind:ref
 		data-slot="tooltip-content"
@@ -81,4 +84,4 @@
 			</TooltipPrimitive.Arrow>
 		{/if}
 	</TooltipPrimitive.Content>
-</TooltipPortal>
+</LatePortal>

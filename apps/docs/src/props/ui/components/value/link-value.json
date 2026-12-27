@@ -23,6 +23,13 @@
 			"description": "Break onto more lines instead of ending in an ellipsis."
 		},
 		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "What it shows, when not the address itself (\"(555) 010-2030\" for `tel:+5550102030`)."
+		},
+		{
 			"name": "class",
 			"kind": "prop",
 			"type": "ClassValue",

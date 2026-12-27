@@ -62,6 +62,15 @@
 			"description": "Text the find field starts with (the key that opened the picker)."
 		},
 		{
+			"name": "query",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "seed",
+			"bindable": true,
+			"description": "What's typed in the find field: an owner that closes the picker reads what was left there. Starts as `seed`. Bindable."
+		},
+		{
 			"name": "onchange",
 			"kind": "event",
 			"type": "(ids: string[]) => void",

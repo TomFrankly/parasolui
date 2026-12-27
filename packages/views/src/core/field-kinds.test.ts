@@ -174,11 +174,11 @@ describe('adding a field of a kind', () => {
 	})
 
 	it('the add menus list Parasol UI\'s types, then the addable kinds; `addTypes` names the types to list', () => {
-		expect(addChoices().map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url'])
-		expect(addChoices(new FieldKinds()).map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url'])
+		expect(addChoices().map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url', 'email', 'phone'])
+		expect(addChoices(new FieldKinds()).map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url', 'email', 'phone'])
 		const list = addChoices(KINDS())
 		// The rating isn't addable, so it isn't listed.
-		expect(list.map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url', 'kind:status'])
+		expect(list.map((c) => c.key)).toEqual(['text', 'number', 'date', 'choice', 'multi', 'checkbox', 'url', 'email', 'phone', 'kind:status'])
 		expect(list.at(-1)).toMatchObject({ label: 'Status', icon: 'lucide:loader-circle', type: 'choice' })
 		expect(addChoices(new FieldKinds([status], { addTypes: ['text', 'date'] })).map((c) => c.label)).toEqual(['Text', 'Date', 'Status'])
 		expect(addChoices(new FieldKinds([status], { addTypes: [] })).map((c) => c.label)).toEqual(['Status'])

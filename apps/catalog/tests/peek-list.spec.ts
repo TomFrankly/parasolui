@@ -25,7 +25,7 @@ async function paged(page: Page) {
 
 /** 20,000 in-memory rows whose names wrap onto one to three lines, so the rows' heights differ. */
 async function wrapped(page: Page) {
-	await page.goto('/#/perf?rows=20000&kind=table&wrap=1')
+	await page.goto('/#/perf?rows=20000&kind=table&wrap=1&peek=list')
 	await expect(page.locator(`${TABLE} [data-row-id]`).first()).toBeVisible()
 }
 

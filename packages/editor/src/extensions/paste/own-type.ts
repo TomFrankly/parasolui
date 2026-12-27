@@ -2,12 +2,10 @@
  * A paste of the editor's own clipboard type (a block copy from this or another editor with the
  * same nodes): the blocks as they were copied, with new ids, fitted to where they land like any
  * pasted blocks (fit.ts). Before every other reading of the paste, since nothing says more.
- *
- * Bifocal's own-format step (src/features/clipboard/paste-handlers.ts).
  */
 import type { EditorView } from 'prosemirror-view';
 import type { PasteHandler } from '../../core/extension';
-import { BLOCKS_TYPE, decodeBlocks } from '../clipboard';
+import { blocksInHtml, BLOCKS_TYPE, decodeBlocks } from '../clipboard';
 import { pasteFitted } from './fit';
 
 function pasteOwnType(view: EditorView, event: ClipboardEvent): boolean {
@@ -15,7 +13,7 @@ function pasteOwnType(view: EditorView, event: ClipboardEvent): boolean {
 	if (!data || view.state.selection.$from.parent.type.spec.code) return false;
 	let raw = '';
 	try {
-		raw = data.getData(BLOCKS_TYPE);
+		raw = data.getData(BLOCKS_TYPE) || blocksInHtml(data.getData('text/html'));
 	} catch {
 		return false;
 	}

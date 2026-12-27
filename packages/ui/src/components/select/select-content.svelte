@@ -4,16 +4,19 @@
 	import { cn, type WithoutChild } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
-	import { blockBehindMenu } from "../../openMenu.js";
+	import { blockBehindMenu, onlyOwnClicks } from "../../openMenu.js";
 	import { pointerIntent } from "../../pointer-intent";
 	import type { WithoutChildrenOrChild } from "../../utils.js";
 	import { type MenuWidthProps, menuMaxWidthClass, menuMotionClass, menuSurfaceClass, menuWideMaxWidthClass } from "../menu/menu.variants.js";
 	import { listFade, revealRow } from "../../list-fade";
-	import SelectPortal from "./select-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import type SelectPortal from "./select-portal.svelte";
 	import { selectIds } from "./ids.svelte.js";
 	import type { ComponentProps } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 	import { keepScrollGutter } from "../../scroll-gutter";
+	import { phoneSheet } from "../../phone-sheet";
+	import { rootOpen } from "../../bits-root";
 
 	let {
 		ref = $bindable(null),
@@ -34,6 +37,7 @@
 	keepScrollGutter();
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
+	const isOpen = rootOpen("Select.Root | Combobox.Root");
 
 	// Parasol UI: the list is named by its trigger (ids.svelte.ts).
 	const ids = selectIds();
@@ -59,7 +63,7 @@
 	trigger-width minimum is on the list (border box), not the viewport inside the padding,
 	which would push rows past the right padding. No scroll-up/down arrow buttons: a list that
 	overflows fades its clipped ends instead (listFade, design rule 20), like every other menu. -->
-<SelectPortal {...portalProps}>
+<LatePortal drawn={restProps.forceMount || isOpen()} {...portalProps}>
 	<SelectPrimitive.Content
 		bind:ref
 		{sideOffset}
@@ -80,14 +84,16 @@
 			className
 		)}
 		{@attach blockBehindMenu}
+		{@attach onlyOwnClicks}
 		{@attach pointerIntent()}
 		{@attach kitRoom(() => ({ side, align, sideOffset, anchor: customAnchor }))}
 		{@attach paperMenu(() => customAnchor)}
+		{@attach phoneSheet({ close: () => ref?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })) })}
 		{...restProps}
 	>
 		<SelectPrimitive.Viewport
 			class={cn(
-				"h-(--bits-select-anchor-height) w-full scroll-my-1 overscroll-contain"
+				"h-(--bits-select-anchor-height) w-full scroll-my-1 overscroll-none"
 			)}
 			{@attach listFade()}
 			{@attach revealHighlighted}
@@ -95,4 +101,4 @@
 			{@render children?.()}
 		</SelectPrimitive.Viewport>
 	</SelectPrimitive.Content>
-</SelectPortal>
+</LatePortal>

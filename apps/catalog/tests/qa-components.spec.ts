@@ -118,22 +118,44 @@ test.describe('DropdownMenu', () => {
 		await expect(date.locator('[data-slot="dropdown-menu-radio-item-indicator"] svg')).toHaveCount(1)
 	})
 
-	test('a group heading lines up with the rows', async ({ page }) => {
+	test('a group heading lines up with the rows’ leading edge', async ({ page }) => {
 		await open(page)
 		const x = await page.evaluate(() => {
-			const text = (el: Element) => {
+			const text = (el: Element | Node) => {
 				const r = document.createRange()
 				r.selectNodeContents(el)
 				return r.getBoundingClientRect().left
 			}
 			const head = document.querySelector('[data-slot="dropdown-menu-group-heading"]')!
-			const row = [...document.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Title'))!
+			const menu = head.closest('[role="menu"]')!
+			// The rows' leading edge: where a leading icon starts, else where a row's text starts.
+			const icon = menu.querySelector('.parasol-menu-row > svg:first-child:not([data-menu-trailing])')
+			const row = [...menu.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Title'))!
 			const label = [...row.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim())!
-			const r = document.createRange()
-			r.selectNodeContents(label)
-			return [text(head), r.getBoundingClientRect().left]
+			return [text(head), icon ? icon.getBoundingClientRect().left : text(label)]
 		})
 		expect(Math.abs(x[0] - x[1])).toBeLessThan(1)
+	})
+
+	test('a row whose name wraps keeps its icon and check on the first line', async ({ page }) => {
+		await open(page)
+		const tops = await page.evaluate(() => {
+			const menu = document.querySelector('[role="menu"]') as HTMLElement
+			menu.style.maxWidth = '160px'
+			const row = [...menu.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent?.includes('Date'))!
+			const label = [...row.childNodes].find((n) => n.nodeType === 3 && n.textContent!.trim())!
+			label.textContent = 'Date the capture was first saved'
+			const r = document.createRange()
+			r.selectNodeContents(label)
+			const lines = r.getClientRects()
+			const first = lines[0]
+			const mid = (el: Element) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2 }
+			const check = row.querySelector('[data-slot="dropdown-menu-radio-item-indicator"] svg')!
+			const icon = menu.querySelector('.parasol-menu-row > svg:first-child:not([data-menu-trailing])')
+			return { lines: new Set([...lines].map((l) => Math.round(l.top))).size, line: (first.top + first.bottom) / 2, check: mid(check), icon: icon ? mid(icon) : null }
+		})
+		expect(tops.lines).toBeGreaterThan(1)
+		expect(Math.abs(tops.check - tops.line)).toBeLessThan(2)
 	})
 
 	/** Each row's and heading's text start (px from the menu), its height and its corner radius. */
@@ -145,7 +167,7 @@ test.describe('DropdownMenu', () => {
 			const textX = (el: Element) => {
 				const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
 				for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"]')) continue
+					if (!n.textContent!.trim() || n.parentElement!.closest('[data-slot$="shortcut"], [data-slot$="-value"], [data-menu-icon]')) continue
 					const r = document.createRange()
 					r.selectNodeContents(n)
 					return Math.round(r.getBoundingClientRect().left - left)
@@ -167,12 +189,17 @@ test.describe('DropdownMenu', () => {
 		})
 	}
 
-	test('a menu with a leading icon on any row starts every row and heading in one text column', async ({ page }) => {
+	test('a menu with a leading icon on any row starts every row in one text column, its headings at the leading edge', async ({ page }) => {
 		await page.goto('/#/solo/part:dropdownmenu')
-		for (const name of ['Flow', 'Caption options']) {
+		// Workspace's radio rows start with an avatar marked data-menu-icon, after the radio's indicator.
+		for (const name of ['Flow', 'Caption options', 'Workspace']) {
 			await page.getByRole('button', { name }).click()
 			const { rows } = await rowShapes(page)
-			expect(new Set(rows.map((r) => r.x)).size, `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`).toBe(1)
+			const said = `${name}: ${rows.map((r) => `${r.name} ${r.x}`).join(', ')}`
+			const items = rows.filter((r) => r.row)
+			expect(new Set(items.map((r) => r.x)).size, said).toBe(1)
+			// A heading starts where a row's icon does, left of the text column.
+			for (const h of rows.filter((r) => !r.row)) expect(h.x, said).toBeLessThan(items[0]!.x)
 			await page.keyboard.press('Escape')
 			await expect(page.getByRole('menu')).toHaveCount(0)
 		}
@@ -195,10 +222,19 @@ test.describe('DropdownMenu', () => {
 	})
 
 	test('a menu keeps a gap from the edge of the window', async ({ page }) => {
-		await page.setViewportSize({ width: 420, height: 260 })
+		const bottom = async () => {
+			const box = (await page.getByRole('menu').boundingBox())!
+			return box.y + box.height
+		}
+		await page.setViewportSize({ width: 800, height: 260 })
 		await open(page)
-		const box = (await page.getByRole('menu').boundingBox())!
-		expect(box.y + box.height).toBeLessThanOrEqual(260 - 8 + 0.5)
+		expect(await bottom()).toBeLessThanOrEqual(260 - 8 + 0.5)
+		// On a phone's width it's a sheet, which keeps the gap once it has slid in.
+		await page.setViewportSize({ width: 420, height: 260 })
+		await page.reload()
+		await open(page)
+		await expect.poll(bottom).toBeLessThanOrEqual(260 - 8 + 0.5)
+		expect((await page.getByRole('menu').boundingBox())!.y).toBeGreaterThanOrEqual(0)
 	})
 })
 
@@ -299,6 +335,43 @@ test.describe('Sidebar', () => {
 	})
 })
 
+test.describe('Sidebar rows and sections', () => {
+	/** A row's own button's background, by its label. */
+	const fill = (page: Page, label: string) =>
+		page.locator('.parasol-sidebar-item', { hasText: label }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+
+	test('a nested row’s open ⋯ menu lights only that row, not the rows above it', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebaritem')
+		const nav = page.getByRole('navigation', { name: 'Example rows' })
+		const rest = await fill(page, 'A folder')
+		await nav.getByText('A row inside').hover()
+		await page.getByRole('button', { name: 'Row inside menu' }).click()
+		await expect(page.getByRole('menu')).toBeVisible()
+		await page.mouse.move(1, 1)
+		await expect.poll(() => fill(page, 'A row inside')).not.toBe(rest)
+		expect(await fill(page, 'A folder')).toBe(rest)
+	})
+
+	test('a section’s actions hide at rest and show on hover, on focus and while their menu is open', async ({ page }) => {
+		await page.goto('/#/solo/part:sidebar')
+		const actions = page.getByTestId('sidebar-section-actions')
+		const opacity = () => actions.evaluate((el) => getComputedStyle(el).opacity)
+		await page.mouse.move(1, 1)
+		await expect.poll(opacity).toBe('0')
+		await page.getByText('Labels', { exact: true }).hover()
+		await expect.poll(opacity).toBe('1')
+		await page.mouse.move(1, 1)
+		await expect.poll(opacity).toBe('0')
+		await page.getByTestId('labels-options').focus()
+		await expect.poll(opacity).toBe('1')
+		await page.keyboard.press('Enter')
+		await expect(page.getByRole('menuitem', { name: 'New label' })).toBeVisible()
+		await page.mouse.move(1, 1)
+		expect(await opacity()).toBe('1')
+		await page.keyboard.press('Escape')
+	})
+})
+
 test.describe('DesktopShell', () => {
 	test('a tooltip in a shell partway down a clipped page stays inside the shell', async ({ page }) => {
 		await page.goto('/#/solo/part:sidebar')
@@ -348,7 +421,8 @@ test.describe('ListPane', () => {
 		const { gap, above } = await solo.evaluate((root) => {
 			const row = root.querySelector('.parasol-search-row')!
 			const field = row.querySelector('.parasol-search')!.getBoundingClientRect()
-			const first = root.querySelector('[role="option"]')!.getBoundingClientRect()
+			// The list's first row, a heading's (Pinned) or an option's.
+			const first = root.querySelector('[data-testid="list-heading"], [role="option"]')!.getBoundingClientRect()
 			return { gap: first.top - field.bottom, above: field.top - row.getBoundingClientRect().top }
 		})
 		expect(gap).toBeCloseTo(above, 0)
@@ -673,9 +747,15 @@ test.describe('Looks on part of a page', () => {
 			}),
 		)
 	}
+	/** The example's shell is a phone's stack in its column, and a stacked shell is never a card: widen its frame past the stack. */
+	const unstack = async (page: Page) => {
+		await page.evaluate(() => (document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.style.minWidth = '800px'))
+		await expect(page.locator('.parasol-desktop-shell[data-stack]')).toHaveCount(0)
+	}
 	test('two shells on one page each take the layout of their nearest look root', async ({ page }) => {
 		await page.goto('/#/part:desktopshell')
 		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await unstack(page)
 		await page.evaluate(() => {
 			document.documentElement.dataset.parasolLayout = 'float'
 			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.dataset.parasolLayout = 'islands'
@@ -688,9 +768,21 @@ test.describe('Looks on part of a page', () => {
 		expect(inner).toMatchObject({ gap: '8px', clip: 'clip' })
 		expect(inner.sidebarRadius).not.toBe('0px')
 	})
+	test('a stacked shell (a phone) is never a card: no gap, corners or edge on its screens', async ({ page }) => {
+		await page.goto('/#/part:desktopshell')
+		await expect(page.locator('.parasol-desktop-shell[data-stack]')).toHaveCount(1)
+		for (const layout of ['float', 'inset', 'islands']) {
+			await page.evaluate((layout) => (document.documentElement.dataset.parasolLayout = layout), layout)
+			const [, inner] = await looks(page)
+			expect(inner, layout).toMatchObject({ gap: '0px', radius: '0px', sidebarRadius: '0px' })
+			const edge = await page.evaluate(() => getComputedStyle(document.querySelector('.parasol-desktop-shell[data-stack] > .parasol-desktop-main')!, '::after').content)
+			expect(edge, layout).toBe('none')
+		}
+	})
 	test('a flush look root inside a card page is flush', async ({ page }) => {
 		await page.goto('/#/part:desktopshell')
 		await expect(page.locator('.parasol-desktop-shell')).toHaveCount(2)
+		await unstack(page)
 		await page.evaluate(() => {
 			document.documentElement.dataset.parasolLayout = 'islands'
 			document.querySelectorAll<HTMLElement>('.parasol-desktop-shell')[1].parentElement!.setAttribute('data-parasol-look', '')

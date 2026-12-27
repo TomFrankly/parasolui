@@ -6,6 +6,7 @@
  */
 import type { FormulaCallContext, FormulaMatcher, FormulaPattern, FormulaRegexEngine, FormulaValue } from './types'
 
+import { Kept } from './kept'
 import { sliceRuns } from './marked'
 import { FORMULA_LIMITS, makeBoolean, makeList, makeRichText, makeText, textOf, textRuns } from './values'
 
@@ -16,7 +17,12 @@ export function setDefaultRegexEngine(engine: FormulaRegexEngine | null): void {
 	fallback = engine
 }
 
-const compiled = new WeakMap<FormulaRegexEngine, Map<string, FormulaPattern>>()
+/** Each engine's patterns: a formula's own are few, but a pattern can come from a row's text. Text is why it's refused. */
+const compiled = new WeakMap<FormulaRegexEngine, Kept<FormulaPattern | string>>()
+
+/** Engines whose no is final. An app's own may be loading still, so it's asked again in the next row. */
+const settled = new WeakSet<FormulaRegexEngine>()
+export const refusesForGood = (engine: FormulaRegexEngine): void => void settled.add(engine)
 
 export function compileFormulaPattern(
 	pattern: string,
@@ -28,16 +34,22 @@ export function compileFormulaPattern(
 	const engine = ctx.regex ?? fallback
 	if (!engine) ctx.fail("Pattern matching isn't available here.")
 	let cache = compiled.get(engine)
-	if (!cache) compiled.set(engine, (cache = new Map()))
-	const cached = cache.get(pattern)
-	if (cached) return cached
+	if (!cache) compiled.set(engine, (cache = new Kept(1000)))
+	let made: FormulaPattern | string
 	try {
-		const expression = engine.compile(pattern)
-		cache.set(pattern, expression)
-		return expression
+		made = cache.get(pattern, (p) => {
+			try {
+				return engine.compile(p)
+			} catch (error) {
+				if (settled.has(engine)) return plainPatternError(p, error)
+				throw error
+			}
+		})
 	} catch (error) {
 		ctx.fail(plainPatternError(pattern, error))
 	}
+	if (typeof made === 'string') ctx.fail(made)
+	return made
 }
 
 function plainPatternError(pattern: string, error: unknown): string {
@@ -73,9 +85,12 @@ function expandReplacement(
 	replacement: string,
 	matcher: FormulaMatcher,
 	input: string,
+	ctx: FormulaCallContext,
 ): string {
 	let out = ''
 	for (let i = 0; i < replacement.length; i++) {
+		// Each $` or $' can add the whole input: stop at the limit, not once it's all built.
+		if (out.length > FORMULA_LIMITS.text) return grow('', out, ctx)
 		if (replacement[i] !== '$' || i + 1 >= replacement.length) {
 			out += replacement[i]
 			continue
@@ -105,7 +120,7 @@ function expandReplacement(
 		if (next === '<') {
 			const end = replacement.indexOf('>', i + 2)
 			const name = end === -1 ? '' : replacement.slice(i + 2, end)
-			if (name && name in matcher.namedGroups) {
+			if (name && Object.hasOwn(matcher.namedGroups, name)) {
 				out += matcher.group(name) ?? ''
 				i = end
 				continue
@@ -156,7 +171,7 @@ export function regexReplace(
 		const end = matcher.end()
 		if (start < last) break
 		out = grow(out, input.slice(last, start), ctx)
-		out = grow(out, expandReplacement(repl, matcher, input), ctx)
+		out = grow(out, expandReplacement(repl, matcher, input, ctx), ctx)
 		last = Math.max(end, start)
 		replaced += 1
 		if (!all) break

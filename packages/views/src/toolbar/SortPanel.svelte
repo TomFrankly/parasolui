@@ -4,6 +4,7 @@
   toolbar's Sort popover and the settings panel's Sort page.
 -->
 <script lang="ts">
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
 	import { shellTooltip } from '@parasolui/ui/desktop'
@@ -17,7 +18,15 @@
 	import { dirLabel } from './rule-words'
 	import PanelFootActions from './PanelFootActions.svelte'
 
-	let { vm, views }: { vm: ViewModel; views?: SavedViews } = $props()
+	let {
+		vm,
+		views,
+	}: {
+		/** The view model whose sorts the panel edits. Its view must be `$state` for changes to show. */
+		vm: ViewModel
+		/** The saved views, so the footer can copy another view's sorts into this one. Leave it out to hide that. */
+		views?: SavedViews
+	} = $props()
 
 	const sortable = $derived(vm.source.fields.filter((f) => vm.canSortBy(f)))
 	const unused = $derived(sortable.filter((f) => !vm.view.sorts.some((s) => s.field === f.id)))
@@ -65,7 +74,7 @@
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
 					<span class="dvp-grip" onpointerdown={(e) => grab(e, s.field)} data-testid="sort-grip-{s.field}"><ParasolIcon name="lucide:grip-vertical" class="size-3.5" /></span>
 					<div class="dvp-sentence">
-						<PanelPick items={sortable.filter((g) => g.id === s.field || !vm.view.sorts.some((x) => x.field === g.id))} key={(g) => g.id} label={(g) => g.name} icon={vm.icon} selected={(g) => g.id === s.field} onSelect={(g) => (s.field = g.id)} listLabel="Properties">
+						<PanelPick items={sortable.filter((g) => g.id === s.field || !vm.view.sorts.some((x) => x.field === g.id))} key={(g) => g.id} label={(g) => g.name} icon={vm.icon} selected={(g) => g.id === s.field} onSelect={(g) => (s.field = g.id)} listLabel={vm.words.Properties} placeholder="Find {vm.words.aProperty}">
 							{#snippet button({ props })}
 								<Button {...props} variant="ghost" size="xs" class="dvp-part dvp-part-prop" aria-label="Sort by: {f.name}" data-testid="sort-field"><ParasolIcon name={vm.icon(f)} class="size-3.5 opacity-60" />{f.name}</Button>
 							{/snippet}
@@ -80,12 +89,12 @@
 				</div>
 			{/if}
 		{:else}
-			<p class="dvp-panel-empty">Rows show in the source's order.</p>
+			<p class="dvp-panel-empty">{vm.words.Rows} show in the source's order.</p>
 		{/each}
 		{#if drag && drag.at >= 0}<div class="dvp-drop" style:top="{drag.y - 3}px"></div>{/if}
 	</div>
-	<div class="dvp-panel-foot">
-		<PanelPick items={unused} key={(f) => f.id} label={(f) => f.name} icon={vm.icon} onSelect={(f) => vm.view.sorts.push({ field: f.id, dir: 'asc' })} listLabel="Properties" itemTestid={(f) => `sort-add-${f.id}`}>
+	<div class="dvp-panel-foot" {@attach barEdges()}>
+		<PanelPick items={unused} key={(f) => f.id} label={(f) => f.name} icon={vm.icon} onSelect={(f) => vm.view.sorts.push({ field: f.id, dir: 'asc' })} listLabel={vm.words.Properties} placeholder="Find {vm.words.aProperty}" itemTestid={(f) => `sort-add-${f.id}`}>
 			{#snippet button({ props })}
 				<Button {...props} variant="ghost" size="sm" class={quiet} disabled={!unused.length} data-testid="sort-add"><ParasolIcon name="lucide:plus" class="size-3.5" />Add a sort</Button>
 			{/snippet}

@@ -31,10 +31,17 @@
 		{
 			"name": "tabs",
 			"kind": "prop",
+			"type": "boolean | 'none'",
+			"required": false,
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar."
+		},
+		{
+			"name": "sidebarToggle",
+			"kind": "prop",
 			"type": "boolean",
 			"required": false,
 			"default": "true",
-			"description": "The views as the toolbar's tabs (on by default). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu."
+			"description": "The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar."
 		},
 		{
 			"name": "openEarly",
@@ -149,7 +156,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "Drawn in place of the layout while the source has no rows and can't add one."
+			"description": "The app's own words for a source with no rows (the kit's EmptyState): above Add row where rows can be added, in place of the layout where they can't. A search or filter that matched nothing says so itself."
 		},
 		{
 			"name": "rowIn",
@@ -176,6 +183,14 @@
 			"description": "A row being edited keeps its place (off by default): a view sorted, filtered or grouped by what's changing doesn't move or drop the row while its value is typed or its editor or menu is open (in the view or the open row's page); once the edit is done, it does. Notion's and Sheets' way."
 		},
 		{
+			"name": "viewSettings",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay."
+		},
+		{
 			"name": "filterBar",
 			"kind": "prop",
 			"type": "boolean",
@@ -197,6 +212,13 @@
 			"type": "ScopeChip",
 			"required": false,
 			"description": "Names the view's scope (`view.scope`) in the filter bar, in the app's words: a quiet chip before the reader's rules that Clear leaves alone. `{ label, tooltip?, icon? }`; without it a scoped view shows no chip."
+		},
+		{
+			"name": "nouns",
+			"kind": "prop",
+			"type": "ViewNouns",
+			"required": false,
+			"description": "The app's words for a row and a property, one and many, used in the view's menus, buttons and messages: `{ row: ['note', 'notes'], property: ['detail', 'details'] }` gives \"New note\", \"Hide 2 notes\" and \"Edit detail\". Left out, a row is a row in a table, a card on a board and an item elsewhere."
 		},
 		{
 			"name": "rowData",
@@ -234,7 +256,7 @@
 			"type": "Preload",
 			"required": false,
 			"default": "'idle'",
-			"description": "What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)\nall of it; `'use'` none, each part loading only when first asked for (a placeholder shows\nmeanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,\ncenter peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the\nlist a table shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,\nwhere it loads as a page opens). They load once the rows have drawn and the browser is idle,\nexcept the list beside the side peek, which starts with the view. Whatever the setting, the\nview's own layout loads at once: it draws the rows (with the page preview's code when its cards\nshow a page). To load everything up front instead, await `loadAll()` before drawing."
+			"description": "What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)\nall of it; `'use'` none, each part loading only when first asked for (a placeholder shows\nmeanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,\ncenter peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the\nlist a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,\nwhere it loads as a page opens). They load once the rows have drawn and the browser is idle,\nexcept that list, which starts with the view. Whatever the setting, the\nview's own layout loads at once: it draws the rows (with the page preview's code when its cards\nshow a page). To load everything up front instead, await `loadAll()` before drawing."
 		},
 		{
 			"name": "slow",
@@ -288,11 +310,25 @@
 			"description": "Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it."
 		},
 		{
+			"name": "heading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then."
+		},
+		{
 			"name": "onnew",
 			"kind": "event",
 			"type": "() => void",
 			"required": false,
 			"description": "The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button."
+		},
+		{
+			"name": "newRow",
+			"kind": "prop",
+			"type": "'top' | 'end'",
+			"required": false,
+			"description": "A New button last in the toolbar that adds a row in the view itself, its title ready to type:\n`top` puts it first (in the first group when the view groups), as task managers and inboxes\ndo; `end` puts it last. Only where the source can add rows; `onnew` wins when both are given."
 		},
 		{
 			"name": "newLabel",
@@ -303,12 +339,19 @@
 			"description": "New's label ('New'; \"New link\"): its word while the toolbar has room, its tooltip once it's an icon."
 		},
 		{
+			"name": "searchPlaceholder",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"description": "The toolbar's search field's placeholder, naming what it finds: 'Find rows' by default; \"Find tickets\" in a help desk."
+		},
+		{
 			"name": "toolbar",
 			"kind": "prop",
 			"type": "'full' | 'compact'",
 			"required": false,
 			"default": "'full'",
-			"description": "The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New."
+			"description": "The toolbar's form. `full` (the default): the views' tabs, Filter and Sort buttons, Settings (Layout, Properties, Group) and ⋯. `compact`, for one fixed view in an app that lists its views elsewhere: only `lead`, search and Settings (which holds those panels and counts the rules and sorts), then ⋯, `end` and New; with `tabs`, the views' tabs too."
 		},
 		{
 			"name": "onmenu",
@@ -323,6 +366,20 @@
 			"type": "Snippet<[RowMenuFor]>",
 			"required": false,
 			"description": "The app's own items in the row menu (right-click, ⌘/, the table's grip, the bulk bar's …), above Delete: DropdownMenu items for `rows`."
+		},
+		{
+			"name": "deleteWords",
+			"kind": "prop",
+			"type": "DeleteWords",
+			"required": false,
+			"description": "The app's words for Delete, for a source whose deleted rows go to a Trash: `label` names the row menu's, the page menu's, the bulk bar's and the command palette's item (\"Move to Trash\"), `done(what)` the toast's title (\"Moved … to the Trash\"). Left out, \"Delete\" and \"Deleted …\"."
+		},
+		{
+			"name": "rowDrop",
+			"kind": "prop",
+			"type": "RowDrop",
+			"required": false,
+			"description": "Rows dragged out of the view (a list's rows, a gallery's or board's cards) onto the app's own targets: any part of the page outside the view marked `data-row-drop=\"<target>\"` (a sidebar's folder) takes them where `accepts(rows, target)` says so, ringed while they're over it, and `drop(rows, target)` is told. With it, rows drag even in a view whose order is fixed."
 		},
 		{
 			"name": "cardCover",
@@ -352,7 +409,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "Export as CSV in the toolbar's ⋯ menu (never on a paged source). Off unless the app turns it on."
+			"description": "Export as CSV in the toolbar's ⋯ menu (never on a paged source), with Safe for spreadsheets under it: on, text a spreadsheet would read as a formula gets an apostrophe before it. Off unless the app turns it on."
 		},
 		{
 			"name": "importCSV",
@@ -361,6 +418,14 @@
 			"required": false,
 			"default": "false",
 			"description": "Import CSV… in the toolbar's ⋯ menu, while the source can add and edit rows. Off unless the app turns it on."
+		},
+		{
+			"name": "trash",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Trash in the toolbar's ⋯ menu: the rows deleted from the view, to restore or delete forever. Only for a source that keeps them (DataSource.trashed; MemorySource does). Off unless the app turns it on."
 		},
 		{
 			"name": "moreMenu",
@@ -374,14 +439,14 @@
 			"kind": "snippet",
 			"type": "Snippet<[FormulaEditorFor]>",
 			"required": false,
-			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`) offers \"Edit formula…\" too."
+			"description": "The app's formula editor, drawn in place of the kit's `{Field name}` dialog when a\nproperty's \"Edit formula…\" is chosen (@parasolui/formula/views has one). It gets the field and\n`close`; it saves with `source.setFormula`. With it, a formula property (`readOnly` with a\n`formula`, even an empty one) offers \"Edit formula…\" too, or its kind's `formulaLabel`."
 		},
 		{
 			"name": "onopen",
 			"kind": "event",
 			"type": "(id: string, as: OpenAs) => void",
 			"required": false,
-			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Not called when the app set `opened` itself."
+			"description": "A row was opened in the view (⌘↵, a double-click, the menu's Open, a step): which, and how it asked to be shown. Called again when the row already open is opened again (a click on it), so an app that put its page away can show it. Not called when the app set `opened` itself."
 		},
 		{
 			"name": "opensAs",
@@ -413,6 +478,52 @@
 			"required": false,
 			"default": "false",
 			"description": "With `rowIn=\"app\"`: the app has a pane open beside the view (its own document pane, tabs). A table keeps the column widths it had and scrolls sideways while the pane narrows it, as with the host's own side peek; false gives the room back."
+		},
+		{
+			"name": "readOnly",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Nothing in the view changes the data: no editing values, titles or pages, no New or Add\nrow, no Delete, no moving rows, no Add a property or property changes, no Trash, no undo.\nSorting, filtering, grouping, search, the layout and its settings still work, and the app's\nrow menu (`menu`) comes first. A table also drops its row numbers and checkboxes unless\n`rowNumbers` or `checkboxes` turn them on. For a list whose rows are changed elsewhere (a\npage of its own); the source stays writable for the app and for other views. Set it before\nthe view is drawn: changing it draws the view again."
+		},
+		{
+			"name": "pageText",
+			"kind": "prop",
+			"type": "'edit' | 'read'",
+			"required": false,
+			"default": "'edit'",
+			"description": "A row page's text. `edit` (the default): the page editor, saved with `source.setBody`.\n`read`: the row's text (`source.body`) is shown, selectable and copyable but never changed,\nwith no \"Write, or type / for blocks\" line, and a row with no text shows nothing under its\nproperties. The properties stay editable: for rows from an API or a catalog whose\ndescription is fixed but whose own properties (Seen, a rating) are the person's. `readOnly`\nmakes it `read` too."
+		},
+		{
+			"name": "rowNumbers",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "The table's row numbers in its gutter. On unless `readOnly`."
+		},
+		{
+			"name": "checkboxes",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"description": "The table's checkboxes to select rows, in its gutter: on unless `readOnly`. Turn them on in a read-only view whose row menu (`menu`) acts on all the selected rows."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "'button' | 'row' | false",
+			"required": false,
+			"default": "'button'",
+			"description": "How a row opens from the view. `button` (the default): a table row's Open button, a click\non an item in the other layouts, ⌘↵ and the row menu. `row`: a click anywhere on a table's\nrow opens it too (not a drag, a ⇧ or ⌘ click, or a click on a link or button in it), and so\ndoes ↵; the Open button goes. `false`: rows don't open from the view."
+		},
+		{
+			"name": "clickToEdit",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "A click on a property's value in a list row or on a board card edits it there (a checkbox\nticks or clears itself), as in a table; the title and the rest of the item still open it.\nOn by default; false makes the whole item open its row, values too, as a tap on a touch\nscreen always does (a long press opens the menu, whose Edit property sets a value)."
 		}
 	],
 	"extends": []

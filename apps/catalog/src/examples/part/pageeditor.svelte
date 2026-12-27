@@ -16,6 +16,8 @@
 			{ type: 'paragraph', content: [{ type: 'text', text: 'Stores came from ' }, { type: 'text', text: 'the chandler', marks: [{ type: 'link', attrs: { href: 'https://example.com/chandler', attributes: '{rel="nofollow sponsored"}' } }] }, { type: 'text', text: ' on the wharf.' }] },
 			// A link to one of the app's own pages (a chapter, below): its card has Open in new tab, and ⌘-click opens it there.
 			{ type: 'paragraph', content: [{ type: 'text', text: 'It all began in ' }, { type: 'text', text: 'Loomings', marks: [{ type: 'link', attrs: { href: '/loomings/' } }] }, { type: 'text', text: '.' }] },
+			// A page inside this one (a page block): without a pages service it draws the title it was saved with.
+			{ type: 'page', attrs: { page: 'ship-log', title: 'Ship’s log' } },
 			// Blocks a page read from Markdown has with `directives` and `htmlComments`: `<!--more-->`, `::youtube[…]{start=42}`, `::table[3]`.
 			{ type: 'html_comment', attrs: { source: '<!--more-->' } },
 			{ type: 'directive', attrs: { name: 'youtube', label: 'dQw4w9WgXcQ', attributes: '{start=42}' } },

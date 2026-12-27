@@ -5,14 +5,15 @@
  *    says "Toggle"), so an empty heading left in the page isn't an invisible blank line;
  *  - only on the caret's empty block: "Type / for blocks" on a plain line in a container, and
  *    "Cell" in a table cell.
- * The first kind is one decoration set kept in the plugin's state, rebuilt only when the document
- * changes; the caret adds at most one more.
+ * The first kind is a decoration set kept in the plugin's state, built again only for the blocks a
+ * change touched; the caret adds at most one more.
  */
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { decorateAll, forView, redecorate, type BlockDecorations } from '../../core/decorations';
 import type { Extension } from '../../core/extension';
-import { isContainer, isEmptyDoc } from '../../model/blocks';
+import { isContainer, isEmptyDoc, nodesIn } from '../../model/blocks';
 
 declare module 'prosemirror-model' {
 	interface NodeSpec {
@@ -48,17 +49,18 @@ export function blockPlaceholder(node: Node, parent: Node | null): string | null
 
 const mark = (pos: number, node: Node, label: string) => Decoration.node(pos, pos + node.nodeSize, { class: 'is-empty', 'data-placeholder': label });
 
-/** Every empty block's own placeholder (not the caret's hint). Doesn't look inside text blocks. */
-function documentPlaceholders(doc: Node): DecorationSet {
-	if (isEmptyDoc(doc)) return DecorationSet.empty;
+/** The empty blocks' own placeholders in a span of the page (not the caret's hint). Doesn't look inside text blocks. */
+function placeholders(doc: Node, span: { from: number; to: number }): Decoration[] {
 	const found: Decoration[] = [];
-	doc.descendants((node, pos, parent) => {
+	// An empty page has one line of its own (the plugin's `decorations`).
+	if (isEmptyDoc(doc)) return found;
+	nodesIn(doc, span.from, span.to, (node, pos, parent) => {
 		if (!node.isTextblock) return !node.isAtom;
 		const label = blockPlaceholder(node, parent);
 		if (label) found.push(mark(pos, node, label));
 		return false;
 	});
-	return DecorationSet.create(doc, found);
+	return found;
 }
 
 /** The caret's empty block's hint, when its own placeholder doesn't already say something. */
@@ -74,22 +76,22 @@ function caretPlaceholder(state: EditorState): Decoration | null {
 	return label ? mark($from.before(), block, label) : null;
 }
 
-const placeholderKey = new PluginKey<DecorationSet>('placeholder');
+const placeholderKey = new PluginKey<BlockDecorations>('placeholder');
 
-export function placeholderPlugin(text: string): Plugin<DecorationSet> {
-	return new Plugin<DecorationSet>({
+export function placeholderPlugin(text: string): Plugin<BlockDecorations> {
+	return new Plugin<BlockDecorations>({
 		key: placeholderKey,
 		state: {
-			init: (_config, state) => documentPlaceholders(state.doc),
-			apply: (tr, set) => (tr.docChanged ? documentPlaceholders(tr.doc) : set),
+			init: (_config, state) => decorateAll(state.doc, placeholders),
+			apply: (tr, set) => redecorate(set, tr, placeholders),
 		},
 		props: {
 			decorations(state) {
 				const { doc } = state;
 				if (isEmptyDoc(doc)) return DecorationSet.create(doc, [Decoration.node(0, doc.content.size, { class: 'is-empty', 'data-placeholder': text })]);
-				const set = placeholderKey.getState(state) ?? DecorationSet.empty;
-				const caret = caretPlaceholder(state);
-				return caret ? set.add(doc, [caret]) : set;
+				const set = placeholderKey.getState(state);
+				const caret = set && caretPlaceholder(state);
+				return forView(caret ? set.with(caret) : set);
 			},
 		},
 	});

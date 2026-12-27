@@ -6,9 +6,10 @@
 
   - The active group is the one with focus (or that had it last); `layout.doc` is its document, so
     an inspector beside DocGroups follows it. The others' open tabs go quiet.
-  - Split: a tab's menu (Split right, Split down, Move to the group beside), ⌘\ (Ctrl+\), or drag a
+  - Split: a tab’s menu (Split Right, Split Down, Move to Left Group and the like), ⌘\ (Ctrl+\), or drag a
     tab off its row: onto another group's row to move it there, onto a group's body to move it in,
-    or onto an edge of one to split there (a drop zone shows the half it will take). ⌥ while
+    or onto an edge of one to split there (a drop zone shows the half it will take). No zone shows
+    where the drop would dock a tab beside itself, and the top edge waits for a stacked split. ⌥ while
     dropping copies instead of moving. Escape cancels a drag.
   - ⌥⌘← → ↑ ↓ (Alt+Ctrl) move the open tab to the group on that side (splitting when there's none);
     ⌘1 to ⌘9 go to a group. Both while focus is in DocGroups.
@@ -60,6 +61,7 @@
 		onempty,
 		canClose,
 		hideSingle = false,
+		splitKey = true,
 		class: cls = '',
 		testid,
 	}: {
@@ -93,6 +95,8 @@
 		onempty?: () => void
 		/** No tab bar while there's one group with one tab (or none). */
 		hideSingle?: boolean
+		/** ⌘\ (Ctrl+\) splits the active group. False leaves the key to the app (its own Toggle Sidebar, say). Default: true. */
+		splitKey?: boolean
 		/** Asked before tabs close (a document with unsaved edits asks first, as VS Code's editors do); false keeps them open. */
 		canClose?: (docs: Doc[]) => boolean | Promise<boolean>
 		/** Classes added to the root element. */
@@ -103,10 +107,10 @@
 
 	const GAP = 1
 	const MOVES: [SplitSide, string][] = [
-		['left', 'Move to the group on the left'],
-		['right', 'Move to the group on the right'],
-		['up', 'Move to the group above'],
-		['down', 'Move to the group below'],
+		['left', 'Move to Left Group'],
+		['right', 'Move to Right Group'],
+		['up', 'Move to Group Above'],
+		['down', 'Move to Group Below'],
 	]
 	const MIN = $derived({ row: minWidth, column: minHeight })
 	const many = $derived(layout.groups.length > 1)
@@ -125,6 +129,11 @@
 		let n: DocNode<Doc> = layout.root
 		while (n.kind === 'split') n = n.dir === 'row' ? n.children[n.children.length - 1] : n.children[0]
 		return n.id
+	})
+	/** Whether any groups are stacked (a top-and-bottom split). */
+	const stacked = $derived.by(() => {
+		const walk = (n: DocNode<Doc>): boolean => n.kind === 'split' && (n.dir === 'column' || n.children.some(walk))
+		return walk(layout.root)
 	})
 	/** The group whose bar is at the top left: where `start` goes. */
 	const first = $derived.by(() => {
@@ -163,7 +172,7 @@
 		if (!split || event.defaultPrevented) return
 		const mod = event.metaKey || event.ctrlKey
 		const g = layout.group
-		if (mod && !event.altKey && event.key === '\\') {
+		if (splitKey && mod && !event.altKey && event.key === '\\') {
 			event.preventDefault()
 			layout.split(g.id, 'right')
 			void focusOpenTab()
@@ -216,6 +225,8 @@
 
 	// ---- dragging a tab between groups ----
 	type Zone = 'center' | SplitSide | 'tabs'
+	/** How far under its own group's bar a dragged tab goes before that group offers a split, px. */
+	const LIFT = 96
 	let carry = $state<{ tab: string; from: string; shown: Shown; x: number; y: number; pointer: number } | null>(null)
 	let target = $state<{ group: string; zone: Zone; index: number; line: number } | null>(null)
 
@@ -241,10 +252,19 @@
 				target = { group, zone: 'tabs', index, line: edge - box.left }
 				return
 			}
+			// Under its own bar, a tab just pulled down offers nothing yet: it starts at the bar's left,
+			// so the left edge would light first whichever way it's headed. A strip a little taller than
+			// a tab's own pull must be crossed (IntelliJ's and Dockview's drop targets work the same way).
+			if (carry && group === carry.from && y - bar.bottom < Math.min(LIFT, (box.bottom - bar.bottom) / 4)) return
 			const fx = (x - box.left) / box.width
 			const fy = (y - bar.bottom) / (box.bottom - bar.bottom)
-			const near = Math.min(fx, 1 - fx, fy, 1 - fy)
+			// The top edge is offered only once there's a stacked split: before that, a tab pulled down
+			// from the bar would cross it first, and stacking starts at the bottom (as in most editors).
+			const near = Math.min(fx, 1 - fx, stacked ? fy : Infinity, 1 - fy)
 			const zone: Zone = !split || near > 0.25 ? 'center' : near === fx ? 'left' : near === 1 - fx ? 'right' : near === fy ? 'up' : 'down'
+			// Over the tab's own group, the middle drops nowhere, and an edge only splits it from the
+			// group's other tabs: with none left, it would dock beside itself. No preview for either.
+			if (carry && group === carry.from && (zone === 'center' || (layout.groupOf(group)?.tabs.tabs.length ?? 0) < 2)) return
 			target = { group, zone, index: -1, line: 0 }
 			return
 		}
@@ -286,11 +306,15 @@
 			carry = null
 			target = null
 		}
+		// A frame's page (a PDF's viewer, an embed) would take the pointer's moves and its release: none
+		// gets them while a tab is carried.
+		document.documentElement.toggleAttribute('data-parasol-tab-drag', true)
 		window.addEventListener('pointermove', move)
 		window.addEventListener('pointerup', up)
 		window.addEventListener('pointercancel', cancel)
 		window.addEventListener('keydown', cancel, true)
 		return () => {
+			document.documentElement.removeAttribute('data-parasol-tab-drag')
 			window.removeEventListener('pointermove', move)
 			window.removeEventListener('pointerup', up)
 			window.removeEventListener('pointercancel', cancel)
@@ -381,10 +405,10 @@
 			/>
 			{#snippet tabMenu(t: DocTab)}
 				<ContextMenu.Item onSelect={() => layout.split(g.id, 'right', { doc: g.tabs.tabs.find((x) => x.id === t.id)?.doc })}>
-					<ParasolIcon name="lucide:columns-2" />Split right
+					<ParasolIcon name="lucide:columns-2" />Split Right
 				</ContextMenu.Item>
 				<ContextMenu.Item onSelect={() => layout.split(g.id, 'down', { doc: g.tabs.tabs.find((x) => x.id === t.id)?.doc })}>
-					<ParasolIcon name="lucide:rows-2" />Split down
+					<ParasolIcon name="lucide:rows-2" />Split Down
 				</ContextMenu.Item>
 				{#each MOVES as [side, text] (side)}
 					{#if layout.neighbour(g.id, side)}
@@ -559,6 +583,9 @@
 	}
 	.parasol-dgroup-end {
 		margin-left: auto;
+	}
+	:global(html[data-parasol-tab-drag] :is(iframe, embed, object)) {
+		pointer-events: none;
 	}
 	:global(.parasol-dgroup-body) {
 		display: flex;

@@ -17,6 +17,17 @@ describe("choicesOf", () => {
 		for (const o of options) expect(HUES).toContain(o.hue);
 	});
 
+	it("sorts numbers in names by size, and accents and cases as localeCompare does", () => {
+		const bits = ["a", "A", "\u00e1", "a\u0301", "z", "2", "10", "02", "-", " ", "\u00df", "\u05e9", "\u{1f600}", "\u0131"];
+		let seed = 7;
+		const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+		for (let i = 0; i < 300; i++) {
+			const values = Array.from({ length: next(30) }, () => bits[next(bits.length)] + bits[next(bits.length)] + next(120));
+			const plain = [...new Set(values)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+			expect(choicesOf(rows(...values), field).map((o) => o.id)).toEqual(plain);
+		}
+	});
+
 	it("gives an option the same hue whatever the rows and their order", () => {
 		const one = choicesOf(rows("Print", "Painting", "Textile"), field);
 		const other = choicesOf(rows("Textile", "Arms", "Medals", "Print"), field);

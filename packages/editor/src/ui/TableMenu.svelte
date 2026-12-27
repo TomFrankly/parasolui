@@ -9,24 +9,32 @@
 -->
 <script lang="ts">
 	import type { EditorView } from 'prosemirror-view'
+	import { onMount } from 'svelte'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import { shellTooltip } from '@parasolui/ui/desktop'
 	import { commandsOf } from '../core/runtime'
 	import { alignAt, connectTableMenu, hasHeaderRow, releaseTableMenu, type TableMenuRequest } from '../extensions/table'
 
-	let { view }: { /** The editor. */ view: EditorView } = $props()
+	let { view, asked = null }: { /** The editor. */ view: EditorView; /** A menu asked for while this was loading: it opens at once. */ asked?: TableMenuRequest | null } = $props()
 
 	type Open = TableMenuRequest & { header: boolean; align: 'left' | 'center' | 'right' }
 	let menu = $state<Open | null>(null)
 	const at = $derived(menu && { at: menu.anchor, keyboard: false, returnTo: null })
 
+	const headerAt = (tablePos: number) => {
+		const table = view.state.doc.nodeAt(tablePos)
+		return !!table && hasHeaderRow(table)
+	}
+	function open(request: TableMenuRequest) {
+		menu = { ...request, header: headerAt(request.tablePos), align: alignAt(view.state) }
+	}
+	onMount(() => {
+		if (asked?.anchor.isConnected) open(asked)
+	})
 	$effect(() =>
 		connectTableMenu(view, {
-			open(request) {
-				const table = view.state.doc.nodeAt(request.tablePos)
-				menu = { ...request, header: !!table && hasHeaderRow(table), align: alignAt(view.state) }
-			},
+			open,
 			dress: (grip) => shellTooltip({ text: grip.getAttribute('aria-label') ?? '' })(grip),
 		}),
 	)
@@ -35,11 +43,17 @@
 		menu = null
 		releaseTableMenu(view)
 	}
+	const command = (name: string) => commandsOf(view.state).get(name)?.run(view.state, view.dispatch, view)
 	/** Runs a table command on the selected row or column; the menu closes and the page has focus again. */
 	function run(name: string) {
-		commandsOf(view.state).get(name)?.run(view.state, view.dispatch, view)
+		command(name)
 		close()
 		view.focus()
+	}
+	/** Header row is a checkbox: the menu stays open, focus on the row, and shows what the table has now (rule 80). */
+	function toggleHeader() {
+		command('table.headerRow')
+		if (menu) menu.header = headerAt(menu.tablePos)
 	}
 	// The table tools' rows show only when the editor has them (PageEditor's `tableTools`).
 	const tools = $derived(commandsOf(view.state).has('table.moveRowUp'))
@@ -61,7 +75,7 @@
 			{@const m = menu}
 			{#if m.axis === 'row'}
 				{#if m.index === 0}
-					<ContextMenu.CheckboxItem checked={m.header} onCheckedChange={() => run('table.headerRow')} data-testid="table-header-row">Header row</ContextMenu.CheckboxItem>
+					<ContextMenu.CheckboxItem checked={m.header} onCheckedChange={toggleHeader} data-testid="table-header-row">Header row</ContextMenu.CheckboxItem>
 					<ContextMenu.Separator />
 				{/if}
 				<ContextMenu.Item onSelect={() => run('table.rowAbove')} data-testid="table-row-above"><ParasolIcon name="lucide:between-horizontal-end" />Insert row above</ContextMenu.Item>

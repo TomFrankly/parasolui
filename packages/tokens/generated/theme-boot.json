@@ -128,7 +128,7 @@
 		},
 		"gruvboxLight": {
 			"background": "#fbf1c7",
-			"foreground": "#302c2b"
+			"foreground": "#2a2625"
 		},
 		"gruvboxDark": {
 			"background": "#282828",
@@ -147,7 +147,7 @@
 			"foreground": "#c8d1f6"
 		},
 		"yin": {
-			"background": "#040404",
+			"background": "#0a0a0a",
 			"foreground": "#e0e0e0"
 		},
 		"yang": {
@@ -164,7 +164,7 @@
 		},
 		"lofiLight": {
 			"background": "#f6ecd8",
-			"foreground": "#392920"
+			"foreground": "#33251c"
 		},
 		"lofiDark": {
 			"background": "#2a221e",
@@ -172,7 +172,7 @@
 		},
 		"matchaLight": {
 			"background": "#f5f8ec",
-			"foreground": "#2c3624"
+			"foreground": "#2a3422"
 		},
 		"matchaDark": {
 			"background": "#251f19",
@@ -180,7 +180,7 @@
 		},
 		"deepSeaLight": {
 			"background": "#ebf6f8",
-			"foreground": "#153541"
+			"foreground": "#11323e"
 		},
 		"deepSeaDark": {
 			"background": "#0a1f2d",
@@ -200,7 +200,7 @@
 		},
 		"aquaDark": {
 			"background": "#062f38",
-			"foreground": "#dbe8ed"
+			"foreground": "#dae8ed"
 		}
 	}
 }

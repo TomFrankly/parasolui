@@ -4,22 +4,34 @@
 	// with the shared menu look (menu.variants.ts, [data-parasol-menu] tokens). Used by the
 	// dropdowns that search or pick several (RevDropdownSelect with many options, the legacy
 	// Select's searchable, creatable and multiple modes). Docs: docs/shadcn.md.
+	//
+	// `trigger="select"` draws the kit Select's own trigger (the same classes, chevron and sizes), so
+	// a dropdown that searches looks exactly like one that doesn't. It shows `triggerText`, or the
+	// chosen rows' labels, or `placeholder` in the placeholder's color; `triggerProps` puts an
+	// aria-label, an id or a test id on it.
+	//
+	//   <Combobox trigger="select" search placeholder="Pick a country" triggerProps={{ "aria-label": "Country" }} {items} … />
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { popupBoundary } from "../../portal.js";
 	import type { Snippet } from "svelte";
-	import { tick } from "svelte";
-	import { listFade, revealRow } from "../../list-fade";
+	import { flushSync, tick, untrack } from "svelte";
+	import { listEdge, listFade, revealRow } from "../../list-fade";
+	import { revealSpan } from "../../virtual";
 	import { cn } from "../../utils.js";
 	import { kitRoom } from "../../kitRoom.js";
 	import { paperMenu } from "../../paper-menus";
 	import { pointerIntent } from "../../pointer-intent";
+	import { waitsForTap } from "../../search-focus";
 	import { searchScrollsToTop } from "../../search-scroll";
 	import { focusBeside } from "../../restore-focus";
 	import { clickAway } from "../../click-away";
+	import { onlyOwnClicks } from "../../openMenu.js";
+	import { phoneSheet } from "../../phone-sheet";
 	import ParasolIcon from "../../icon.svelte";
 	import { shellTooltip } from "../../desktop/shellTooltip.svelte";
 	import { Button } from "../button/index.js";
-	import PopoverPortal from "../popover/popover-portal.svelte";
+	import LatePortal from "../../LatePortal.svelte";
+	import { selectTriggerClass } from "../select/trigger.variants.js";
 	import {
 		menuIndicatorClass,
 		type MenuWidthProps,
@@ -38,6 +50,7 @@
 	} from "../menu/menu.variants.js";
 	import { listKeyMove, moveIndex } from "../../listbox-combobox";
 	import { nextComboboxIndex, typeaheadIndex } from "./combobox.keys.js";
+	import { ALL, GAP_KEYS, LONG, measureAs, OVERSCAN, partsOf, widestLabels, type Measure, type Near } from "./long-list.js";
 
 	type Side = "top" | "right" | "bottom" | "left";
 	type Align = "start" | "center" | "end";
@@ -66,7 +79,12 @@
 		wide = false,
 		style,
 		trigger,
+		triggerText,
+		placeholder = "Select an option",
+		size = "default",
+		triggerProps,
 		item: itemSnippet,
+		evenRows = false,
 		top,
 		footer,
 		onOpenChange,
@@ -120,9 +138,23 @@
 		 * code (`open`) next to `customAnchor`; a click on the anchor then doesn't count as an
 		 * outside click, so the anchor's own toggle works.
 		 */
-		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
+		trigger?: Snippet<[{ props: Record<string, unknown> }]> | "select";
+		/** With `trigger="select"`: the text it shows. Default: the chosen rows' labels, joined. */
+		triggerText?: string;
+		/** With `trigger="select"`: shown, in the placeholder's color, while nothing is chosen. Default: 'Select an option'. */
+		placeholder?: string;
+		/** With `trigger="select"`: its height, as Select.Trigger's: 'default' (32px) or 'sm' (28px). */
+		size?: "sm" | "default";
+		/** With `trigger="select"`: attributes for its button (`aria-labelledby`, `aria-label`, `id`, `disabled`, `class`, `data-testid`). An `aria-labelledby` gets the shown value added, so the name says it too. */
+		triggerProps?: Record<string, unknown>;
 		/** One row's content (default: its label). */
 		item?: Snippet<[T, { selected: boolean; highlighted: boolean }]>;
+		/**
+		 * With `item`: every row is one line, and only its label makes it wider (an icon before the label,
+		 * say). A list of more than 150 options then draws the ones near its scroll position, as it does
+		 * with its own rows. Without this, a list with `item` draws them all. Default: false.
+		 */
+		evenRows?: boolean;
 		/** Above the search field (a list title). */
 		top?: Snippet;
 		/** Below the list, inside the surface (e.g. a create row the caller handles). */
@@ -140,21 +172,38 @@
 	// Inside a DesktopShell, flip and shift against the shell, not only the window.
 	const shellBoundary = popupBoundary();
 
+	// What the select-style trigger shows. While a search filters `items` the chosen rows may be
+	// out of them: the trigger keeps what it showed before the search.
+	let chosenBefore = "";
+	const chosenText = $derived.by(() => {
+		if (triggerText !== undefined) return triggerText;
+		if (query.trim()) return chosenBefore;
+		chosenBefore = items.filter((row) => !header(row) && selected(row)).map(label).join(", ");
+		return chosenBefore;
+	});
+
 	const uid = $props.id();
 	const listId = `${uid}-list`;
 	const optionId = (index: number) => `${uid}-opt-${index}`;
 
 	let highlighted = $state(-1);
+	/** The highlighted index as one flag a row, so moving it wakes the row it left and the one it reached, not all of them. */
+	const lit: Record<number, boolean> = $state({});
 
 	function highlight(index: number, how: "keys" | "pointer" | "list") {
 		if (index === highlighted && how !== "list") return;
-		highlighted = index;
+		if (index !== highlighted) {
+			lit[highlighted] = false;
+			lit[index] = true;
+			highlighted = index;
+		}
 		onHighlight?.(index >= 0 ? (items[index] ?? null) : null, how);
 		if (how === "keys" && index >= items.length - 5) onListEnd?.();
 	}
 
 	function onListScroll() {
 		if (listEl && listEl.scrollTop + listEl.clientHeight > listEl.scrollHeight - 200) onListEnd?.();
+		look();
 	}
 	let listEl: HTMLElement | null = $state(null);
 	let inputEl: HTMLInputElement | null = $state(null);
@@ -178,6 +227,90 @@
 		});
 		return out;
 	});
+
+	/** The options in all the sections: each says which of them it is, as a browser counts them in a whole list. */
+	const optionCount = $derived(sections.reduce((n, section) => n + section.rows.length, 0));
+
+	// A long list draws the options near its scroll position and the highlighted one, with gaps for
+	// the rest. Only with rows that are all one line, and as wide as their labels: the kit's own, or
+	// an app's that says so (`evenRows`).
+	const long = $derived((!itemSnippet || evenRows) && items.length > LONG);
+	let near = $state.raw<Near>({ from: 0, to: 2 * OVERSCAN });
+	/** An option's height, px, until one is measured. */
+	let rowH = $state(28);
+	/** Each header's height, px, in the order of `sections` (0 for the rows before the first). */
+	let headerH = $state.raw<number[]>([]);
+	/** How far down the list each section's first option is. */
+	const tops = $derived.by(() => {
+		let at = 0;
+		return sections.map((section, i) => {
+			const top = at + (section.header < 0 ? 0 : (headerH[i] ?? rowH));
+			at = top + section.rows.length * rowH;
+			return top;
+		});
+	});
+	/** The highlighted option when it's out of the part drawn near the scroll position: it's drawn too, for `aria-activedescendant`. */
+	const far = $derived.by(() => {
+		if (!long || highlighted < 0) return -1;
+		const at = sections.findLastIndex((section) => section.rows.length > 0 && section.rows[0] <= highlighted);
+		if (at < 0) return -1;
+		const top = tops[at] + (highlighted - sections[at].rows[0]) * rowH;
+		return top + rowH > near.from && top < near.to ? -1 : highlighted;
+	});
+	let holdEl: HTMLElement | null = $state(null);
+
+	/** Draws what's near the scroll position, once that's half the overscan from where it was. */
+	function look() {
+		if (!long || !listEl) return;
+		const { scrollTop, clientHeight } = listEl;
+		const bottom = scrollTop + clientHeight;
+		if (Math.max(0, scrollTop - OVERSCAN / 2) >= near.from && bottom + OVERSCAN / 2 <= near.to) return;
+		near = { from: Math.max(0, scrollTop - OVERSCAN), to: bottom + OVERSCAN };
+	}
+	function measure() {
+		const height = (el: Element | null | undefined) => (el ? parseFloat(getComputedStyle(el).height) || 0 : 0);
+		rowH = height(holdEl?.firstElementChild) || rowH;
+		const headers = sections.map((section) => (section.header < 0 ? 0 : height(document.getElementById(headerId(section.header)))));
+		if (headers.some((h, i) => h !== headerH[i])) headerH = headers;
+		look();
+	}
+	let measureText = $state.raw<Measure | null>(null);
+	const charWidths = new Map<string, number>();
+	/** The rows that make a long list as wide as if it drew every option. Always of the rows there are now: `label` may know no others. */
+	const widest = $derived.by(() => {
+		if (!long) return [];
+		const options = items.filter((row) => !header(row));
+		return measureText ? widestLabels(options.map(label), measureText, charWidths).map((at) => options[at]) : options.slice(0, 1);
+	});
+	$effect(() => {
+		if (!long || !holdEl) return;
+		void widest;
+		untrack(() => {
+			measureText ??= measureAs(holdEl!.querySelector("[data-slot=menu-item-text]") ?? holdEl!);
+			measure();
+		});
+	});
+	/** On a row that only holds the width: it can't be found by an id or a test id. */
+	const unnamed = (row: T) => (el: HTMLElement) => {
+		void row;
+		el.querySelectorAll("[id], [data-testid]").forEach((e) => (e.removeAttribute("id"), e.removeAttribute("data-testid")));
+	};
+	/** On the list and on one option while the list is long: a new size of either is measured. */
+	const resized = (el: HTMLElement) => {
+		if (typeof ResizeObserver === "undefined") return;
+		const sizes = new ResizeObserver(() => {
+			const at = listEl?.scrollTop;
+			const [was, headers] = [rowH, headerH];
+			measure();
+			if (!listEl || at === undefined || (rowH === was && headerH === headers)) return;
+			// The gaps take their new heights without moving the list, as if every option was in it.
+			flushSync();
+			listEl.scrollTop = at;
+			look();
+		});
+		sizes.observe(el);
+		return () => sizes.disconnect();
+	};
 
 	const selectable = (index: number) => {
 		const row = items[index];
@@ -211,7 +344,26 @@
 
 	function scrollToHighlighted() {
 		if (highlighted < 0) return;
-		revealRow(listEl, listEl?.querySelector(`#${CSS.escape(optionId(highlighted))}`), '[role="option"]');
+		const row = listEl?.querySelector<HTMLElement>(`#${CSS.escape(optionId(highlighted))}`);
+		if (!long) return revealRow(listEl, row, '[role="option"]');
+		if (!listEl || !row) return;
+		// As revealRow does, where the first and last options drawn may not be the list's.
+		if (!row.matches(":hover")) {
+			const options = sections.filter((section) => section.rows.length);
+			if (highlighted === options[0].rows[0]) listEl.scrollTop = 0;
+			else if (highlighted === options.at(-1)!.rows.at(-1)) listEl.scrollTop = listEl.scrollHeight;
+			else {
+				const { scrollTop, clientHeight: viewport } = listEl;
+				const box = listEl.getBoundingClientRect();
+				const at = row.getBoundingClientRect();
+				const toLayout = box.height > 0 ? listEl.offsetHeight / box.height : 1;
+				const top = scrollTop + (at.top - box.top) * toLayout;
+				const bottom = scrollTop + (at.bottom - box.top) * toLayout;
+				const to = revealSpan({ top, bottom, scrollTop, viewport, fade: listEdge(listEl), max: listEl.scrollHeight - viewport });
+				if (to !== null) listEl.scrollTop = to;
+			}
+		}
+		look();
 	}
 
 	function choose(index: number) {
@@ -317,14 +469,32 @@
 </script>
 
 <PopoverPrimitive.Root bind:open={() => open, (next) => setOpen(next)}>
-	{#if trigger}
+	{#if trigger === "select"}
+		<PopoverPrimitive.Trigger>
+			{#snippet child({ props })}
+				<button
+					type="button"
+					{...triggerProps}
+					{...props}
+					data-slot="combobox-trigger"
+					data-size={size}
+					data-placeholder={chosenText ? undefined : ""}
+					aria-labelledby={triggerProps?.["aria-labelledby"] ? `${triggerProps["aria-labelledby"]} ${uid}-value` : undefined}
+					class={cn(selectTriggerClass, triggerProps?.class as string | undefined)}
+				>
+					<span id="{uid}-value" data-slot="select-value">{chosenText || placeholder}</span>
+					<ParasolIcon name="lucide:chevron-down" class="text-muted-foreground size-4 pointer-events-none" />
+				</button>
+			{/snippet}
+		</PopoverPrimitive.Trigger>
+	{:else if trigger}
 		<PopoverPrimitive.Trigger>
 			{#snippet child({ props })}
 				{@render trigger({ props })}
 			{/snippet}
 		</PopoverPrimitive.Trigger>
 	{/if}
-	<PopoverPortal>
+	<LatePortal drawn={open}>
 		<PopoverPrimitive.Content
 			data-slot="combobox-content"
 			collisionBoundary={shellBoundary()}
@@ -362,7 +532,8 @@
 			}}
 			onOpenAutoFocus={(event) => {
 				event.preventDefault();
-				(inputEl ?? listEl)?.focus({ preventScroll: true });
+				// Under a finger it opens on its options: the search waits for a tap.
+				(waitsForTap(inputEl) ? listEl : (inputEl ?? listEl))?.focus({ preventScroll: true });
 			}}
 			class={cn(
 				menuMotionClass,
@@ -376,6 +547,8 @@
 			{@attach paperMenu(() => customAnchor)}
 			{@attach clickAway(() => setOpen(false))}
 			{@attach holdWidth}
+			{@attach onlyOwnClicks}
+			{@attach phoneSheet({ close: () => setOpen(false) })}
 		>
 			{#if top}<div class={menuPartClass}>{@render top()}</div>{/if}
 			{#if search}
@@ -439,53 +612,61 @@
 				{@attach pointerIntent()}
 				{@attach searchScrollsToTop(query)}
 				{@attach listFade()}
+				{@attach long && resized}
 			>
-				{#snippet optionRow(index: number)}
-					{@const row = items[index]}
-					{@const isSelected = selected(row)}
-					{@const isHighlighted = index === highlighted}
-					<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
-					<!-- svelte-ignore a11y_click_events_have_key_events -->
-					<div
-						id={optionId(index)}
-						role="option"
-						tabindex="-1"
-						aria-selected={isSelected}
-						aria-disabled={disabled(row) || undefined}
-						data-slot="combobox-item"
-						data-highlighted={isHighlighted ? "" : undefined}
-						data-disabled={disabled(row) ? "" : undefined}
-						data-selected={isSelected ? "" : undefined}
-						class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
-						onpointermove={() => {
-							if (selectable(index)) highlight(index, "pointer");
-						}}
-						onpointerdown={(event) => event.preventDefault()}
-						onclick={() => choose(index)}
-					>
-						<span class={menuIndicatorClass}>
-							{#if isSelected}<ParasolIcon name="lucide:check" />{/if}
-						</span>
-						<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
-							{#if itemSnippet}
-								{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
-							{:else}
-								<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
-							{/if}
-						</span>
-					</div>
+				{#snippet options(rows: number[], section: number)}
+					{@const heads = section + (sections[0].header < 0 ? 0 : 1)}
+					{@const { parts, gaps } = partsOf(rows.length, long ? tops[section] : 0, rowH, long ? near : ALL, far < 0 ? -1 : rows.indexOf(far))}
+					{#each parts as at (at < 0 ? GAP_KEYS[-at - 1] : key(items[rows[at]]))}
+						{#if at < 0}
+							<div role="presentation" class="[overflow-anchor:none]" style:height="{gaps[-at - 1]}px"></div>
+						{:else}
+							{@const index = rows[at]}
+							{@const row = items[index]}
+							{@const isSelected = selected(row)}
+							{@const isHighlighted = lit[index] === true}
+							<!-- Keys are handled on the list (aria-activedescendant); rows take the pointer. -->
+							<!-- svelte-ignore a11y_click_events_have_key_events -->
+							<div
+								id={optionId(index)}
+								role="option"
+								tabindex="-1"
+								aria-selected={isSelected}
+								aria-disabled={disabled(row) || undefined}
+								aria-setsize={long ? optionCount : undefined}
+								aria-posinset={long ? index - heads + 1 : undefined}
+								data-slot="combobox-item"
+								data-highlighted={isHighlighted ? "" : undefined}
+								data-disabled={disabled(row) ? "" : undefined}
+								data-selected={isSelected ? "" : undefined}
+								class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)}
+								onpointermove={() => {
+									if (selectable(index)) highlight(index, "pointer");
+								}}
+								onpointerdown={(event) => event.preventDefault()}
+								onclick={() => choose(index)}
+							>
+								<span class={menuIndicatorClass}>
+									{#if isSelected}<ParasolIcon name="lucide:check" />{/if}
+								</span>
+								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
+									{#if itemSnippet}
+										{@render itemSnippet(row, { selected: isSelected, highlighted: isHighlighted })}
+									{:else}
+										<span class="truncate" data-slot="menu-item-text" {@attach shellTooltip({ text: label(row), truncated: true })}>{label(row)}</span>
+									{/if}
+								</span>
+							</div>
+						{/if}
+					{/each}
 				{/snippet}
-				{#each sections as section (section.header < 0 ? "" : key(items[section.header]))}
+				{#each sections as section, i (section.header < 0 ? "" : key(items[section.header]))}
 					{#if section.header < 0}
-						{#each section.rows as index (key(items[index]))}
-							{@render optionRow(index)}
-						{/each}
+						{@render options(section.rows, i)}
 					{:else}
 						<div role="group" aria-labelledby={headerId(section.header)}>
 							<div id={headerId(section.header)} role="presentation" class={menuLabelClass}>{label(items[section.header])}</div>
-							{#each section.rows as index (key(items[index]))}
-								{@render optionRow(index)}
-							{/each}
+							{@render options(section.rows, i)}
 						</div>
 					{/if}
 				{:else}
@@ -493,8 +674,25 @@
 						{emptyText}
 					</div>
 				{/each}
+				{#if long}
+					<!-- As tall as nothing: these hold the list's width, and an option's height is read from them. -->
+					<div bind:this={holdEl} aria-hidden="true" class="invisible h-0 overflow-hidden">
+						{#each widest as row, i (i)}
+							<div class={cn(menuItemClass, menuOptionTextClass, menuIndicatorPadClass)} {@attach i === 0 && resized} {@attach unnamed(row)}>
+								<span class={menuIndicatorClass}></span>
+								<span class="flex min-w-0 flex-1 items-center gap-(--parasol-menu-item-gap)">
+									{#if itemSnippet}
+										{@render itemSnippet(row, { selected: false, highlighted: false })}
+									{:else}
+										<span class="truncate" data-slot="menu-item-text">{label(row)}</span>
+									{/if}
+								</span>
+							</div>
+						{/each}
+					</div>
+				{/if}
 			</div>
 			{#if footer}<div class={menuPartClass}>{@render footer()}</div>{/if}
 		</PopoverPrimitive.Content>
-	</PopoverPortal>
+	</LatePortal>
 </PopoverPrimitive.Root>

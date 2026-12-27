@@ -168,12 +168,15 @@
 		onEditorBox(pm.scrollHeight + chrome, min)
 	}
 
+	/** The formula last given to the sheet, and the document it was read from. */
+	let emitted: { doc: EditorView['state']['doc']; formula: FormulaDocument } | null = null
+
 	function emit() {
 		if (!view) return
-		const doc = formulaDocumentFromDoc(view.state.doc)
-		const mapped = mapFormulaDoc(view.state.doc)
-		const caret = sourceIndexFromPm(mapped, view.state.selection.from)
-		onChange(doc, caret)
+		const { doc, selection } = view.state
+		// Moving the caret leaves the formula as it was: the same document says so.
+		if (emitted?.doc !== doc) emitted = { doc, formula: formulaDocumentFromDoc(doc) }
+		onChange(emitted.formula, sourceIndexFromPm(mapFormulaDoc(doc), selection.from))
 		queueMicrotask(reportBox)
 	}
 
@@ -271,6 +274,7 @@
 
 	function editorAttributes() {
 		return {
+			class: 'parasol-field-text',
 			role: 'textbox',
 			'aria-multiline': 'true',
 			'aria-label': 'Formula',
@@ -761,7 +765,7 @@
 </script>
 
 <div
-	class="formula-input"
+	class="formula-input parasol-field-text"
 	style:max-height="calc(var(--formula-input-min, 9em) + {extraHeight}px)"
 	bind:this={host}></div>
 
@@ -785,8 +789,10 @@
 		tab-size: 2;
 	}
 
-	.formula-input:hover {
-		border-color: var(--input-hover);
+	@media (hover: hover) {
+		.formula-input:hover {
+			border-color: var(--input-hover);
+		}
 	}
 
 	/* The field look (design rule 8), as the kit's .parasol-field-focus draws it, on a click and a Tab

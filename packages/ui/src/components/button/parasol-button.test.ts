@@ -98,6 +98,21 @@ describe('toggle buttons do not move on press', () => {
 	})
 })
 
+// A button that opens a menu or popover (aria-haspopup: a dropdown, a ⋯, a picker) opens on the
+// press, so no press shrinks, sinks or nudges it while its menu opens.
+describe('menu triggers do not move on press', () => {
+	it('every theme and tactility press skips aria-haspopup', () => {
+		for (const f of ['../../../styles/tact.css', '../../../flourishes/press-scale.css']) {
+			const css = readFileSync(resolve(__dirname, f), 'utf8')
+			for (const rule of css.match(/[^{}]*:active[^{]*\{[^}]*(translate|scale):(?!\s*none)[^}]*\}/g) ?? []) {
+				const sel = rule.slice(0, rule.indexOf('{'))
+				if (/motion='reduced'|row|menu-item|select-item/.test(sel)) continue
+				expect(sel, `${f}: ${sel.trim()}`).toContain('aria-haspopup')
+			}
+		}
+	})
+})
+
 // A row or heading drawn as a button (a group's heading, a full-width New row,
 // data-parasol-row-button) isn't button-shaped, so no press shrinks, sinks or nudges it.
 describe('full-width rows do not move on press', () => {

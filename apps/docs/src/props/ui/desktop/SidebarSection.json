@@ -23,6 +23,30 @@
 			"description": "Leaves the whole section out of a rail (a long list of rows without icons)."
 		},
 		{
+			"name": "collapsible",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"description": "The label folds the section away and back (a chevron after it on hover). False leaves a plain heading."
+		},
+		{
+			"name": "open",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "true",
+			"bindable": true,
+			"description": "Whether the section's rows show; bind it to keep it across visits."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "Buttons at the heading's end (a ⋯ menu, icon-xs): shown on hover, on focus and while their menu is open; always on a touch screen. Not in a rail."
+		},
+		{
 			"name": "children",
 			"kind": "snippet",
 			"type": "Snippet",

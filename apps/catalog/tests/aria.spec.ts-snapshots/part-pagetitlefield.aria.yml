@@ -1,0 +1,5 @@
+- main:
+  - textbox "Subject": Spring sale starts Monday
+  - textbox "Preview text"
+  - textbox "Message":
+    - paragraph: /Everything in the shop is \d+% off for a week\./

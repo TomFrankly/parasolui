@@ -8,7 +8,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import { flushSync } from 'svelte'
 import ViewHost from '../ViewHost.svelte'
-import OptionsDialog from '../OptionsDialog.svelte'
 import { MemorySource } from '../sources/memory.svelte'
 import { ViewModel } from '../view-model.svelte'
 import { choiceArgs, defaultValues, makeView, onePerRule, pageQueryOf, runQuery, scopeFixes, setRefResolver, TYPES, type Field, type FilterItem, type RefResolver, type Value } from '../core'
@@ -216,6 +215,33 @@ describe('the value pickers', () => {
 		expect(view.filters[0]).toMatchObject({ value: 'p:2' })
 	})
 
+	it('a ref rule’s list has what’s there as it opens: a thing deleted since isn’t in it', async () => {
+		const names: Record<string, string> = { 'p:1': 'Website', 'p:2': 'App' }
+		setRefResolver({ resolve: (id) => (names[id] ? { name: names[id], kind: 'p' } : null), groupList: () => Object.keys(names) })
+		const view = $state(makeView(FIELDS, { filters: [{ id: 'g', match: 'all', rules: [{ id: 'r', field: 'project', op: 'is', value: null }] }] }))
+		render(ViewHost, { source: src(), view })
+		await fireEvent.click(screen.getByTestId('panel-filter'))
+		await fireEvent.click(screen.getByTestId('filter-chip-group'))
+		const card = await screen.findByTestId('filter-rule')
+		delete names['p:1']
+		names['p:3'] = 'Ops'
+		await fireEvent.click(within(card).getByTestId('filter-choice'))
+		await vi.waitFor(() => expect(screen.getAllByRole('option').map((o) => o.textContent?.trim())).toEqual(['App', 'Ops']))
+	})
+
+	it('a ref rule asks for its things again at each pick, as an app adds and renames them without a word', async () => {
+		const names: Record<string, string> = { 'p:1': 'Website', 'p:2': 'App' }
+		setRefResolver({ resolve: (id) => (names[id] ? { name: names[id], kind: 'p' } : null), groupList: () => Object.keys(names) })
+		const { editor } = await chip(null, 'project')
+		const listed = () => within(within(editor).getByRole('listbox')).getAllByRole('option').map((o) => o.textContent?.trim())
+		expect(listed()).toEqual(['Website', 'App'])
+		names['p:1'] = 'Site'
+		names['p:3'] = 'Ops'
+		await fireEvent.click(option(editor, 'App'))
+		flushSync()
+		expect(listed()).toEqual(['Site', 'App', 'Ops'])
+	})
+
 	it('a picture is offered among the properties to filter by', async () => {
 		const view = $state(makeView(FIELDS))
 		render(ViewHost, { source: src(), view })
@@ -224,53 +250,5 @@ describe('the value pickers', () => {
 		expect(await screen.findByTestId('filter-pick-cover')).toHaveTextContent('Cover')
 		await fireEvent.click(screen.getByTestId('filter-pick-cover').closest('[role="option"]')!)
 		await waitFor(() => expect(view.filters[0]).toMatchObject({ field: 'cover', op: 'empty' }))
-	})
-})
-
-describe('the options editor', () => {
-	function open() {
-		const s = src()
-		const vm = new ViewModel(s, makeView(FIELDS))
-		render(OptionsDialog, { vm })
-		vm.optionsFor = 'tags'
-		flushSync()
-		return { s, vm, dialog: screen.getByTestId('options-dialog') }
-	}
-
-	it('shows options in no group first, then each group with its options', () => {
-		const { dialog } = open()
-		expect(within(dialog).getAllByTestId('group-name').map((i) => (i as HTMLInputElement).value)).toEqual(['Front end'])
-		expect(within(dialog).getAllByTestId('option-name').map((i) => (i as HTMLInputElement).value)).toEqual(['Database', 'UI', 'CSS'])
-	})
-
-	it('sets the default option, adds a group, moves an option into it and saves them in that order', async () => {
-		const { s, dialog } = open()
-		await fireEvent.click(within(dialog).getByTestId('options-default'))
-		flushSync()
-		await fireEvent.click(within(await screen.findByRole('listbox', { name: 'Default option', hidden: true })).getAllByRole('option', { hidden: true }).find((o) => o.textContent?.includes('CSS'))!)
-		flushSync()
-		expect(within(dialog).getByTestId('option-default-badge')).toBeInTheDocument()
-		await fireEvent.click(within(dialog).getByTestId('group-add'))
-		flushSync()
-		const names = within(dialog).getAllByTestId('group-name') as HTMLInputElement[]
-		await fireEvent.input(names[1], { target: { value: 'Back end' } })
-		// Database (in no group) moves to Back end.
-		await fireEvent.click(within(dialog).getAllByTestId('option-group')[0])
-		await fireEvent.click(within(await screen.findByRole('listbox', { name: 'Groups', hidden: true })).getAllByRole('option', { hidden: true }).find((o) => o.textContent?.includes('Back end'))!)
-		flushSync()
-		await fireEvent.click(within(dialog).getByTestId('options-save'))
-		const f = s.fields.find((x) => x.id === 'tags')!
-		expect(f.defaultOption).toBe('css')
-		expect(f.optionGroups!.map((g) => g.label)).toEqual(['Front end', 'Back end'])
-		expect(f.options!.map((o) => `${o.label}:${f.optionGroups!.find((g) => g.id === o.group)?.label ?? '-'}`)).toEqual(['UI:Front end', 'CSS:Front end', 'Database:Back end'])
-	})
-
-	it('removing a group keeps its options, in no group', async () => {
-		const { s, dialog } = open()
-		await fireEvent.click(within(dialog).getByTestId('group-remove'))
-		await fireEvent.click(within(dialog).getByTestId('options-save'))
-		const f = s.fields.find((x) => x.id === 'tags')!
-		expect(f.optionGroups).toBeUndefined()
-		expect(f.options!.map((o) => o.group)).toEqual([undefined, undefined, undefined])
 	})
 })

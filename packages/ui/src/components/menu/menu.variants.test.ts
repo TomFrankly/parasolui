@@ -28,9 +28,11 @@ describe('menu rows nest in their menu', () => {
 		expect(kit).toMatch(/--parasol-menu-item-radius:\s*max\(0px, calc\(var\(--parasol-menu-radius\) - var\(--parasol-menu-item-inset\)\)\)/)
 	})
 
-	it('starts rows and headings at --parasol-menu-lead, set for the whole menu once a row has a leading icon', () => {
+	it('starts rows at --parasol-menu-lead, set for the whole menu once a row has a leading icon, and headings at the leading edge', () => {
 		expect(menuItemClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-item-px))]')
-		expect(menuLabelClass).toContain('ps-[var(--parasol-menu-lead,var(--parasol-menu-label-px))]')
+		expect(menuLabelClass).toContain('px-(--parasol-menu-label-px)')
+		expect(menuLabelClass).not.toContain('--parasol-menu-lead')
+		expect(menuLabelClass).toContain('data-inset:ps-(--parasol-menu-text-start)')
 		expect(menuInsetClass).toBe('data-inset:[--parasol-menu-lead:var(--parasol-menu-text-start)]')
 		expect(app).toMatch(/\[role='menu'\]:has\([^{]*svg:first-child:not\(\[data-menu-trailing\]\)/)
 	})

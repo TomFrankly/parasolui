@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pointerFree } from './views-helpers'
 
 // The page editor's block grip (rule 81's example, alone): drag a block by its grip, open the
 // grip's menu (a click or ⌘/) and act on the block, and drag a box selection by one of its grips.
@@ -14,6 +15,7 @@ async function open(page: Page) {
 
 /** Hovers a block and returns its grip's middle. */
 async function gripOf(page: Page, text: string) {
+	await pointerFree(page)
 	const box = (await block(page, text).boundingBox())!
 	await page.mouse.move(box.x + 8, box.y + box.height / 2)
 	const grip = page.getByTestId('block-grip')
@@ -154,6 +156,31 @@ test('the grip shows quickly on hover and beside the caret block', async ({ page
 	await page.mouse.move(box.x + 8, box.y + box.height / 2)
 	await expect.poll(async () => Math.abs((await grip.boundingBox())!.y + 10 - (box.y + box.height / 2)), { intervals: [16] }).toBeLessThan(6)
 	expect(Date.now() - t0).toBeLessThan(300)
+})
+
+test('every kind of block has its grip at one x: a page block’s fill reaching into the gutter doesn’t move it', async ({ page }) => {
+	await page.goto('/#/solo/part:pageeditor')
+	const doc = page.locator('.pm-doc')
+	await expect(doc.locator('> .pm-page')).toBeVisible()
+	const grip = page.getByTestId('block-grip')
+	const seen: Record<string, number> = {}
+	for (const el of await doc.locator('> *').all()) {
+		const box = (await el.boundingBox())!
+		const kind = await el.evaluate((e) => (e.classList.contains('pm-page') ? 'page' : (e.className.match(/pm-[a-z-]+/)?.[0] ?? e.tagName.toLowerCase())))
+		await page.mouse.move(box.x + 4, box.y + Math.min(box.height / 2, 10))
+		// Beside this block, level with its first line.
+		await expect.poll(async () => (await grip.boundingBox())!.y).toBeGreaterThan(box.y - 8)
+		expect((await grip.boundingBox())!.y).toBeLessThan(box.y + Math.min(box.height, 40))
+		const x = Math.round((await grip.boundingBox())!.x)
+		seen[kind] ??= x
+	}
+	expect(Object.keys(seen)).toEqual(expect.arrayContaining(['p', 'page', 'pm-directive', 'h2']))
+	// One x for all of them.
+	expect(new Set(Object.values(seen)), JSON.stringify(seen)).toHaveProperty('size', 1)
+	// And the page block's title starts where a paragraph's text does.
+	const pageText = (await doc.locator('> .pm-page .pm-page-icon').boundingBox())!.x
+	const paraText = (await doc.locator('> p').first().boundingBox())!.x
+	expect(Math.round(pageText)).toBe(Math.round(paraText))
 })
 
 // Paste fitting, the nested-list clipboard, box select + Delete, the + insert line.
@@ -365,4 +392,17 @@ test('Hemingway mode moves a page’s title down with the text: the title-to-tex
 			return Math.abs(caret - (p.y + p.height * 0.4))
 		})
 		.toBeLessThan(16)
+})
+
+test('closing a picture’s menu gives focus back to its own button, not the first picture’s', async ({ page }) => {
+	await page.goto('/#/solo/part:pictureview')
+	const buttons = page.getByTestId('picture-bar-more')
+	await expect(buttons).toHaveCount(2)
+	for (const i of [0, 1]) {
+		await buttons.nth(i).click()
+		await expect(page.getByRole('menu')).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.getByRole('menu')).toHaveCount(0)
+		await expect(buttons.nth(i)).toBeFocused()
+	}
 })

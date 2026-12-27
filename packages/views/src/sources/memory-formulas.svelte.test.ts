@@ -1,7 +1,8 @@
 // A source's formula runner (MemorySourceOptions.formulas): the app passes in a formula language, and
 // formula cells come from it with its errors. Without one, `{Field}` templates work as before.
 import '@testing-library/jest-dom/vitest'
-import { afterEach, describe, expect, it } from 'vitest'
+import { flushSync } from 'svelte'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { MemorySource, type MemoryRow } from './memory.svelte'
 import CellValue from '../parts/CellValue.svelte'
@@ -58,5 +59,108 @@ describe('CellValue error', () => {
 		const el = getByTestId('formula-error')
 		expect(el).toHaveTextContent('Not a number.')
 		expect(el).toHaveAttribute('role', 'note')
+	})
+
+	describe('a formula that reads something outside the source', () => {
+		let rate = 2
+		const rated: FormulaRunner = { run: (_field, _fields, read) => ({ value: Number(read('n')) * rate }) }
+
+		for (const raw of [true, false]) {
+			it(`recalculate() works it out again, and keeps the rows and the undo steps (${raw ? 'raw' : 'deep'})`, () => {
+				rate = 2
+				const s = new MemorySource(fields(), rows(), { formulas: rated, raw })
+				s.write([{ row: 'a', field: 'n', value: 5 }])
+				const events = vi.fn()
+				s.subscribe(events)
+				const seen: unknown[] = []
+				const stop = $effect.root(() => {
+					$effect(() => void seen.push([s.cell('a', 'calc').value, ...s.column!('calc')]))
+				})
+				flushSync()
+				const data = s.data
+				rate = 3
+				expect(s.column!('calc')).toEqual([10])
+				s.recalculate()
+				flushSync()
+				expect(seen).toEqual([[10, 10], [15, 15]])
+				expect(s.data).toBe(data)
+				expect(events).not.toHaveBeenCalled()
+				s.undo()
+				expect([s.cell('a', 'n').value, s.cell('a', 'calc').value]).toEqual([4, 12])
+				stop()
+			})
+		}
+
+		it('recalculate({ fields, rows }) works out only those, and ends as working out everything does', () => {
+			let seed = 11
+			const rnd = (m: number) => ((seed = (seed * 16807) % 2147483647), seed % m)
+			const FIELDS: Field[] = [
+				{ id: 'n', name: 'N', type: 'number', primary: true },
+				...['a', 'b', 'c', 'd'].map((id): Field => ({ id, name: id, type: 'number', readOnly: true, formula: id })),
+			]
+			const ids = Array.from({ length: 200 }, (_, i) => `r${i}`)
+			const rates = { a: ids.map((_, i) => i), b: ids.map(() => 1) }
+			let ran = 0
+			// `a` and `b` read rates outside; `c` reads `a`; `d` reads neither. Row by row, by the row's own `n`.
+			const runner: FormulaRunner = {
+				run(f, _fields, read) {
+					ran++
+					const n = Number(read('n'))
+					return { value: f.id === 'a' || f.id === 'b' ? rates[f.id][n] * 10 : f.id === 'c' ? Number(read('a')) + 1 : n }
+				},
+			}
+			const make = () => new MemorySource(FIELDS, ids.map((id, i) => ({ id, values: { n: i } })), { formulas: runner })
+			const s = make()
+			const shown = ids.slice(0, 20)
+			const drawn = new Map<string, unknown>()
+			const stop = $effect.root(() => {
+				for (const f of ['a', 'b', 'c', 'd']) {
+					if (f !== 'b') $effect(() => void drawn.set(f, s.column(f).join()))
+					for (const id of shown) $effect(() => void drawn.set(`${id} ${f}`, s.cell(id, f).value))
+				}
+			})
+			flushSync()
+			for (let step = 0; step < 60; step++) {
+				const of = rnd(2) ? 'a' : 'b'
+				const rows = Array.from({ length: 1 + rnd(3) }, () => rnd(ids.length))
+				const whole = rnd(4) === 0
+				for (const i of whole ? ids.keys() : rows) rates[of][i] = step + i
+				const named = { ...(rnd(3) ? { fields: [of] } : {}), ...(whole ? {} : { rows: s.data.filter((r) => rows.includes(Number(r.values.n))).map((r) => r.id) }) }
+				s.recalculate(whole && !named.fields ? undefined : named)
+				if (rnd(5) === 0) s.write([{ row: ids[rnd(200)], field: 'n', value: rnd(200) }])
+				flushSync()
+				const plain = make()
+				plain.load(s.data.map((r) => ({ id: r.id, values: { ...r.values } })))
+				for (const f of ['a', 'b', 'c', 'd']) {
+					expect(s.column(f)).toEqual(plain.column(f))
+					if (f !== 'b') expect(drawn.get(f)).toBe(plain.column(f).join())
+					for (const id of shown) expect(drawn.get(`${id} ${f}`)).toBe(plain.cell(id, f).value)
+				}
+			}
+			ran = 0
+			s.recalculate({ rows: ['r3'] })
+			flushSync()
+			// Row 3's four cells and its place in the three columns shown (`c` runs `a` as well).
+			expect(ran).toBeLessThan(12)
+			stop()
+		})
+
+		it('can be called from an effect that reads what changed', () => {
+			let from = $state(2)
+			const s = new MemorySource(fields(), rows(), { formulas: rated })
+			let ran = 0
+			const stop = $effect.root(() => {
+				$effect(() => {
+					rate = from
+					ran++
+					s.recalculate()
+				})
+			})
+			flushSync()
+			from = 10
+			flushSync()
+			expect([ran, s.cell('a', 'calc').value]).toEqual([2, 40])
+			stop()
+		})
 	})
 })

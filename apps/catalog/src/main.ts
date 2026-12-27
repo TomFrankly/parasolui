@@ -19,7 +19,7 @@ addEventListener('hashchange', () => solo() !== started && location.reload())
 
 theme.apply()
 // The catalog's sources, for every part that searches: the kit's own gradients first, then the
-// web's. Cleveland asks through the dev server's relay (scripts/relay.mjs); an Unsplash key, once
+// web's. Cleveland asks through the dev server's relay (scripts/relay.mjs); a source's key, once
 // added in the picker, is kept in this browser's key vault.
 setSourceHost({
 	keys: vaultKeyStore(),
@@ -27,19 +27,24 @@ setSourceHost({
 })
 setSources([gradients, commons, cleveland])
 // The icon picker's sources: Lucide from the catalog's own copy (its own chunk, loaded when the
-// picker first shows it), Tabler, every Iconify set and emoji from Iconify's API, then the catalog's
+// picker first shows it), Tabler and every Iconify set from Iconify's API, the kit's emoji, then the catalog's
 // own artworks (thumbnails and pixel art, src/museum-icons.ts), set here so `isPixelArt` knows the pixel art.
 setIconSources([recentIcons, lucideIcons(
 		() => import('@iconify-json/lucide/icons.json'),
 		() => import('@iconify-json/lucide/info.json'),
 	), tablerIcons(), iconifySearch(), emoji(), artworkIcons, pixelArtIcons])
 look.apply()
-// A draft of token edits is previewed over the whole window, so it's in place before the window
-// draws; without one, the draft loads when it's shown.
-if (draftCount()) await import('./draft.svelte')
-const { default: Root } = !started
-	? await import('./App.svelte')
-	: location.hash.startsWith('#/editor-bench')
-		? await import('./EditorBench.svelte')
-		: location.hash.startsWith('#/perf') ? await import('./Perf.svelte') : await import('./Solo.svelte')
-mount(Root, { target: document.getElementById('app')! })
+async function start() {
+	// A draft of token edits is previewed over the whole window, so it's in place before the window
+	// draws; without one, the draft loads when it's shown.
+	if (draftCount()) await import('./draft.svelte')
+	const { default: Root } = !started
+		? await import('./App.svelte')
+		: location.hash.startsWith('#/editor-bench')
+			? await import('./EditorBench.svelte')
+			: location.hash.startsWith('#/perf') ? await import('./Perf.svelte') : await import('./Solo.svelte')
+	mount(Root, { target: document.getElementById('app')! })
+}
+// Never awaited here: in a build, those chunks import from this file's own, which isn't finished while
+// it waits at its top level. Each would wait for the other, and nothing would draw.
+void start()

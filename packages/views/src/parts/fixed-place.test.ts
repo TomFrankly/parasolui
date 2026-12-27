@@ -32,4 +32,9 @@ describe('placeOver', () => {
 	it('keeps the margin at the left and top when the window is smaller than the box', () => {
 		expect(placeOver({ left: 50, top: 50 }, size, { width: 200, height: 200 })).toEqual({ left: 8, top: 8 })
 	})
+	it('stays inside a clipping frame that starts partway down the window (a demo on a page)', () => {
+		const frame = { left: 80, top: 60, width: 900, height: 500 }
+		expect(placeOver({ left: 300, top: 450 }, size, frame)).toEqual({ left: 300, top: 60 + 500 - 8 - 300 })
+		expect(placeOver({ left: 20, top: 20 }, size, frame)).toEqual({ left: 88, top: 68 })
+	})
 })

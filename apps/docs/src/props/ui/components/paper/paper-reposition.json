@@ -1,0 +1,42 @@
+{
+	"file": "packages/ui/src/components/paper/paper-reposition.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/paper",
+			"name": "PaperReposition"
+		}
+	],
+	"props": [
+		{
+			"name": "image",
+			"kind": "prop",
+			"type": "PaperBackground",
+			"required": true,
+			"description": "The desk's picture being repositioned."
+		},
+		{
+			"name": "focus",
+			"kind": "prop",
+			"type": "PaperFocus",
+			"required": false,
+			"bindable": true,
+			"description": "The draft, while it's open: the desk draws it."
+		},
+		{
+			"name": "ondone",
+			"kind": "event",
+			"type": "(saved: boolean) => void",
+			"required": true,
+			"description": "Saved or canceled."
+		},
+		{
+			"name": "data-testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'paper-reposition'",
+			"description": "Test id on its root; its parts get it with a suffix (`-save`). Default: 'paper-reposition'."
+		}
+	],
+	"extends": []
+}

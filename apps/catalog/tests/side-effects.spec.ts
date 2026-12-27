@@ -1,10 +1,11 @@
 /**
- * Global side effects in a real browser: a modal dialog locks the page's scroll, makes the
- * page inert and moves focus, and on close gives back only what it set. Another script's change
- * made while the dialog was open survives the close, and focus goes back to the trigger.
- * Bits UI owns the scroll lock: it is counted and touches only the body styles it manages, but
- * gives those back as it found them at the first lock, so another script's change to overflow or
- * pointer-events made while a dialog is open is lost (a library limit).
+ * Global side effects in a real browser: a modal dialog makes the page inert and moves focus,
+ * and on close gives back only what it set. Another script's change made while the dialog was
+ * open survives the close, and focus goes back to the trigger.
+ * The catalog is a full-window shell (DesktopShell fill="window"), which already holds the page,
+ * so its dialogs leave Bits UI's body scroll lock (overflow and pointer-events on <body>) off
+ * (root-hold.ts): the body's styles never change. Without a shell the lock is Bits UI's, unit
+ * tested in packages/ui/src/root-hold.test.ts.
  * The counting itself (two holds released in either order, releasing twice, nested kept
  * elements) is unit tested in packages/ui/src/inert.test.ts and modalRoom.test.ts.
  */
@@ -34,9 +35,10 @@ test('a dialog gives back the page as it found it, and focus to its trigger', as
 	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', 'part:dialog')
 	const before = await bodyState(page)
 	const trigger = await openDialog(page, 'Rename flow')
-	// The lock (Bits UI's) is applied a tick after opening.
-	await expect.poll(async () => (await bodyState(page)).pointer).toBe('none')
-	expect((await bodyState(page)).inert).toBeGreaterThan(before.inert)
+	await expect.poll(async () => (await bodyState(page)).inert).toBeGreaterThan(before.inert)
+	// The shell holds the page, so the body's scroll lock stays off.
+	const open = await bodyState(page)
+	expect({ overflow: open.overflow, pointer: open.pointer }).toEqual({ overflow: before.overflow, pointer: before.pointer })
 	await page.keyboard.press('Escape')
 	await expect(page.locator(DIALOG)).toHaveCount(0)
 	await expect.poll(() => bodyState(page)).toEqual(before)
@@ -48,7 +50,7 @@ test('what another script set on the page while the dialog was open survives its
 	await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', 'part:dialog')
 	const before = await bodyState(page)
 	await openDialog(page, 'Rename flow')
-	await expect.poll(async () => (await bodyState(page)).pointer).toBe('none')
+	await expect.poll(async () => (await bodyState(page)).inert).toBeGreaterThan(before.inert)
 	await page.evaluate(() => {
 		document.body.style.setProperty('outline-offset', '3px')
 		document.body.dataset.other = 'kept'
@@ -57,7 +59,7 @@ test('what another script set on the page while the dialog was open survives its
 	})
 	await page.keyboard.press('Escape')
 	await expect(page.locator(DIALOG)).toHaveCount(0)
-	await expect.poll(async () => (await bodyState(page)).pointer).toBe(before.pointer)
+	await expect.poll(async () => (await bodyState(page)).inert).toBe(before.inert)
 	const after = await page.evaluate(() => ({
 		outline: document.body.style.getPropertyValue('outline-offset'),
 		other: document.body.dataset.other,

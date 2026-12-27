@@ -3,17 +3,16 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-		<!-- The browser's own bar in the page's background (main.ts follows a theme picked on the page). -->
 		<!-- The Parasol UI mark: the tab's icon (SVG, a PNG for browsers without SVG icons) and the home screen's. -->
 		<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
 		<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 		<!-- The docs open from here often: a browser that supports it renders a docs page as the pointer rests on its link, so the click shows it at once. -->
 		<script type="speculationrules">{ "prerender": [{ "where": { "href_matches": "/docs/*" }, "eagerness": "moderate" }] }</script>
-		<meta name="theme-color" content="%BG_LIGHT%" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="%BG_DARK%" media="(prefers-color-scheme: dark)" />
+		<!-- The browser's own bar in the page's background: the default theme's, until main.ts reads the theme on show. -->
+		<meta name="theme-color" content="%BG_START%" />
 		<title>Parasol UI: Open-source &amp; opinionated kit for building apps with agents</title>
-		<meta name="description" content="Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more." />
+		<meta name="description" content="Parasol UI is an open-source app starter kit with tables, board views, a block-based text editor, 30+ polished themes, and more." />
 		<link rel="canonical" href="%SITE_URL%" />
 		<!-- Link previews (Open Graph, X): the share image is a still of the page's top (public/og.png, 1200×630). -->
 		<meta property="og:type" content="website" />
@@ -40,9 +39,11 @@
 				"author": { "@type": "Person", "name": "Thomas Frank" }
 			}
 		</script>
+		<!-- The saved theme, or the site's default (src/theme-options.ts), on <html> before the first paint: the kit's boot script (vite.config.ts). -->
 		<script>
-			// The kit's dark theme is a class; set it before first paint so nothing flashes.
-			if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
+			%THEME_BOOT%
+		</script>
+		<script>
 			// The header's Human / Agent switch (page/audience.ts): `?for=agent` shows the agent's prompt from the first paint.
 			if (new URLSearchParams(location.search).get('for') === 'agent') document.documentElement.dataset.for = 'agent'
 		</script>
@@ -66,6 +67,8 @@
 			<main>
 				<!-- The page for a coding agent: shown in place of everything else in <main> when the header's switch is on Agent (page.css). Its title is an h2: the page's one h1 is the hero's headline, which is what shows with scripts off. -->
 				<section class="lp-agent" aria-labelledby="agent-title">
+					<!-- Back to the Human page: a kit Button (page/AgentBack.svelte), put in by page/agent.ts. Its row keeps its height until then. -->
+					<div class="lp-agent-back" id="agent-back"></div>
 					<div class="lp-agent-card">
 						<div class="lp-agent-head">
 							<div>
@@ -89,71 +92,110 @@ Build a new Svelte 5 app on Parasol UI, a kit for desktop-style web apps: themes
 The app: [say what it's for, what it stores and the main screens]
 
 1. Set up
-<!-- if:unpublished -->
-The packages aren't on npm. Clone or fork the repo and build the app inside it, as a folder in apps/:
+The app lives in a repo of its own and keeps a copy of the kit's packages in parasol/. Nothing comes from npm: copy the starter app and the packages, and record the kit commit they came from.
 
-	git clone %REPO_URL%
-	cd parasolui
-	npm ci            # Node 24 (.nvmrc)
+	git clone %REPO_URL% parasolui
+	mkdir my-app &amp;&amp; cd my-app &amp;&amp; git init
+	cp -R ../parasolui/apps/starter/. .
+	mkdir parasol
+	cp -R ../parasolui/packages/{tokens,ui,sources,uploads,tree,checks} parasol/
+	find parasol -name node_modules -prune -exec rm -rf {} +
+	git -C ../parasolui rev-parse HEAD &gt; parasol/kit-commit.txt
 
-Make apps/my-app/ with Vite, Svelte 5 and TypeScript. In its package.json, list the packages it uses as "@parasolui/ui": "*" (and @parasolui/views, @parasolui/editor, @parasolui/tokens as needed); the workspace links the copies in packages/. Install once with npm install, which adds the app to package-lock.json; after that, use npm ci. apps/bench is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:unpublished -->
-<!-- if:published -->
-	npm i @parasolui/ui @parasolui/views @parasolui/editor
+Every app needs those six. Copy more for what the app has, and list each one in package.json's dependencies as "@parasolui/editor": "*" (the starter's package.json makes parasol/* a workspace, so they link):
+- Rich text (PageEditor): editor.
+- A page with a title, outline or properties (PageShell, PageOutline, PageProperties), or data views (ViewHost): views and editor. PageShell is in views, so a notes app with no data views copies views too.
+- Markup mode in the dev build (change words in place, pin notes for an agent): markup.
 
-Leave out views or editor if the app has no collections or rich text. apps/bench in the repo is a small, complete app on the kit: copy its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte) rather than guessing.
-<!-- end:published -->
+The commit id is 64 characters long because the kit's repo uses SHA-256.
 
-2. Wire in the kit
-vite.config.ts:
+Make the copy yours: name in package.json, APP_KEY in src/theme-options.ts, the &lt;title&gt; in index.html, the sidebar's title in src/App.svelte, and a port of its own in vite.config.ts. Then, with Node 24, run npm install and npm run dev, and run the checks in step 7 once, so you know the copy works before you change it. Commit the untouched copy, so every later change to parasol/ shows in git. For a public repo add a LICENSE, a README.md and an .env.example with blank values; the starter's .gitignore already keeps env files, keys, logs and test output out.
 
-	import { parasol } from '@parasolui/ui/vite'
-	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: { key: 'my-app:theme' } })]
+The starter is a small, complete app on the kit, with a Settings dialog, a theme, toasts and the palette: build on its setup (vite.config.ts, src/app.css, src/app-icons.ts, src/App.svelte, src/Settings.svelte) rather than guessing.
 
-`icons` is the app's icon module, which registers its icons with Iconify. `theme` puts the saved theme on the page before the first paint.
+2. Keep a build log
+Write docs/build-log.md as you go: a section for each step with what it does, the kit docs and files it leaned on, the files it touched, and every snag, tagged:
+- docs gap: the docs didn't say what you needed, or said it wrong.
+- kit bug: the kit's code did the wrong thing.
+- setup problem: tooling, install or configuration got in the way.
+Give each snag its file and line, and the fix if you know it. The log is how the kit learns what to fix (step 8).
+
+3. Wire in the kit
+vite.config.ts already has:
+
+	plugins: [svelte(), tailwindcss(), parasol({ icons: 'src/app-icons.ts', theme: THEME })]
+
+`icons` is the app's icon module: it registers the kit's base set, so no icon is fetched while the app runs. Register any other icon there too, from an @iconify-json package (apps/bench shows how). A name that isn't registered is fetched from the Iconify API and draws nothing offline, and ParasolIcon's `name` takes any string, so svelte-check won't catch it. `theme` (THEME from src/theme-options.ts, which createTheme reads too) puts the saved theme on the page before the first paint.
+
+If the app keeps its data on the device (SQLite, IndexedDB, the browser's file system), add `offline: true` there and call offline.start({ toaster, beforeReload }) from @parasolui/ui/offline when the app mounts, so it loads with no network and says when a new version is ready (docs/guides/offline.md). Leave it out when the data is on a server.
+
+Nobody should lose what they made in the app. These must be true:
+- beforeReload saves everything that isn't saved yet, and settles once it's kept.
+- When a change can't be saved, or saved data can't be read, the app says so (`onError` on persistSource and saveQueue, `onerror` on persisted; check `error` after `ready`) and doesn't show an empty app.
+- When a new version changes the shape of saved data, the old data is carried over (`version` and `migrate`), not dropped.
+- If the data is only in this browser, the app asks the browser to keep it (navigator.storage.persist()) and can export all of it to a file.
+- A dialog people write in sets `unsaved`, and the chat composer's onsubmit returns a promise that rejects, or returns false, when the message wasn't sent.
 
 src/app.css:
 
 	@import 'tailwindcss' source('.');
 	@import '@parasolui/ui/styles/parasol.css';
-	@import '@parasolui/views/styles/views.css';   /* with data views; it brings the editor's styles */
+	@import '@parasolui/views/styles/views.css';    /* with views; it brings the editor's styles */
+	@import '@parasolui/editor/styles/editor.css';  /* with the editor but not views */
 
 Every color, size and space comes from the kit's tokens and text roles (docs/design-tokens.md). No hex values, no raw grays.
 
-3. Lay out the window
-One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides, and the overlay snippet for the command palette. On a phone (viewport.size === 'phone', from @parasolui/ui/viewport) the sidebar is a SidebarDrawer.
+4. Lay out the window
+Follow the layout I describe, or the one the app I name is known for. If I give neither, choose one and say which in your reply. docs/guides/app-layout.md shows the options, with pictures and code.
 
-4. Use the kit's parts
-Read packages/ui/COMPONENTS.md before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one.
-- Collections of records: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row. Start from the quick start in packages/views/README.md.
-- Rich text: PageEditor from @parasolui/editor.
+One DesktopShell per app (@parasolui/ui/desktop): a Sidebar for navigation, the main area, a DockPane for each pane that resizes and hides (give it an `id`, so it remembers its width), and the overlay snippet for the command palette.
+
+If the app should work on phones, lay it out for them from the start:
+- Pass `stack` to DesktopShell. Below 560px it shows one screen at a time: the Sidebar's contents are home, and picking an item pushes the main area over it. Back, the browser's Back and a phone's back gesture all go home.
+- A SidebarItem that acts in place or opens a menu (Search, the Theme menu) gets `push={false}`, or it pushes the page.
+- Give the main area's header (PageHeader or ListHeader) `sidebarToggle`, so Back shows there.
+- MasterDetail holds a list and its detail: the detail slides in over the list when stacked and adds its own history entry. Give its ListPane `autoSelect={!stacked}`, so a phone opens on the list.
+- Side panes (an inspector, an outline) go over the content on a phone, opened from a button: a SidePane does that itself, and a DockPane's contents go in a Drawer.
+- A part that lays itself out differently on a phone reads `shellStack()`, or binds DesktopShell's `narrow`.
+- Add `viewport-fit=cover` to the viewport meta tag. DesktopShell with fill="window" pads for the safe areas.
+The editor's keyboard toolbar and touch handling are on by default, so don't build your own. The starter uses SidebarDrawer in place of `stack`: the page shows first and the sidebar opens over it. Use one or the other.
+
+5. Use the kit's parts
+Read packages/ui/COMPONENTS.md (parasol/ui/COMPONENTS.md in your copy) before writing any component. It lists every export, its import path and what it's for. If a row fits, use that part instead of building one. In the kit's clone, npm run catalog -- find &lt;words&gt; searches the catalog, and packages/ui/RECIPES.md has whole screens.
+- Data views: ViewHost from @parasolui/views over a MemorySource or your own source, with persistedViews for saved views. Table, board, list, gallery and calendar come with filters, sorts, groups, undo and a page for each row (a side peek, a center peek or a full page). ViewHost also goes in MasterDetail's list: with rowIn="app" the app draws the open row's page beside it at full size. Start from the quick start in packages/views/README.md. Data the app doesn't own (rows from an API or a feed) goes in a ViewHost with `readOnly`, which turns off New, Delete and editing in that view; a field's own readOnly locks only that property. A row's descriptive text from the API (a description, an entry's flavor text) is its page, `source.body(id)`, shown locked with `pageText="read"` (or `readOnly`) so the page has no empty editor: see "Reference rows" in packages/views/README.md.
+- Rich text: PageEditor from @parasolui/editor, inside PageShell from @parasolui/views for a page with a title, outline and modes.
+- Open documents in tabs and splits: @parasolui/ui/tab-strip (DocTabs, DocGroups). TabBar is a phone's bottom tab bar.
 - Commands: describe every action once in an ActionRegistry (@parasolui/ui/actions): id, label, shortcut, when it's enabled. CommandPalette (⌘K) and ShortcutSheet (?) read from it, so every action is in both.
-- Themes: createTheme({ key }) from @parasolui/ui/theme, with the same key as the Vite plugin, and ThemeMenu from @parasolui/ui/theme-picker in the Sidebar's footer.
+- Settings: add pages to the starter's SettingsDialog (src/Settings.svelte), a SettingRow for each setting.
+- Themes: createTheme(THEME) from @parasolui/ui/theme, and ThemeMenu from @parasolui/ui/theme-picker in the Sidebar's footer, as the starter has them.
 
-5. Follow the design rules
-docs/design-rules.md lists them, numbered. Read the ones that touch what you build: the kit Button and Tooltip (never a native title), one focus ring, switchers that never wrap their toolbar, no color literals, nothing shown on hover only, US spelling, and the names other apps use for controls.
+6. Follow the design rules
+docs/design-rules.md lists them, numbered. Read the ones that touch what you build: the kit Button and Tooltip (never a native title), one focus ring, switchers that never wrap their toolbar, menus as wide as their widest option, no color literals, nothing shown on hover only, US spelling, and the names other apps use for controls.
 
-6. Check your work
-Before you call a change done, run the checks and fix what they report:
+7. Test and check
+The starter runs unit tests with Vitest (npm test, files named *.test.ts beside the code). Test the app's logic there: its store, saving, undo. For the app in a browser, add @playwright/test at the kit's version (apps/catalog/package.json) with its own ports, set from environment variables, so the tests run beside your dev server; test a phone layout with a phone's screen size, touch and user agent in Chromium. Before you call a change done, run these and fix what they report:
 
-<!-- if:unpublished -->
-	node packages/checks/bin/parasol-check.mjs --changed
-<!-- end:unpublished -->
-<!-- if:published -->
-	npx -p @parasolui/checks parasol-check --changed
-<!-- end:published -->
-	npx svelte-check
+	npm run check          # svelte-check, over the app and the kit's source in parasol/
+	npm run check:design   # parasol-check, the design rules
+	npm test
+	npm run build
 
-`parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a phone-width window, and a light and a dark theme.</pre>
+`npx parasol-check --changed` checks only what you've changed, and `npx parasol-check explain &lt;lint&gt;` gives a finding's rule and fix. Fix the code; don't turn a lint off. Then run the app and use it: every screen, ⌘K, the keyboard alone, a light and a dark theme, and, for a phone app, a 393px window with touch: nothing scrolls sideways, and Back works at every level.
+
+8. Fix the kit, and send the fixes back
+When a kit part does the wrong thing, fix it in parasol/, so the app has the fix now. Change parasol/ only for that. Give each fix a number in the build log: what was wrong, the file (parasol/ui/… is packages/ui/… in the kit), the fix, and whether the app works around it instead. Then send the fixes to the kit, %REPO_URL%: a pull request that makes the same changes in packages/, or an issue that lists them. npm run kit:sync -- ../parasolui --diff prints every change you've made to parasol/ as a patch with the kit's paths; git apply in the kit's clone takes it. Docs gaps go in the issue too, with what the docs should say.
+
+9. Take a newer kit
+Pull the kit's clone, then run npm run kit:sync -- ../parasolui. It merges each file the kit changed since the commit in parasol/kit-commit.txt: a file you never changed is taken as the kit has it, a file you changed too is merged, and a conflict is left with markers for you to settle. Then it writes the new commit to kit-commit.txt. Run npm install and the checks, use the app, and log the sync: from which commit to which, how many files were taken and merged, and which of your numbered fixes are now the kit's own. Once the kit has taken them all, --diff prints nothing.</pre>
 					</div>
 				</section>
 				<section class="lp-hero">
-					<h1 elementtiming="headline">Build data&#8209;driven apps fast and slop-free.</h1>
-					<p class="lp-sub">Parasol UI is an open-source kit of tools for apps that need tables, board views, rich text editors, and more.</p>
+					<h1 elementtiming="headline">Build data&#8209;driven apps without wasting tokens on UI polish.</h1>
+					<p class="lp-sub">Parasol UI is an open-source app starter kit with tables, board views, a block-based text editor, 30+ polished themes, and more.</p>
 					<div class="lp-cta">
 						<!-- Turns on the header's Agent view and puts the cursor in "Describe your app" (audience.ts); a plain link to it with scripts off. -->
 						<a class="lp-btn lp-btn-primary parasol-focus" href="?for=agent" data-show-agent>Build with an agent</a>
-						<a class="lp-btn parasol-focus" href="%REPO_URL%">GitHub</a>
+						<a class="lp-btn parasol-focus" href="%REPO_URL%" target="_blank" rel="noopener">GitHub<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
 						<!-- if:published (site.config.mjs; left out of the page until the packages are on npm) -->
 						<span class="lp-npm">
 							<code><span aria-hidden="true">$ </span>npm i @parasolui/ui</code>
@@ -195,12 +237,10 @@ Before you call a change done, run the checks and fix what they report:
 							</div>
 						</div>
 						<div class="lp-app" id="hero" role="tabpanel" aria-labelledby="tab-%FIRST_DEMO%">
-							<!-- The first demo as it looks once loaded (scripts/stills.mjs), until the live app replaces it. -->
+							<!-- The first demo as it looks once loaded, in the site's default theme (scripts/stills.mjs), until the live app replaces it. -->
 							<picture class="lp-still" id="hero-still" aria-hidden="true">
-								<source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="./hero/phone-dark.webp 1x, ./hero/phone-dark@2x.webp 2x" width="348" height="520" type="image/webp" />
-								<source media="(max-width: 480px)" srcset="./hero/phone-light.webp 1x, ./hero/phone-light@2x.webp 2x" width="348" height="520" type="image/webp" />
-								<source media="(prefers-color-scheme: dark)" srcset="./hero/desktop-dark.webp 1x, ./hero/desktop-dark@2x.webp 2x" width="1118" height="600" type="image/webp" />
-								<img src="./hero/desktop-light.webp" srcset="./hero/desktop-light.webp 1x, ./hero/desktop-light@2x.webp 2x" width="1118" height="600" alt="" decoding="async" fetchpriority="high" />
+								<source media="(max-width: 480px)" srcset="./hero/phone.webp 1x, ./hero/phone@2x.webp 2x" width="348" height="624" type="image/webp" />
+								<img src="./hero/desktop.webp" srcset="./hero/desktop.webp 1x, ./hero/desktop@2x.webp 2x" width="1118" height="720" alt="" decoding="async" fetchpriority="high" />
 							</picture>
 							<div class="lp-live" id="hero-app" data-nosnippet></div>
 						</div>
@@ -210,8 +250,6 @@ Before you call a change done, run the checks and fix what they report:
 						<!-- A card per demo, from src/page/demos.ts (vite.config.ts). -->
 						%DEMO_CARDS%
 					</div>
-					<!-- The bench: every dataset, with the links between them and its sidebar. -->
-					<a class="lp-fulldemo" href="%DEMO_URL%">Check out the full demo app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
 				</section>
 				<section class="lp-letter" aria-label="A note from Thomas Frank">
 					<div class="lp-letter-card">
@@ -227,7 +265,7 @@ Before you call a change done, run the checks and fix what they report:
 								<summary class="parasol-focus"><span>Read more</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
 								<!-- main.ts opens and closes this with an eased height; without scripts it opens at once and stays open. -->
 								<div class="lp-more-body">
-									<p>Think of it as a level above libraries like shadcn and ProseMirror.</p>
+									<p>Think of it as a level above libraries like shadcn. It also works like shadcn: you copy it, give it to your agent, and treat it as a base for your own custom work.</p>
 									<p>If I’ve done my job well, your next app’s UI should be “so easy, even Haiku could do it.” Seriously, give your next app prompt to a tiny model like Haiku 5.5 and see how far Parasol UI gets you.</p>
 									<p>Under the hood, Parasol UI builds upon Svelte 5, Bits UI, shadcn-svelte, ProseMirror, and Tailwind CSS.</p>
 									<button type="button" class="lp-less parasol-focus"><span>Read less</span><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
@@ -398,7 +436,7 @@ plugins: [svelte(), tailwindcss(), parasol()]</pre><button type="button" class="
 					<!-- end:published -->
 					<!-- if:unpublished -->
 					<h2 id="start-title">Go on, git!</h2>
-					<p class="lp-lede">Parasol UI is a set of packages—but honestly, don’t try to add them as a dependency. Use ’em like shadcn. Clone or fork the repo, then use your own copy as a base for your next project.</p>
+					<p class="lp-lede">Parasol UI is a set of packages designed to be copied, not imported as dependencies. Give the repo to your agent, then build on top of it. Its own dependencies are pinned; it’s up to you to update them on your schedule. Want the latest updates to Parasol UI itself? Point your agent at the GitHub history and ask it to extract the changes that matter to your project.</p>
 					<ol class="lp-steps">
 						<li>
 							<h3>Clone the repository</h3>
@@ -437,9 +475,9 @@ npm ci</pre><button type="button" class="lp-copy lp-step-copy parasol-focus" dat
 			</section>
 			<footer class="lp-foot">
 				<span class="lp-foot-by">Made by <a href="https://thomasjfrank.com">Thomas Frank</a></span>
-				<a href="%DOCS_URL%">Docs</a>
-				<a href="%CATALOG_URL%">Catalog</a>
-				<a href="%REPO_URL%">GitHub</a>
+				<!-- No Docs link while the docs aren't public yet: then add one to DOCS_URL back before Demo. -->
+				<a href="%DEMO_URL%" target="_blank" rel="noopener">Demo<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
+				<a href="%REPO_URL%" target="_blank" rel="noopener">GitHub<svg class="lp-i lp-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a>
 				<a href="%REPO_URL%/blob/main/LICENSE">MIT<span class="lp-foot-long"> license</span></a>
 				<span>v%VERSION%</span>
 			</footer>

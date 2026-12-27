@@ -151,6 +151,7 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior-y: none;
 		padding: 0 var(--parasol-inset) var(--parasol-page-pad);
 	}
 	.group + .group {

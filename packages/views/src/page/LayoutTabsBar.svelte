@@ -23,7 +23,7 @@
 	import * as Popover from '@parasolui/ui/popover'
 	import { EditableIcon, Icon } from '@parasolui/ui/icon-picker'
 	import { iconText } from '@parasolui/ui/icon-value'
-	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { TabCount, shellTooltip, tabCount, type TabCountValue } from '@parasolui/ui/desktop'
 	import { dragFrom, dropIndex, dropLine, liftGhost, LIFTED } from '@parasolui/ui/drag'
 	import { stripFadeMask, scrollEdges, wheelSideways } from '@parasolui/ui/tab-strip'
 	import type { Field } from '../core/model'
@@ -63,8 +63,8 @@
 		iconOf?: (field: Field) => string | undefined
 		/** Whether this person can open what a relation points at (one they can't isn't offered). */
 		canOpen?: (field: Field) => boolean
-		/** A number after a tab's name (its related rows). */
-		count?: (tab: ShownTab) => number | null | undefined
+		/** A number after a tab's name (its related rows), null while it isn't known yet (as PageTabs'). */
+		count?: (tab: ShownTab) => TabCountValue
 		/** The shown relation tab's view model, for its settings in the popover. */
 		viewOf?: (tab: string) => ViewModel | null | undefined
 		/** Drawn after the tabs (a relation tab's view toolbar). */
@@ -222,7 +222,7 @@
 		onwheel={(e) => bar && wheelSideways(e, bar)}
 	>
 		{#each tabs as t, i (t.id)}
-			{@const n = count?.(t)}
+			{@const n = tabCount(count?.(t))}
 			<Popover.Root bind:open={() => menu === t.id, (o) => (o ? setMenu(t.id) : menu === t.id && setMenu(null))}>
 				<Popover.Trigger>
 					{#snippet child({ props })}
@@ -242,7 +242,7 @@
 							{@attach shellTooltip({ text: 'Drag to move · click for settings' })}
 						>
 							<Icon value={t.icon} size="0.875rem" /><span class="dv-ltab-label" data-testid="page-tab-{t.id}">{t.name}</span>
-							{#if n != null}<span class="dv-ltab-count" data-testid="page-tab-count-{t.id}">{n}</span>{/if}
+							{#if n !== undefined}<TabCount count={n} data-testid="page-tab-count-{t.id}" />{/if}
 							{#if t.id === first}<span class="dv-ltab-default" role="img" aria-label="Default tab" data-testid="layout-tab-default"></span>{/if}
 							<ParasolIcon name="lucide:chevron-down" class="size-3 opacity-60" />
 						</button>
@@ -311,7 +311,7 @@
 		<ViewSettings {vm} embedded {name} extra={rows} />
 	{:else}
 		<div class="dv-ltab-plain">
-			<h2 class="dv-ltab-title">{t.kind === 'relation' ? 'View settings' : 'Tab settings'}</h2>
+			<h2 class="dv-ltab-title">{t.kind === 'relation' ? 'Customize view' : 'Tab settings'}</h2>
 			{@render name()}
 			{#if t.kind === 'relation'}<p class="dv-ltabs-note">The view’s settings show once its rows are in.</p>{/if}
 			{@render rows()}
@@ -364,9 +364,11 @@
 		cursor: grab;
 		touch-action: none;
 	}
-	.dv-ltab:hover:not(.on) {
-		color: var(--foreground);
-		background: var(--parasol-tint-hover);
+	@media (hover: hover) {
+		.dv-ltab:hover:not(.on) {
+			color: var(--foreground);
+			background: var(--parasol-tint-hover);
+		}
 	}
 	.dv-ltab.on {
 		background: var(--parasol-tint-active);
@@ -375,10 +377,6 @@
 	.dv-ltab:focus-visible {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 		outline-offset: var(--parasol-focus-ring-offset-inset);
-	}
-	.dv-ltab-count {
-		color: var(--muted-foreground);
-		font-variant-numeric: tabular-nums;
 	}
 	.dv-ltab-default {
 		width: 0.375rem;
@@ -421,7 +419,8 @@
 	.dv-ltab-title {
 		margin: var(--parasol-space-1) 0 0;
 		font-size: var(--parasol-type-body);
-		font-weight: 500;
+		/* ViewSettings' title's, which takes its place once the view's rows are in. */
+		font-weight: var(--parasol-font-weight-semibold);
 	}
 	.dv-ltab-plain .dv-ltab-rows {
 		padding: 0;
@@ -447,8 +446,10 @@
 		font-size: var(--parasol-type-body);
 		text-align: start;
 	}
-	.dv-ltab-row:hover:not(:disabled) {
-		background: var(--accent);
+	@media (hover: hover) {
+		.dv-ltab-row:hover:not(:disabled) {
+			background: var(--accent);
+		}
 	}
 	.dv-ltab-row:disabled {
 		color: var(--muted-foreground);

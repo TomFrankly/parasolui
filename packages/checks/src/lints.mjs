@@ -20,15 +20,18 @@
  *   name-ok:       label-standard (on the line, or the three lines above)
  *   spelling-ok:   us-spelling (on the line, or the three lines above)
  *   field-ok:      field-height (on the line or the selector's, or the three lines above)
+ *   field-text-ok: field-text-size (in the tag, or the three lines above it)
  *   edge-ok:       sidebar-icon-column (in the rule, or the three lines above it)
  *   width-ok:      menu-width (in the tag, or the three lines above it)
+ *   layout-ok:     layout-transition (on the line, or the three lines above): a window column
+ *                  whose contents keep their final size (rule 12's one exception)
  *   palette-data:  color-literal (in a file's first five lines: the whole file is data colours)
  */
 
-import { lockedRoot, toolbarFit } from './layout.mjs'
+import { lockedRoot, scrollBounce, toolbarFit } from './layout.mjs'
 import { labelNow, labelStandard } from './labels.mjs'
 import { usSpelling } from './spelling.mjs'
-import { thinFields } from './fields.mjs'
+import { smallTextFields, thinFields } from './fields.mjs'
 
 /**
  * @typedef {{ kit?: boolean, isApp?: (rel: string) => boolean, isTokens?: (rel: string) => boolean, scrollbarsStyled?: boolean, inputsEllipsis?: boolean, repo?: string }} Options
@@ -53,7 +56,7 @@ export const LINTS = [
 	{ id: 'hardcoded-text-color', rule: 2, level: 'error', kit: true, title: 'No hard-coded text colors', fix: 'Use a text role (docs/design-tokens.md).' },
 	{ id: 'hover-text-edge', rule: 6, level: 'error', title: 'Hover never draws an edge in the text color', fix: 'Show hover with a fill (--parasol-tint-hover, or a mix of the text color into the background) and keep the resting edge; a field\'s hover edge is --input-hover.' },
 	{ id: 'hover-over-selected', rule: 6, level: 'error', title: 'Hover never repaints a selected row', fix: 'Write :hover:not([data-selected]) (or your selected state) so the selected fill stays under the pointer.' },
-	{ id: 'layout-transition', rule: 12, level: 'error', title: 'No transitions on layout', fix: 'Animate transform, opacity or clip-path, and name the properties (no `transition: all`, no svelte `slide`).', kitFix: 'Use reveal / disclose / slidePill from @parasolui/ui/motion, and name the properties you transition.' },
+	{ id: 'layout-transition', rule: 12, level: 'error', title: 'No transitions on layout', fix: 'Animate transform, opacity or clip-path, and name the properties (no `transition: all`, no svelte `slide`). A window column whose contents keep their final size (a sidebar, a docked pane) may ease the room it takes, with a `layout-ok: <reason>` comment.', kitFix: 'Use reveal / disclose / slidePill from @parasolui/ui/motion, and name the properties you transition.' },
 	{ id: 'no-scrollbar-track', rule: 13, level: 'error', title: 'Scrollbars have no track', fix: 'Drop scrollbar-width: thin and scrollbar-color (they make Chrome draw its classic scrollbar); style ::-webkit-scrollbar instead.', kitFix: 'Drop scrollbar-width / scrollbar-color; the kit styles scrollbars.' },
 	{ id: 'unstyled-scrollbar', rule: 13, level: 'error', title: 'Scrollers get the styled scrollbar', fix: "Nothing styles ::-webkit-scrollbar, so the browser draws its classic scrollbar, track and all. Style it once for the whole app: copy @parasolui/ui/styles/scrollbars.css (a thin thumb on a transparent track), or link it.", kitFix: "Import @parasolui/ui/styles/parasol.css or parasol-one-theme.css (or scrollbars.css after kit.css); it styles every scroller." },
 	{ id: 'shortcut-keys', rule: 16, level: 'error', kit: true, title: 'Shortcuts are one chip per key', fix: 'Render ShortcutKeys (@parasolui/ui), not a hand-made <kbd>.' },
@@ -80,10 +83,12 @@ export const LINTS = [
 	{ id: 'toolbar-fit', rule: 58, level: 'warn', title: 'A bar with a switcher steps down instead of clipping', fix: "Measure the bar and give it smaller forms (icons only, a search button, the switcher as a menu, rare actions in a ⋯ menu): copy Parasol UI's fit-bar.ts (packages/ui/src/fit-bar.ts, one file, imports only svelte) or use a container query. A bar that can't run out of room takes a `fit-ok: <reason>` comment.", kitFix: "Use a bar that fits itself: PageHeader's actions or a ListToolbar, where SegmentedControl and BarButton step down on their own. For a bar of your own, put `fitBar` from '@parasolui/ui/toolbar' on it and `provideBarStep(() => step)` (or let SegmentedControl's `labels` / `collapsed` read the step) (rule 58). A bar that can't run out of room takes a `fit-ok: <reason>` comment." },
 	{ id: 'ui-text-selectable', rule: 107, level: 'warn', title: 'UI text is never selectable', fix: "Chrome (headings, labels, buttons, rows, bars, menus, tabs) is `user-select: none`; content (text fields, editors, prose, code) stays selectable. Don't turn selection back on for chrome with `user-select: text|all|auto` or a `select-text` class. A read-only value worth copying goes in its own element marked `data-selectable`. A real exception takes a `select-ok: <reason>` comment.", kitFix: "The kit's base CSS makes .parasol-desktop `user-select: none` and turns it back on for inputs, editors, .parasol-prose, pre, code and [data-selectable] (rule 107). Don't turn it on for chrome; mark a value worth copying `data-selectable`. A real exception takes a `select-ok: <reason>` comment." },
 	{ id: 'locked-root', rule: 95, level: 'warn', title: 'The page never scrolls or bounces; panes do', fix: 'An app root that fills the window (html, body { height: 100% }) also sets `overflow: hidden` and `overscroll-behavior: none` on html and body, so the page never scrolls, scrolls sideways or rubber-bands. A document meant to scroll takes a `root-ok: <reason>` comment.', kitFix: 'Use DesktopShell with fill="window" (it locks html and body while mounted), and set `overflow: hidden; overscroll-behavior: none` on html, body in the root stylesheet too. A document meant to scroll takes a `root-ok: <reason>` comment.' },
+	{ id: 'scroll-bounce', rule: 95, level: 'warn', title: 'A scrolling box stops dead at its ends', fix: "A rule with `overflow: auto` or `scroll` also sets `overscroll-behavior: none` on the axis it scrolls (`overscroll-behavior-y: none`), so iOS doesn't stretch it past its ends. `contain` still stretches. A box that hands its scroll on to the page it's in says `auto`, or `var(--parasol-overscroll, none)` inside a DesktopShell. A real exception takes a `bounce-ok: <reason>` comment in the rule." },
 	{ id: 'label-now', rule: 94, level: 'warn', title: 'An on/off command is named for what it will do now', fix: 'Name the command for its next step: "Hide captions" while they show, "Show captions" while they don\'t (Show / Hide, Turn on / Turn off, Expand / Collapse). An action keeps its both-states `label` for docs and adds `labelNow: () => …`; a button or tooltip reads the state. A real exception takes a `label-ok: <reason>` comment.', kitFix: 'Give the action `labelNow` beside `label` and read names through `labelOf` from @parasolui/ui/actions (ContextMenu.Actions does). A real exception takes a `label-ok: <reason>` comment.' },
 	{ id: 'label-standard', rule: 111, level: 'warn', title: 'A thing has the name people already know', fix: 'Use the name other apps use for it ("Manual", "Low → High"), not a new descriptive one, and plain words rather than chatbot ones ("Seamlessly", "Leverage"). The names already corrected are in packages/checks/src/names.mjs; add one there when another is corrected. A real exception takes a `name-ok: <reason>` comment.', kitFix: 'Use the name other apps use for it ("Manual", "Low → High"), not a new descriptive one, and plain words rather than chatbot ones. The names already corrected are in packages/checks/src/names.mjs. A real exception takes a `name-ok: <reason>` comment.' },
 	{ id: 'us-spelling', rule: 112, level: 'warn', title: 'UI text and docs are US English', fix: 'Spell what a person reads the US way: Color, Center, Behavior, Favorite, Gray, Canceled, Customize, Catalog. Change only the words people read: an identifier, a stored key, a CSS name or an API field keeps its spelling. A quoted name or a person\'s own words take a `spelling-ok: <reason>` comment.' },
 	{ id: 'field-height', rule: 113, level: 'warn', title: 'A text field is a comfortable height', fix: "A field a person types into (a text, password, search or number field, an API key, and the Select or Combobox trigger in the same form) is at least 32px tall: the medium control height, never the small one. Leave the kit's fields at their default size or set `height: var(--parasol-control-h-md)`; give a badge or button on the field's line the same height. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment.", kitFix: "Leave the kit's Input, SearchField and Select.Trigger at their default size (32px), or set `height: var(--parasol-control-h-md)` (`-lg` for a page's main search), never `--parasol-control-h-sm`. A Badge or Button on the field's line gets `height: var(--parasol-control-h-md)` too. A field that edits in place in a dense row (a table cell) takes a `field-ok: <reason>` comment." },
+	{ id: 'field-text-size', rule: 113, level: 'error', kit: true, title: 'A text field is 16px on a touch screen', fix: "Give a bare `<input>` or `<textarea>` the class `parasol-field-text`, or use the kit's Input, Textarea, SearchField, NumberField or TimeField, which have it: under a finger its text is 16px or more, so iOS doesn't zoom the page in when it takes focus. With a mouse it changes nothing. A field whose text is bigger than 16px (a title) sets `--parasol-field-size` to that size. A real exception takes a `field-text-ok: <reason>` comment." },
 	{ id: 'raw-img', rule: 49, level: 'warn', kit: true, title: 'A picture is the kit Media', fix: "Use `import Media from '@parasolui/ui/media'` (`maxSize`, `maxHeight`, `radius`, `lightbox`): its frame, inset, loading and failed states. A deliberate exception gets an `img-ok: <reason>` comment." },
 	{ id: 'own-menu-row', rule: 102, level: 'error', kit: true, title: 'A menu row is the kit\'s menu row', fix: "A list or menu row that keys move (role option or menuitem) gets its highlight from the kit, not a class picked by hand: give the row `menuItemClass` (@parasolui/ui/overlay) and `data-highlighted` on the active one, inside a `menuSurfaceClass` surface with `data-slot` and `data-parasol-menu`; or use DropdownMenu, Select or the Combobox. A real exception takes a `menu-ok: <reason>` comment." },
 	{ id: 'single-choice-menu', rule: 80, level: 'error', kit: true, title: 'Picking one option closes the menu', fix: "A menu row that picks one option from a list is the kit's `DropdownMenu.RadioItem` (or `ContextMenu.RadioItem`) in a `RadioGroup`: a pick closes the whole menu, submenu and parent, and focus goes back to the button that opened it. Don't draw the current choice's check on a plain Item, give a row role=\"menuitemradio\" by hand, or pass `closeOnSelect`. An on/off row with a check is a `CheckboxItem`, which stays open. A choice that previews in place while the menu stays open takes `livePreview=\"<reason>\"`. A real exception takes a `choice-ok: <reason>` comment." },
@@ -256,9 +261,9 @@ export function smallText(rel, text) {
 }
 
 // ── Unstyled scrollbars (rule 13) ───────────────────────────────────────────────────────────────
-/** A file that styles scrollbars, or pulls in a stylesheet that does (the kit's, by name: either
- *  bundle, parasol.css, parasol-all-themes.css or parasol-one-theme.css, imports scrollbars.css). */
-const STYLES_SCROLLBARS = /::-webkit-scrollbar\b|(?:^|[/'"(\s])scrollbars\.css\b|@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|parasol-one-theme)\.css\b/
+/** A file that styles scrollbars, or pulls in a stylesheet that does (the kit's, by name: each
+ *  bundle, parasol.css, parasol-all-themes.css, either with -nested-looks, or parasol-one-theme.css, imports scrollbars.css). */
+const STYLES_SCROLLBARS = /::-webkit-scrollbar\b|(?:^|[/'"(\s])scrollbars\.css\b|@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|(?:parasol|parasol-all-themes)-nested-looks|parasol-one-theme)\.css\b/
 export const stylesScrollbars = (text) => STYLES_SCROLLBARS.test(text)
 const CSS_SCROLLER = /(?:^|[;{\s"'])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)\b/g
 const TW_SCROLLER = /(?:^|[\s"'`:!])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/g
@@ -313,10 +318,18 @@ const SVELTE_SLIDE = /\bimport\s*\{[^}]*\bslide\b[^}]*\}\s*from\s*['"]svelte\/tr
 // Tailwind's `transition-all`. A mention in backticks (a comment quoting it) doesn't count.
 const TRANSITION_ALL = /(?<!`)\btransition(?:-property)?\s*:\s*(?:all\b|(?:[\d.]+m?s|var\(--[\w-]+\))(?=[\s;,'"`]))|(?<![-\w])transition-all(?![-\w])/g
 /** Rule 12: each place a layout property (or all) is transitioned, or svelte's `slide` is used. */
+const LAYOUT_OK = /(?:\/\*|<!--|\/\/)\s*layout-ok:\s*\S/
+
 function layoutTransitions(rel, text) {
 	if (!/\.(svelte|css|scss|ts)$/.test(rel)) return []
+	const lines = text.split('\n')
+	const ok = (line) => [0, 1, 2, 3].some((back) => LAYOUT_OK.test(lines[line - 1 - back] ?? ''))
 	const found = []
-	for (const re of [LAYOUT_TRANSITION, SVELTE_SLIDE, TRANSITION_ALL]) for (const m of text.matchAll(re)) found.push({ line: lineAt(text, m.index), what: brief(m[0]) })
+	for (const re of [LAYOUT_TRANSITION, SVELTE_SLIDE, TRANSITION_ALL]) for (const m of text.matchAll(re)) {
+		const line = lineAt(text, m.index)
+		if (re !== SVELTE_SLIDE && ok(line)) continue
+		found.push({ line, what: brief(m[0]) })
+	}
 	return found.sort((a, b) => a.line - b.line)
 }
 
@@ -428,7 +441,7 @@ function hoverRevealHits(rel, text) {
 	if (/\.(svelte|css|scss)$/.test(rel)) {
 		const blocks = styleBlocksAt(rel, text)
 		for (const { css, at } of blocks) {
-			for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+			for (const m of css.matchAll(/(?<![^{}@])([^{}@]+)\{([^{}]*)\}/g)) {
 				const selector = m[1]
 				if (!/:hover\b/.test(selector) || !/(?:^|[;\s])(?:opacity\s*:\s*(?:1|0?\.[5-9]\d*)|visibility\s*:\s*visible)(?![\w.])/.test(m[2])) continue
 				if (/:focus-within|:focus-visible/.test(selector)) continue
@@ -477,11 +490,11 @@ function searchClears(rel, text) {
 // ── Placeholders end in an ellipsis (rule 77) ─────────────────────────────────────────────────
 /** A base rule that gives every input the ellipsis (`input { text-overflow: ellipsis }`, or
  *  `@apply truncate`), or an import of the kit's stylesheet, which has one. */
-const KIT_INPUT_CSS = /@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|parasol-one-theme|kit)\.css\b/
+const KIT_INPUT_CSS = /@parasolui\/ui\/styles\/(?:parasol|parasol-all-themes|(?:parasol|parasol-all-themes)-nested-looks|parasol-one-theme|kit)\.css\b/
 export function stylesInputEllipsis(text) {
 	if (KIT_INPUT_CSS.test(text)) return true
 	const css = text.replace(/\/\*[\s\S]*?\*\//g, '')
-	for (const m of css.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+	for (const m of css.matchAll(/(?<![^{};])([^{};]+)\{([^{}]*)\}/g)) {
 		// Every input: `input`, `input:not(…)`, `input[type=…]`, `:where(input)`. A scoped rule (`.bar input`) is not a base rule.
 		const selector = m[1].replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '')
 		if (!selector.split(',').some((part) => /^(?::(?:where|is)\(\s*)?input(?![\w-])[^\s]*$/.test(part.trim()))) continue
@@ -555,7 +568,7 @@ function outlineNoneHits(rel, text) {
 	if (/\.(svelte|css|scss)$/.test(rel)) {
 		const blocks = styleBlocksAt(rel, text)
 		for (const { css, at } of blocks) {
-			for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+			for (const m of css.matchAll(/(?<![^{}@])([^{}@]+)\{([^{}]*)\}/g)) {
 				if (!OUTLINE_NONE_CSS.test(m[2]) || FOCUS_REPLACEMENT_CSS.test(m[2])) continue
 				const line = lineAt(text, at + m.index + m[0].search(/\S/))
 				if (focusOk(text, line, m[0])) continue
@@ -593,7 +606,7 @@ function focusHaloHits(rel, text) {
 	if (/\.(svelte|css|scss)$/.test(rel)) {
 		const blocks = styleBlocksAt(rel, text)
 		for (const { css, at } of blocks) {
-			for (const m of css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+			for (const m of css.matchAll(/(?<![^{}@])([^{}@]+)\{([^{}]*)\}/g)) {
 				if (!FOCUS_SELECTOR.test(m[1])) continue
 				const shadow = m[2].match(HALO_SHADOW)?.[1] ?? ''
 				// A ring-shaped shadow: no offset or blur, a spread of 2px or more, not inset, not a field's halo.
@@ -637,7 +650,7 @@ function paneBarHeights(rel, text) {
 	const found = []
 	for (const { css, at } of styleBlocksAt(rel, text)) {
 		const body = css.replace(/\/\*[\s\S]*?\*\//g, (c) => (BAR_OK.test(c) ? c : blank(c)))
-		for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+		for (const m of body.matchAll(/(?<![^{}])([^{}]+)\{([^{}]*)\}/g)) {
 			const selector = m[1].replace(/^[\s;]+/, '')
 			const decls = m[2]
 			// The bar itself: a selector whose last compound names a bar (not `.foot kbd`).
@@ -674,7 +687,7 @@ function uiTextSelectable(rel, text) {
 	const found = []
 	for (const { css, at } of styleBlocksAt(rel, text)) {
 		const body = css.replace(/\/\*[\s\S]*?\*\//g, (c) => (SELECT_OK.test(c) ? c : blank(c)))
-		for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+		for (const m of body.matchAll(/(?<![^{}])([^{}]+)\{([^{}]*)\}/g)) {
 			const selector = m[1].replace(/^[\s;]+/, '').trim()
 			if (/^@/.test(selector) || !SELECT_ON.test(m[2]) || SELECT_OK.test(m[2]) || SELECT_OK.test(m[1])) continue
 			const parts = selector.split(',').map((x) => x.trim())
@@ -708,8 +721,11 @@ function appTokens(rel, text) {
 	const blocks = styleBlocksAt(rel, text)
 	for (const { css, at } of blocks) {
 		const body = css.replace(/\/\*[\s\S]*?\*\//g, blank)
+		// An @font-face's weight says which weight the file is, not how text is set: not a raw value.
+		const faces = [...body.matchAll(/@font-face\s*\{[^}]*\}/g)].map((f) => [f.index, f.index + f[0].length])
 		for (const m of body.matchAll(/(?:^|[;{}\s])([a-z][a-z-]*)\s*:\s*([^;{}]+)/g)) {
 			const prop = m[1]
+			if (prop === 'font-weight' && faces.some(([a, b]) => m.index > a && m.index < b)) continue
 			const value = m[2].replace(/var\([^)]*\)/g, '')
 			const place = { line: lineAt(text, at + m.index + m[0].indexOf(prop)), what: brief(`${prop}: ${m[2]}`, 70) }
 			if (prop === 'outline' || prop === 'outline-offset') out.outline.push(place)
@@ -1205,7 +1221,7 @@ export function fieldRings(rel, text) {
 		? [...text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ css: m[2], at: m.index + m[1].length }))
 		: [{ css: text, at: 0 }]
 	for (const { css, at } of blocks) {
-		for (const m of css.replace(/\/\*[\s\S]*?\*\//g, blank).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+		for (const m of css.replace(/\/\*[\s\S]*?\*\//g, blank).matchAll(/(?<![^{}@;])([^{}@;]+)\{([^{}]*)\}/g)) {
 			// The focus pseudo-class on its own, not inside :not(…).
 			const sel = m[1].replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '')
 			if (!/:focus-(?:visible|within)\b/.test(sel) || FOCUS_GATED.test(m[1]) || !FIELD_SELECTOR.test(sel) || !RING_DECL.test(m[2])) continue
@@ -1228,7 +1244,7 @@ export function hoverTextEdges(rel, text) {
 		? [...text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ css: m[2], at: m.index + m[1].length }))
 		: [{ css: text, at: 0 }]
 	for (const { css, at } of blocks) {
-		for (const m of css.replace(/\/\*[\s\S]*?\*\//g, blank).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+		for (const m of css.replace(/\/\*[\s\S]*?\*\//g, blank).matchAll(/(?<![^{}@;])([^{}@;]+)\{([^{}]*)\}/g)) {
 			if (!/:hover\b/.test(m[1].replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''))) continue
 			// A text color mixed into another is a tint, not the text color itself.
 			const edges = [...m[2].matchAll(EDGE_DECL)].map((d) => d[1].replace(/color-mix\((?:[^()]|\([^()]*\))*\)/g, ''))
@@ -1252,7 +1268,7 @@ export function sidebarIconShifts(rel, text) {
 		? [...text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ css: m[2], at: m.index + m[1].length }))
 		: [{ css: text, at: 0 }]
 	for (const { css, at } of blocks) {
-		for (const m of css.replace(/\/\*(?![^*]*edge-ok:)[\s\S]*?\*\//g, blank).matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+		for (const m of css.replace(/\/\*(?![^*]*edge-ok:)[\s\S]*?\*\//g, blank).matchAll(/(?<![^{}@;])([^{}@;]+)\{([^{}]*)\}/g)) {
 			// The icon is what the rule styles: the selector's last compound, outside :not(…).
 			const last = m[1].split(',').map((sel) => sel.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '').trim().split(/[\s>+~]+/).pop() ?? '')
 			if (!last.some((c) => c.includes('parasol-sidebar-icon'))) continue
@@ -1309,12 +1325,14 @@ export function analyze(rel, text, options = {}) {
 	add('min-text-size', smallText(rel, text))
 	add('toolbar-fit', toolbarFit(rel, text))
 	add('locked-root', lockedRoot(rel, text))
+	add('scroll-bounce', scrollBounce(rel, text))
 	add('pane-bar-height', paneBarHeights(rel, text))
 	add('ui-text-selectable', uiTextSelectable(rel, text))
 	add('label-now', labelNow(rel, text))
 	add('label-standard', labelStandard(rel, text))
 	add('us-spelling', usSpelling(rel, text))
 	add('field-height', thinFields(rel, text))
+	add('field-text-size', smallTextFields(rel, text))
 	add('search-clear', searchClears(rel, text))
 	if (options.inputsEllipsis !== true) add('placeholder-ellipsis', placeholderEllipsis(rel, text))
 	if (!options.isTokens?.(rel)) add('color-literal', colorLiterals(rel, text).map((c) => ({ line: c.line, what: c.literal })))

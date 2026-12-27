@@ -103,6 +103,32 @@ describe('a table by Row style', () => {
 		expect(table.querySelector('.dv-foot')?.classList.contains('odd')).toBe(false)
 	})
 
+	it('counts by what shows, a row in two groups twice, and recounts when a row is added or moves', async () => {
+		for (const type of ['choice', 'multi'] as const) {
+			const options = ['x', 'y', 'z'].map((id) => ({ id, name: id }))
+			const tags = (i: number) => (type === 'choice' ? 'xyz'[i % 3] : i % 4 ? ['xyz'[i % 3], 'z'].slice(0, 1 + (i % 2)) : ['x', 'y'])
+			const source = new MemorySource([{ id: 'name', name: 'Name', type: 'text', primary: true }, { id: 'tag', name: 'Tag', type, options }] as Field[], Array.from({ length: 60 }, (_, i) => ({ id: `r${i}`, values: { name: `row ${i}`, tag: tags(i) } })))
+			const view = $state(makeView(source.fields, { kind: 'table', rowStyle: 'stripes', group: { field: 'tag', collapsed: ['y'] } }))
+			render(ViewHost, { source, view })
+			const table = await screen.findByTestId('table')
+			const alternates = () => expect(drawn(table).map(tinted)).toEqual(drawn(table).map((_, i) => i % 2 === 1))
+			alternates()
+			const shown = drawn(table).length
+			source.addRow()
+			flushSync()
+			expect(drawn(table).length).toBe(shown + 1)
+			alternates()
+			source.write([{ row: 'r0', field: 'tag', value: type === 'choice' ? 'z' : ['z'] }], 'Move')
+			flushSync()
+			alternates()
+			view.group = { field: 'tag', collapsed: [] }
+			flushSync()
+			expect(drawn(table).length).toBeGreaterThan(shown + 1)
+			alternates()
+			cleanup()
+		}
+	})
+
 	// jsdom doesn't lay out or cascade the component's CSS, so this reads the rule: the tint sits on the row (and the frozen cells' fill), never on its cells, where it would outrank a cell's own state such as a selected range.
 	it('tints the row, not its cells, so a selected cell range draws over a stripe', () => {
 		const css = readFileSync(resolve(__dirname, 'Table.svelte'), 'utf8').split('<style>')[1]

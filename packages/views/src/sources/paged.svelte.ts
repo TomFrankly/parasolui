@@ -20,6 +20,11 @@
  *   fetches the pages they fall on, plus one past the end. At most `maxPages` pages are held: the
  *   page used longest ago goes first, never one on screen.
  * - `refresh()` asks for the rows on screen again (after a change on the server).
+ * - `initial` starts it from rows it had before (the last answer, kept by the app for a page it
+ *   leaves and comes back to): the view draws them, and the total, in its first frame, with no
+ *   stand-ins, then asks the server again quietly and puts its answer in their place.
+ *
+ *     new PagedSource(fields, fetcher, { initial: { total: 17_000, rows: lastRows, query: lastQuery } })
  *
  * What it doesn't do, because each needs every row: grouping (and a board's columns), the
  * gallery, board, calendar and graph layouts, calculations in the table's footer, hiding rows by
@@ -28,6 +33,7 @@
  * over the rows in the browser. It is read-only: no edits, new rows or undo.
  */
 import { untrack } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
 import type { Abilities, CellData, DataSource, Field, Value } from '../core/model'
 import type { FieldKinds } from '../core/kinds'
 import { HeldIndex, isPendingRow, pageQueryKey, type PageAnswer, type PageQuery, type PageRequest, type PageRow, type PagedSupports } from '../core/paged'
@@ -45,6 +51,23 @@ export type PagedSourceOptions = {
 	kinds?: FieldKinds
 	/** Whether a row opens as a page (on, as for any source). */
 	open?: boolean
+	/** Rows it had before, drawn at once and refreshed quietly. */
+	initial?: PagedInitial
+}
+
+/**
+ * Rows a PagedSource had before (a revisited page's last answer): drawn in the first frame, then
+ * refreshed quietly. Used only while the view's first query is the one they answer.
+ */
+export type PagedInitial = {
+	/** How many rows the query matched. */
+	total: number
+	/** The rows, in the query's order, from `offset`. */
+	rows: PageRow[]
+	/** Where the rows start in the query (0). Only whole pages are kept: rows before the first page boundary at or after it, and a short page at the end that isn't the query's last, are left out. */
+	offset?: number
+	/** The query they answer. Left out: whatever the view's first query is. Another query drops them. */
+	query?: PageQuery
 }
 
 const EMPTY: CellData = { value: null, origin: 'none' }
@@ -88,13 +111,15 @@ export class PagedSource implements DataSource {
 	/** Pages held, by number; a Map keeps the order they were last used in, oldest first. */
 	#pages = new Map<number, Page>()
 	#asking = new Map<number, AbortController>()
-	/** Each held row's values, by id. */
-	#values = new Map<string, Record<string, Value>>()
-	/** Bumps when pages come or go. */
+	/** Each held row's values, by id: a value on screen wakes only for its own row. */
+	#values = new SvelteMap<string, Record<string, Value>>()
+	/** Bumps when the rows held, or their places, change. */
 	#version = $state(0)
 	/** The rows last said to be near the screen. */
 	#wanted: [number, number] = [0, 0]
 	#started = false
+	/** The query the initial rows answer ('' for any), while they wait for their quiet refresh. */
+	#initial: string | null = null
 
 	constructor(fields: Field[], fetch: PageFetcher, options: PagedSourceOptions = {}) {
 		this.fields = fields
@@ -105,6 +130,44 @@ export class PagedSource implements DataSource {
 		this.kinds = options.kinds
 		this.can = { edit: false, moveRows: false, editFields: false, undo: false, addRow: false, open: options.open ?? true }
 		this.#wanted = [0, this.pageSize]
+		if (options.initial) this.#seed(options.initial)
+	}
+
+	/** Holds rows it had before, as pages, so the first frame draws them. */
+	#seed(initial: PagedInitial) {
+		const total = Math.max(0, Math.floor(initial.total))
+		const offset = Math.max(0, Math.floor(initial.offset ?? 0))
+		const first = Math.ceil(offset / this.pageSize)
+		const rows = initial.rows.slice(first * this.pageSize - offset)
+		for (let p = first; (p - first) * this.pageSize < rows.length && p * this.pageSize < total; p++) {
+			const page = rows.slice((p - first) * this.pageSize, (p - first + 1) * this.pageSize)
+			// A page cut short (not the query's last) would leave a gap: only whole pages are held.
+			if (page.length < this.pageSize && p * this.pageSize + page.length < total) break
+			this.#pages.set(p, { rows: page })
+			for (const r of page) this.#values.set(r.id, r.values ?? {})
+		}
+		this.total = total
+		if (initial.query) {
+			this.#query = initial.query
+			this.#key = pageQueryKey(initial.query)
+		}
+		this.#initial = initial.query ? this.#key : ''
+		this.#evict()
+	}
+
+	/**
+	 * The first query: the initial rows stay when it's theirs, and are asked for again quietly (no
+	 * stand-ins); an answer that differs takes their place. Another query drops them.
+	 */
+	#first(key: string): boolean {
+		const mine = this.#initial
+		this.#initial = null
+		if (mine === null || (mine !== '' && mine !== key)) return false
+		this.#started = true
+		this.#gen++
+		for (const p of [...this.#pages.keys()].sort((a, b) => a - b)) void this.#ask(p)
+		this.#load()
+		return true
 	}
 
 	/** Where each held row sits in the query. */
@@ -148,7 +211,6 @@ export class PagedSource implements DataSource {
 	}
 
 	cell(row: string, field: string): CellData {
-		void this.#version
 		const v = this.#values.get(row)
 		if (!v) return EMPTY
 		const value = v[field] ?? null
@@ -164,6 +226,7 @@ export class PagedSource implements DataSource {
 		if (key === this.#key && this.#started) return
 		this.#query = q
 		this.#key = key
+		if (this.#initial !== null && this.#first(key)) return
 		this.#restart()
 	}
 
@@ -183,6 +246,7 @@ export class PagedSource implements DataSource {
 	}
 
 	#restart() {
+		this.#initial = null
 		this.#started = true
 		this.#gen++
 		for (const c of this.#asking.values()) c.abort()
@@ -203,6 +267,13 @@ export class PagedSource implements DataSource {
 		untrack(() => {
 			this.#wanted = [Math.max(0, Math.floor(from)), Math.max(0, Math.ceil(to))]
 			if (!this.#started) {
+				// Rows for whatever the first query is wait for it (the view hands it over a moment later),
+				// or, if none comes, are the default query's.
+				if (this.#initial === '') {
+					setTimeout(() => !this.#started && this.#initial !== null && this.#first(this.#key))
+					return
+				}
+				if (this.#initial !== null && this.#first(this.#key)) return
 				this.#started = true
 				this.#gen++
 			}
@@ -263,17 +334,27 @@ export class PagedSource implements DataSource {
 	#take(p: number, answer: PageAnswer) {
 		const total = Math.max(0, Math.floor(answer.total))
 		const rows = (answer.rows ?? []).slice(0, this.pageSize)
+		// A page asked for again (a quiet refresh) lets go of the rows it no longer has.
+		const before = this.#pages.get(p)?.rows
+		const same = total === this.total && !!before && before.length === rows.length && before.every((r, i) => r.id === rows[i].id)
 		this.#pages.delete(p)
 		this.#pages.set(p, { rows })
-		for (const r of rows) this.#values.set(r.id, r.values ?? {})
+		for (const r of rows) {
+			const values = r.values ?? {}
+			// (An app may hand over the object it gave before, changed since: that wakes nothing by itself.)
+			if (values === this.#values.get(r.id)) this.#values.delete(r.id)
+			this.#values.set(r.id, values)
+		}
+		if (before && !same) this.#forget(before)
 		if (total !== this.total) {
 			this.total = total
 			// Pages now past the end go.
-			for (const q of [...this.#pages.keys()]) if (q * this.pageSize >= total) this.#drop(q)
+			this.#drop([...this.#pages.keys()].filter((q) => q * this.pageSize >= total))
 		}
 		this.stale = false
+		const held = this.#pages.size
 		this.#evict()
-		this.#version++
+		if (!same || this.#pages.size !== held) this.#version++
 		// The total may have shown pages to ask for (the first answer of a query).
 		this.#load()
 	}
@@ -282,19 +363,20 @@ export class PagedSource implements DataSource {
 	#evict() {
 		if (this.#pages.size <= this.maxPages) return
 		const keep = new Set(this.#needed())
-		for (const p of [...this.#pages.keys()]) {
-			if (this.#pages.size <= this.maxPages) break
-			if (!keep.has(p)) this.#drop(p)
-		}
+		const old = [...this.#pages.keys()].filter((p) => !keep.has(p))
+		this.#drop(old.slice(0, this.#pages.size - this.maxPages))
 	}
 
-	#drop(p: number) {
-		const page = this.#pages.get(p)
-		if (!page) return
-		this.#pages.delete(p)
-		const still = new Set<string>()
-		for (const other of this.#pages.values()) for (const r of other.rows) still.add(r.id)
-		for (const r of page.rows) if (!still.has(r.id)) this.#values.delete(r.id)
+	#drop(pages: number[]) {
+		const rows = pages.flatMap((p) => this.#pages.get(p)?.rows ?? [])
+		for (const p of pages) this.#pages.delete(p)
+		if (rows.length) this.#forget(rows)
+	}
+	/** Lets go of rows' values, but for those a page still holds. */
+	#forget(rows: PageRow[]) {
+		const gone = new Set(rows.map((r) => r.id))
+		for (const page of this.#pages.values()) for (const r of page.rows) gone.delete(r.id)
+		for (const id of gone) this.#values.delete(id)
 	}
 
 	/** The pages held, by number (for tests and a status line). */

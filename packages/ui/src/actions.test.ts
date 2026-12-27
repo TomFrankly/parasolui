@@ -4,6 +4,37 @@ import { ActionRegistry, type Action, bindingKeys, focusKeeps, inField, formatKe
 const ev = (over: Partial<KeyboardEvent>) => ({ key: '', code: '', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...over }) as KeyboardEvent
 
 describe('matchesKey', () => {
+	it('answers as a plain reading of the shortcut does', () => {
+		const plain = (binding: string, e: KeyboardEvent) => {
+			const all = binding.split('+')
+			const key = binding.endsWith('+') ? '+' : all.at(-1)!
+			const mods = all.slice(0, binding.endsWith('+') ? -2 : -1)
+			if (e.ctrlKey && e.altKey && !e.metaKey && e.getModifierState('AltGraph')) return false
+			if (mods.includes('Ctrl') ? !e.ctrlKey || e.metaKey : mods.includes('Mod') !== (e.metaKey || e.ctrlKey)) return false
+			if (mods.includes('Alt') !== e.altKey) return false
+			const symbol = key.length === 1 && !/[\p{L}\p{N}\s]/u.test(key)
+			const shift = mods.includes('Shift') === e.shiftKey
+			if (!shift && !(symbol && !mods.length)) return false
+			const codes: Record<string, string> = { a: 'KeyA', K: 'KeyK', '1': 'Digit1', '/': 'Slash', '[': 'BracketLeft', Space: 'Space' }
+			if (shift && codes[key] === e.code) return true
+			if (e.altKey && codes[key] && !/^[a-z0-9]$/i.test(key)) return false
+			return e.key.toLowerCase() === (key === 'Space' ? ' ' : key.toLowerCase())
+		}
+		let seed = 7
+		const of = <T,>(list: T[]) => list[(seed = (seed * 48271) % 2147483647) % list.length]!
+		let yes = 0
+		for (let i = 0; i < 20000; i++) {
+			const mods = ['Mod', 'Ctrl', 'Alt', 'Shift'].filter(() => of([true, false, false]))
+			const binding = [...mods, of(['a', 'K', '1', '/', '[', '?', '+', 'Space', 'Enter', 'é'])].join('+')
+			const altGr = of([true, false])
+			const held = () => of([true, false, false])
+			const e = { ...ev({ key: of(['a', 'A', 'k', '1', '/', '[', '?', '+', ' ', 'Enter', 'É', 'Dead']), code: of(['KeyA', 'KeyK', 'Digit1', 'Slash', 'BracketLeft', 'Space', 'Enter', 'KeyQ']), metaKey: held(), ctrlKey: held(), altKey: held(), shiftKey: held() }), getModifierState: () => altGr } as unknown as KeyboardEvent
+			const want = plain(binding, e)
+			if (want) yes++
+			if (matchesKey(binding, e) !== want) expect(matchesKey(binding, e), `${binding} for ${JSON.stringify(e)}`).toBe(want)
+		}
+		expect(yes).toBeGreaterThan(200)
+	})
 	it('takes ⌘ or Ctrl for Mod', () => {
 		expect(matchesKey('Mod+K', ev({ code: 'KeyK', key: 'k', metaKey: true }))).toBe(true)
 		expect(matchesKey('Mod+K', ev({ code: 'KeyK', key: 'k', ctrlKey: true }))).toBe(true)
@@ -92,6 +123,28 @@ describe('ActionRegistry', () => {
 		reg.unregister('a')
 		reg.register({ id: 'a', label: 'A', keys: ['Mod+K'], run: () => {} })
 		expect(reg.get('a')?.keys).toEqual(['Mod+J'])
+	})
+	it('gives a key two actions have to the first, also when only the second runs in fields', () => {
+		const [first, second] = [vi.fn(), vi.fn()]
+		const reg = new ActionRegistry().register({ id: 'a', label: 'A', keys: ['R'], run: first }, { id: 'b', label: 'B', keys: ['R'], inFields: true, beforeFocus: true, run: second })
+		const press = (target: EventTarget) => ({ ...ev({ code: 'KeyR', key: 'r' }), preventDefault: vi.fn(), stopPropagation: vi.fn(), target }) as unknown as KeyboardEvent
+		expect(reg.handleKeyFirst(press(document.createElement('input')))).toBe(false)
+		expect(reg.handleKey(press(document.createElement('input')))).toBe(false)
+		expect(reg.handleKey(press(document.body))).toBe(true)
+		expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 0])
+	})
+	it('asks no action about a letter typed in a field, and the platform once for a shortcut', () => {
+		const platform = vi.fn(() => 'mac' as const)
+		const enabled = vi.fn(() => true)
+		const reg = new ActionRegistry({ platform })
+		for (let i = 0; i < 100; i++) reg.register({ id: `a${i}`, label: 'A', keys: ['Mod+Shift+L', 'g'], enabled, run: () => {} })
+		const input = document.createElement('input')
+		const typed = { ...ev({ code: 'KeyG', key: 'g' }), target: input } as unknown as KeyboardEvent
+		reg.handleKeyFirst(typed)
+		reg.handleKey(typed)
+		expect([platform.mock.calls.length, enabled.mock.calls.length]).toEqual([0, 0])
+		reg.handleKey({ ...ev({ code: 'KeyJ', key: 'j', metaKey: true }), target: input } as unknown as KeyboardEvent)
+		expect(platform).toHaveBeenCalledTimes(1)
 	})
 	it('leaves a bare key alone while a field has focus', () => {
 		const run = vi.fn()

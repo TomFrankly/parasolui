@@ -1,7 +1,7 @@
 # @parasolui/editor architecture
 
 `@parasolui/editor` is the one ProseMirror editor for every project: Parasol UI's catalog and data views,
-docs sites, apps with rich text fields, and a rebuilt Bifocal.
+docs sites, apps with rich text fields, and writing apps.
 
 The goal is one editor that is easy to keep improving: small files with one job each, every
 behavior covered by a test, and no part that has to know about every other part.
@@ -19,6 +19,7 @@ src/
   compat/       the older subpath modules (`/schema`, `/markdown-paste`, `/media`), over the code above
   import/       Markdown, HTML and Word files read into a page (`/import`)
   source/       a page's Markdown as text to edit, on CodeMirror (`/source`)
+  guide/        the guides' tested examples, shown on their docs pages
   testing/      the test harness (doc builders, keys, paste) shared by every test
   behaviour/    the behavior spec: tests that cross extensions
   bench/        the long-page benchmark: pages of any size, and the steps it times
@@ -70,6 +71,7 @@ interface Extension {
   commands?(ctx): Record<string, CommandSpec>             // named, see Commands
   slashItems?(ctx): SlashItem[]                           // with group, icon and keys
   barItems?(ctx): BarItem[]                               // the selection (format) bar
+  keyboardItems?(ctx): KeyboardItem[]                     // the keyboard toolbar on a touch screen
   paste?(ctx): PasteHandler[]                             // each becomes a plugin at its priority
   ui?: UIComponent[]                                      // rendered beside the editor by PageEditor
   markdown?: MarkdownRules                                // read and written by markdown/, see Markdown
@@ -85,7 +87,7 @@ context, merges the keys and orders the plugins; `mountEditor` makes the view. T
 
 Per-editor state that isn't a plugin's (the context, the slash and bar items, the ui components)
 lives in a prop-less `editor-runtime` plugin, read with `servicesOf(state)`, `commandsOf(state)`,
-`slashItemsOf(state)`, `barItemsOf(state)` and `uiOf(state)`.
+`slashItemsOf(state)`, `barItemsOf(state)`, `keyboardItemsOf(state)` and `uiOf(state)`.
 
 ### Keys are merged, not stacked
 
@@ -175,6 +177,11 @@ menu's Image and Video and PageEditor's `pick()` ask before the file picker: `ex
 `PagesService`, a type import only) and the `comments` slot come in through `services` on `createEditor` and reach extensions as `ctx.services` (or
 `servicesOf(state)`). Anything left out falls back to the global defaults, which the old setters
 (`setUploader`, `setMediaPaths`, `setMentionSource`) still set, so current apps keep working.
+An app's `upload` gets each file cleaned, one at a time (`cleanAny` in `@parasolui/uploads`, loaded with the
+first file); `uploads.metadata` says what of a photo's own goes, and `uploads.raw` skips the cleaning.
+Every picture is asked for with no referrer, and every address the page loads a picture or a clip from
+goes through `mediaPaths.url`: blocks, posters, a video page's card, a page link's picture icon and the
+fetch behind a copy (`extensions/media/remote-pictures.test.ts`). Players for video pages don't.
 A `mediaPaths.blob(src)` that gives a picture's bytes (an app keeping files in IndexedDB or a
 desktop folder) shows it through a shared object URL, counted and revoked after a grace period
 (`extensions/media/object-urls.ts`).
@@ -189,6 +196,10 @@ and becomes a `<video preload="none">` when played (or, with `loadClipsNearby`, 
 the page is idle; off by default, as making players mid-scroll drops frames) (`extensions/media/view.ts`,
 `extensions/media/playback.ts`: one IntersectionObserver per margin, with `scrollMargin` so it works inside a
 scrolling pane). Space plays or pauses a selected clip or embed (`extensions/media/play-key.ts`).
+A file on its way holds a place in the page (`holdPlace`, `extensions/media/upload.ts`), mapped
+through every change, an edit made elsewhere included: when its block is moved, turned into another
+or deleted, the file goes in at the nearest place left. If the page was closed first, the editor
+says so and hands the app the stored file (`uploads.unplaced(file, src)`).
 Not yet per editor: the schema's `toDOM`/`parseDOM` and the clipboard's absolute URLs read the
 global media paths and mention source, because a schema is shared between editors.
 
@@ -215,10 +226,12 @@ What an app can add without forking:
   A block attribute (`blockAttrs`) stays through Turn into, the ⌘⌥ digit keys, the `/` menu's
   Text and headings and Backspace that makes a heading or code block text again
   (`keptBlockAttrs`, `setBlockKeeping` in model/blocks.ts), as a block's color and depth do.
-- **Slash and bar items without an extension**: `setHostSlashItems(items)` and
-  `setHostBarItems(items)` add rows after the extensions' own. A `SlashItem` has `group`
-  ("Basic", "Media"), `icon` (`lucide:heading-1`) and `keys`; a `BarItem` has `mark` or `run`,
-  `icon`, `keys` and `isActive`. The bar's tooltip shows the first key (`ui/keys.ts` turns
+- **Slash, bar and keyboard items without an extension**: `setHostSlashItems(items)`,
+  `setHostBarItems(items)` and `setHostKeyboardItems(items)` add rows after the extensions' own. A
+  `SlashItem` has `group` ("Basic", "Media"), `icon` (`lucide:heading-1`) and `keys`; a `BarItem`
+  has `mark` or `run`, `icon`, `keys` and `isActive`; a `KeyboardItem` has `run`, `icon`,
+  `isActive` and `fits`, and shows before Undo on the keyboard toolbar (or a native shell's, as
+  `item:<id>`). The bar's tooltip shows the first key (`ui/keys.ts` turns
   `Mod-Shift-s` into ⌘⇧S).
 - **Command keys**: a `CommandSpec`'s `keys` are data for menus and shortcut lists; `keys()` binds
   them, and a binding may name a command (`{ run: 'blocks.menu' }`).
@@ -315,7 +328,7 @@ the window, with one retargeting animation per scroller (150ms ease-out; reduced
 
 ## Undo
 
-Undo steps follow Bifocal's rules on top of prosemirror-history (`extensions/history`):
+Undo steps follow these rules on top of prosemirror-history (`extensions/history`):
 
 - **Typing** makes phrase-sized steps: 10 changed characters, `.` `!` `?`, a caret moved elsewhere,
   or a 500ms pause close one (`steps.ts`). An IME composition is never split. A typed `/` or `@`
@@ -337,12 +350,30 @@ Undo steps follow Bifocal's rules on top of prosemirror-history (`extensions/his
   step left selected.
 - **Scrolling**: undo and redo scroll only when the change is off screen, jump, and land 30% in
   (`mode: 'reveal'`, see Scrolling). Loading a document (`loadDoc`, a new `doc`) never scrolls;
-  an edit made elsewhere to the page on show (`reloadDoc`, PageEditor's `doc` changing) replaces only
-  the blocks that differ, so the caret, the selection and the scroll stay where they are.
+  an edit made elsewhere to the page on show (`reloadDoc`, PageEditor's `doc` changing) changes only
+  what differs, so the caret, the selection and the scroll stay where they are, and undo still
+  takes back what was typed here, never what came in.
+- **A page that changes elsewhere while someone types** (`ui/PageEditor.svelte`, `core/merge.ts`,
+  `ui/known-pages.ts`): the editor keeps the document its typing started from and its last several
+  saves. A `doc` that is one of those saves is a late copy and is ignored. Any other is merged by
+  block (`mergeDocs`): changes to different blocks are both kept; where both changed the same
+  block, what was typed here stays and the other version goes to `onconflict`, or to the notice
+  under the page (`ui/ChangedElsewhere.svelte`: Keep both, Keep mine). While that notice is
+  unanswered, every page handed over holds both versions (`withBoth`), so closing at any moment loses
+  neither; the page on show has this side's only, and one that comes back or in is shown without
+  the copies (`join`, `ui/changed-elsewhere.ts`). That code loads when idle. Until it has, or when it
+  can't, a page that came in is kept and nothing is saved over it; it's tried again at the next typing and
+  on `online`, and a notice in the editor's own code offers **Save mine instead**. A page that can't be read is
+  never saved over, by typing or by the page tree; words typed before it came are saved only with
+  **Save mine instead**.
+- **Handing back**: `onchange` runs after a 400 ms pause, and at least every 1.5 s while typing goes
+  on. If it throws, the page is still unsaved, and is handed over again.
 - **Leaving**: PageEditor saves typing not yet handed back and ends the typing step on `pagehide`,
-  `beforeunload` and a hidden tab (`ui/page-leave.ts`, `endStep`). `onexit` gets the reason as its
+  `beforeunload` and a hidden tab (`onPageLeave`, `endStep`). `onexit` gets the reason as its
   third argument: `'closing'` (send with keepalive) or `'hidden'` (the page is still there:
-  save as usual, so the app keeps its own bookkeeping, a document's revision).
+  save as usual, so the app keeps its own bookkeeping, a document's revision). With a page from
+  elsewhere still waiting for the code that joins the two, it gets both in one, block by block
+  (`bothPages`, `core/reload.ts`): a block changed on both sides is there twice.
 
 ## Markdown
 
@@ -363,6 +394,7 @@ type MarkdownRules = {
   write?: Record<nodeName, (node, md) => string>        // a block's lines, or an inline atom's text
   marks?: Record<markName, { open, close, rank, flanked?, span? }>
   column?: Record<nodeName, (node, md) => number>       // where the blocks nested under it start, past its indent (a row's marker; 2 if not given)
+  settle?(blocks): Node[]                                // a container's blocks once read (a list's first number)
   tight?(node, md): boolean                              // no blank line before it (list rows, footnotes)
   prepare?(doc): Node                                    // before writing (footnotes go last)
 }
@@ -392,7 +424,8 @@ type MarkdownRules = {
   (an inline database's `::database` line, before the directives), `directive` 90, `html-comment` 90,
   `columns` 85, `divider` 80, `heading` 70, `toggle` 60, `toggle-end` 60 (a stray `</details>` ends
   the paragraph above it), `callout` 55, `quote` 50, `media` 40 (a picture or clip alone on its line),
-  `page` 35 (`[Title](page:<id>)` alone on a line), `footnote` 30, `table` 20, `list` 10. Inline
+  `page` 35 (`[Title](page:<id>)` alone on a line), `footnote` 30, `verbatim` 25 (lines kept as
+  written: below), `table` 20, `list` 10. Inline
   rules at `[`: `footnote-ref` 20, `mention` 10, `link` 0. `architecture.test.ts` checks these
   lists against the merged rules.
 - **Tables**: GFM pipe tables with each column's alignment (`markdown/nodes/table.ts`, the
@@ -402,13 +435,56 @@ type MarkdownRules = {
   line, the blocks, a blank line, `</details>`, as GitHub draws it; `<details open>` and a summary
   on the `<details>` line read the same, and whether a toggle is open is never written. The toggle
   extension sets `toggleMarkdown` as its `markdown`.
-- **Callouts**: GitHub's alerts, `> [!TIP]` alone on a quote's first line, then the
-  callout's blocks quoted; the kind reads in any case and is written upper case. The callout
+- **Callouts**: GitHub's alerts, `> [!TIP]` on a quote's first line, then the callout's blocks
+  quoted. Any `[!type]` reads, as Obsidian reads it, with an optional fold mark (`-`, `+`) and
+  title: Obsidian's types take the nearest kind (`CALLOUT_TYPES`), any other is a note. The type as
+  written (`marker`), the fold and the title (`summary`) are kept and written back as read while the
+  kind stays the one the type reads as; a callout made here is written upper case. The callout
   extension sets `calloutMarkdown` as its `markdown`.
+- **Line breaks**: `fromMarkdown(text, schema, { lineBreaks: 'paragraph' })` (and
+  `markdownToNodes`) reads each line as a paragraph and a block's next line (a list row's) as a
+  line break, as Obsidian shows a vault with Strict line breaks off; a line ending in `\` or two
+  spaces goes on to the next, as in the default (`'space'`). Read this way, each block keeps the
+  blank lines before it (`gap`, a block attribute from the paragraph extension) and each line break
+  how its line ended (`lineEnd`), both null and unsaved otherwise; `writeMarkdown(doc, { lineBreaks:
+  'paragraph' })` (and `toMarkdown`, `writeMarkdownCached`) writes them back, two paragraphs with no
+  `gap` (one made here) on adjacent lines, and a blank line wherever one line break would join two
+  blocks (a paragraph under a list row, `---` under a paragraph). Indentation of a row's next line
+  is written under the row's text, and a line's trailing single space is dropped, as in the default.
 - **Footnotes, directives, HTML comments**: their rules are in `markdown/nodes/` too (footnote
   definitions go last), set by the footnote, directive and HTML comment extensions as their
   `markdown`. `testing/markdown-nodes.ts` adds a docs host's directives, written the way a docs
   app writes its own.
+- **Kept as written** (`markdown/verbatim.ts`): what a page has no block for is a paragraph holding
+  its source, line for line, with nothing in it read as Markdown: a block of raw HTML, `$$` math, a
+  container directive's fences (`:::warning` and its `:::`, the blocks between them read as usual), reference
+  definitions (`[a]: https://…`) and front matter. It's known by its text alone, read or written, so
+  one typed is written as it stands too. In a toggle or a column a fence needs the one that ends it
+  beside it, or it's escaped. Plain words after a formula's closing `$$` are kept with it. A paragraph
+  edited until it's no longer HTML or math (`Text<div>`) keeps its lines, with no `\` at their ends
+  (read with `lineBreaks: 'paragraph'`; in the default they'd come back run together, so the `\` stays),
+  but a tag that opens a line is escaped: typed text never becomes a tag that way. Math in a line (`$x$` as Pandoc reads it, `\(x\)`) is text, its
+  backslashes kept.
+- **Said by the file, not shown**: a heading of 4 to 6 is a Heading 3 with `written`, a fence's
+  words after its language are the code block's `info`, a list that starts at 5 has `start` on its first
+  row, a column's other attributes are its `directive`, a link's title and reference label are its
+  `title` and `ref`. Each is null, and not saved, on a block or link made here.
+- **A file's own format**: `markdownFormat(file)` gives its line endings, byte order mark and last
+  new lines; `writeMarkdown(doc, { format })` writes them back. A page doesn't hold them.
+- **A file open in the editor** (`markdown/open.ts`): `openMarkdown(file, schema)` gives the page and a
+  `write(page)` that keeps the file's own text for every block that didn't change, so a save costs
+  the change and not the page. Each block keeps its lines and what stood before them. A changed
+  block is written by the page's writer, then the file is read again from the nearest unchanged
+  block above that isn't indented to the nearest one below, and what's read must be the page's
+  blocks or what the whole page's writer would give for them. Where it isn't, blocks there are
+  written the editor's way, a few more at each try, and in the end the whole file is. An app's own
+  block rule may look past its block only for the line that ends it. With a `settle` or `prepare`
+  of the app's own, every save writes the whole file (`writeMarkdownCached`): a kit `settle` that
+  starts over at every block that isn't nested says so with `settlesInPart`.
+- **What a save would change**: `markdownChanges(file, schema, { lineBreaks })` reads a file, writes
+  it, and gives the lines that come out another way (`changes`) and any words that would be missing
+  (`lost`). It's async, and its code loads when first called: an app that keeps `.md` files runs it
+  once a file is on screen, never on the way to the first keystroke.
 - **Not written**: block ids (Markdown never holds them). A block the editor can't show
   (`unsupported_block`) is written as its text, a paragraph per block inside it (a table's rows),
   escaped; Markdown is a reading copy of it and only the saved JSON keeps the block itself.
@@ -438,13 +514,13 @@ type MarkdownRules = {
 - **HTML comments** (extensions/html-comment, opt-in the same way: `htmlComments`): a comment alone
   on its lines (it may run over several, and must end its last) is an `html_comment` node holding
   its source, written back as it was. `<!--more-->` shows as a Read more line, `<!--nextpage-->`
-  as Page break, any other as Comment with its text. The editor has no raw HTML block: other raw
-  HTML in Markdown is still read as text and its `<` escaped when written, and without the option
-  so is a comment.
-- **Addresses**: a link or picture address is kept as written (`cells.md` stays relative) unless its
-  scheme is one a page can't follow (`keptHref` in `markdown/syntax.ts`, which the link mark also
-  uses to show and read its address; `safeHref`, which adds `https://`, is only for addresses
-  someone types).
+  as Page break, any other as Comment with its text. Other raw HTML, and a comment without the
+  option, is text kept as written.
+- **Addresses**: a link or picture address is kept as written (`cells.md` stays relative), another
+  app's included (`obsidian://…`), unless it's a script's or a `data:` one that isn't a picture, clip
+  or sound (`writtenHref` in `markdown/syntax.ts`). What a click may follow is narrower (`keptHref`:
+  web, mail, phone, in the page), so the link mark draws the others with no `href`; `safeHref`, which
+  adds `https://`, is only for addresses someone types.
 - **Pictures**: `![alt](src "caption"){width=320}`; the caption and width are read and written only
   when the picture node declares `caption` and `width` attrs.
 - The markdown tests in `markdown/` read and write byte for byte (an older `{{name}}` mention is
@@ -571,7 +647,7 @@ caret's block, at its depth; not inside a table) or by a paste.
   text-tables.ts) pastes as a table; a Markdown table is the Markdown paste's, an HTML one the
   HTML paste's.
 - **Look**: a wide table scrolls sideways in its own box (`.pm-table`, scroll.ts keeps the caret in
-  sight); the header row is muted; selected cells take the selection tint.
+  sight), fading on each side with more to scroll to (ui/table-view.ts, the kit's `stripFade`); the header row is muted; selected cells take the selection tint.
 - **Saved JSON**: a cell holding text (an older `inline*` cell) is read with its
   text in a paragraph (model/migrate.ts).
 - **Table tools** (`extensions/table-tools`, off by default, PageEditor's `tableTools`): drag a row
@@ -703,7 +779,7 @@ their own; the rest are tested through the extensions and `behaviour/` that use 
   reader hears) looks at those blocks, not the whole page: see "Speed on long pages".
 - `flat.ts`: the flat outline: depth changes (Tab, Shift+Tab, a set of blocks), ordinals,
   children, settling. Pure: arrays of block descriptors (`{ list, depth, kind?, fixed? }`; a
-  `fixed` block can't nest) in, arrays out, like Bifocal's `flat-block-commands.ts`.
+  `fixed` block can't nest) in, arrays out.
 - `depth.ts`: any block nests. Every node in the `block` group has a `depth` (the `nest`
   extension adds it through `blockAttrs`, so no node spec lists it; a list row declares its own);
   `nests(node)`, `depthOf`, `withDepth`, `keepDepth` (a new block's attrs at a depth). A block's
@@ -729,7 +805,9 @@ their own; the rest are tested through the extensions and `behaviour/` that use 
   unknown mark; an older `{ name }` mention) is kept whole in an `unsupported_block` or
   `unsupported_inline` (extensions/unsupported), and `docJSON(doc)` writes it back exactly as
   read. Nested `ul`/`ol` JSON becomes flat rows; an older mention becomes a `variable` when the
-  schema has one. Then it normalizes and gives ids (seeded from the JSON, so the same JSON reads
+  schema has one. An attribute the schema doesn't have (a newer version's) is kept on its block or
+  mark and written back too, and the block edits as usual; `readDoc` lists them in `unread`, as
+  `type.attribute`. Then it normalizes and gives ids (seeded from the JSON, so the same JSON reads
   the same). Only a schema without the unsupported nodes loses anything; it says `readOnly`, and
   PageEditor then opens the page read-only with a note. **Save with `docJSON(doc)`, not
   `doc.toJSON()`** (PageEditor's `onchange` already does). `docJSON` also leaves out an unset
@@ -756,20 +834,48 @@ typing as it does in an app, and `pictures=50` (`EDITOR_BENCH_PICTURES`) spreads
 What keeps a change's cost to the blocks it touched:
 
 - **The block index** (model/blocks.ts): where each child starts, kept per node.
-- **Decorations built only where a change happened** (`core/decorations.ts`: `redecorate`): nest,
-  color, numbered rows (from where the count last started over to where it next does) and to-do
-  boxes map their set and build again only over `changedSpan`. The hidden blocks of a shown
-  section are moved through each change, not made again. `forView` gives the view a set whose
-  `forChild` is a binary search (ProseMirror's scans every page-level decoration for each block on
-  every update, which was most of a keystroke on a long page).
+- **Decorations kept by block** (`core/decorations.ts`): nest, color, numbered rows (from where the
+  count last started over to where it next does), to-do boxes, placeholders, broken links, footnote
+  numbers, code colors and find's highlights keep one entry for each of the page's blocks
+  (`BlockDecorations`), its places counted from the block's own start. `redecorate` builds again only
+  the entries in `changedSpan`; nothing else is mapped, copied or compared, and a letter that
+  changes no decoration keeps the very same list. A set of another kind (a selection's, an app's) goes
+  through `forView`, whose `forChild` is a binary search.
+- **The page drawn by the blocks a change touched** (`core/page-update.ts`): ProseMirror's view goes
+  through all of the page's blocks on every change to match them and put them in order. `drawByBlock`
+  finds the blocks that differ (another node, another entry, typed into by the browser, beside a
+  widget between blocks) and runs ProseMirror's own update on those. A page under 100 blocks, or a
+  change it can't tell apart, is drawn whole as before. It relies on prosemirror-view's inside:
+  `core/page-update.test.ts` compares both ways of drawing after random edits.
+- **Tables are checked for damage only where a change can have left some** (`extensions/table/editing.ts`).
+- **Find searches the touched blocks again** and moves the other matches along; the word count adds
+  and takes away the changed blocks' words.
+- **Saving** still writes the whole page (`docJSON`), in one pass.
 - **Normalizing and ids** check only the touched blocks of a page known to be right
   (`normalizeTr(tr, touched)`, block-ids' `fixTouched`); the first change, or a duplicate id,
   works out the whole page as before. On load `withIds` gives ids in one pass. The screen reader's
   "Turned into …" and "Checked" compare only the touched blocks.
+- **One layout a change**: ProseMirror lays the page out when it puts the selection back, so what
+  moves a block is written before that. The gap classes (`core/gaps.ts`) are drawn as soon as the
+  changed blocks are (`onDrawn`), not in the plugin's `update`.
+- **No `:has()` on the page itself**: Chrome looks through every block for one each time a block is
+  put in or taken out. The page says what the stylesheet asks about: `data-sided`, a picture at its
+  side (`extensions/media/sided.ts`).
+- **No rule for everything on the page that comes and goes with a class on the page**: the browser
+  works out the style of every element again each time (60 to 100 ms at 5,000 blocks). The caret and the
+  text's highlight are hidden on the block the selection is in (`core/hidden-selection.ts`), and the
+  cursor of a block drag is on one element over the page (`extensions/block-handles/drag.ts`).
 - **Block boxes measured once per layout** (`core/rects.ts`): the grip, the drop line, the box and
   the + line read a container's boxes from a cache (elements found in one walk, not `nodeDOM` per
   block), kept until the document changes or the editor changes size, moved by a scroll, and
   binary-searched. A block with no box (outside a shown section) is passed over.
+- **Selected and dragged blocks' boxes are a layer beside the editor** (`core/block-boxes.ts`), one
+  element for a block and the selected blocks nested under it, placed from the cached boxes after a
+  change to the selection, the document or the editor's size. A scroll moves the layer with the page.
+- **The room for a numbered row's number** comes from two hidden samples a page
+  (`extensions/list/number-width.ts`), reported by a ResizeObserver before the browser paints, so no
+  row is measured and no layout is forced. The next page opens with the last widths, since writing
+  them restyles every block.
 - NodeViews: every one (picture, media, mention, sub-page) is an atom with no content, so its
   `ignoreMutation: true` and `stopEvent` only ever cover its own UI; nothing to change.
 - `content-visibility: auto` for far-off blocks was measured (`?cv=1`, `EDITOR_BENCH_CV=1`) and
@@ -806,7 +912,7 @@ What's left is mostly the browser laying a long page out again after a block is 
   splits by job instead (box-select: `state.ts`, `box-select.ts`, `draw.ts`).
 - Other code reaches an extension only through its `index.ts` (see Layers).
 - Start a file with a short comment when its purpose isn't obvious from its name: what it does
-  and, if ported, where from (Bifocal, for example) with the source file.
+  and, if ported, where from, with the source file.
 - `architecture.test.ts` checks the block-access rule (Model), the src/ tree (Layers), the
   Extension fields, the Markdown priorities and the subpaths below against this document.
 
@@ -824,11 +930,12 @@ What's left is mostly the browser laying a long page out again after a block is 
 
 `index.ts` is the package's main entry; `schema` there is the `page` preset's schema. The
 subpaths, and nothing else: `@parasolui/editor/page-editor`, `/page-preview`, `/styles/editor.css`,
-`/schema`, `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
+`/schema`, `/merge` (two versions of a page merged), `/markdown-paste`, `/markdown`, `/import` (Markdown, HTML and Word files read into a
 page), `/media`, `/mention-core`, `/preview`, `/preview-json` (a stored page's first picture and
 opening text, with no editor code), `/title-flow` (a page title's caret moves into and out
-of the editor), `/bench` (the long-page benchmark) and `/source` (a page's Markdown to edit as
-text).
+of the editor), `/bench` (the long-page benchmark), `/source` (a page's Markdown to edit as
+text) and `/keyboard` (for a native shell: the keyboard inset, and a host that draws the keyboard
+toolbar itself).
 
 ## Building on it
 

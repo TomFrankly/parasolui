@@ -9,37 +9,21 @@
  *
  *   for await (const chunk of engine.send(messages, { signal })) …
  */
-import type { ChatToolStatus } from '@parasolui/ui/chat'
+import { play, type Chunk } from '../shared/assistant'
 import { FALLBACK, SCRIPTS, type Script } from './scripts'
+import type { ToolKind } from './tools'
 
 /** One message of the conversation, as the engine reads it. */
 export type EngineMessage = { role: 'user' | 'assistant'; text: string }
 
 /** What a reply streams: words of the answer, or a tool step starting or ending (same `id`). */
-export type Chunk =
-	| { type: 'text'; text: string }
-	| { type: 'tool'; id: string; name: string; summary: string; status: ChatToolStatus; icon?: string; detail?: string }
+export type { Chunk }
 
 export interface ChatEngine {
-	/** Streams the reply to the last user message. Ends early, quietly, once `signal` aborts. */
-	send(messages: EngineMessage[], options?: { signal?: AbortSignal }): AsyncIterable<Chunk>
+	/** Streams the reply to the last user message, with only the tool steps `tools` allows. Ends early, quietly, once `signal` aborts. */
+	send(messages: EngineMessage[], options?: { signal?: AbortSignal; tools?: (kind: ToolKind) => boolean }): AsyncIterable<Chunk>
 }
 
-/** A pause that ends early when the reply is stopped. */
-function wait(ms: number, signal?: AbortSignal) {
-	return new Promise<void>((done) => {
-		if (signal?.aborted) return done()
-		const timer = setTimeout(finish, ms)
-		function finish() {
-			clearTimeout(timer)
-			signal?.removeEventListener('abort', finish)
-			done()
-		}
-		signal?.addEventListener('abort', finish, { once: true })
-	})
-}
-
-const jitter = (ms: number, spread: number) => ms + (Math.random() * 2 - 1) * spread
 const plain = (text: string) =>
 	text
 		.toLowerCase()
@@ -65,22 +49,6 @@ export function scriptFor(text: string): Script {
 	return best ?? FALLBACK
 }
 
-/** The answer's text in the pieces it streams in: words (with their spaces) a few at a time, or whole lines when fast. */
-function pieces(text: string, fast: boolean): string[] {
-	if (fast) return text.match(/[^\n]*\n*/g)?.filter(Boolean) ?? [text]
-	const words = text.match(/\s*\S+/g) ?? []
-	const out: string[] = []
-	for (let i = 0; i < words.length; ) {
-		const n = 1 + Math.floor(Math.random() * 3)
-		out.push(words.slice(i, i + n).join(''))
-		i += n
-	}
-	// The text's own trailing line breaks.
-	const tail = text.match(/\s*$/)?.[0]
-	if (tail) out.push(tail)
-	return out
-}
-
 /**
  * The scripted engine. `fast()` is read on each reply: true streams in whole lines with short
  * pauses (the demo sets it for reduced motion and for the Fast setting).
@@ -89,30 +57,13 @@ export function scriptedEngine({ fast }: { fast: () => boolean }): ChatEngine {
 	// Regenerating the same question plays its next written version, where it has more than one.
 	const asked = new Map<string, number>()
 	return {
-		async *send(messages, { signal } = {}) {
+		async *send(messages, { signal, tools } = {}) {
 			const question = [...messages].reverse().find((m) => m.role === 'user')?.text ?? ''
 			const script = scriptFor(question)
 			const n = asked.get(script.id) ?? 0
 			asked.set(script.id, n + 1)
-			const answer = script.answers[n % script.answers.length]
-			const quick = fast()
-
-			// Thinking.
-			await wait(quick ? 250 : jitter(650, 200), signal)
-			for (const [i, tool] of (script.tools ?? []).entries()) {
-				if (signal?.aborted) return
-				const step = { type: 'tool' as const, id: `${script.id}-${i}`, name: tool.name, summary: tool.summary, icon: tool.icon }
-				yield { ...step, status: 'running' }
-				await wait(quick ? 300 : jitter(1000, 250), signal)
-				if (signal?.aborted) return
-				yield { ...step, status: 'done', detail: tool.detail }
-				await wait(quick ? 100 : jitter(300, 100), signal)
-			}
-			for (const piece of pieces(answer, quick)) {
-				if (signal?.aborted) return
-				yield { type: 'text', text: piece }
-				await wait(quick ? 30 : jitter(55, 25), signal)
-			}
+			const steps = (script.tools ?? []).filter((t) => !tools || tools(t.kind))
+			yield* play({ id: script.id, tools: steps, answer: script.answers[n % script.answers.length] }, { fast: fast(), signal })
 		},
 	}
 }

@@ -116,8 +116,8 @@
 		padding: var(--parasol-space-2);
 		border-bottom: 1px solid var(--border-subtle);
 		/* The page's control height and label size, not the shell's desktop ones, so this switcher is
-		   the Shell section's size (that one sits outside its shell). */
-		--parasol-control-h-md: var(--parasol-space-9);
+		   the Shell section's size (that one sits outside its shell); a finger's 44px on a touch screen. */
+		--parasol-control-h-md: max(var(--parasol-space-9), var(--parasol-finger, 0px));
 		--parasol-type-label: var(--parasol-font-size-12);
 	}
 	/* Both forms are the strip's one height, so swapping them never moves the view. */
@@ -147,6 +147,10 @@
 		min-height: 0;
 		flex-direction: column;
 		overflow: hidden;
+		/* The view's bars (its toolbar, the filter row) keep their edges on the layouts' own content
+		   edge (a gallery's cards, a board's columns, a list's rows: each pads by space-4), not the
+		   shell's wider page gutter, so a bar's first box lines up with the cards under it. */
+		--parasol-bar-gutter: var(--parasol-space-4);
 	}
 	/* The view fills the frame. */
 	.dv-section-frame > :global(*) {

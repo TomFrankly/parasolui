@@ -50,6 +50,14 @@
 			"required": false,
 			"default": "'Ranked list'",
 			"description": "The list's name, for screen readers. Default: 'Ranked list'."
+		},
+		{
+			"name": "valueHeader",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Value'",
+			"description": "The heading of the numbers' column in a ChartCard's table (\"Clicks\", \"Sign-ups\"). Default: 'Value'."
 		}
 	],
 	"extends": []

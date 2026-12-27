@@ -83,7 +83,6 @@ export function isContextMenuKey(event: Pick<KeyboardEvent, 'key' | 'shiftKey' |
 	return event.key === 'F10' && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
 }
 
-/** How long a touch rests before it opens the menu (the browser's own long press is about this). */
-export const LONG_PRESS_MS = 500
-/** A touch that moves further than this is a scroll or a drag, not a long press. */
-export const LONG_PRESS_SLOP = 8
+// How long a touch rests before it opens the menu, and how far it may stray: the drag's, so a long
+// press is the same everywhere (a card held still opens its menu; held, then moved, it drags).
+export { LONG_PRESS_MS, LONG_PRESS_SLOP } from '../../drag/long-press.js'

@@ -41,6 +41,12 @@ export type SavedViews = {
 	/** Deletes the view (offered only while there's another). */
 	remove?: (view: ViewConfig) => void
 	/**
+	 * Puts a deleted view back at place `at` in the list, with the same id: Undo on the toast Delete
+	 * shows. `persistedViews` needs none. With an app's own `remove` and no `restore`, the toast says
+	 * what was deleted and has no Undo.
+	 */
+	restore?: (view: ViewConfig, at: number) => void
+	/**
 	 * Unsaved changes (view-draft.ts, `persistedViews(…, { drafts: true })`): whether the view's
 	 * filters, sorts, grouping or layout differ from how it was saved. With it, the toolbar shows
 	 * Reset (`revert`) and Save (`save`) while they do, and the view's menu Save as new view
@@ -60,4 +66,11 @@ export type SavedViews = {
 	menu?: (view: ViewConfig) => SavedViewItem[]
 	/** Puts the unsaved changes in a new view after this one (made current) and takes this one back to how it was saved. */
 	saveAsNew?: (view: ViewConfig) => void
+	/**
+	 * A number after a view's name, in its tab and wherever the tabs fold into a menu (the rows
+	 * still to deal with, "Open 2"): read as the tabs draw, so it follows the app's own state.
+	 * `null` while it isn't known yet: the tab keeps a count's room with a placeholder, so the tabs
+	 * don't widen and shift when it arrives. `undefined` for no count. Left out: no counts.
+	 */
+	count?: (view: ViewConfig) => number | null | undefined
 }

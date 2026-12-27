@@ -23,5 +23,7 @@ test('an entry without an example says so', async ({ page }) => {
 
 test("an entry's page links to its example alone", async ({ page }) => {
 	await page.goto('/#/part/part:dialog')
+	// A cold first load of the whole catalog can take longer than an assertion's own wait.
+	await page.getByTestId('open-solo').waitFor()
 	await expect(page.getByTestId('open-solo')).toHaveAttribute('href', /#\/solo\/part:dialog$/)
 })

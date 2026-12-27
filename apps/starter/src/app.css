@@ -5,9 +5,10 @@
     packages' sources with @source, so their classes are built too.
   - parasol.css: the kit's tokens (Light and Dark; other themes load when chosen), its component rules,
     scrollbars, focus ring and font. Always after Tailwind.
-  - An app that uses the data views (@parasolui/views) also imports '@parasolui/views/styles/views.css'
-    after parasol.css; it brings the editor's styles with it. An app that uses only the editor
-    (@parasolui/editor) imports '@parasolui/editor/styles/editor.css' instead.
+  - An app that uses @parasolui/views (data views, or PageShell for a page) also imports
+    '@parasolui/views/styles/views.css' after parasol.css; it brings the editor's styles with it.
+    An app that uses only the editor (@parasolui/editor) imports
+    '@parasolui/editor/styles/editor.css' instead.
 */
 @import 'tailwindcss' source('.');
 @import '@parasolui/ui/styles/parasol.css';

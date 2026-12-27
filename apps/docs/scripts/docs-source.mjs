@@ -7,6 +7,7 @@
  * A page's id is its path under docs/ without `.md` (`start/quick-start`). The first page in the
  * nav is the docs' home; every other page is at `<base><id>/`.
  */
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, relative, resolve } from 'node:path'
 import { exampleFiles } from '../../catalog/scripts/examples.mjs'
@@ -63,6 +64,35 @@ export function parseMeta(raw) {
 		meta[m[1]] = value.startsWith('[') && value.endsWith(']') ? value.slice(1, -1).split(',').map((s) => unquote(s.trim())).filter(Boolean) : unquote(value)
 	}
 	return meta
+}
+
+/** The page fields edit mode changes: the title, the summary and the status. */
+export const EDITED_FIELDS = ['title', 'summary', 'status']
+
+/** A field's value as a front matter line writes it: quoted when YAML would read it otherwise. */
+function metaValue(value) {
+	if (!/^[\s'"[{>|*&!%@`#-]|: | #|\s$/.test(value)) return value
+	return value.includes("'") ? `"${value.replace(/"/g, "'")}"` : `'${value}'`
+}
+
+/**
+ * `head` (a page's front matter, kept byte for byte) with the edited fields changed: each line is
+ * replaced where it is, a new field goes before the closing `---`, an empty summary is removed.
+ * Other fields and their order are kept. Throws on an empty title or an unknown status.
+ */
+export function withMeta(head, meta) {
+	if (!head) throw new Error('The page has no front matter.')
+	let out = head
+	for (const key of EDITED_FIELDS) {
+		if (!(key in meta)) continue
+		const value = String(meta[key] ?? '').replace(/\s+/g, ' ').trim()
+		if (key === 'title' && !value) throw new Error('A page needs a title.')
+		if (key === 'status' && !STATUSES.includes(value)) throw new Error(`The status is one of ${STATUSES.join(', ')}.`)
+		const line = new RegExp(`^${key}:.*\n`, 'm')
+		const next = value ? `${key}: ${metaValue(value)}\n` : ''
+		out = line.test(out) ? out.replace(line, () => next) : next ? out.replace(/\n---\n/, () => `\n${next}---\n`) : out
+	}
+	return out
 }
 
 /**
@@ -151,6 +181,9 @@ const dedent = (lines) => {
 const REGION = /#region\s+([\w-]+)/
 const END_REGION = /#endregion\b/
 
+/** Whether git leaves a file out of the repo (`.env`, build output): a page never shows one. */
+const ignored = (path) => spawnSync('git', ['check-ignore', '-q', '--', path], { cwd: REPO }).status === 0
+
 /**
  * What `::file[path#region]` shows: the file (from the repo's root) or the lines between its
  * `#region name` and `#endregion` comments, without the region comments. Throws when either is missing.
@@ -158,7 +191,7 @@ const END_REGION = /#endregion\b/
 export function fileRegion(label) {
 	const [path, region] = label.split('#')
 	const full = join(REPO, path)
-	if (!path || normalize(full) !== full || !full.startsWith(REPO) || !existsSync(full)) throw new Error(`::file names ${path}, which isn't a file in the repo`)
+	if (!path || !full.startsWith(REPO) || !existsSync(full) || ignored(path)) throw new Error(`::file names ${path}, which isn't a file in the repo`)
 	const lines = readFileSync(full, 'utf8').replace(/\n$/, '').split('\n')
 	let picked
 	if (region) {
@@ -683,7 +716,7 @@ export function agentsIndex({ dev = false, site = SITE_URL, base = BASE } = {}) 
 	const out = ['# Parasol UI docs, for agents', '', '> Parasol UI is a kit for polished desktop-style web apps on Svelte 5. Build with its parts and follow its design rules rather than writing your own.', '']
 	out.push('## Start here', '')
 	// The pages an agent reads first, each with its own summary, if they're built.
-	for (const id of ['start/build-with-an-agent', 'start/quick-start']) {
+	for (const id of ['start/build-with-an-agent', 'start/quick-start', 'start/project-setup']) {
 		const page = pages.has(id) && readPage(id)
 		if (page) out.push(`- [${page.meta.title}](${md(id)})${page.meta.summary ? `: ${page.meta.summary}` : ''}`)
 	}

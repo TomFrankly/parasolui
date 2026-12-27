@@ -6,23 +6,30 @@
 	import SidebarItem from './SidebarItem.svelte'
 	import SidebarSection from './SidebarSection.svelte'
 	import TabBar from './TabBar.svelte'
+	import SettingsDialog from './SettingsDialog.svelte'
 	import StackProbe from './StackProbe.test.svelte'
+	import SidebarModeProbe from './SidebarModeProbe.test.svelte'
+	import type { SidebarMode } from './sidebar'
 
-	let { embedded = true, fill = 'parent', searched = [] }: { embedded?: boolean; fill?: 'parent' | 'window'; searched?: string[] } = $props()
+	let { embedded = true, fill = 'parent', searched = [], mode = 'open', density = 'desktop', settings = false }: { embedded?: boolean; fill?: 'parent' | 'window'; searched?: string[]; mode?: SidebarMode; density?: 'desktop' | 'large'; settings?: boolean } = $props()
 	let pushed = $state(false)
 	let narrow = $state(false)
 	let page = $state('mail')
 	let tab = $state('home')
 </script>
 
-<DesktopShell stack {embedded} {fill} bind:pushed bind:narrow onsearch={() => searched.push('home')}>
+<DesktopShell stack {embedded} {fill} {density} bind:pushed bind:narrow onsearch={() => searched.push('home')}>
 	{#snippet sidebar()}
-		<Sidebar title="Acme">
+		<Sidebar title="Acme" {mode}>
 			<SidebarSection>
 				<SidebarItem icon="lucide:mail" label="Mail" active={page === 'mail'} onclick={() => (page = 'mail')} />
 				<SidebarItem icon="lucide:folder" label="Files" active={page === 'files'} onclick={() => (page = 'files')} />
 				<SidebarItem icon="lucide:search" label="Find" push={false} onclick={() => searched.push('row')} />
+				<SidebarModeProbe />
 			</SidebarSection>
+			<SettingsDialog open={settings} pages={[{ id: 'appearance', label: 'Appearance' }]}>
+				{#snippet content(p)}{p.label} settings{/snippet}
+			</SettingsDialog>
 		</Sidebar>
 	{/snippet}
 	{#snippet tabBar()}
