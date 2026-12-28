@@ -1,4 +1,8 @@
-<!-- ListPane with its ListSearch: 400 generated messages, so the keys and the windowing show. Pinned and Inbox are heading rows (`heading`): the keys step over them. A search shows the matches without them. -->
+<!-- ListPane with its ListSearch: 400 generated messages, so the keys and the windowing show. Pinned and Inbox are heading rows (`heading`): the keys step over them. A search shows the matches without them; few enough to fit and the list's sides are even (`paneEnd`). -->
+<script lang="ts" module>
+	export const also = ['part:paneend']
+</script>
+
 <script lang="ts">
 	import { EmptyState, ListPane, ListRow, ListSearch } from '@parasolui/ui/desktop'
 	import { Tag } from '@parasolui/ui/tag'

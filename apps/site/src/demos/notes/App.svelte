@@ -30,6 +30,7 @@
 		type ShellTip,
 		type SidebarMode,
 		type SidebarButton,
+		paneEnd,
 	} from '@parasolui/ui/desktop'
 	import { barEdges } from '@parasolui/ui/toolbar'
 	import { ActionRegistry, bindingKeys, matchesKey, type Item } from '@parasolui/ui/actions'
@@ -1153,11 +1154,11 @@
 			{/if}
 		</div>
 		{#if sideTab === 'headings'}
-			<TabPanel tabs="notes-side" value="headings" class="notes-outline parasol-scroll-inset" data-testid="notes-headings">
+			<TabPanel tabs="notes-side" value="headings" class="notes-outline parasol-scroll-inset" data-testid="notes-headings" {@attach paneEnd()}>
 				<PageOutline headings={heads} active={shownSection} onjump={jump} ondrill={drill} empty="Headings in this note show here." />
 			</TabPanel>
 		{:else}
-			<TabPanel tabs="notes-side" value="properties" class="notes-properties parasol-scroll-inset" data-testid="notes-properties">
+			<TabPanel tabs="notes-side" value="properties" class="notes-properties parasol-scroll-inset" data-testid="notes-properties" {@attach paneEnd()}>
 				{#if note}
 					<PageProperties vm={noteTags.vm} id={note.id} fields={[noteTags.field]} testid="notes-properties-list" />
 				{:else}
@@ -1297,6 +1298,15 @@
 		scrollbar-gutter: stable;
 		/* As the properties', each row's fill reaching 8px past its text. */
 		padding: var(--parasol-space-2) max(0px, calc(var(--parasol-gutter-end) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter))) var(--parasol-space-2) calc(var(--parasol-gutter) - var(--parasol-space-2));
+	}
+	/* Nothing to scroll: both sides even (paneEnd). */
+	.notes-row :global(.notes-properties[data-pane-end='even']) {
+		scrollbar-gutter: auto;
+		padding-inline-end: var(--parasol-gutter-end);
+	}
+	.notes-row :global(.notes-outline[data-pane-end='even']) {
+		scrollbar-gutter: auto;
+		padding-inline-end: calc(var(--parasol-gutter-end) - var(--parasol-space-2));
 	}
 	.notes-loading {
 		display: flex;

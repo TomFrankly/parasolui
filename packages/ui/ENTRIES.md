@@ -1369,6 +1369,7 @@ Anything else in the package is private and can move.
 - `noteRecent`
 - `noteUse`
 - `overrideShellTip`
+- `paneEnd`
 - `provideBarStep`
 - `quietShellTooltips`
 - `recentIds`

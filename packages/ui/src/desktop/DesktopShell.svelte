@@ -447,6 +447,10 @@
 		--parasol-bar-gutter: var(--parasol-gutter);
 		--parasol-bar-gutter-end: var(--parasol-gutter-end);
 	}
+	/* A pane whose end follows its scrollbar (paneEnd): its bars follow too. (A page's column has edges of its own.) */
+	.parasol-desktop-main :global([data-pane-end]:not(.dv-page *)) {
+		--parasol-bar-gutter-end: var(--parasol-gutter-end);
+	}
 	/* The whole window on a phone or tablet that draws under its notch, status bar and home indicator
 	   (the app's viewport-fit=cover): each region keeps its content inside the safe area, and its own
 	   background runs under the edges. Elsewhere the insets are 0. */

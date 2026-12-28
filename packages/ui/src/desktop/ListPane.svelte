@@ -45,6 +45,7 @@
 	import { kitHost } from '../host'
 	import { isMacOs } from '../shortcut-keys'
 	import { rowActionForKey, rowActionsDescription, type RowAction } from './row-actions'
+	import { paneEnd } from './pane-end'
 	import { shellTooltip } from './shellTooltip.svelte'
 	import { listKeyMove, moveIndex, optionProps } from '../listbox-combobox'
 	import { edgeFadeOptions, listEdge, listFade, type EdgeFade } from '../list-fade'
@@ -308,7 +309,7 @@
 		{/each}
 	</div>
 {:else if items.length === 0}
-	<div class="parasol-list-empty">{@render empty?.()}</div>
+	<div class="parasol-list-empty" {@attach paneEnd()}>{@render empty?.()}</div>
 {:else}
 	<!-- focus-ok: an aria-activedescendant listbox; the selected row is the cursor, and the list draws an inset ring -->
 	<div
@@ -325,6 +326,7 @@
 		{@attach pointerIntent({ resetOn: query })}
 		{@attach searchScrollsToTop(query)}
 		{@attach listFade(edgeFadeOptions(edgeFade))}
+		{@attach paneEnd()}
 	>
 		{#if heads}
 			<!-- Every heading's text, always in the DOM (a windowed heading may not be), for the rows it describes. -->
@@ -391,6 +393,7 @@
 	:global(:root),
 	:global(.parasol-desktop),
 	:global([data-parasol-density]),
+	:global([data-pane-end]),
 	:global(.parasol-desktop-shell[data-phone]) {
 		/* The inset from a list pane's sides to its rows' highlight and its search field: 8px outside the
 		   gutter the rows' text sits on. The end's is wider only by what a scrollbar's room needs. */
@@ -412,6 +415,11 @@
 		padding-inline: var(--parasol-list-edge) calc(var(--parasol-list-edge-end) - var(--parasol-scrollbar-gutter));
 		padding-block: var(--parasol-list-edge-block);
 		outline: none; /* focus-ok: the active row draws the ring while the list has focus-visible (rule 24) */
+	}
+	/* Nothing to scroll: no room is kept for a scrollbar, and both sides are even (paneEnd). */
+	.parasol-list:global([data-pane-end='even']) {
+		scrollbar-gutter: auto;
+		padding-inline-end: var(--parasol-list-edge-end);
 	}
 	/* The ring goes on the selected row (below); the pane draws it only while no row is selected,
 	   so focus still shows. */

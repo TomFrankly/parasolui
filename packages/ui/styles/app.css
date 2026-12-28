@@ -33,6 +33,13 @@
 		   so its thumb stands clear of a row's fill, 8px outside the text. The start never pays for it. */
 		--parasol-gutter-end: max(var(--parasol-gutter), calc(var(--parasol-scrollbar-gutter) + var(--parasol-space-2-5)));
 	}
+	/* A pane whose scroller says whether it scrolls (paneEnd): nothing scrolls, so both sides are even. */
+	[data-pane-end='bar'] {
+		--parasol-gutter-end: max(var(--parasol-gutter), calc(var(--parasol-scrollbar-gutter) + var(--parasol-space-2-5)));
+	}
+	[data-pane-end='even'] {
+		--parasol-gutter-end: var(--parasol-gutter);
+	}
 	/* UI text is never selectable: a drag across a heading, a row or a bar
 	   selects nothing. Content stays selectable: text fields, editors (editable or read-only), prose (.parasol-prose),
 	   code, and anything an app marks [data-selectable] (a value worth copying). In the base

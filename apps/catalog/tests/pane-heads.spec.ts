@@ -129,3 +129,23 @@ test('pane bottom bars line up: PaneFoot beside PaneFoot', async ({ page }) => {
 	})
 	expect(boxes[0].height).toBe(want)
 })
+
+// Rule 37: a list's end inset is wider than its start only while its scrollbar takes the room, and the search field over it keeps to the rows.
+test('a list’s sides are even until it scrolls, and the search field’s end moves with the rows’', async ({ page }) => {
+	await page.goto('/#/solo/part:listpane')
+	const list = page.getByRole('listbox', { name: 'Messages' })
+	await expect(list.getByRole('option').first()).toBeVisible()
+	const sides = () =>
+		list.evaluate((el) => {
+			const pane = el.getBoundingClientRect()
+			const row = el.querySelector('[role="option"]')!.getBoundingClientRect()
+			const field = el.parentElement!.querySelector('.parasol-search')!.getBoundingClientRect()
+			return { start: Math.round(row.left - pane.left), end: Math.round(pane.right - row.right), fieldOff: Math.round(field.right - row.right), scrolls: el.scrollHeight > el.clientHeight }
+		})
+	await expect.poll(sides).toEqual({ start: 8, end: 16, fieldOff: 0, scrolls: true })
+	await page.getByPlaceholder('Search by sender or subject').fill('ada quarterly work')
+	await expect.poll(async () => (await sides()).scrolls).toBe(false)
+	await expect.poll(sides).toEqual({ start: 8, end: 8, fieldOff: 0, scrolls: false })
+	await page.getByPlaceholder('Search by sender or subject').fill('')
+	await expect.poll(sides).toEqual({ start: 8, end: 16, fieldOff: 0, scrolls: true })
+})

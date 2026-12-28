@@ -1131,7 +1131,10 @@ above it looks unfinished. This is rule 35's sidebar edge, for the list beside i
 
 - Use the kit list pane (ListPane, ListSearch, ListHeader from `@parasolui/ui/desktop`). The edge is `--parasol-list-edge`
   from the pane's start (8px at the desktop density) and `--parasol-list-edge-end` from its end, which
-  is wider only where the scrollbar takes room (16px). Never widen the start to match it: that's room
+  is wider only while a scrollbar takes the room (16px). With nothing to scroll both sides are the
+  same, and the bar and search field over the rows move with them (`paneEnd` marks the pane; put it on
+  a scroller of your own). *(2026-12-28, on the Notes demo's list of two notes: the room kept for a
+  scrollbar that wasn't there looked lopsided.)* Never widen the start to match the end: that's room
   no one uses. *(2026-12-27, measured in 27 apps: rows start 8 to 13px in and their text 16 to 20,
   and the apps that keep room for a scrollbar keep it at the end alone.)*
 - The bar over it (ListHeader, a view's toolbar, PageHeader, DetailPanel's bar) starts its title and
@@ -1140,7 +1143,7 @@ above it looks unfinished. This is rule 35's sidebar edge, for the list beside i
 - ListSearch carries both edges and its own air above and below; put it straight between ListHeader and ListPane, with no wrapper.
 - Filter menus above the rows go in ListToolbar, which carries the two edges; anything else above
   the rows (tabs) takes the same two edges, not its own padding.
-- The scroller is `.parasol-scroll-inset` with `scrollbar-gutter: stable`: the thumb keeps 3px from the
+- The scroller is `.parasol-scroll-inset`, and while it scrolls `scrollbar-gutter: stable`: the thumb keeps 3px from the
   pane's edge and at least 4px from a highlight (rule 10).
 
 **Enforced by:** nothing yet. Measure the left and right of the search field and the first row; they
