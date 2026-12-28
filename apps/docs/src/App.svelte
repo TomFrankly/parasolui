@@ -121,7 +121,7 @@
 			titleGone = false
 			return
 		}
-		const seen = new IntersectionObserver(([e]) => (titleGone = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1), { root: scroller, rootMargin: '-96px 0px 0px 0px' })
+		const seen = new IntersectionObserver(([e]) => (titleGone = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1), { root: scroller, rootMargin: '-48px 0px 0px 0px' })
 		seen.observe(title)
 		return () => seen.disconnect()
 	})
@@ -225,8 +225,6 @@
 
 	// The dev server's edit mode and live reload; `import.meta.env.DEV` is false in a build, so none of it is bundled.
 	let EditPage = $state<Component<{ page: DocsPage; onclose: (page: DocsPage) => void; crumbs?: Snippet }> | null>(null)
-	/** The site header's height (and the phone's page bar under it). */
-	let topHeight = $state(0)
 	/** The nav changed while a page was being edited: it's read again when editing ends. */
 	let navStale = false
 	async function startEditing() {
@@ -341,22 +339,23 @@
 		<Toaster {toaster} />
 		<CommandPalette bind:open={paletteOpen} bind:at={paletteAt} {actions} {finds} placeholder="Search docs and commands" remember="parasol-docs:palette-recent" />
 	{/snippet}
+	<!-- Over the page's scroller, not in it: its line runs to the window's edge, past the scrollbar's room. -->
+	<div class="docs-top">
+		<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
+		<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu" onmenuleave={keepFor}>
+			{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
+			{#snippet search()}
+				<!-- On a phone the nav, and its search field, are in a drawer: Search docs is here instead. -->
+				{#if phone}<SiteHeaderButton icon="search" label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search" />{/if}
+			{/snippet}
+			{#snippet theme()}
+				<ThemeMenu theme={siteTheme} bind:open={themeOpen} side="bottom" align="end">
+					{#snippet trigger(props)}<SiteHeaderButton {...props} icon="theme" label="Theme" />{/snippet}
+				</ThemeMenu>
+			{/snippet}
+		</SiteHeader>
+	</div>
 	<div class="docs-scroll" bind:this={scroller}>
-		<div class="docs-top" bind:offsetHeight={topHeight}>
-			<!-- link-ok: site.* are the docs' own addresses, from the build's config (virtual:docs) -->
-			<SiteHeader home={site.homeUrl} logo="{import.meta.env.BASE_URL}favicon.svg" links={siteLinks} repo={site.repoUrl} bind:menuOpen menuId="docs-menu" onmenuleave={keepFor}>
-				{#snippet extra(place)}<AudienceSwitch {place} bind:value={who} onchange={chooseFor} />{/snippet}
-				{#snippet search()}
-					<!-- On a phone the nav, and its search field, are in a drawer: Search docs is here instead. -->
-					{#if phone}<SiteHeaderButton icon="search" label="Search docs" onclick={openSearch} onpointerenter={() => void getIndex()} data-testid="docs-search" />{/if}
-				{/snippet}
-				{#snippet theme()}
-					<ThemeMenu theme={siteTheme} bind:open={themeOpen} side="bottom" align="end">
-						{#snippet trigger(props)}<SiteHeaderButton {...props} icon="theme" label="Theme" />{/snippet}
-					</ThemeMenu>
-				{/snippet}
-			</SiteHeader>
-		</div>
 		{#if phone}
 			<!-- The page bar (TJF's): the docs' pages on the left, as the section and page you're on; On this page on the right. -->
 			<div class="docs-bar">
@@ -387,8 +386,7 @@
 				</Drawer.Content>
 			</Drawer.Root>
 		{/if}
-		<!-- --docs-top-h: the sticky header's height, so a bar that sticks under it (Edit's) stops there. -->
-		<div class="docs-layout" data-phone={phone || undefined} style:--docs-top-h="{topHeight}px">
+		<div class="docs-layout" data-phone={phone || undefined}>
 			{#if !phone}
 				<aside class="docs-side">
 					<!-- Search and the agents' index at the top of the nav (PostShiba's, Mintlify's). -->

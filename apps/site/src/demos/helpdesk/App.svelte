@@ -4,7 +4,7 @@
   (its `page`: the thread, the reply box and the details pane). Deleting, undo, the triage keys,
   the phone's one pane at a time and the pane's width all come from ViewHost. Its commands
   (commands.svelte.ts) are in an action registry with the list's own, run from the command palette
-  (⌘K, or Search at the sidebar's foot, beside Settings and Theme, as every demo's) and by their
+  (⌘K, or Search at the top of the sidebar, as every demo's) and by their
   keys while focus is in the demo. On a phone the shell
   is a stack: home is the list of views with a search field on top, and a view is pushed over it.
 -->
@@ -22,10 +22,11 @@
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
 	import { lookRoot } from '../shared/appearance.svelte'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { BRAMBLEWOOD } from '../shared/workspace'
 
 	const toaster = createToaster()
@@ -41,8 +42,7 @@
 	/** On a phone: a view is pushed over home (the views). */
 	let pushed = $state(false)
 	let narrow = $state(false)
-	/** The sidebar's width, and the list's beside an open conversation. */
-	const SIDEBAR = 196
+	/** The list's width beside an open conversation. */
 	const LIST = 320
 
 	// Beside the list, a conversation is always open (design rule 48): the newest in the Inbox.
@@ -111,6 +111,7 @@
 
 {#snippet nav()}
 	<SidebarSection>
+		{#if !narrow}<SidebarSearch onsearch={search} text="Search commands and conversations" testid="helpdesk" />{/if}
 		{#each VIEWS.filter((v) => MINE.includes(v.id)) as v (v.id)}{@render viewRow(v)}{/each}
 	</SidebarSection>
 	<SidebarSection label="Views" bind:open={() => sections.open('views'), (v) => sections.set('views', v)}>
@@ -118,9 +119,9 @@
 	</SidebarSection>
 {/snippet}
 
-<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
+<!-- The sidebar's foot: Settings and Theme, as every demo's. -->
 {#snippet foot()}
-	<SidebarFoot {chrome} phone={narrow} onsearch={search} searchText="Search commands and conversations" testid="helpdesk" workspace={BRAMBLEWOOD} />
+	<SidebarFoot {chrome} phone={narrow} testid="helpdesk" workspace={BRAMBLEWOOD} />
 {/snippet}
 
 <div class="hd relative flex min-h-0 min-w-0 flex-1 overflow-hidden" bind:clientWidth={width} bind:this={root} {@attach lookRoot} data-testid="helpdesk">

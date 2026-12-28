@@ -12,6 +12,9 @@ import { themeAction } from '@parasolui/ui/theme'
 import type { ThemePickerPage } from '@parasolui/ui/theme-picker'
 import { theme } from './appearance.svelte'
 
+/** Every demo's sidebar starts this wide, so switching demos leaves the panes where they were. */
+export const SIDEBAR = 220
+
 /** Settings › Appearance: the theme and the look, the page every demo's Settings ends with. */
 export const APPEARANCE_PAGE: SettingsPage = {
 	id: 'appearance',

@@ -18,12 +18,12 @@
 	const shown = $derived(headings.filter((h) => h.level === 2 || h.level === 3))
 	let current = $state<string | null>(null)
 
-	// The current heading: the last one above a line a little below the header.
+	// The current heading: the last one above a line a little below the top.
 	$effect(() => {
 		const area = scroller
 		if (!area) return
 		const read = () => {
-			const line = area.getBoundingClientRect().top + 96
+			const line = area.getBoundingClientRect().top + 48
 			let at: string | null = null
 			for (const h of shown) {
 				const el = document.getElementById(h.id)

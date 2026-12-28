@@ -31,7 +31,7 @@
 	import * as Popover from '@parasolui/ui/popover'
 	import { markScrolls, SegmentedControl, shellTooltip } from '@parasolui/ui/desktop'
 	import { dragFrom, holdsTouch, LIFTED } from '@parasolui/ui/drag'
-	import { fitBar } from '@parasolui/ui/toolbar'
+	import { barEdges, fitBar } from '@parasolui/ui/toolbar'
 	import { BreakText } from '@parasolui/ui/value'
 	import { viewport } from '@parasolui/ui/viewport'
 	import { addDays, dayDate, daysBetween, formatTime, todayKey } from '@parasolui/ui/date-picker'
@@ -552,9 +552,9 @@
 <div bind:this={root} class="dv-cal" class:hours class:dots class:auto style:--n={weeks[0].length} style:--dv-cal-fields={hasProps ? 1 : 0} style:--dv-cal-lines={auto ? 1 : cal.titleLines} tabindex="0" data-focus-park onkeydown={(e) => itemKey(e, vm) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="calendar" data-span={span}>
 	<!-- An event's height as the CSS has it (--dv-cal-bar), for the lanes above. -->
 	<div class="dv-cal-probe" aria-hidden="true" bind:this={probe} bind:clientHeight={barH}></div>
-	<div class="dv-cal-bar" class:tight={step >= 4} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
+	<div class="dv-cal-bar" class:tight={step >= 4} {@attach barEdges()} {@attach fitBar({ steps: 4, step: () => step, set: (n) => (step = n) })}>
 		{#if cal.field}
-			<Button variant="ghost" size="icon-sm" aria-label={sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={sidebar} onclick={() => setSidebar(!sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:panel-left" /></Button>
+			<Button variant="ghost" size="icon-sm" aria-label={sidebar ? 'Hide sidebar' : 'Show sidebar'} aria-pressed={sidebar} onclick={() => setSidebar(!sidebar)} data-testid="calendar-sidebar-toggle" {@attach shellTooltip({ text: sidebar ? 'Hide sidebar' : 'Show sidebar' })}><ParasolIcon name="lucide:list" /></Button>
 		{/if}
 		<h2 class="dv-cal-heading" aria-live="polite" data-testid="calendar-title">{title}</h2>
 		<span class="flex-1"></span>
@@ -740,11 +740,13 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-1);
-		padding: var(--parasol-space-2) var(--parasol-space-4);
+		/* Its first and last glyphs line up with the toolbar's (barEdges). */
+		padding-block: var(--parasol-space-2);
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-4))) - var(--parasol-bar-hang-end, 0px));
 	}
-	/* Its last form (a phone): the inset, not the gutter, at the sides. */
+	/* Its last form, where no bar gutter is set: a smaller inset at the sides. */
 	.dv-cal-bar.tight {
-		padding-inline: var(--parasol-space-2);
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-2)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-2))) - var(--parasol-bar-hang-end, 0px));
 	}
 	/* fitBar measures what each form needs, so nothing in the bar shrinks. */
 	.dv-cal-bar > :global(*) {
@@ -760,7 +762,7 @@
 		display: flex;
 	}
 	.dv-cal-none {
-		margin: var(--parasol-space-6) var(--parasol-space-4);
+		margin: var(--parasol-space-6) var(--parasol-gutter);
 		color: var(--muted-foreground);
 	}
 	/* The sidebar beside the calendar. */
@@ -773,7 +775,8 @@
 		flex: none;
 		width: calc(var(--parasol-space-12) * 5);
 		overflow-y: auto;
-		padding: 0 var(--parasol-space-2) var(--parasol-space-3) var(--parasol-space-3);
+		/* Its rows start on the page's gutter, their fills a row's padding outside it. */
+		padding: 0 var(--parasol-space-2) var(--parasol-space-3) calc(var(--parasol-gutter) - var(--parasol-space-2));
 		border-inline-end: 1px solid var(--border);
 	}
 	.dv-cal-side-day + .dv-cal-side-day {
@@ -784,7 +787,7 @@
 		top: 0;
 		z-index: 1;
 		margin: 0;
-		padding: var(--parasol-space-1-5) var(--parasol-space-1-5) var(--parasol-space-1);
+		padding: var(--parasol-space-1-5) var(--parasol-space-2) var(--parasol-space-1);
 		background: var(--background);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
@@ -800,7 +803,7 @@
 		gap: var(--parasol-space-2);
 		width: 100%;
 		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));
-		padding: 0 var(--parasol-space-1-5);
+		padding: 0 var(--parasol-space-2);
 		border-radius: var(--parasol-radius-4);
 		color: var(--foreground);
 		font-size: var(--parasol-type-label);
@@ -831,7 +834,7 @@
 		min-width: 0;
 	}
 	.dv-cal-side-none {
-		margin: var(--parasol-space-3) var(--parasol-space-1-5);
+		margin: var(--parasol-space-3) var(--parasol-space-2);
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-label);
 	}
@@ -918,6 +921,9 @@
 	.dv-cal.dots .dv-cal-num {
 		min-width: var(--parasol-space-7);
 		height: var(--parasol-space-7);
+		padding: 0 var(--parasol-space-1);
+		border-radius: var(--parasol-radius-full);
+		text-align: center;
 		font-size: var(--parasol-type-body);
 		line-height: var(--parasol-space-7);
 	}
@@ -1046,27 +1052,21 @@
 		align-content: flex-start;
 		gap: var(--parasol-space-1);
 		height: 28px;
-		padding: 2px var(--parasol-space-1-5) 0;
+		/* The number ends where the day's name above does. */
+		padding: 2px var(--parasol-space-2) 0;
 		overflow: hidden;
 		container-type: inline-size;
 	}
 	/* A narrow day draws its head tighter, so New still fits beside a day's number. */
 	@container (max-width: 4.5rem) {
-		.dv-cal-num {
-			margin-inline-end: calc(-1 * var(--parasol-space-1));
-		}
 		.dv-cal-day :global(.dv-cal-add) {
 			margin-inline-end: calc(-1 * var(--parasol-space-1));
 		}
 	}
 	.dv-cal-num {
-		min-width: var(--parasol-space-6);
 		height: var(--parasol-space-6);
-		padding: 0 var(--parasol-space-1);
-		border-radius: var(--parasol-radius-full);
 		font-size: var(--parasol-type-label);
 		line-height: var(--parasol-space-6);
-		text-align: center;
 		color: var(--foreground);
 		/* "Dec 1" stays on one line in a narrow day: New (shown on hover) gives way to it. */
 		flex: none;
@@ -1242,10 +1242,20 @@
 		height: 20px;
 		overflow: hidden;
 	}
-	/* A narrow day: the first values keep their width and the line cuts what's past its end (a list
-	   row's line gives each value up to half, which here would leave a pill its first letter). */
-	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-props .dv-fields.line > .dv-field:not(:last-child)) {
+	/* The values keep their width, and one that doesn't fit whole goes: it wraps onto a line the
+	   height cuts off (a list row's line cuts it instead, which here would leave a pill its first
+	   letters). They start on the title's edge, with nothing hanging past it to be clipped flat. */
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-props .dv-fields.line) {
+		--dv-pill-hang: 0px;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 0 var(--parasol-space-1);
+		height: 100%;
+	}
+	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-props .dv-fields.line > .dv-field.dv-field) {
+		flex-shrink: 0;
 		max-width: 100%;
+		height: 100%;
 	}
 	:is(.dv-cal, .dv-cal-pop) :global(.dv-cal-item.in-list) {
 		height: max(var(--parasol-space-7), var(--parasol-finger, 0px));

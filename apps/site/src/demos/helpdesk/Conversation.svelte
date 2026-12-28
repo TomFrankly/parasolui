@@ -21,6 +21,7 @@
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { SegmentedControl } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
+	import { barEdges } from '@parasolui/ui/toolbar'
 	import type { ToasterStore } from '@parasolui/ui/toast'
 	import { ME, post, source, stamp, threads, FIELDS } from './desk.svelte'
 	import { opened, snoozeTimes, type ConversationCommands } from './commands.svelte'
@@ -173,7 +174,7 @@
 	<section class="hd-main" aria-label={subject}>
 		<PageHeader title={subject} compact>
 			{#snippet leading()}
-				<Button variant="ghost" size="icon-sm" data-stack-back={p.stacked ? '' : undefined} aria-label={p.stacked ? 'Back' : 'Close'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Close')}>
+				<Button variant="ghost" size="icon-sm" data-stack-back={p.stacked ? '' : undefined} aria-label={p.stacked ? 'Back' : 'Hide conversation'} onclick={p.close} {@attach shellTooltip(p.stacked ? 'Back' : 'Hide conversation')}>
 					<ParasolIcon name={p.stacked ? 'lucide:chevron-left' : 'lucide:panel-right-close'} class={p.stacked ? 'size-5' : undefined} />
 				</Button>
 			{/snippet}
@@ -215,7 +216,7 @@
 			{/snippet}
 		</PageHeader>
 		<div class="hd-thread">
-			<ChatPane follow="end" asked={sent} scrollbarGutter="both" label="Messages" measure="44rem">
+			<ChatPane follow="end" asked={sent} edges="list" overhang="0px" label="Messages" measure="44rem">
 				{#each thread as m (m.id)}
 					<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
 						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} avatar={avatarOf(m.author)} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
@@ -256,7 +257,7 @@
 		{#snippet children()}
 			{@const vm = model()}
 			<aside bind:this={side} class="hd-details" aria-label="Side panel">
-				<div class="hd-side-bar">
+				<div class="hd-side-bar" {@attach barEdges()}>
 					<PaneTabs id="hd-side" items={SIDE_TABS} bind:value={assistant.tab} label="Side panel" icons="only" testid="hd-side-tabs" />
 					{@render detailsToggle()}
 				</div>
@@ -339,7 +340,7 @@
 		gap: var(--parasol-space-2);
 		flex: none;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding: 0 calc(var(--parasol-inset) / 2) 0 var(--parasol-inset);
+		padding: 0 calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter)) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	.hd-details :global(.hd-customer) {
@@ -348,7 +349,8 @@
 		overflow-y: auto;
 		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
-		padding: var(--parasol-inset) var(--parasol-inset) var(--parasol-section-gap);
+		/* The header's edges; the scrollbar's room comes out of the end side. */
+		padding: var(--parasol-inset) max(0px, calc(var(--parasol-gutter-end) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-gutter);
 	}
 	.hd-details :global(.hd-assistant) {
 		position: relative;

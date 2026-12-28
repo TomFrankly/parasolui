@@ -400,8 +400,8 @@ export function initialOf(text: string | null | undefined): string {
 }
 /**
  * A date as a mail list shows it at the end of the title line, short so the title keeps the room:
- * the time for today ("9:42 AM"), the month and day this year ("Nov 22"), else the short date
- * ("11/22/25"). Not a date (or not a day at all): undefined, and the caller formats it as usual.
+ * the time for today ("9:42 AM"), the month and day this year or within six months of today, as only
+ * one year can be meant ("Nov 22"), else the year too ("Nov 22, 2024"). Not a date (or not a day at all): undefined, and the caller formats it as usual.
  */
 export function shortWhen(v: Value, now = new Date()): string | undefined {
 	const day = dayOf(v)
@@ -410,13 +410,15 @@ export function shortWhen(v: Value, now = new Date()): string | undefined {
 	const at = new Date(y, m - 1, d)
 	const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 	if (day === today && hasTime(v)) return new Date(v as string).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-	if (y === now.getFullYear()) return at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-	return at.toLocaleDateString(undefined, { year: '2-digit', month: 'numeric', day: 'numeric' })
+	if (y === now.getFullYear() || Math.abs(at.getTime() - now.getTime()) < HALF_YEAR) return at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+	return at.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+/** Six months, near enough, for `shortWhen`. */
+const HALF_YEAR = 182 * DAY
 /**
  * How long ago a date was, as short as a mail list can say it: "now", "10m", "3h", "1d", and past a
  * week (or for a time to come) the date itself, as `shortWhen` writes it. Not a date: undefined.
@@ -532,7 +534,10 @@ export const hidesTitle = (view: ViewConfig) => view.kind === 'gallery' || view.
 
 const DEFAULT_WIDTH: Record<Field['type'], number> = { text: 220, url: 180, email: 200, phone: 150, number: 110, date: 140, choice: 150, multi: 200, checkbox: 90, image: 100, ref: 200 }
 export const MIN_WIDTH = 64
-export const widthOf = (view: ViewConfig, f: Field) => view.fields.find((p) => p.id === f.id)?.width ?? (f.primary ? 260 : DEFAULT_WIDTH[f.type])
+/** The width a column's name needs in its header, near enough (a letter's usual width, the header's icon and padding), up to a limit. */
+const nameWidth = (f: Field) => Math.min(240, Math.ceil(f.name.length * 7.2) + 48)
+/** A column's width: as sized by hand, else its type's, or its name's where that is longer. */
+export const widthOf = (view: ViewConfig, f: Field) => view.fields.find((p) => p.id === f.id)?.width ?? (f.primary ? 260 : Math.max(DEFAULT_WIDTH[f.type], nameWidth(f)))
 
 let n = 0
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(n++).toString(36)}`
@@ -659,11 +664,14 @@ export function setWidth(view: ViewConfig, id: string, width: number | undefined
 }
 /** The types whose values can run to several lines. */
 export const canWrap = (f: Field) => f.type === 'text' || f.type === 'url' || f.type === 'multi' || f.type === 'ref'
-/** Long values wrap (and the row grows) unless the column was told not to. */
+/**
+ * A column wraps its long values, and the row grows, when the view says so. Unset, only the title's
+ * does: a long value in a column off the screen would leave rows tall with nothing to show for it.
+ */
 export function setWrap(view: ViewConfig, id: string, wrap: boolean) {
-	pref(view, id).wrap = wrap ? undefined : false
+	pref(view, id).wrap = wrap
 }
-export const wraps = (view: ViewConfig, f: Field) => canWrap(f) && view.fields.find((p) => p.id === f.id)?.wrap !== false
+export const wraps = (view: ViewConfig, f: Field) => canWrap(f) && (view.fields.find((p) => p.id === f.id)?.wrap ?? !!f.primary)
 
 /** Moves field `id` to spot `to` in the view's whole field list (counted with it taken out). */
 export function moveField(view: ViewConfig, id: string, to: number) {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LIST_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow, stripFade } from './list-fade'
+import { LIST_FADE_PX, MENU_FADE_PX, clippedEnds, edgeFadeOptions, listEdge, listFade, listMask, revealRow, stripFade } from './list-fade'
 
 describe('clippedEnds', () => {
 	it('is clipped only on the sides with more rows', () => {
@@ -416,6 +416,17 @@ describe('listFade options', () => {
 		expect(listEdge(el)).toBe(0)
 		bare()
 		expect(listEdge(el)).toBe(LIST_FADE_PX)
+	})
+
+	it('fades a menu by half a row, so the row cut off at its end still reads as one', () => {
+		const menu = document.createElement('div')
+		menu.setAttribute('data-parasol-menu', '')
+		const el = document.createElement('div')
+		menu.append(el)
+		const stop = listFade()(el) as () => void
+		expect(listEdge(el)).toBe(MENU_FADE_PX)
+		expect(listMask(false, true, 0, MENU_FADE_PX)?.image).toContain(`${MENU_FADE_PX}px`)
+		stop()
 	})
 
 	// Row 12 (480..520) moving down in a 400px list: it lands with the clearance and a row under it.

@@ -110,8 +110,8 @@
 		align-items: center;
 		justify-content: center;
 		flex: none;
-		width: var(--parasol-bar-control-h, var(--parasol-control-h-md));
-		height: var(--parasol-bar-control-h, var(--parasol-control-h-md));
+		width: var(--parasol-bar-control-h, var(--parasol-control-h-sm));
+		height: var(--parasol-bar-control-h, var(--parasol-control-h-sm));
 		border-radius: var(--parasol-radius-6);
 		color: var(--muted-foreground);
 		background: transparent;

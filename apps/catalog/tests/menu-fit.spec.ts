@@ -38,7 +38,8 @@ async function openMenu(page: Page, trigger: Locator) {
 	await trigger.click()
 	const menu = page.locator('[data-parasol-menu]').last()
 	await expect(menu).toBeVisible()
-	await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+	// Settled, not finished: a focus border that turns back halfway cancels its animation.
+	await menu.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)))
 	return menu
 }
 

@@ -61,15 +61,15 @@
 			"type": "string",
 			"required": false,
 			"default": "'var(--parasol-space-4)'",
-			"description": "How far the composer reaches past the turns on each side (a CSS length)."
+			"description": "How far the composer reaches past the turns on each side (a CSS length). The box is a little wider than the text above it, as in Claude."
 		},
 		{
-			"name": "scrollbarGutter",
+			"name": "edges",
 			"kind": "prop",
-			"type": "'end' | 'both'",
+			"type": "'page' | 'list'",
 			"required": false,
-			"default": "'end'",
-			"description": "Where the log keeps room for its scrollbar: at its end only, or on both sides so the turns sit evenly."
+			"default": "'page'",
+			"description": "The turns' room at the pane's sides: a page's, or a list pane's, whose rows' fills reach nearer the sides (a support thread)."
 		},
 		{
 			"name": "class",

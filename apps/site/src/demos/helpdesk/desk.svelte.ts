@@ -101,12 +101,12 @@ source.can = { ...source.can, addRow: false, editFields: false, moveRows: false 
 export const nameOf = (agent: unknown) => AGENTS.find((a) => a.id === agent)?.name
 
 const notSnoozed: FilterItem = { id: 'awake', field: 'snoozed', op: 'empty' }
-type Starter = { id: string; name: string; icon: string; scope: FilterItem[]; shown: string[]; sort?: 'asc' }
+type Starter = { id: string; name: string; icon: string; scope: FilterItem[]; shown: string[]; aside?: 'snoozed' }
 const STARTERS: Starter[] = [
 	{ id: 'inbox', name: 'Inbox', icon: 'lucide:mail', scope: [{ id: 'open', field: 'status', op: 'is', value: ['open'] }, notSnoozed], shown: ['priority'] },
 	{ id: 'mine', name: 'Assigned to me', icon: 'lucide:circle-user', scope: [{ id: 'me', field: 'assignee', op: 'is', value: [ME] }, { id: 'active', field: 'status', op: 'is-not', value: ['closed'] }, notSnoozed], shown: ['priority'] },
 	{ id: 'waiting', name: 'Waiting', icon: 'lucide:clock', scope: [{ id: 'waiting', field: 'status', op: 'is', value: ['waiting'] }, notSnoozed], shown: ['priority'] },
-	{ id: 'snoozed', name: 'Snoozed', icon: 'lucide:calendar-clock', scope: [{ id: 'snoozed', field: 'snoozed', op: 'filled' }], shown: ['snoozed'] },
+	{ id: 'snoozed', name: 'Snoozed', icon: 'lucide:calendar-clock', scope: [{ id: 'snoozed', field: 'snoozed', op: 'filled' }], shown: [], aside: 'snoozed' },
 	{ id: 'closed', name: 'Closed', icon: 'lucide:circle-check', scope: [{ id: 'closed', field: 'status', op: 'is', value: ['closed'] }], shown: ['tags'] },
 	{ id: 'all', name: 'All conversations', icon: 'lucide:layers', scope: [], shown: ['status'] },
 ]
@@ -120,8 +120,8 @@ export const VIEWS: ViewConfig[] = $state(
 			kind: 'list',
 			scope: s.scope.length ? s.scope : undefined,
 			sorts: [{ field: 'updated', dir: 'desc' }],
-			// A mail list's rows: the customer's picture at the start, then who it's from with a tag and how long ago, then the subject.
-			list: { picture: 'start', initials: 'customer', headline: 'customer', aside: 'updated', asideDate: 'age', lines: 2 },
+			// A mail list's rows: the customer's picture at the start, then who it's from with a tag and how long ago (when it's back, for a snoozed one), then the subject.
+			list: { picture: 'start', initials: 'customer', headline: 'customer', aside: s.aside ?? 'updated', asideDate: s.aside ? 'short' : 'age', lines: 2 },
 			gallery: { ...makeView(FIELDS, {}).gallery, cover: 'picture', fit: 'cover' },
 			fields: FIELDS.map((f) => ({ id: f.id, hidden: f.id !== 'subject' && !s.shown.includes(f.id) ? true : undefined })),
 		}),

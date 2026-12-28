@@ -31,11 +31,12 @@ describe('DetailFieldsGroup', () => {
 	})
 
 	// A 280px right pane (a 256px list at 14px text) stacked its values only under 18em,
-	// so dates wrapped over three lines beside their labels. Lists and groups stack under 24em: a
-	// 360px pane and anything narrower, and sooner still at larger text (the em grows with it).
-	it('stacks a list and a group under the same 24em', () => {
+	// so dates wrapped over three lines beside their labels. Lists and groups stack under 21em, where a
+	// 7rem label leaves less than a date's width, and sooner still at larger text (the em grows with it).
+	it('stacks a list and a group under the same 21em, and sets the labels\' width from there to 24em', () => {
 		const at = (src: string) => [...src.matchAll(/@container parasol-fields \(max-width: ([\d.]+em)\)/g)].map((m) => m[1])
-		expect(at(css)).toEqual(['24em'])
-		expect(at(groupCss)).toEqual(['24em'])
+		expect(at(css)).toEqual(['24em', '21em'])
+		expect(at(groupCss)).toEqual(['21em'])
+		expect(css).toMatch(/max-width: 24em\) \{\s*dl \{\s*grid-template-columns: 7rem minmax\(0, 1fr\);/)
 	})
 })

@@ -156,7 +156,12 @@ test('a source that says addRow: false offers no New row, Add row, Duplicate or 
 
 test.describe('on a phone', () => {
 	// The view is picked in the desktop sidebar, then the window narrows to a phone's.
-	const phone = (page: Page) => page.setViewportSize({ width: 375, height: 760 })
+	// It has narrowed once the sidebar is a button: a click before that lands where a row's values were.
+	const phone = async (page: Page) => {
+		await page.setViewportSize({ width: 375, height: 760 })
+		await expect(page.getByRole('button', { name: 'Open sidebar' })).toBeVisible()
+		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+	}
 
 	test('the open row is a stacked page with Back, which the browser’s Back closes too', async ({ page }) => {
 		await openView(page, 'Feature list')

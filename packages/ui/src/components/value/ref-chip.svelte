@@ -1,8 +1,8 @@
 <!--
-  A chip naming another thing a value points at: a linked row, a part, a person. With `onopen`
-  it is a button that opens that thing (a click on it does not reach the row around it); `gone`
-  strikes it through for a thing that no longer exists. Several sit in a row with a small gap. A
-  category or a label is a Tag, not this. `icon` is the thing's own icon (a page's: an icon value,
+  The name of another thing a value points at (a linked row, a part, a person), as a strong,
+  underlined text link with no box round it, as Notion draws a relation. With `onopen` it is a button that opens that thing (a click on it does not reach the row around it); `gone`
+  strikes it through for a thing that no longer exists. A category or a label is a Tag,
+  not this. `icon` is the thing's own icon (a page's: an icon value,
   an emoji or a picture), drawn before the name by the kit's Icon.
 
     <RefChip label="Board" onopen={() => open('part:board')} />
@@ -48,12 +48,14 @@
 		flex-shrink: 0;
 		max-width: 100%;
 		overflow: hidden;
-		padding: 0 var(--parasol-space-1-5);
-		border-radius: var(--parasol-radius-4);
-		background: var(--muted);
+		border-radius: var(--parasol-radius-2);
 		color: var(--foreground);
-		font-size: var(--parasol-type-label);
-		line-height: var(--parasol-leading-label);
+		font-weight: var(--parasol-font-weight-medium);
+		text-align: start;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -63,11 +65,12 @@
 	}
 	@media (hover: hover) {
 		button.parasol-ref-chip:hover {
-			text-decoration: underline;
+			text-decoration-color: currentColor;
 		}
 	}
 	.parasol-ref-chip.gone {
 		color: var(--muted-foreground);
+		font-weight: inherit;
 		text-decoration: line-through;
 	}
 </style>

@@ -1481,7 +1481,7 @@ test('on a phone on its side a sidebar’s footer scrolls with its list', async 
 
 // The view toolbar's sweep (toolbar.spec.ts) under a finger, where every control is 44px.
 test('Back starts on the text’s edge in every kind of bar, its 44px target out past it', async ({ page }) => {
-	// Where the chevron starts from the bar's edge: 20px, a list's text edge, so it stays put as screens come and go.
+	// Where the chevron starts from the bar's edge: 16px, the text's edge, so it stays put as screens come and go.
 	const at = (back: Locator) =>
 		back.evaluate((button) => {
 			const bar = button.closest('[data-stack-bar]')!.getBoundingClientRect()
@@ -1490,7 +1490,7 @@ test('Back starts on the text’s edge in every kind of bar, its 44px target out
 		})
 	const placed = async (back: Locator) => {
 		await expect(back).toBeInViewport()
-		await expect(async () => expect(await at(back)).toEqual({ chevron: 20, width: TOUCH, inside: true })).toPass()
+		await expect(async () => expect(await at(back)).toEqual({ chevron: 16, width: TOUCH, inside: true })).toPass()
 	}
 	// A row's page.
 	await views(page)

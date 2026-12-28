@@ -59,7 +59,7 @@
 <div class="h-[26rem] overflow-hidden rounded-lg border border-border {width === 'narrow' ? 'max-w-sm' : 'max-w-xl'}">
 	<ChatPane
 		follow="end"
-		scrollbarGutter={layout === 'thread' ? 'both' : 'end'}
+		edges={layout === 'thread' ? 'list' : 'page'}
 		{asked}
 		label="Messages with Ana">
 		{#each messages as m, i (m.id)}

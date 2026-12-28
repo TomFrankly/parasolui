@@ -31,9 +31,9 @@
 		{
 			"name": "tabs",
 			"kind": "prop",
-			"type": "boolean | 'none'",
+			"type": "boolean | 'none' | 'settings'",
 			"required": false,
-			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar."
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar=\"compact\"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into \"N more\" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. `'settings'` lists the views at the top of the settings panel instead, for a page that opens with its own `heading` and no tabs."
 		},
 		{
 			"name": "sidebarToggle",
@@ -256,7 +256,7 @@
 			"type": "Preload",
 			"required": false,
 			"default": "'idle'",
-			"description": "What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)\nall of it; `'use'` none, each part loading only when first asked for (a placeholder shows\nmeanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,\ncenter peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the\nlist a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,\nwhere it loads as a page opens). They load once the rows have drawn and the browser is idle,\nexcept that list, which starts with the view. Whatever the setting, the\nview's own layout loads at once: it draws the rows (with the page preview's code when its cards\nshow a page). To load everything up front instead, await `loadAll()` before drawing."
+			"description": "What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)\nall of it; `'use'` none, each part loading only when first asked for (a placeholder shows\nmeanwhile); or a list of the parts to fetch: `'layouts'` (the code of the layouts the source's\nother saved views have, so a switch draws the view at once; never idle on a phone), `'menus'` (right-click menu, field dialogs,\ncenter peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the\nlist a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,\nwhere it loads as a page opens). They load once the rows have drawn and the browser is idle,\nexcept that list, which starts with the view. Whatever the setting, the\nview's own layout loads at once: it draws the rows (with the page preview's code when its cards\nshow a page). To load everything up front instead, await `loadAll()` before drawing."
 		},
 		{
 			"name": "slow",
@@ -314,7 +314,7 @@
 			"kind": "snippet",
 			"type": "Snippet",
 			"required": false,
-			"description": "A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then."
+			"description": "The view's heading (a project's large title and count). A List layout has it at the top of what scrolls, on the rows' edge; every other layout under the toolbar, on the page's gutter. The toolbar has no line under it then."
 		},
 		{
 			"name": "onnew",

@@ -1,6 +1,6 @@
 <!--
   An item's label / value pairs in a DetailPanel: labels in a narrow muted column, values
-  beside them. Use it for any side pane's properties, not a grid of your own: below 24em the
+  beside them. Use it for any side pane's properties, not a grid of your own: below 21em the
   labels stack above their values. A field's value is text, or the `value` snippet gets the field (a badge, a link).
 
   A field can also be edited in place. `editable` makes its value a quiet button that asks to edit
@@ -222,6 +222,11 @@
 		row-gap: 0.125rem;
 		margin: 0;
 	}
+	/* Nothing to edit: the values have no button's padding, so the gap makes up for it, and two lists
+	   in one pane start their values at the same place. */
+	dl:not(.edits) {
+		column-gap: calc(var(--parasol-gap) + var(--parasol-space-2));
+	}
 	/* Inside a DetailFieldsGroup the lists share the group's two columns, so every list's labels are
 	   one width (the longest label of them all). The group is the container then: a list that is a
 	   container of its own can't lend its labels' width to the group's column. */
@@ -264,12 +269,16 @@
 	.parasol-fields-empty {
 		color: var(--subtle-foreground);
 	}
-	/* Narrow for its text (under 24em of it: 336px at 14px, so a 360px pane with its padding; 312px at
-	   13px), each value drops under its label, at full width, Notion's narrow panel, instead of the
-	   label column taking half the row and a date wrapping over three lines. It also
-	   survives 200% text (flourish 45, WCAG 1.4.4 and 1.4.10): the em grows with the text, so 200%
-	   text stacks a list up to 672px wide. DetailFieldsGroup asks the same question. */
+	/* A narrow pane that still has room for both (a 360px side pane): the labels get a set 7rem, so a
+	   long one wraps and a date beside it stays on one line. */
 	@container parasol-fields (max-width: 24em) {
+		dl {
+			grid-template-columns: 7rem minmax(0, 1fr);
+		}
+	}
+	/* Narrow for its text, each value drops under its label (Notion's narrow panel). The em grows with
+	   the text, so 200% text stacks a wider list too (WCAG 1.4.4, 1.4.10). As DetailFieldsGroup asks. */
+	@container parasol-fields (max-width: 21em) {
 		dl,
 		:global(.parasol-fields-group-grid) > .parasol-fields > dl {
 			grid-template-columns: minmax(0, 1fr);

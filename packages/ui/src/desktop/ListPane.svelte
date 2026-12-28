@@ -387,11 +387,15 @@
 		pointer-events: none;
 		width: 0;
 	}
-	:global(:root) {
-		/* The inset from a list pane's sides to its rows' highlight and its search field. */
-		--parasol-list-edge: var(--parasol-inset);
-		/* The end side: the same, but never so little that the thumb comes within 4px of a row. */
-		--parasol-list-edge-end: max(var(--parasol-list-edge), calc(var(--parasol-scrollbar-gutter) + 0.25rem));
+	/* On each density scope and a phone's shell too: each has a gutter of its own. */
+	:global(:root),
+	:global(.parasol-desktop),
+	:global([data-parasol-density]),
+	:global(.parasol-desktop-shell[data-phone]) {
+		/* The inset from a list pane's sides to its rows' highlight and its search field: 8px outside the
+		   gutter the rows' text sits on. The end's is wider only by what a scrollbar's room needs. */
+		--parasol-list-edge: calc(var(--parasol-gutter) - var(--parasol-space-2));
+		--parasol-list-edge-end: calc(var(--parasol-gutter-end) - var(--parasol-space-2));
 	}
 	.parasol-list {
 		position: relative;
@@ -402,8 +406,8 @@
 		/* An embedded DesktopShell sets it to auto: a swipe past the end scrolls the page around it. */
 		overscroll-behavior: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
-		/* One box edge for the pane (rule 37): the rows' highlight sits --parasol-list-edge in from both
-		   sides, the scrollbar's gutter counted in the end side, so the thumb keeps clear of it
+		/* One box edge for the pane (rule 37): the rows' highlight sits --parasol-list-edge in at the
+		   start and --parasol-list-edge-end at the end, the scrollbar's gutter counted in the end side, so the thumb keeps clear of it
 		   (rule 10). A search field or header above uses the same edge (ListSearch, ListHeader). */
 		padding-inline: var(--parasol-list-edge) calc(var(--parasol-list-edge-end) - var(--parasol-scrollbar-gutter));
 		padding-block: var(--parasol-list-edge-block);

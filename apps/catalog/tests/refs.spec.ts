@@ -11,7 +11,7 @@ async function openView(page: Page, name: string) {
 test('a ref shows what it points at, marks a gone one, and opens through the app', async ({ page }) => {
 	await openView(page, 'Feature list')
 	// The fourth feature points at the table, the selection and a part that's gone.
-	await page.getByTestId('list-item').nth(3).dblclick({ position: { x: 300, y: 30 } })
+	await page.getByTestId('list-item').nth(3).dblclick({ position: { x: 300, y: 5 } })
 	const parts = page.locator('[data-testid="item-page"] dd[data-field="parts"]')
 	await expect(parts).toContainText('Selection')
 	await expect(parts.locator('.dv-ref.gone')).toHaveText('part:old-grid')
@@ -21,7 +21,7 @@ test('a ref shows what it points at, marks a gone one, and opens through the app
 
 test('a ref is typed as a name the app finds, or as an id', async ({ page }) => {
 	await openView(page, 'Feature list')
-	await page.getByTestId('list-item').first().dblclick({ position: { x: 300, y: 30 } })
+	await page.getByTestId('list-item').first().dblclick({ position: { x: 300, y: 5 } })
 	await page.getByTestId('page-prop-parts').click()
 	await expect(page.getByRole('textbox', { name: 'Parts' })).toBeFocused()
 	await page.keyboard.press('ControlOrMeta+a')

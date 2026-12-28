@@ -45,6 +45,7 @@
 	import { pointerIntent } from '../pointer-intent'
 	import { watchPointerEnd } from '../pointer-end'
 	import { escClosedLayer, watchEscLayers } from '../esc-layer'
+	import { barEdges } from '../bar-edges'
 	import { edgeFadeOptions, listFade, type EdgeFade } from '../list-fade'
 	import { searchScrollsToTop } from '../search-scroll'
 	import { tick, untrack } from 'svelte'
@@ -401,7 +402,7 @@
 	onpointerleave={() => peeking && peekOff()}
 	onfocusout={peekFocusOut}
 >
-	<div class="parasol-sidebar-head" data-toggle-at={toggleAt === 'start' ? 'start' : undefined}>
+	<div class="parasol-sidebar-head" {@attach barEdges()}>
 		{#if collapsible && !home && toggleAt === 'start'}{@render toggleButton()}{/if}
 		{#if !rail}
 			<div class="parasol-sidebar-title">
@@ -591,11 +592,10 @@
 		align-items: center;
 		gap: 0.25rem;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding: 0 var(--parasol-sidebar-pad) 0 calc(var(--parasol-sidebar-pad) + 0.5rem);
-	}
-	/* The button first: it lines up where the title would start. */
-	.parasol-sidebar-head[data-toggle-at='start'] {
-		padding-inline-start: var(--parasol-sidebar-pad);
+		/* What's first and last in it (the title's text, a button's icon) sits on the rows' icon column and
+		   as far from the other edge (design rule 35); a button's fill hangs out past it (bar-edges.ts). */
+		--parasol-bar-gutter: calc(var(--parasol-sidebar-pad) + 0.5rem);
+		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px));
 	}
 	.parasol-sidebar[data-mode='rail'] .parasol-sidebar-head {
 		justify-content: center;
@@ -611,15 +611,15 @@
 		font-weight: 600;
 		color: var(--foreground-strong);
 	}
-	/* The collapse button, and the header's `buttons` in its look. */
+	/* The collapse button, and the header's `buttons` in its look: the size of the buttons in the bars beside it (design rule 64). */
 	.parasol-sidebar-toggle,
 	.parasol-sidebar-button {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		flex: none;
-		width: var(--parasol-control-h-md);
-		height: var(--parasol-control-h-md);
+		width: var(--parasol-control-h-sm);
+		height: var(--parasol-control-h-sm);
 		border-radius: var(--parasol-radius-6);
 		color: var(--muted-foreground);
 		background: transparent;
@@ -663,7 +663,8 @@
 		gap: 0.5rem;
 		width: 100%;
 		height: var(--parasol-control-h-lg, 2.25rem);
-		padding: 0 0.625rem;
+		/* Its icon on the rows' icon column. */
+		padding: 0 0.5rem;
 		border-radius: var(--parasol-radius-8);
 		background: var(--parasol-tint-hover);
 		color: var(--subtle-foreground);

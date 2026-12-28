@@ -65,7 +65,8 @@
 	/* The search field reads larger than the rows, as Spotlight's and Raycast's do. */
 	:global(.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-field) {
 		height: calc(var(--parasol-space-7) * 2);
-		padding-inline: var(--parasol-space-4);
+		/* The rows' own inset, so the magnifier stands on their icons' edge. */
+		padding-inline: 1.125rem;
 	}
 	:global(.parasol-palette.parasol-palette:not([data-contained], [data-screen]) .parasol-palette-field :is(input, .parasol-palette-placeholder)) {
 		font-size: var(--parasol-font-size-18, 1.125rem);

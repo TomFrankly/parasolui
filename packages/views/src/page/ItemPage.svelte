@@ -569,6 +569,8 @@
 		.dv-props :global(.parasol-fields dl) {
 			grid-template-columns: 10rem minmax(0, 1fr);
 		}
+	}
+	@container parasol-fields (min-width: 21em) {
 		.dv-props :global(.parasol-fields dt) {
 			padding-inline-end: var(--parasol-space-3);
 		}

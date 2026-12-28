@@ -138,6 +138,14 @@ describe('a collapsed column', () => {
 		expect(doing.querySelector('.dv-count')).toHaveTextContent(/^1$/)
 		expect(within(doing).getByRole('button', { name: 'Collapse Doing' })).toBeInTheDocument()
 	})
+	it('is collapsed from its name’s menu too, where no pointer hovers', async () => {
+		const { s, view } = model()
+		render(ViewHost, { source: s, view })
+		const doing = screen.getAllByTestId('board-column').find((c) => c.dataset.key === 'doing')!
+		await fireEvent.contextMenu(doing.querySelector('.dv-head')!)
+		await fireEvent.click(await screen.findByTestId('board-column-collapse'))
+		expect(view.group?.collapsed).toEqual(['doing'])
+	})
 
 	it('a selected card adds no status line under the board', async () => {
 		const s = new MemorySource(structuredClone(FIELDS), structuredClone(ROWS))

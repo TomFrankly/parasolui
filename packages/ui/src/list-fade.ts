@@ -19,6 +19,9 @@ import { revealSpan } from './virtual'
 
 /** How tall the edge fade is, layout px. A keyboard-picked row is kept this far from an edge. */
 export const LIST_FADE_PX = 32
+/** In a menu (`data-parasol-menu`), whose rows are that short: half of one, so the row cut off at the end still reads as a row. */
+export const MENU_FADE_PX = 16
+const fadeOf = (el: Element) => (el.closest('[data-parasol-menu]') ? MENU_FADE_PX : LIST_FADE_PX)
 
 /** Which ends of a vertically scrolled box are clipped. */
 export function clippedEnds(el: {
@@ -34,16 +37,17 @@ export function clippedEnds(el: {
 
 /**
  * The mask for a list clipped at its top, bottom, both or neither (null: no mask). `gutter` is
- * the scrollbar's width in layout px; that strip on the right stays unmasked.
+ * the scrollbar's width in layout px; that strip on the right stays unmasked. `px` is the fade's height.
  */
 export function listMask(
 	top: boolean,
 	bottom: boolean,
 	gutter = 0,
+	px = LIST_FADE_PX,
 ): { image: string; size: string; position: string } | null {
 	if (!top && !bottom) return null
-	const from = top ? `transparent, #000 ${LIST_FADE_PX}px` : '#000'
-	const to = bottom ? `#000 calc(100% - ${LIST_FADE_PX}px), transparent` : '#000'
+	const from = top ? `transparent, #000 ${px}px` : '#000'
+	const to = bottom ? `#000 calc(100% - ${px}px), transparent` : '#000'
 	const fade = `linear-gradient(to bottom, ${from}, ${to})`
 	if (gutter <= 0) return { image: fade, size: '100% 100%', position: '0 0' }
 	return {
@@ -104,7 +108,7 @@ function paint(el: HTMLElement, resized = false) {
 	const ends = (top ? 1 : 0) | (bottom ? 2 : 0)
 	if (!resized && painted.get(el) === ends) return
 	painted.set(el, ends)
-	const mask = listMask(top, bottom, gutterOf(el))
+	const mask = listMask(top, bottom, gutterOf(el), clearance.get(el)?.() ?? LIST_FADE_PX)
 	const image = mask?.image ?? ''
 	if (el.style.maskImage !== image) {
 		el.style.maskImage = image
@@ -135,7 +139,8 @@ export function listFade({ fade = true, gap = 0 }: ListFadeOptions = {}): Attach
 				node.style.marginBlock = ''
 			}
 		}
-		clearance.set(node, () => LIST_FADE_PX)
+		const height = fadeOf(node)
+		clearance.set(node, () => height)
 		let frame = 0
 		const update = () => {
 			frame = 0

@@ -259,8 +259,9 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions (focus leaving the whole part is what it listens for) -->
 <div {...rest} class={['parasol-tag-picker', className]} data-slot="tag-picker" data-parasol-menu="" {onfocusout}>
-	<div class="parasol-tag-picker-top">
-		{#if multiple}
+	<div class="parasol-tag-picker-top" class:search={!multiple}>
+		{#if !multiple}<ParasolIcon name="lucide:search" class="parasol-tag-picker-glass size-3.5" aria-hidden="true" />
+		{:else}
 			{#each value as id (id)}
 				{@const o = byId?.get(id)}
 				<Tag hue={o?.hue ?? 'gray'} label={o?.label ?? id} size="sm" />
@@ -370,6 +371,34 @@
 		align-items: center;
 		padding: var(--parasol-space-1);
 		border-bottom: 1px solid var(--border);
+	}
+	/* Picking one, the field only finds: the search field of the kit's other lists (menuSearchClass, the Combobox's). */
+	.parasol-tag-picker-top.search {
+		flex-wrap: nowrap;
+		gap: var(--parasol-menu-item-gap);
+		padding: 0 var(--parasol-space-1) 0 var(--parasol-menu-item-px);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		transition:
+			border-color var(--parasol-duration-fast),
+			box-shadow var(--parasol-duration-fast);
+		& > :global(.parasol-tag-picker-glass) {
+			flex: none;
+			color: var(--subtle-foreground);
+		}
+		& input {
+			font-size: var(--parasol-menu-text);
+			height: calc(var(--parasol-menu-line) + 2 * var(--parasol-menu-item-py));
+		}
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--input-hover);
+			}
+		}
+		&:focus-within {
+			border-color: var(--input-focus);
+			box-shadow: inset 0 0 0 1px var(--input-focus);
+		}
 	}
 	.parasol-tag-picker-top input {
 		flex: 1;

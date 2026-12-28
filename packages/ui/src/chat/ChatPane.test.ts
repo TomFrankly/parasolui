@@ -1,4 +1,4 @@
-// ChatPane: `scrollbarGutter` keeps the scrollbar's room at the log's end (default) or on both sides.
+// ChatPane: `edges` gives the turns a page's room at the sides (default) or a list pane's.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/svelte'
 import { createRawSnippet, tick } from 'svelte'
@@ -11,17 +11,18 @@ afterEach(cleanup)
 const source = readFileSync(resolve(__dirname, 'ChatPane.svelte'), 'utf8')
 const pane = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-chat-pane]')!
 
-describe('ChatPane scrollbarGutter', () => {
-	it('keeps the room at the end unless asked', () => {
+describe('ChatPane edges', () => {
+	it('are the page’s unless asked', () => {
 		const { container } = render(ChatPane, {})
-		expect(pane(container).dataset.gutter).toBe('end')
+		expect(pane(container).dataset.edges).toBe('page')
 	})
 
-	it('takes both: room on both sides, and the composer spans the pane', () => {
-		const { container } = render(ChatPane, { scrollbarGutter: 'both' })
-		expect(pane(container).dataset.gutter).toBe('both')
-		expect(source).toMatch(/\[data-gutter='both'\] \.chat-log \{\s*scrollbar-gutter: stable both-edges/)
-		expect(source).toMatch(/\[data-gutter='both'\] \.chat-composer-row \{\s*inset-inline-end: 0/)
+	it('are a list’s when asked: the turns and the composer share them, the scrollbar’s room at the end only', () => {
+		const { container } = render(ChatPane, { edges: 'list' })
+		expect(pane(container).dataset.edges).toBe('list')
+		expect(source).toMatch(/\[data-edges='list'\] \{\s*--chat-pad: calc\(var\(--parasol-gutter\) - var\(--parasol-space-2\)\);/)
+		expect(source).toMatch(/\[data-edges='list'\] \.chat-composer-row \{\s*padding-inline: var\(--chat-pad\) var\(--chat-pad-end\)/)
+		expect(source).not.toContain('both-edges')
 	})
 })
 
