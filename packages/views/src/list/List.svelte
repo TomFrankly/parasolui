@@ -15,7 +15,7 @@
 	import NoMatches from '../parts/NoMatches.svelte'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
-	import { shellTooltip, ListRow, Skeleton, markScrolls } from '@parasolui/ui/desktop'
+	import { shellTooltip, ListRow, Skeleton, markScrolls, paneEnd } from '@parasolui/ui/desktop'
 	import type { ViewModel } from '../view-model.svelte'
 	import { GroupHeader, type Hue } from '@parasolui/ui/group-header'
 	import ItemFields from '../parts/ItemFields.svelte'
@@ -476,7 +476,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} class:ticked={!!checkField} style:--dv-new-in={nests && !toggleAtEnd ? 'var(--parasol-space-6)' : undefined} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} class:ticked={!!checkField} style:--dv-new-in={nests && !toggleAtEnd ? 'var(--parasol-space-6)' : undefined} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach paneEnd()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}
@@ -586,6 +586,11 @@
 		.dv-list {
 			--dv-gutter: var(--parasol-scrollbar-gutter);
 		}
+	}
+	/* Nothing to scroll: no room is kept for a scrollbar, and both sides are even (paneEnd). */
+	.dv-list:global([data-pane-end='even']) {
+		scrollbar-gutter: auto;
+		--dv-gutter: 0px;
 	}
 	/* No rubber band, only while it scrolls (markScrolls): a list grown to its rows inside a page
 	   that scrolls must not end the wheel there. */

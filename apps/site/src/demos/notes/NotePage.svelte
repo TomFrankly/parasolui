@@ -1,6 +1,6 @@
 <!--
   The open note: its title and page (PageShell with PageEditor under the title), and the path bar
-  while one heading's section is shown. Paper, Focus and Hemingway mode are the kit's. Loaded after the lists, so they show first.
+  while one heading's section is shown (the title is then that heading, with its level before it). Paper, Focus and Hemingway mode are the kit's. Loaded after the lists, so they show first.
   In Plain Text Mode the page is its Markdown in the kit's source editor (MarkdownSource, CodeMirror),
   fetched the first time the mode is on; an edit there is read back into the page.
 -->
@@ -43,6 +43,35 @@
 		plain?: boolean
 	} = $props()
 
+	// While a heading's section is shown the title is that heading: typing renames it.
+	let page = $state<ReturnType<typeof PageEditor>>()
+	const head = $derived(section.at(-1) ?? null)
+	let headTyped = $state<string | null>(null)
+	function titleInput(e: Event & { currentTarget: HTMLTextAreaElement }) {
+		const text = e.currentTarget.value
+		if (!head) return note && store.setTitle(note.id, text)
+		headTyped = text
+		page?.renameSection(text.replace(/\n/g, ' '))
+	}
+	// A section shows from its top; the whole page comes back with the heading it showed in view.
+	let titleEl = $state<HTMLTextAreaElement>()
+	let was: { note?: string; path: SectionStep[] } = { path: [] }
+	$effect(() => {
+		const now = { note: note?.id, path: section }
+		const before = was
+		was = now
+		headTyped = null
+		if (now.note !== before.note || (!now.path.length && !before.path.length)) return
+		const scroll = untrack(() => titleEl)?.closest<HTMLElement>('.dv-scroll')
+		// After the editor has shown the change.
+		requestAnimationFrame(() => {
+			if (!now.path.length) return page?.headingElement(before.path)?.scrollIntoView({ block: 'start' })
+			// Not the same section renamed.
+			const renamed = now.path.length === before.path.length && now.path.every((s, i) => i === now.path.length - 1 || s.text === before.path[i].text)
+			if (scroll && !renamed) scroll.scrollTop = 0
+		})
+	})
+
 	const services = { uploads: { upload: keepPicture } }
 
 	// Plain Text Mode. The source editor's code (CodeMirror) is fetched the first time it's on.
@@ -77,8 +106,11 @@
 <div class="flex min-h-0 min-w-0 flex-1 flex-col">
 	<PageShell
 		focusOnMount={false}
-		title={note?.title ?? ''}
-		ontitleinput={(e) => note && store.setTitle(note.id, e.currentTarget.value)}
+		title={head ? (headTyped ?? head.text) : (note?.title ?? '')}
+		titleBadge={head ? `H${head.level}` : undefined}
+		bind:titleEl
+		ontitleinput={titleInput}
+		ontitleblur={() => (headTyped = null)}
 		toc={false}
 		label={note ? `${note.title || 'Untitled'} note` : 'Note'}
 		empty={note ? undefined : none}
@@ -102,6 +134,7 @@
 			{#key `${note.id}:${store.rev}`}
 				<div data-toc-content>
 					<PageEditor
+						bind:this={page}
 						id={note.id}
 						initialDoc={note.doc}
 						label="{note.title || 'Untitled'} note"

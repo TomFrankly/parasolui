@@ -64,6 +64,7 @@ export { clampSize, dragSize, keySize, maxSize, sizedKey, snapSize, type SplitLi
 export { shellTooltip, confirmShellTip, shellTipOf, shellTipped, overrideShellTip, quietShellTooltips, type ShellTip } from './shellTooltip.svelte'
 export { default as ShellTooltipHost } from './ShellTooltipHost.svelte'
 export { scrollStop, needsStop, scrolls, markScrolls } from './scrollStop'
+export { paneEnd } from './pane-end'
 export { edgeBar, showHideLabel, EDGE_REVEAL, type EdgeBarOptions } from './edgeBar'
 export { sidebarTree, treeDropSpot, treeKeyTarget, type SidebarTreeOptions, type TreeDropZone } from './sidebar-tree'
 export { default as ShortcutSettings, SHORTCUT_SETTINGS_PAGE } from './ShortcutSettings.svelte'

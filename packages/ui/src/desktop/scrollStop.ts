@@ -32,7 +32,7 @@ export function needsStop(el: HTMLElement): boolean {
  * a child's (a child that grows changes how far it scrolls), and a child added or removed. With
  * `subtree`, any change below it too (scrollStop, which looks for something focusable inside).
  */
-function watchScroll(el: HTMLElement, check: () => void, subtree = true): () => void {
+export function watchScroll(el: HTMLElement, check: () => void, subtree = true): () => void {
 	check()
 	const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
 	sized?.observe(el)
