@@ -449,12 +449,6 @@
 	},
 	{
 		"part": "part:stripfademask",
-		"kind": "unit",
-		"reason": "todo",
-		"task": "#6"
-	},
-	{
-		"part": "part:stripfademask",
 		"kind": "example",
 		"reason": "todo",
 		"task": "#6"

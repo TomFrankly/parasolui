@@ -25,19 +25,20 @@ export function fadeMask({ start, end }: { start: boolean; end: boolean }): stri
 
 /**
  * Scrolls `item` (a direct child of `list`) into view with its neighbour peeking; the first and
- * last items go flush to the row's ends.
+ * last items go flush to the row's ends. An item nearly as wide as the row keeps only the room
+ * there is beside it, so neither of its ends is cut. One wider than the row fills it, and stays
+ * where it is once it does.
  */
 export function revealItem(list: HTMLElement, item: HTMLElement, smooth: boolean) {
 	const max = list.scrollWidth - list.clientWidth
 	if (max <= 1) return
 	const first = !item.previousElementSibling || item.previousElementSibling.matches('[data-strip-skip]')
 	const last = !item.nextElementSibling
-	const left = first ? 0 : item.offsetLeft - FADE - PEEK
-	const right = last ? list.scrollWidth : item.offsetLeft + item.offsetWidth + FADE + PEEK
-	let to = list.scrollLeft
-	if (left < to) to = left
-	else if (right > to + list.clientWidth) to = right - list.clientWidth
-	to = Math.max(0, Math.min(max, to))
+	const beside = Math.max(0, Math.min(FADE + PEEK, (list.clientWidth - item.offsetWidth) / 2))
+	const start = first ? 0 : item.offsetLeft - beside
+	const end = (last ? list.scrollWidth : item.offsetLeft + item.offsetWidth + beside) - list.clientWidth
+	// Anywhere from one to the other shows it; which is the smaller depends on whether it fits.
+	const to = Math.max(0, Math.min(max, Math.max(Math.min(start, end), Math.min(list.scrollLeft, Math.max(start, end)))))
 	if (Math.abs(to - list.scrollLeft) > 0.5) list.scrollTo({ left: to, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' })
 }
 

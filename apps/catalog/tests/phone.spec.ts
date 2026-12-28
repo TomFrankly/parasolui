@@ -1870,7 +1870,14 @@ for (const [part, row] of [['doctabs', 'ex-doc-fill'], ['doctabs', 'ex-doc-joine
 				if (tab.width > strip.width) return tab.left <= strip.left + 1 && tab.right >= strip.right - 1
 				return tab.left >= strip.left - 1 && tab.right <= strip.right + 1
 			})
-		await expect.poll(inView).toBe(true)
+		// In view and still: on its way there the row can pass a place that shows the tab.
+		let left = NaN
+		const settled = async () => {
+			const before = left
+			left = (await on.boundingBox())!.x
+			return Math.abs(left - before) < 0.5 && (await inView())
+		}
+		await expect.poll(settled, { intervals: [200] }).toBe(true)
 		// A finger's drag scrolls the row: no tab is lifted.
 		const at = await middleOf(on)
 		const was = await list.evaluate((el) => el.scrollLeft)
