@@ -63,6 +63,31 @@ describe('list cards', () => {
 		expect(b.querySelector('[data-testid=list-line]')).toBeNull()
 	})
 
+	it('with Hide empty lines a row keeps no line it has nothing for, card or not', async () => {
+		const bare = () => {
+			const s = src()
+			s.write([{ row: 'b', field: 'due', value: '' }, { row: 'b', field: 'notes', value: '' }])
+			return s
+		}
+		for (const list of [{ lines: 3, preview: 'notes', titleLines: 2 }, { lines: 3, preview: 'notes' }, { lines: 2 }, {}] as ListRows[]) {
+			for (const hideEmptyLines of [true, undefined]) {
+				const s = bare()
+				render(ViewHost, { source: s, view: show(s, { ...list, hideEmptyLines }) })
+				const [a, b] = await screen.findAllByTestId('list-item')
+				expect(a.querySelector('[data-testid=list-line]')?.textContent).toContain('Work')
+				expect(!!b.querySelector('.parasol-list-item-sub'), JSON.stringify({ list, hideEmptyLines })).toBe(!hideEmptyLines && !listCard(show(s, list)))
+				expect(b.style.getPropertyValue('--dv-card-h') !== '').toBe(!hideEmptyLines && listCard(show(s, list)))
+				cleanup()
+			}
+			// A placeholder is something on the line: it stays.
+			if (listCard(makeView(FIELDS, { kind: 'list', list }))) continue
+			const s = bare()
+			render(ViewHost, { source: s, view: show(s, { ...list, hideEmptyLines: true, empty: 'name' }) })
+			expect((await screen.findAllByTestId('list-item'))[1].querySelector('[data-testid=list-line]')?.textContent).toContain('Tag')
+			cleanup()
+		}
+	})
+
 	it('leaves three-line rows with a one-line preview as they were', async () => {
 		const s = src()
 		render(ViewHost, { source: s, view: show(s, { aside: 'due', lines: 3, preview: 'notes' }) })

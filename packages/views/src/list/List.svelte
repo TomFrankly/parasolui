@@ -119,6 +119,8 @@
 		`calc(${rows.titleLines} * var(--parasol-leading-body) + ${cardLines - rows.titleLines} * var(--parasol-leading-label) + ${reserve ? 2 : 1} * 0.25rem${rows.aside && rows.asidePlace === 'above' ? ' + var(--parasol-leading-caption) + 0.25rem' : ''})`,
 	)
 	const hasValues = (id: string) => lineFields.some((f) => !f.primary && f.id !== shownCover(vm.view) && !isEmpty(vm.cell(id, f.id).value))
+	/** The row keeps its properties' line: always, or with Hide empty lines (ListRows.hideEmptyLines) only when a value or a placeholder is on it. */
+	const keepsLine = (id: string) => reserve && (!rows.hideEmptyLines || hasValues(id) || (!!placeholder && lineFields.some((f) => !!placeholder(f))))
 	/** A title may take two lines (Wrap titles), except on a one-line row. */
 	const titleLines = $derived(rows.titleLines > 1 && !oneLine ? 2 : 1)
 	/** The most lines a title takes: a row of set lines' (above), or on Auto the view's Title lines (unset: as many as it needs). */
@@ -377,7 +379,7 @@
 			{@const pic = framed?.src && !failed.has(framed.src) ? framed.src : null}
 			{@const ticked = checkField ? checkOf(id) : null}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
-			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:folded class:ticks={canTick} class:single={oneLine || (!reserve && rows.lines !== 3)} class:headed={!!headline} class:yields={headline && !pills} class:unread={unread(id)} style:--dv-card-h={card ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
+			<div class="dv-item" class:still={!win.on && !vm.sel.isRow(id) && vm.opened !== id} class:on={vm.showsSelected(id)} class:hiddenrow={hidden.has(id)} class:dimrow={!!vm.result.dim?.[id]} class:opened={vm.opened === id} class:fixed={!!rows.lines || rows.inline} class:wraps={titleLines === 2} class:card class:inline={rows.inline} class:folded class:ticks={canTick} class:single={oneLine || (!reserve && rows.lines !== 3)} class:headed={!!headline} class:yields={headline && !pills} class:unread={unread(id)} style:--dv-card-h={card && !rows.hideEmptyLines ? cardHeight : undefined} role="row" tabindex="-1" aria-selected={vm.sel.isRow(id)} id={itemDomId(id)} data-row-id={id} data-group={group} data-testid="list-item" {@attach win.on && win.measure(`${group}\u0000${id}`, gap)} onpointerdown={(e) => pressItem(e, vm, id, root, 'y')} oncontextmenu={(e) => menuItem(e, vm, id)} ondblclick={(e) => openItem(e, vm, id)}>
 				<!-- The row's content is the kit's ListRow; this element is only what the view owns: the press, the selection, the rule. -->
 				<div class="dv-main" class:nest={nests || !!checkField} class:checked={ticked === 'checked'} role="gridcell">
 					<!-- A nested row's indent and toggle come before the whole row, so its properties line up under its title; then its checkbox. On a phone the toggle is at the row's end instead. -->
@@ -407,15 +409,15 @@
 						{#if unread(id)}<span class="dv-unread" role="img" aria-label="Unread" data-testid="list-unread-dot"></span>{/if}
 					{/snippet}
 					{#snippet fieldsLine(line: boolean)}
-						{#if reserve}<span class="dv-line" data-testid="list-line"><ItemFields {vm} {id} fields={lineFields} {line} {placeholder} onplaceholder={setFromPlaceholder(id)} /></span>{/if}
+						{#if keepsLine(id)}<span class="dv-line" data-testid="list-line"><ItemFields {vm} {id} fields={lineFields} {line} {placeholder} onplaceholder={setFromPlaceholder(id)} /></span>{/if}
 					{/snippet}
 					{#snippet cardLine()}{@render fieldsLine(true)}{/snippet}
 					{#snippet under()}
 						{#if rows.lines === 3}
-							<!-- Both lines are kept on every row, empty or not, as Mail keeps its preview lines. -->
+							<!-- Both lines are kept on every row, empty or not, as Mail keeps its preview lines (Hide empty lines lets them go). -->
 							<span class="dv-lines">
 								{@render fieldsLine(true)}
-								{#if rows.preview}<span class="dv-preview" data-testid="list-preview">{preview(id)}</span>{/if}
+								{#if rows.preview && (!rows.hideEmptyLines || preview(id))}<span class="dv-preview" data-testid="list-preview">{preview(id)}</span>{/if}
 							</span>
 						{:else}{@render fieldsLine(rows.lines === 2)}{/if}
 					{/snippet}
@@ -434,7 +436,7 @@
 						lines={card ? cardLines : undefined}
 						leading={lead ? thumb : undefined}
 						trailing={rows.inline ? inline : cover && pic && rows.picture !== 'start' ? thumb : undefined}
-						sub={headline ? titleUnder : card ? (reserve && hasValues(id) ? cardLine : undefined) : oneLine || (!reserve && !(rows.lines === 3 && rows.preview)) ? undefined : under}
+						sub={headline ? titleUnder : card ? (reserve && hasValues(id) ? cardLine : undefined) : oneLine || (!keepsLine(id) && !(rows.lines === 3 && rows.preview && (!rows.hideEmptyLines || preview(id)))) ? undefined : under}
 						mark={headline ? headlineMark : unreadField ? unreadMark : undefined}
 						wrap={!rows.lines && !rows.inline && !headline}
 						fixed={!!rows.lines || rows.inline || !!headline}>
@@ -726,8 +728,8 @@
 		min-height: 1lh;
 		font-size: var(--parasol-type-label);
 	}
-	/* One line folded into two: the values have the row's whole width, so a date isn't cut to half of its own. */
-	.dv-item.folded .dv-line {
+	/* One line folded into two, and a card: the values have the row's whole width, so a date isn't cut to half of its own. */
+	.dv-item:is(.folded, .card) .dv-line {
 		flex: 1;
 	}
 	/* ListRows.headline: the property the row leads with, cut to fit, the row's values after it. */
@@ -847,9 +849,9 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* A card: every row as tall as the tallest it can be, so the list's rows are one height. */
+	/* A card: every row as tall as the tallest it can be, so the list's rows are one height (with Hide empty lines, as tall as its own text). */
 	.dv-item.card :global(.parasol-list-item-text) {
-		min-height: var(--dv-card-h);
+		min-height: var(--dv-card-h, 0);
 	}
 	/* Unread (Layout settings' Unread): a bolder title, and a dot at its end in the mark's room. */
 	.dv-item.unread :global(.parasol-list-item-title) {

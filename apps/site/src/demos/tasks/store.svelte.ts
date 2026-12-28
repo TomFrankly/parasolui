@@ -374,14 +374,14 @@ export const SMART: SmartList[] = $state([
 /** A project's own views of its tasks, listed at the top of its settings. */
 export function projectViews(project: string): ViewConfig[] {
 	const scope: FilterItem[] = [{ id: 'project', field: 'project', op: 'is', value: [`project:${project}`] }]
-	// Cards, as a notes app lists notes: the due date above a title that may wrap, its labels, and
-	// its notes in the room left (ListRows titleLines, asidePlace, previewLines).
+	// Cards, three lines at most, as Todoist lists tasks: the title, which may take two, its notes in
+	// the room left, then its date and labels. A task with no notes or labels takes a shorter row.
 	const cards = view(TASK_FIELDS, ['name', 'due', 'labels'], {
 		id: `${project}-cards`,
 		name: 'Cards',
 		icon: 'lucide:gallery-vertical',
 		kind: 'list',
-		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status', column: true },
+		list: { lines: 3, preview: 'notes', titleLines: 2, hideEmptyLines: true, check: 'status', column: true },
 		scope: [...scope, notDone],
 		sorts: byDue,
 	})
