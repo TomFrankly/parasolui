@@ -522,7 +522,7 @@
 		 * What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
 		 * meanwhile); or a list of the parts to fetch: `'layouts'` (the code of the layouts the source's
-		 * other saved views have, so a switch draws the view at once), `'menus'` (right-click menu, field dialogs,
+		 * other saved views have, so a switch draws the view at once; never idle on a phone), `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
 		 * list a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
 		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
@@ -996,8 +996,9 @@
 		if (firstLoad || skeleton.current || vm.filling || !layoutOf(view.kind).loaded()) return
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
 		// Not on a phone: the editor is most of what a page costs, and there it loads when a page opens (ItemPage), not on every visit.
+		// Nor the other views' layouts there: a switch shows the view's skeleton at once and fetches the one it needs.
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
-		const parts: Record<PreloadPart, Later[]> = { layouts: otherLayouts, menus: [hostDialogs], panels: [toolbarPanels], pages: ownPages ? [rowPages] : [], editor: ownPages && rowIn === 'pane' && !viewport.phone ? [pageEditor] : [] }
+		const parts: Record<PreloadPart, Later[]> = { layouts: viewport.phone ? [] : otherLayouts, menus: [hostDialogs], panels: [toolbarPanels], pages: ownPages ? [rowPages] : [], editor: ownPages && rowIn === 'pane' && !viewport.phone ? [pageEditor] : [] }
 		const wanted: readonly PreloadPart[] = preload === 'idle' ? PRELOAD_PARTS : preload === 'use' ? [] : preload
 		const later = wanted.flatMap((p) => parts[p])
 		return later.length ? untrack(() => whenIdle(...later)) : undefined

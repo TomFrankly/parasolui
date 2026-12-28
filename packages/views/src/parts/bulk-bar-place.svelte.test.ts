@@ -70,10 +70,14 @@ describe('the selection bar over the toolbar', () => {
 		await frame()
 		expect(room.style.left).toBe('196px')
 		// With nothing changed a frame reads no styles; once the bar is another width, the room kept for it is worked out again.
+		// (The toolbar's own edges may still be measured as its last parts come in: wait for that to settle.)
 		const styles = vi.spyOn(window, 'getComputedStyle')
-		await frame()
-		await frame()
-		expect(styles).not.toHaveBeenCalled()
+		await vi.waitFor(async () => {
+			styles.mockClear()
+			await frame()
+			await frame()
+			expect(styles).not.toHaveBeenCalled()
+		})
 		const kept = () => parseFloat(screen.getByTestId('toolbar').style.getPropertyValue('--dv-bulk-least'))
 		const was = kept()
 		button = 50
