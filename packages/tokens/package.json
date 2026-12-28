@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/tokens",
 	"version": "0.1.0",
+	"private": true,
 	"description": "Design tokens (DTCG JSON), every theme, and the generator that turns them into CSS, TS and a React Native theme.",
 	"type": "module",
 	"exports": {
@@ -31,9 +32,5 @@
 		"directory": "packages/tokens"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/tokens#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }

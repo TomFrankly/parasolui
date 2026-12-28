@@ -20,9 +20,3 @@ export const site = {
 	/** The catalog: every part, rule, theme and token with live examples. The dev server serves it at ./catalog/. */
 	CATALOG_URL: env.SITE_CATALOG_URL ?? 'https://github.com/TomFrankly/parasolui/tree/main/apps/catalog',
 }
-/**
- * Whether the packages are on npm. Off, the page tells nobody to `npm install`: the hero has no
- * install line and Get started shows how to run the repo instead. Turn it on for one build with
- * `SITE_PUBLISHED=true`.
- */
-export const published = env.SITE_PUBLISHED === 'true'

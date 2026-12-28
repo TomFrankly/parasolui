@@ -244,6 +244,20 @@ describe('dependency pins', () => {
 	})
 })
 
+// ── npm ─────────────────────────────────────────────────────────────────────────────────────────
+
+describe('nothing publishes to npm', () => {
+	it('marks every package private, with no publishConfig', () => {
+		const problems = tracked
+			.filter((rel) => /(?:^|\/)package\.json$/.test(rel))
+			.flatMap((rel) => {
+				const pkg = JSON.parse(read(rel)) as Pkg & { private?: boolean; publishConfig?: unknown }
+				return [...(pkg.private === true ? [] : [`${rel}  is not "private": true`]), ...(pkg.publishConfig ? [`${rel}  has publishConfig`] : [])]
+			})
+		expect(problems, 'the kit is copied, not installed from npm: keep every package private').toEqual([])
+	})
+})
+
 // ── The starter, copied out of the repo ─────────────────────────────────────────────────────────
 
 type Deps = Record<string, string>
@@ -456,8 +470,8 @@ describe('workflows', () => {
 	})
 	const privileged = jobs.filter((job) => /^\s+environment:|id-token: write/m.test(job.text))
 
-	it('never run the repo’s dependencies in a job that can publish or deploy', () => {
-		expect(privileged.map((job) => job.name)).toEqual(['.github/workflows/deploy-bench.yml deploy', '.github/workflows/release.yml publish'])
+	it('never run the repo’s dependencies in a job that can deploy', () => {
+		expect(privileged.map((job) => job.name)).toEqual(['.github/workflows/deploy-bench.yml deploy'])
 		for (const job of privileged)
 			for (const step of job.steps) if (/\bnpm (?:ci|install|i|test|run|exec)\b|\bnpx\b|\bvitest\b/.test(step)) expect(step, job.name).toContain('working-directory: apps/bench/deploy')
 	})

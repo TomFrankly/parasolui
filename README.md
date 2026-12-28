@@ -127,7 +127,7 @@ other: see [Checking a repo](docs/checking-a-repo.md).
   merges each one. Nothing merges itself.
 - GitHub Actions are pinned by commit SHA, and workflows get read-only tokens.
 - CI checks registry signatures (`npm audit signatures`) and known vulnerabilities on every change.
-- A release publishes from CI with npm provenance; there is no npm token to leak.
+- Nothing publishes to npm: every package is private, and there is no npm token to leak.
 
 An app copied from the starter keeps the first two, because the starter's `.npmrc` comes with it:
 exact pins and no install scripts. To get updates as pull requests at least 7 days after release,
