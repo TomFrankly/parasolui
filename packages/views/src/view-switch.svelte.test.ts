@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte'
-import { createRawSnippet, flushSync } from 'svelte'
+import { createRawSnippet, flushSync, tick } from 'svelte'
 import ViewHost from './ViewHost.svelte'
 import { MemorySource } from './sources/memory.svelte'
 import { makeView, type ViewConfig, type ViewKind } from './core'
@@ -24,16 +24,16 @@ function show(kinds: ViewKind[], props: Record<string, unknown> = {}) {
 	const shown = $state({ id: kinds[0] as string })
 	const views = { get all(): ViewConfig[] { return all }, select: (id: string): void => void (shown.id = id) }
 	const view = (): ViewConfig => all.find((v) => v.id === shown.id)!
-	render(ViewHost, { source, views, preload: 'use', ...props, get view() { return view() } } as never)
+	const { component: host } = render(ViewHost, { source, views, preload: 'use', ...props, get view() { return view() } } as never)
 	flushSync()
-	return views
+	return { views, host: host as unknown as { focus(): void } }
 }
 
 // In order: a layout's code is one module for the whole file, so what needs it not loaded comes first.
 describe('switching views', () => {
 	it('draws the skeleton at once while the layout’s code is on its way, then the layout', async () => {
 		await layoutOf('table').load()
-		const views = show(['table', 'gallery'])
+		const { views } = show(['table', 'gallery'])
 		expect(screen.queryByTestId('view-skeleton')).toBeNull()
 		expect(layoutOf('gallery').loaded()).toBeUndefined()
 		views.select('gallery')
@@ -42,6 +42,27 @@ describe('switching views', () => {
 		expect(screen.getByTestId('view-skeleton')).toHaveAttribute('data-kind', 'gallery')
 		await screen.findByText('Row A', undefined, { timeout: 5000 })
 		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+	})
+
+	it('puts the focus asked for meanwhile in the layout once it draws, unless the person has moved it', async () => {
+		for (const moved of [false, true]) {
+			const kind = moved ? 'calendar' : 'list'
+			const { views, host } = show(['table', kind])
+			expect(layoutOf(kind).loaded()).toBeUndefined()
+			views.select(kind)
+			flushSync()
+			host.focus()
+			await tick()
+			await tick()
+			const search = screen.getByRole('button', { name: /^Search/ })
+			if (moved) search.focus()
+			await layoutOf(kind).load()
+			await vi.waitFor(() => expect(screen.queryByTestId('view-skeleton')).toBeNull(), { timeout: 5000 })
+			await tick()
+			if (moved) expect(search).toHaveFocus()
+			else expect(screen.getByTestId('list')).toHaveFocus()
+			cleanup()
+		}
 	})
 
 	it('loads the other views’ layouts while idle, unless told not to', async () => {

@@ -1199,9 +1199,16 @@
 	 * person goes to a view, so its keys work there at once. Waits for a layout that's still being drawn.
 	 */
 	export function focus() {
+		vm.onRoot = null
 		void tick().then(() => {
-			const r = vm.root
-			if (r?.isConnected && !asPage) r.focus({ preventScroll: true })
+			if (asPage) return
+			if (vm.root?.isConnected) return vm.root.focus({ preventScroll: true })
+			// Its code is on its way: the layout takes the focus as it draws, unless the person has moved it since.
+			const from = document.activeElement
+			vm.onRoot = (el) => {
+				vm.onRoot = null
+				if (document.activeElement === from || document.activeElement === document.body) el.focus({ preventScroll: true })
+			}
 		})
 	}
 

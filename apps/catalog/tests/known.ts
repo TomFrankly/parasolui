@@ -125,8 +125,6 @@ fails('#41', 'view-settings.spec.ts', [
 ])
 fails('#41', 'views-keyboard.spec.ts', [
 	"↵ never opens: on a value it can’t type into it does nothing, on one it can it edits; ⌘↵ opens",
-	"Gallery: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
-	"Board: the sidebar puts focus in it, ↓ ⌘↵ opens (↵ doesn’t), Esc closes and ↓ goes on from that row",
 	"two views side by side: the left one takes a key pressed with focus nowhere",
 	"two views stacked: the top one takes a key pressed with focus nowhere",
 ])

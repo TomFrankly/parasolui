@@ -210,6 +210,9 @@ for (const width of [1280, 349]) {
 		const panel = page.getByTestId('settings-panel')
 		await panel.getByTestId('filter-add').click()
 		await page.getByTestId('filter-add-status').click()
+		// The list of properties goes and the new rule's list of values opens: Escape closes that one.
+		await expect(page.getByTestId('filter-add-status')).toHaveCount(0)
+		await expect(page.getByRole('listbox')).toBeVisible()
 		await page.keyboard.press('Escape')
 		await expect(panel.getByTestId('filter-rule')).toHaveCount(1)
 		await panel.getByTestId('settings-back').click()
@@ -222,7 +225,6 @@ for (const width of [1280, 349]) {
 		await page.getByTestId('group-by-area').click()
 		await panel.getByTestId('settings-back').click()
 		expect(await panel.evaluate((el) => !!el.closest('[data-stacked]'))).toBe(width < 400)
-		const head = panel.locator('.dv-settings-head')
 		const problems: string[] = []
 		let first: { left: number; right: number } | null = null
 		for (const id of ['root', 'layout', 'fields', 'filter', 'sort', 'group']) {
@@ -230,10 +232,10 @@ for (const width of [1280, 349]) {
 			await expect(panel.getByTestId('settings-back')).toHaveCount(id === 'root' ? 0 : 1)
 			await page.mouse.move(0, 0)
 			await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-			// The first page's rows set the edges; its name row is measured against them below.
+			// Close ends where the page's text does. The first page's rows set the edges; its name row is measured against them below.
 			const bars = panel.locator(`.dv-settings-head, ${id === 'root' ? '.dv-settings-rows' : '.dv-settings-body > *'}`)
 			const n = await bars.count()
-			const { bad, seen, found } = await barEdges(page, { bars, ends: [false, ...Array(n - 1).fill(true)], boxed: '.dvp-card, .dvp-group' })
+			const { bad, seen, found } = await barEdges(page, { bars, ends: Array(n).fill(true), boxed: '.dvp-card, .dvp-group' })
 			if (bad.length) problems.push(`${id}: ${bad.join('; ')} (${seen.join(', ')})`)
 			const box = (await panel.boundingBox())!
 			const own = found.slice(1).filter((f) => f.left !== null)
@@ -247,9 +249,6 @@ for (const width of [1280, 349]) {
 				if (Math.abs(row.left - edges.left) > 1 || Math.abs(row.right - edges.right) > 1) problems.push(`root: the name's row ${row.left.toFixed(1)} … ${row.right.toFixed(1)} from the sides, the rows' ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)}`)
 			}
 			if (Math.abs(edges.left - first.left) > 1 || Math.abs(edges.right - first.right) > 1) problems.push(`${id}: text ${edges.left.toFixed(1)} … ${edges.right.toFixed(1)} from the sides, the first page's ${first.left.toFixed(1)} … ${first.right.toFixed(1)}`)
-			// Close ends on the toolbar's end.
-			const ends = await barEdges(page, { bars: page.locator('[data-testid="toolbar"], [data-testid="settings-panel"] .dv-settings-head').filter({ visible: true }), starts: [false, false] })
-			if (ends.bad.length) problems.push(`${id}: ${ends.bad.join('; ')} (${ends.seen.join(', ')})`)
 			if (id !== 'root') await panel.getByTestId('settings-back').click()
 		}
 		expect(problems, problems.join('\n')).toEqual([])
