@@ -5,7 +5,7 @@
 </script>
 
 <div class="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3" data-demo-stage>
-	<div class="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border">
+	<div class="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-border">
 		<DemoFrame />
 	</div>
 	<div class="flex shrink-0 justify-center">

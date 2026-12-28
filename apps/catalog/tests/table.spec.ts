@@ -193,6 +193,10 @@ test('typing into a wrapped value keeps its row at the height of what is typed: 
 	await open(page)
 	const notes = cell(page, 'f5', 'notes')
 	await notes.scrollIntoViewIfNeeded()
+	// Only the title wraps until a column is asked to.
+	await page.getByTestId('header-menu-notes').click()
+	await page.getByRole('menuitemcheckbox', { name: 'Wrap text' }).click()
+	await page.keyboard.press('Escape')
 	const below = async () => (await page.locator('[data-row-id="f6"]').boundingBox())!.y
 	const near = async (y: number) => expect(Math.abs((await below()) - y)).toBeLessThan(0.5)
 	const start = await below()

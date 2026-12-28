@@ -67,7 +67,14 @@ describe('shortWhen', () => {
 		expect(s).not.toMatch(/2026|:/)
 	})
 	it('shows a short date with the year for another year', () => {
-		expect(shortWhen('2025-03-04', now)).toMatch(/25/)
+		const s = shortWhen('2025-03-04', now)!
+		expect(s).toMatch(/2025/)
+		expect(s).toMatch(/Mar/)
+	})
+	it('leaves the year off across New Year, where only one year can be meant', () => {
+		const s = shortWhen('2027-01-08', now)!
+		expect(s).toMatch(/8/)
+		expect(s).not.toMatch(/2027|27/)
 	})
 	it('shows a whole day today as the day, not a time', () => {
 		expect(shortWhen('2026-11-23', now)).not.toMatch(/:/)

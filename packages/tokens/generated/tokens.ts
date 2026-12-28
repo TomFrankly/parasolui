@@ -12108,7 +12108,7 @@ export const tokens = {
 		file: 'semantic/space.json',
 		description: 'Space between a page\'s content and the window edge.',
 		scoped: {
-			density: { desktop: '1.5rem', large: '1.5rem' },
+			density: { desktop: '1rem', large: '1rem' },
 		},
 	},
 	'size.gap': {

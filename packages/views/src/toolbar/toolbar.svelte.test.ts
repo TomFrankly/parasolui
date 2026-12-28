@@ -391,7 +391,8 @@ describe('search', () => {
 
 	it('puts the message above New in a list', () => {
 		const view = viewOf('list')
-		view.search = 'zzzz-nothing'
+		addFilter(view, status)
+		;(view.filters[0] as { value: unknown }).value = 'no-such-option'
 		render(ViewHost, { source: source(), view })
 		const msg = screen.getByTestId('no-matches')
 		const add = screen.getByTestId('list-new')

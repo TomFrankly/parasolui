@@ -14,7 +14,7 @@
  */
 import type { Hue } from '@parasolui/tokens/hues'
 import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
-import { groupBy, makeView, refKind, runQuery, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
+import { groupBy, makeView, refKind, runQuery, setWidth, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
 import { createToaster } from '@parasolui/ui/toast'
 import { sayUnsaved } from '../shared/save-error'
 import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
@@ -320,7 +320,7 @@ const subtasks = { field: 'parent' }
  * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
  */
 const placeholders = { empty: 'icon-name' as const, check: 'status' }
-/** Every list is a centered column; a smart list's is under its title (App.svelte's `heading`). */
+/** Every list is a centered column; under its title (App.svelte's `heading`). */
 const column = { ...placeholders, column: true }
 
 /** The smart lists at the top of the sidebar: one list view each, over every project. */
@@ -371,7 +371,7 @@ export const SMART: SmartList[] = $state([
 	},
 ])
 
-/** A project's own views of its tasks, the tabs above them. */
+/** A project's own views of its tasks, listed at the top of its settings. */
 export function projectViews(project: string): ViewConfig[] {
 	const scope: FilterItem[] = [{ id: 'project', field: 'project', op: 'is', value: [`project:${project}`] }]
 	// Cards, as a notes app lists notes: the due date above a title that may wrap, its labels, and
@@ -379,28 +379,34 @@ export function projectViews(project: string): ViewConfig[] {
 	const cards = view(TASK_FIELDS, ['name', 'due', 'labels'], {
 		id: `${project}-cards`,
 		name: 'Cards',
+		icon: 'lucide:gallery-vertical',
 		kind: 'list',
 		list: { aside: 'due', asidePlace: 'above', lines: 3, preview: 'notes', previewLines: 2, titleLines: 2, check: 'status', column: true },
 		scope: [...scope, notDone],
 		sorts: byDue,
 	})
 	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
-	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', kind: 'list', list: column, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
+	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', icon: 'lucide:list-checks', kind: 'list', list: column, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
 	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
 	return [list, cards, board, calendar, table]
 }
 
+/** A table of the projects: Target deadline is wide enough for its name. */
+function projectTable(show: string[], patch: Partial<ViewConfig>): ViewConfig {
+	const v = view(PROJECT_FIELDS, show, { ...patch, kind: 'table' })
+	setWidth(v, 'deadline', 160)
+	return v
+}
 /** The canonical list of projects: every project, its status and its progress. */
 export const PROJECT_VIEWS: ViewConfig[] = $state([
-	view(PROJECT_FIELDS, ['name', 'status', 'progress', 'summary', 'deadline', 'owner'], {
+	projectTable(['name', 'status', 'progress', 'summary', 'deadline', 'owner'], {
 		id: 'projects-active',
 		name: 'Active',
-		kind: 'table',
 		scope: [{ id: 'active', field: 'status', op: 'is', value: ACTIVE }],
 	}),
 	grouped(PROJECT_FIELDS, 'status', ['name', 'progress', 'summary', 'deadline'], { id: 'projects-board', name: 'By status', kind: 'board' }),
-	view(PROJECT_FIELDS, ['name', 'status', 'progress', 'summary', 'deadline', 'owner', 'tasks'], { id: 'projects-all', name: 'All projects', kind: 'table' }),
+	projectTable(['name', 'status', 'progress', 'summary', 'deadline', 'owner', 'tasks'], { id: 'projects-all', name: 'All projects' }),
 ])
 
 /** How many rows a view lists. */

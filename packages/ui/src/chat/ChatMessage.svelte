@@ -173,7 +173,7 @@
 	}
 	/* Tight: a control's inset at any width, so the avatar sits close to the hover box's edge. */
 	.chat-msg[data-padding='tight'] .chat-msg-row {
-		--chat-pad-x: var(--parasol-space-3);
+		--chat-pad-x: var(--parasol-space-2);
 	}
 	.chat-msg:focus-within {
 		background: var(--parasol-tint-hover);

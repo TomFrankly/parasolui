@@ -52,6 +52,6 @@ describe('ChatMessage padding', () => {
 	it('takes tight: a control’s inset at any width', () => {
 		const { container } = render(ChatMessage, { author: 'Ana', time: '10:42', text: 'Hi', padding: 'tight' })
 		expect(msg(container).dataset.padding).toBe('tight')
-		expect(source).toMatch(/\.chat-msg\[data-padding='tight'\] \.chat-msg-row \{\s*--chat-pad-x: var\(--parasol-space-3\)/)
+		expect(source).toMatch(/\.chat-msg\[data-padding='tight'\] \.chat-msg-row \{\s*--chat-pad-x: var\(--parasol-space-2\)/)
 	})
 })

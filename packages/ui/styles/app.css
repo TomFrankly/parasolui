@@ -29,6 +29,9 @@
 		/* Above a list's first row and below its last (ListPane, the Sidebar's body), so a selected
 		   row's fill stands clear of a header's line, and a sidebar and a list column line up. */
 		--parasol-list-edge-block: calc(var(--parasol-inset) / 2);
+		/* The gutter at a pane's end (rule 37): the start's, or as much as the scrollbar's kept room needs
+		   so its thumb stands clear of a row's fill, 8px outside the text. The start never pays for it. */
+		--parasol-gutter-end: max(var(--parasol-gutter), calc(var(--parasol-scrollbar-gutter) + var(--parasol-space-2-5)));
 	}
 	/* UI text is never selectable: a drag across a heading, a row or a bar
 	   selects nothing. Content stays selectable: text fields, editors (editable or read-only), prose (.parasol-prose),
@@ -208,14 +211,16 @@
 
 /* One place for Back on every screen of a phone's stack, so it doesn't jump as screens come and go.
    A bar takes `data-stack-bar` and the Back in it (first, or first in a lead) `data-stack-back`:
-   its chevron starts 20px in, on a list's text edge, whatever the bar's own padding, its finger's
-   target reaching out past it. (Its middle is at 22.5px: the ink of a 20px chevron starts 2.5px before.) */
+   its chevron starts 16px in, on the screen's text edge, whatever the bar's own padding. (Its middle
+   is at 18.5px: the ink of a 20px chevron starts 2.5px before.) A finger's target starts at the bar's
+   edge and stays whole, so the chevron sits before its middle. */
 [data-stack-bar]:has(> [data-stack-back]:first-child, > :first-child > [data-stack-back]:first-child) {
 	--stack-back: var(--parasol-finger, var(--parasol-space-7));
+	--stack-back-middle: calc(var(--parasol-space-4) + 0.15625rem);
 	padding-inline-start: 0;
 }
 [data-stack-bar]:has(> [data-stack-back]:first-child, > :first-child > [data-stack-back]:first-child) > :first-child {
-	margin-inline-start: calc(var(--parasol-space-5) * 1.125 - var(--stack-back) / 2);
+	margin-inline-start: max(0px, calc(var(--stack-back-middle) - var(--stack-back) / 2));
 }
 [data-stack-bar] > [data-stack-back]:first-child,
 [data-stack-bar] > :first-child > [data-stack-back]:first-child {
@@ -224,4 +229,5 @@
 	min-width: var(--stack-back);
 	height: var(--stack-back);
 	min-height: var(--stack-back);
+	padding: 0 max(0px, calc(var(--stack-back) - 2 * var(--stack-back-middle))) 0 0;
 }

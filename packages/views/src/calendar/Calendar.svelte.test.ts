@@ -122,12 +122,11 @@ describe('Calendar layout', () => {
 
 	// One-line titles fade (no word-boundary ellipsis), weekends are shaded, and the hours
 	// open with the first hour's label clear of the All day strip.
-	it('fades event titles on one line instead of clamping them at a word', () => {
+	it('cuts event titles off on one line, never at a word on a second', () => {
 		setup([['Collapse a group with a long name', mid]])
 		const title = within(dayCell(mid)).getByTestId('title-text')
 		expect(title.classList.contains('clamp')).toBe(false)
-		expect(title.style.whiteSpace).toBe('nowrap')
-		expect(title.style.textOverflow).toBe('clip')
+		expect(title.classList.contains('one')).toBe(true)
 	})
 
 	it('shades Saturdays and Sundays, in the month and the hours', () => {

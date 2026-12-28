@@ -1,17 +1,18 @@
 <!--
   What a layout shows in place of its rows when there are none to show. A source with no rows says
   "No rows yet." A view its search or filter emptied names what did it and offers the way back
-  (Clear search, Clear filters), as Notion and Linear do: "No results for “zzz”". It goes above the
-  layout's New row, so the reason is read first. A view whose scope lets no row in
+  (Clear search, Clear filters), as Notion and Linear do: "No results for “zzz”", in the kit's
+  EmptyState. It goes above the layout's New row, so the reason is read first; a search that matched
+  nothing has no New row (no-matches.ts). A view whose scope lets no row in
   (ViewConfig.scope) isn't empty because of anything its reader did: where rows can be added the
   layout draws its Add row instead (vm.empty, design rule 91), so this says "Nothing here yet."
   only where they can't, and offers no Clear. Table, List and Gallery share it.
 -->
 <script lang="ts">
 	import { Button } from '@parasolui/ui/button'
+	import { EmptyState } from '@parasolui/ui/desktop'
 	import type { ViewModel } from '../view-model.svelte'
 	import { canClearFilters, clearFilters, filterRules, ruleApplies } from '../core/view'
-	import { quiet } from './button-looks'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -27,27 +28,11 @@
 	)
 </script>
 
-<span class="dv-no-matches" data-testid="no-matches">
-	<span>{text}</span>
-	{#if some && !unscoped && (q || filtered)}
-		<span class="dv-no-matches-actions">
-			{#if q}<Button variant="ghost" size="sm" class={quiet} onclick={() => (vm.view.search = '')} data-testid="no-matches-clear-search">Clear search</Button>{/if}
-			{#if filtered && canClearFilters(vm.view)}<Button variant="ghost" size="sm" class={quiet} onclick={() => clearFilters(vm.view)} data-testid="no-matches-clear-filters">Clear filters</Button>{/if}
-		</span>
-	{/if}
-</span>
+{#snippet clear()}
+	{#if q}<Button variant="outline" size="sm" onclick={() => (vm.view.search = '')} data-testid="no-matches-clear-search">Clear search</Button>{/if}
+	{#if filtered && canClearFilters(vm.view)}<Button variant="outline" size="sm" onclick={() => clearFilters(vm.view)} data-testid="no-matches-clear-filters">Clear filters</Button>{/if}
+{/snippet}
 
-<style>
-	.dv-no-matches {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--parasol-space-1);
-	}
-	/* The buttons' text lines up with the message's: their padding hangs out to the start. */
-	.dv-no-matches-actions {
-		display: flex;
-		gap: var(--parasol-space-1);
-		margin-inline-start: calc(-1 * var(--parasol-space-2));
-	}
-</style>
+<div data-testid="no-matches">
+	<EmptyState icon={q ? 'lucide:search' : filtered ? 'lucide:list-filter' : undefined} title={text} actions={some && !unscoped && (q || filtered) ? clear : undefined} />
+</div>

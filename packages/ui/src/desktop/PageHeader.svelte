@@ -63,7 +63,7 @@
 		actions?: Snippet<[number]>
 		/** The heading level (1 for a page, 2 for a pane). */
 		level?: 1 | 2 | 3
-		/** A narrow side pane's header: the inset at the sides, not the page gutter. */
+		/** A narrow side pane's header: less room between its parts. Its sides are the page's, so it lines up with the panes beside it. */
 		compact?: boolean
 		/** Shows the sidebar button before the title (a phone); the page opens its drawer. */
 		onmenu?: () => void
@@ -112,13 +112,12 @@
 		/* The bar gutter, less what its first and last controls' padding hangs out (barEdges), so its
 		   glyphs line up with the bars above and below it. */
 		padding-block: calc(var(--parasol-inset) / 2);
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-gutter))) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 		container: parasol-page-header / inline-size;
 	}
 	.parasol-page-header.compact {
 		gap: 0.5rem;
-		padding-inline: var(--parasol-inset) calc(var(--parasol-inset) / 2);
 	}
 	.parasol-page-header-lead {
 		display: flex;

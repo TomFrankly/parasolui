@@ -1,11 +1,11 @@
 <!--
-  A demo's sidebar foot, as a desktop app's: Search (the command palette), Settings, Theme (the
-  kit's Theme menu, with the look's Options) and the workspace switcher. On a phone, Search is the
-  shell's search field (or the tab bar's) and the theme is in Settings › Appearance: a full-width
+  A demo's sidebar foot, as a desktop app's: Settings, Theme (the kit's Theme menu, with the look's
+  Options) and the workspace switcher. Search is at the sidebar's top (SidebarSearch). On a phone
+  the theme is in Settings › Appearance: a full-width
   home has no room beside it for a popover.
 
     <Sidebar footer={foot}>…</Sidebar>
-    {#snippet foot()}<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands and notes" testid="notes" workspace={PERSONAL} />{/snippet}
+    {#snippet foot()}<SidebarFoot {chrome} {phone} testid="notes" workspace={PERSONAL} />{/snippet}
 -->
 <script lang="ts">
 	import { bindingKeys, hostPlatform } from '@parasolui/ui/actions'
@@ -19,31 +19,21 @@
 	let {
 		chrome,
 		phone,
-		onsearch,
-		searchText = 'Search commands',
 		testid,
 		workspace,
 	}: {
 		chrome: DemoChrome
 		phone: boolean
-		/** Opens the command palette (the demo's `app.palette`, ⌘K). */
-		onsearch: () => void
-		/** Search's tooltip, before its shortcut: what the palette finds. */
-		searchText?: string
-		/** The start of each row's test id (`notes` gives `notes-search`, `notes-settings`, `notes-theme`). */
+		/** The start of each row's test id (`notes` gives `notes-settings`, `notes-theme`). */
 		testid: string
 		workspace: Workspace
 	} = $props()
-	// The shortcuts every demo gives these commands (`app.palette`, `app.settings`), as key caps.
+	// The shortcuts every demo gives these commands (`app.settings`), as key caps.
 	const mac = hostPlatform() === 'mac'
-	const searchTip = $derived({ text: searchText, keys: bindingKeys('Mod+K', mac) })
 	const settingsTip = { text: 'Settings', keys: bindingKeys('Mod+,', mac) }
 </script>
 
 <SidebarSection>
-	{#if !phone}
-		<SidebarItem icon="lucide:search" label="Search" title={searchTip} push={false} onclick={onsearch} data-testid="{testid}-search" />
-	{/if}
 	<SidebarItem icon="lucide:settings" label="Settings" title={settingsTip} push={false} onclick={() => chrome.openSettings()} data-testid="{testid}-settings" />
 	{#if !phone}
 		<ThemeMenu {theme} {look} bind:open={chrome.themeOpen} bind:page={chrome.themePage} side="right" align="end">

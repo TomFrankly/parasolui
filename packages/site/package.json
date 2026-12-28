@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/site",
 	"version": "0.1.0",
+	"private": true,
 	"description": "Parts for Parasol UI's own website: the header (with its phone menu) that the landing page and the docs share.",
 	"type": "module",
 	"sideEffects": [
@@ -21,9 +22,5 @@
 		"directory": "packages/site"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/site#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }

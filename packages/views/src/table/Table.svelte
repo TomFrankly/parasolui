@@ -58,6 +58,7 @@
 	import LoadMore from '../parts/LoadMore.svelte'
 	import { GroupedOrder } from '../parts/grouped-order'
 	import { layoutMotion } from '../parts/reorder.svelte'
+	import { searchMissed } from '../parts/no-matches'
 
 	let { vm }: { vm: ViewModel } = $props()
 
@@ -1042,6 +1043,7 @@
 	bind:this={root}
 	class="dv-table"
 	class:nolines={!showsLines(vm.view)}
+	class:baregut={!gutterOn}
 	class:striped
 	class:norules={rowStyleOf(vm.view) !== 'lines'}
 	class:rowopens={vm.opens === 'row' && vm.canOpen}
@@ -1136,7 +1138,8 @@
 				</div>
 				{#if win.range.bottom}<div class="dv-gap" style:height="{win.range.bottom}px" aria-hidden="true"></div>{/if}
 				{#if !(positional ? vm.order.length : vm.result.rows.length) && !vm.empty}
-					<p class="dv-empty dv-sticky" style:left="0px"><NoMatches {vm} /></p>
+					<!-- As wide as the pane, not the columns, so it sits in the middle of what shows. A row and cell of the grid, which holds nothing else. -->
+					<div class="dv-empty dv-sticky" role="row" style:left="0px" style:width="{measured}px"><div role="gridcell"><NoMatches {vm} /></div></div>
 				{/if}
 			</div>
 
@@ -1162,7 +1165,7 @@
 					<div></div>
 				</div>
 			{/if}
-			{#if vm.source.addRow}
+			{#if vm.source.addRow && !searchMissed(vm)}
 				<!-- A row of the grid of its own, so the button sits in a cell (a grid holds only rows). -->
 				<!-- A button of its own size (its fill on hover, not the row's), its + under the rows' boxes. -->
 				<div class="dv-newline" role="row"><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><Button variant="ghost" size="sm" class="dv-newrow gap-1.5 px-1.5 font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="new-row"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty ? 'Add' : 'New'} {vm.words.row}</Button></span></div></div>
@@ -1338,9 +1341,9 @@
 	}
 	.dv-all {
 		display: grid;
-		place-items: center;
-		/* The grip's width and inset in the rows below (RowGutter), so this box sits over theirs. */
-		padding-inline-start: calc(var(--parasol-space-4) + var(--parasol-space-0-5));
+		place-items: center start;
+		/* The grip's width in the rows below (RowGutter), so this box sits over theirs. */
+		padding-inline-start: var(--parasol-space-4);
 	}
 	/* Ticked when every row is selected, a dash when some are (aria mixed), as the rows' own boxes. */
 	.dv-allbox {
@@ -1704,16 +1707,17 @@
 		align-self: stretch;
 		display: flex;
 		align-items: flex-end;
-		padding-inline-start: var(--parasol-space-2);
+		/* Its chevron is in the boxes' column (RowGutter), less the fold button's own padding and border.
+		   With a bare gutter, at the first column's text. */
+		padding-inline-start: calc(var(--parasol-gutter) - var(--parasol-space-1));
 		padding-bottom: var(--parasol-space-1);
 		margin-bottom: calc(-1 * var(--parasol-space-1) - 1px);
 		border-bottom: 1px solid var(--border-subtle);
 	}
+	.baregut .dv-grouplabel {
+		padding-inline-start: var(--parasol-space-2);
+	}
 	.dv-empty {
-		margin: 0;
-		padding: var(--parasol-space-6) var(--parasol-space-4);
-		color: var(--muted-foreground);
-		width: max-content;
 		background: transparent;
 	}
 	/* No rule under it: the calculations row's own top rule is the line (one line, not two). */
@@ -1726,10 +1730,10 @@
 	.dv-moreline > .dv-newcell {
 		height: var(--moreh);
 	}
-	/* The + is centred where the rows' boxes are (RowGutter: the grip's 18px, then the box centred
-	   in the rest of the 56px gutter, so at 37px): 37 − 7 (half the icon) − 6 (the button's padding). */
+	/* The + is centred where the rows' boxes are (RowGutter: the grip's 16px, then the 16px box,
+	   so at 24px): 24 − 7 (half the icon) − 6 (the button's padding). */
 	.dv-newstick {
-		padding-inline-start: 24px;
+		padding-inline-start: 11px;
 		background: transparent;
 	}
 

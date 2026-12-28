@@ -7,14 +7,15 @@
  * and takes it off the bar's padding: the fills hang out past the gutter, the glyphs line up.
  *
  * The gutter is `--parasol-bar-gutter`, set where bars should line up (DesktopShell's main area
- * sets it to `--parasol-gutter`, the page's edge room). Where it isn't set (a view inside a page's
+ * sets it to `--parasol-gutter`, the page's edge room), with `--parasol-bar-gutter-end` for the end
+ * where that differs (a scrollbar's room under it). Where it isn't set (a view inside a page's
  * column), the bar keeps its own padding and nothing hangs. The bar's CSS reads the two lengths
  * this sets:
  *
  *   .bar {
  *     padding-inline:
  *       calc(var(--parasol-bar-gutter, 12px) - var(--parasol-bar-hang-start, 0px))
- *       calc(var(--parasol-bar-gutter, 12px) - var(--parasol-bar-hang-end, 0px));
+ *       calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, 12px)) - var(--parasol-bar-hang-end, 0px));
  *   }
  *   <div class="bar" {@attach barEdges()}>…</div>
  *

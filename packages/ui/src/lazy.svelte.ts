@@ -149,7 +149,7 @@ type IdleWindow = Window & { requestIdleCallback?: (run: () => void, o?: { timeo
  * effect's cleanup. Until they're in (or failed), they hold the kit's first content, so what an app
  * loads after it (ui's whenFirstContent: the theme picker) comes after them and doesn't slow them.
  */
-export function whenIdle(...later: Lazy<unknown>[]): () => void {
+export function whenIdle(...later: Pick<Lazy<unknown>, 'name' | 'load'>[]): () => void {
 	if (typeof window === 'undefined') return () => {}
 	const w = window as IdleWindow
 	const release = holdFirstContent()

@@ -1038,7 +1038,7 @@
 	--parasol-dialog-lg-height: 44rem;
 	--parasol-row-h: var(--parasol-space-8);
 	--parasol-inset: var(--parasol-space-4);
-	--parasol-gutter: var(--parasol-space-6);
+	--parasol-gutter: var(--parasol-space-4);
 	--parasol-gap: var(--parasol-space-3);
 	--parasol-section-gap: var(--parasol-space-8);
 	--parasol-page-pad: var(--parasol-space-10);
@@ -1060,7 +1060,7 @@
 	--parasol-dialog-lg-height: 44rem;
 	--parasol-row-h: var(--parasol-space-9);
 	--parasol-inset: var(--parasol-space-4);
-	--parasol-gutter: var(--parasol-space-6);
+	--parasol-gutter: var(--parasol-space-4);
 	--parasol-gap: var(--parasol-space-3);
 	--parasol-section-gap: var(--parasol-space-10);
 	--parasol-page-pad: var(--parasol-space-12);

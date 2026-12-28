@@ -304,7 +304,8 @@
 		0 2px 4px rgb(0 0 0 / calc(var(--parasol-popover-a2) * var(--parasol-shadow-strength, 1))),
 		0 6px 12px -3px rgb(0 0 0 / calc(var(--parasol-popover-a3) * var(--parasol-shadow-strength, 1))),
 		0 12px 24px -6px rgb(0 0 0 / calc(var(--parasol-popover-a4) * var(--parasol-shadow-strength, 1)));
-	--parasol-menu-max-height: 300px;
+	/* About 300px, ending partway down a row, past the middle of its text, so a list with more to it shows it goes on (design rule 20). */
+	--parasol-menu-max-height: calc(round(down, 300px, var(--parasol-menu-item-h)) + var(--parasol-menu-item-h) * 0.625);
 
 	/* Items: height, padding, gap, corners, text, icons. A row is its 17px line (13px label text)
 	   plus 5px above and below (28px); the Control height knob moves it one spacing step per notch and the padding follows. */
@@ -407,7 +408,7 @@
 		--parasol-menu-icon: calc(var(--spacing) * 4.5);
 		--parasol-menu-indicator: calc(var(--spacing) * 5);
 		--parasol-menu-cap: 24rem;
-		--parasol-menu-max-height: min(26rem, 60dvh);
+		--parasol-menu-max-height: calc(round(down, min(26rem, 60dvh), var(--parasol-menu-item-h)) + var(--parasol-menu-item-h) * 0.625);
 	}
 }
 

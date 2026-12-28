@@ -8,8 +8,8 @@
   while focus is in the demo. Under the input: the model switcher (Claude's models, every one
   playing the same scripted replies), the Tools menu (a reply shows only the steps of tools that
   are on) and the context ring. Clicking the chat's name in the header renames it in place, as
-  Notion does; ⋯ › Rename does the same. The sidebar's foot has Search, Settings (General: the reply
-  speed and Reset to sample chats; Appearance) and Theme, as every demo's.
+  Notion does; ⋯ › Rename does the same. The sidebar has Search at its top and, at its foot,
+  Settings (General: the reply speed and Reset to sample chats; Appearance) and Theme, as every demo's.
 -->
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte'
@@ -29,10 +29,11 @@
 	import { motionReduced } from '@parasolui/ui/motion'
 	import { demoKeys } from '../shared/demo-keys'
 	import { lookRoot } from '../shared/appearance.svelte'
-	import { DemoChrome } from '../shared/chrome.svelte'
+	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { paletteHue } from '../shared/palette-hues'
 	import AssistantTools from '../shared/AssistantTools.svelte'
@@ -52,7 +53,7 @@
 	let pushed = $state(false)
 	let tab = $state('home')
 	let sidebarMode = $state<SidebarMode>('open')
-	let sidebarWidth = $state(232)
+	let sidebarWidth = $state(SIDEBAR)
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
 	let root = $state<HTMLElement>()
@@ -287,9 +288,8 @@
 		queueMicrotask(() => store.save())
 	})
 
-	/** The sidebar header's buttons; a phone has them in its tab bar. */
+	/** The sidebar header's button (Search is its first row, as in every demo); a phone has both in its tab bar. */
 	const sideButtons: SidebarButton[] = [
-		{ icon: 'lucide:search', label: 'Search chats', keys: actions.get('chat.search')?.keys?.[0], onclick: () => openPalette('chat.search'), testid: 'chat-search' },
 		{ icon: 'lucide:square-pen', label: 'New chat', keys: actions.get('chat.new')?.keys?.[0], onclick: () => void newChat(), testid: 'chat-new' },
 	]
 	const SPEEDS = { natural: 'Natural', fast: 'Fast' } as const
@@ -324,12 +324,12 @@
 	</Button>
 {/snippet}
 
-<!-- The sidebar's rows: the chats by date. New chat and Search chats are in its header (a rail has no header, so they're rows there; on a phone, the tab bar's). -->
+<!-- The sidebar's rows: the chats by date. Search comes first and New chat is in its header; a rail has no header, so New chat is a row there too, and on a phone both are the tab bar's. -->
 {#snippet nav()}
-	{#if !phone && sidebarMode === 'rail'}
+	{#if !phone}
 		<SidebarSection>
-			<SidebarItem icon="lucide:square-pen" label="New chat" title={tip('chat.new')} onclick={() => void newChat()} data-testid="chat-new" />
-			<SidebarItem icon="lucide:search" label="Search chats" title={tip('chat.search', 'Search chats')} onclick={() => openPalette('chat.search')} data-testid="chat-search" />
+			{#if sidebarMode === 'rail'}<SidebarItem icon="lucide:square-pen" label="New chat" title={tip('chat.new')} onclick={() => void newChat()} data-testid="chat-new" />{/if}
+			<SidebarSearch onsearch={() => openPalette()} text="Search commands and chats" testid="chat" />
 		</SidebarSection>
 	{/if}
 	<ContextMenu.Root bind:value={menuFor}>
@@ -347,9 +347,9 @@
 	</ContextMenu.Root>
 {/snippet}
 
-<!-- The sidebar's foot: Search, Settings and Theme, as every demo's. -->
+<!-- The sidebar's foot: Settings and Theme, as every demo's. -->
 {#snippet sidebarFoot()}
-	<SidebarFoot {chrome} {phone} onsearch={() => openPalette()} searchText="Search commands and chats" testid="chat" workspace={PERSONAL} />
+	<SidebarFoot {chrome} {phone} testid="chat" workspace={PERSONAL} />
 {/snippet}
 
 <!-- The open chat's name in the header: plain text a click types in, as Notion's page title. -->

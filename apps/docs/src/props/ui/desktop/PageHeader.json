@@ -63,7 +63,7 @@
 			"type": "boolean",
 			"required": false,
 			"default": "false",
-			"description": "A narrow side pane's header: the inset at the sides, not the page gutter."
+			"description": "A narrow side pane's header: less room between its parts. Its sides are the page's, so it lines up with the panes beside it."
 		},
 		{
 			"name": "onmenu",

@@ -320,7 +320,7 @@
 	}
 	.parasol-table-th:last-child,
 	.parasol-table-td:last-child {
-		padding-inline-end: var(--parasol-gutter);
+		padding-inline-end: var(--parasol-gutter-end);
 	}
 	[data-align='end'] {
 		justify-content: flex-end;

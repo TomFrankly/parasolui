@@ -4,9 +4,11 @@
   value and point).
 -->
 <script lang="ts">
+	import { tick } from 'svelte'
 	import * as ContextMenu from '@parasolui/ui/context-menu'
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
+	import { letMenuItemGo } from './items'
 	let { vm }: { vm: ViewModel } = $props()
 	// Mounted with vm.menu already set (its code came after the right-click), the menu opens a frame
 	// later: opened as it mounts, the kit menu stays open but draws nothing.
@@ -14,13 +16,18 @@
 	$effect(() => {
 		mounted = true
 	})
+	/** Esc, or a press outside: once the menu is shut, the item it selected is let go. */
+	async function dismissed() {
+		await tick()
+		if (!vm.menu) letMenuItemGo(vm)
+	}
 	const at = $derived(mounted && vm.menu ? { at: { x: vm.menu.x, y: vm.menu.y }, value: vm.menu, keyboard: vm.menu.keyboard } : null)
 </script>
 
 <!-- Bound, so the menu also closes when vm.menu is cleared from outside (a long press that moves on to drag). -->
 <ContextMenu.Root bind:open={() => mounted && !!vm.menu, (o) => !o && (vm.menu = null)}>
 	<ContextMenu.Open {at} />
-	<ContextMenu.Content class="min-w-56" data-testid="context-menu">
+	<ContextMenu.Content class="min-w-56" onEscapeKeydown={dismissed} onInteractOutside={dismissed} data-testid="context-menu">
 		{#if vm.menu}<RowActions {vm} row={vm.menu.row} field={vm.menu.field} />{/if}
 	</ContextMenu.Content>
 </ContextMenu.Root>

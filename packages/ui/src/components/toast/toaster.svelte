@@ -4,6 +4,9 @@
   Timers pause while it's hovered, focused or the page is hidden. Announcements go through the
   shared live regions (announce.ts): polite, and assertive for errors.
 
+  At the bottom it stays clear of what's typed in or tapped there: it sits above a ChatComposer or a
+  TabBar under it, as one shows, grows or goes.
+
   Keys: ⌥T (or F8, design rule 19) moves focus to the newest toast, and Esc there closes it
   and puts focus back where it was; with `undoKey`, ⌘Z (Ctrl+Z) runs the newest
   Undo action (`action.undo`) unless you're typing. The first Toaster with something to
@@ -116,6 +119,49 @@
 		focused = false
 		toaster.resume('hover')
 		toaster.resume('focus')
+	})
+
+	/** Room the stack leaves under it for what's at the bottom of its parent, layout px. */
+	let lift = $state(0)
+	const CLEAR = '[data-chat-composer], .parasol-tab-bar'
+	const room = $derived(position === 'bottom' && toaster.toasts.length > 0)
+	$effect(() => {
+		const area = section?.offsetParent
+		if (!room || !section || !(area instanceof HTMLElement)) return
+		const stack = section
+		const seen = new Set<Element>()
+		let frame = 0
+		const place = () => {
+			frame = 0
+			const box = area.getBoundingClientRect()
+			const mine = (stack.querySelector('[data-parasol-toast-item]') ?? stack).getBoundingClientRect()
+			const scale = area.offsetHeight ? box.height / area.offsetHeight || 1 : 1
+			let top = 0
+			for (const el of area.querySelectorAll(CLEAR)) {
+				if (!seen.has(el)) (seen.add(el), sizes.observe(el))
+				const r = el.getBoundingClientRect()
+				// Only one the stack would sit over: under it, and at the bottom (not a new chat's, mid-page).
+				if (!r.height || r.right <= mine.left || r.left >= mine.right || box.bottom - r.bottom > 80 * scale || el.closest('[inert]')) continue
+				top = Math.max(top, (box.bottom - r.top) / scale)
+			}
+			lift = top
+		}
+		const later = () => (frame ||= requestAnimationFrame(place))
+		const sizes = new ResizeObserver(later)
+		sizes.observe(area)
+		const changes = new MutationObserver(later)
+		changes.observe(area, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert'] })
+		// A screen or a pane that slid in is where it stays only once it has.
+		const ends = ['transitionend', 'animationend'] as const
+		for (const e of ends) area.addEventListener(e, later)
+		place()
+		return () => {
+			cancelAnimationFrame(frame)
+			sizes.disconnect()
+			changes.disconnect()
+			for (const e of ends) area.removeEventListener(e, later)
+			lift = 0
+		}
 	})
 
 	function enter() {
@@ -269,6 +315,7 @@
 		aria-keyshortcuts={hotkeys ? 'Alt+T F8' : undefined}
 		class={cn('parasol-toaster', className)}
 		style:height={`${height}px`}
+		style:bottom={lift ? `calc(${lift}px + var(--parasol-space-2))` : undefined}
 		onpointerenter={enter}
 		onpointerleave={leave}
 		onfocusin={focusin}

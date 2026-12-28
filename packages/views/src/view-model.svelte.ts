@@ -268,7 +268,16 @@ export class ViewModel {
 	/** What the note's button does: undo the change it names, or redo what was just undone. */
 	noteOffers = $state<'undo' | 'redo'>('undo')
 	/** The view's own element (each layout sets it), which focus goes back to after a menu or the bulk bar acts. */
-	root: HTMLElement | null = null
+	get root(): HTMLElement | null {
+		return this.#root
+	}
+	set root(el: HTMLElement | null) {
+		this.#root = el
+		if (el) this.onRoot?.(el)
+	}
+	#root: HTMLElement | null = null
+	/** Told each layout's element as it's drawn (ViewHost's focus() waits on it). Not state: nothing draws from it. */
+	onRoot: ((el: HTMLElement) => void) | null = null
 	/** Focus is held for the layout being drawn (a table's side peek list): it takes focus as it sets `root`. */
 	focusNext = false
 	/** ViewHost's element (the view and its row page): closing a page with focus in it puts focus back in the view. */

@@ -203,7 +203,7 @@ describe('a table with no wrapped column', () => {
 		for (const id of ['name', 'kind']) {
 			let p = view.fields.find((f) => f.id === id)
 			if (!p) view.fields.push((p = { id }))
-			p.wrap = on ? undefined : false
+			p.wrap = on
 		}
 	}
 

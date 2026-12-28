@@ -9,6 +9,7 @@
   quick load never flashes it.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte'
 	import { Skeleton } from '@parasolui/ui/desktop'
 	import { Tag } from '@parasolui/ui/tag'
 	import { ParasolIcon } from '@parasolui/ui/icon'
@@ -16,9 +17,11 @@
 	import { choiceHue } from '../hue'
 	import type { ViewModel } from '../view-model.svelte'
 	import { BARE_GUTTER, columns, GUTTER, template } from '../table/layout'
-	import { rowHeightOf } from '../core/view'
+	import { listRows, rowHeightOf } from '../core/view'
+	import { viewHeading } from './view-heading'
 
-	let { vm, shown = true }: { vm: ViewModel; shown?: boolean } = $props()
+	/** `atOnce`: no fade, which would start on an empty page (a switch of views). Default: when it's shown from its first frame. */
+	let { vm, shown = true, atOnce = untrack(() => shown) }: { vm: ViewModel; shown?: boolean; atOnce?: boolean } = $props()
 
 	const kind = $derived(vm.view.kind)
 	/** A width that varies from bar to bar but is the same each time it's drawn. */
@@ -35,6 +38,9 @@
 	// List: a properties line when there's more than the title; the picture box when the view has a cover.
 	const subline = $derived(vm.fields.length > 1)
 	const cover = $derived(!!vm.view.gallery.cover)
+	const column = $derived(listRows(vm.view).column)
+	/** The app's heading over the rows, known already, so it's drawn as it will be. */
+	const heading = viewHeading()
 
 	// Gallery and board: the cards' size, and how many lines of properties a card shows (up to three).
 	const min = $derived({ s: 180, m: 240, l: 320 }[vm.view.gallery.size])
@@ -57,7 +63,7 @@
 	</div>
 {/snippet}
 
-<div class="dv-sk dv-sk-{kind}" aria-hidden="true" data-testid="view-skeleton" data-kind={kind} data-shown={shown || undefined}>
+<div class="dv-sk dv-sk-{kind}" aria-hidden="true" data-testid="view-skeleton" data-kind={kind} data-shown={shown || undefined} data-at-once={atOnce || undefined}>
 	{#if kind === 'table'}
 		<div class="dv-sk-scroll" bind:clientWidth={room}>
 			<div class="dv-sk-row dv-sk-headrow" style:grid-template-columns={tpl}>
@@ -78,7 +84,8 @@
 			{/each}
 		</div>
 	{:else if kind === 'list'}
-		<div class="dv-sk-list">
+		<div class="dv-sk-list" class:column>
+			{#if heading?.()}<div class="dv-sk-heading">{@render heading()?.()}</div>{/if}
 			{#each { length: 16 }, i (i)}
 				<div class="dv-sk-item" class:tall={subline} data-testid="skeleton-row">
 					<span class="dv-sk-item-lines">
@@ -168,6 +175,9 @@
 		opacity: 1;
 		animation: dv-sk-in var(--parasol-duration-reveal, 150ms) var(--parasol-ease-out, ease-out) both;
 	}
+	.dv-sk[data-at-once] {
+		animation: none;
+	}
 	@keyframes dv-sk-in {
 		from {
 			opacity: 0;
@@ -213,7 +223,15 @@
 	.dv-sk-list {
 		display: flex;
 		flex-direction: column;
-		padding: var(--parasol-space-3) var(--parasol-space-4) var(--parasol-space-6);
+		padding-block: var(--parasol-space-2) var(--parasol-space-6);
+		padding-inline: var(--dv-sk-side, calc(var(--parasol-gutter) - var(--parasol-space-2))) var(--dv-sk-side-end, calc(var(--parasol-gutter-end) - var(--parasol-space-2)));
+	}
+	.dv-sk-list.column {
+		--dv-sk-side: max(calc(var(--parasol-gutter) - var(--parasol-space-2)), (100% - var(--parasol-list-column, 44rem)) / 2);
+		--dv-sk-side-end: max(calc(var(--parasol-gutter-end) - var(--parasol-space-2)), (100% - var(--parasol-list-column, 44rem)) / 2);
+	}
+	.dv-sk-heading {
+		padding: var(--parasol-space-3) var(--parasol-space-2) var(--parasol-space-5);
 	}
 	.dv-sk-item {
 		position: relative;

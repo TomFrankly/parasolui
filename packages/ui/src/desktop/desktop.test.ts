@@ -92,6 +92,9 @@ describe('Sidebar edges (design rule 35)', () => {
 	})
 
 	it('keeps the head and the labels on that edge too (pad + 0.5rem)', () => {
-		expect(rule('.parasol-sidebar-head')).toContain('calc(var(--parasol-sidebar-pad) + 0.5rem)')
+		const head = rule('.parasol-sidebar-head')
+		expect(head).toContain('--parasol-bar-gutter: calc(var(--parasol-sidebar-pad) + 0.5rem)')
+		// Its first and last button's icons too, whatever their size (barEdges).
+		expect(head).toMatch(/padding-inline:[^;]*--parasol-bar-hang-start[^;]*--parasol-bar-hang-end/)
 	})
 })

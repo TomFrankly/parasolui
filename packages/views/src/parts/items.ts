@@ -94,8 +94,24 @@ export function subitemsLabel(count: SubitemCount, open: boolean): string {
 export function menuItem(e: MouseEvent, vm: ViewModel, id: string) {
 	if ((e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]')) return
 	e.preventDefault()
-	if (!vm.sel.isRow(id)) vm.sel.pickRow(id, 'only')
+	if (!vm.sel.isRow(id)) {
+		vm.sel.pickRow(id, 'only')
+		menuPicked.set(vm, id)
+	}
 	vm.menu = { x: e.clientX, y: e.clientY, row: id }
+}
+
+/** The item each view's menu selected as it opened: selected for the menu, not by the person. */
+const menuPicked = new WeakMap<ViewModel, string>()
+
+/**
+ * The menu closed with nothing chosen (Esc, a press outside): the item it selected isn't selected
+ * any more, so it doesn't stay lit, stronger than the open item. A selection made since is kept.
+ */
+export function letMenuItemGo(vm: ViewModel) {
+	const id = menuPicked.get(vm)
+	menuPicked.delete(vm)
+	if (id !== undefined && vm.sel.rows.length === 1 && vm.sel.rows[0] === id) vm.sel.clear()
 }
 
 /** Double-click opens the item; on its title it renames it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVE, addProject, hueOfProject, nextDue, projects, tasks, today, watchDone } from './store.svelte'
+import { ACTIVE, PROJECT_VIEWS, addProject, hueOfProject, nextDue, projects, tasks, today, watchDone } from './store.svelte'
 
 describe('nextDue', () => {
 	it('moves a date on by its rule, past today', () => {
@@ -47,4 +47,8 @@ describe('the Tasks demo', () => {
 		projects.undo()
 		expect(projects.rows).toHaveLength(before)
 	})
+})
+
+it('the project tables give Target deadline the room its name needs', () => {
+	for (const v of PROJECT_VIEWS.filter((v) => v.kind !== 'board')) expect(v.fields.find((f) => f.id === 'deadline')?.width).toBeGreaterThanOrEqual(160)
 })

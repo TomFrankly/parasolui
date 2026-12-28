@@ -1,7 +1,9 @@
 <!--
-  A board column's header: its name (the option's pill) and count, Collapse and New. Its name is a
+  A board column's header: its name (the option's pill), count and New. Its name is a
   menu (a click or a right-click on the header): Rename, Color and Delete when the column is a
-  choice's option the view can change (ViewModel.canEditGroups), and Hide (ViewModel.hideGroup).
+  choice's option the view can change (ViewModel.canEditGroups), Collapse, and Hide
+  (ViewModel.hideGroup). Collapse is also a button beside New while the pointer or the focus is on
+  the header; it keeps no room of its own, so the name has it.
   Pressing the header and dragging moves the column (`ongrab`, Board.svelte); on a touch screen the
   header is held a moment first, and held still it opens the name's menu.
 -->
@@ -33,7 +35,8 @@
 	/** Rename, Color and Delete: the column is an option of a choice the view can change. */
 	const editable = $derived(vm.canEditGroups && g.key !== NO_GROUP)
 	const hideable = $derived(vm.canHideGroups && !!vm.result.groups)
-	const hasMenu = $derived(editable || hideable)
+	const foldable = $derived(!!vm.result.groups)
+	const hasMenu = $derived(editable || foldable)
 	const hue = $derived((g.hue ? choiceHue(g.hue) : 'gray') as Hue)
 
 	function grab(e: PointerEvent) {
@@ -90,6 +93,9 @@
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 				{/if}
+				{#if foldable}
+					<DropdownMenu.Item onSelect={() => vm.toggleGroup(g.key)} data-testid="board-column-collapse"><ParasolIcon name="lucide:chevrons-right-left" />Collapse</DropdownMenu.Item>
+				{/if}
 				{#if hideable}
 					<DropdownMenu.Item onSelect={() => vm.hideGroup(g.key)} data-testid="board-column-hide"><ParasolIcon name="lucide:eye-off" />Hide</DropdownMenu.Item>
 				{/if}
@@ -104,12 +110,14 @@
 	{/if}
 	<span class="dv-count">{rowCount(g).toLocaleString()}</span>{#if g.measure}<span class="dv-count">{g.measure}</span>{/if}
 	<span class="flex-1"></span>
-	{#if vm.result.groups}
-		<Button variant="ghost" size="icon-sm" class="size-6" aria-label="Collapse {g.label}" onclick={() => vm.toggleGroup(g.key)} {@attach shellTooltip({ text: 'Collapse' })}><ParasolIcon name="lucide:chevrons-right-left" class="size-3.5" /></Button>
+	<span class="dv-acts">
+	{#if foldable}
+		<Button variant="ghost" size="icon-sm" class="dv-fold size-6" aria-label="Collapse {g.label}" onclick={() => vm.toggleGroup(g.key)} {@attach shellTooltip({ text: 'Collapse' })}><ParasolIcon name="lucide:chevrons-right-left" class="size-3.5" /></Button>
 	{/if}
 	{#if vm.source.addRow}
 		<Button variant="ghost" size="icon-sm" class="size-6" aria-label="New in {g.label}" onclick={() => (g.key ? vm.addRowIn(g.key) : vm.addRow())} data-testid="board-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" class="size-3.5" /></Button>
 	{/if}
+	</span>
 </div>
 
 <style>
@@ -144,6 +152,30 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.dv-acts {
+		position: relative;
+		display: flex;
+		flex: none;
+	}
+	/* Collapse, over the count's end while the header has the pointer or the focus: on the column's own shade, so what's under it doesn't show through. */
+	.dv-head :global(.dv-fold) {
+		position: absolute;
+		inset-inline-end: calc(100% + var(--parasol-space-1));
+		opacity: 0;
+	}
+	.dv-head :global(.dv-fold:not(:hover, :active)) {
+		background: linear-gradient(var(--color-parasol-drawer-well) 0 0), var(--background);
+	}
+	.dv-head:hover :global(.dv-fold),
+	.dv-head :global(.dv-fold:focus-visible) {
+		opacity: 1;
+	}
+	/* Nothing hovers under a finger: the name's menu has it. */
+	@media (hover: none) {
+		.dv-head :global(.dv-fold) {
+			display: none;
+		}
 	}
 	.dv-count {
 		color: var(--muted-foreground);

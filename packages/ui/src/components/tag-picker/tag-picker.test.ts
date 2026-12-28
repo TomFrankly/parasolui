@@ -21,6 +21,17 @@ describe('TagPicker', () => {
 		expect(screen.getAllByRole('option').map((o) => o.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false'])
 	})
 
+	it('picking one, the field is a search field; picking several, it holds the picked ones', () => {
+		const { container, unmount } = render(TagPicker, { options, value: ['bug'], label: 'Labels' })
+		const top = () => container.ownerDocument.querySelector('.parasol-tag-picker-top')!
+		expect(top().classList.contains('search')).toBe(true)
+		expect(top().querySelector('.parasol-tag')).toBeNull()
+		unmount()
+		render(TagPicker, { options, value: ['bug'], multiple: true, label: 'Labels' })
+		expect(top().classList.contains('search')).toBe(false)
+		expect(top().querySelector('.parasol-tag')).not.toBeNull()
+	})
+
 	it('typing filters the options', async () => {
 		render(TagPicker, { options, label: 'Labels' })
 		await fireEvent.input(field(), { target: { value: 'd' } })

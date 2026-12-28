@@ -18,8 +18,8 @@ body {
 	color: var(--foreground);
 }
 
-/* The site's layout (Tailwind's --container-* sizes for the columns): the header across the top, then the nav, the page and "On this page". The
-   page scrolls as one, in .docs-scroll (the shell's main area), so the nav and contents stay put. */
+/* The site's layout (Tailwind's --container-* sizes for the columns): the header across the top, then the nav, the page and "On this page". Those
+   scroll as one, in .docs-scroll (the shell's main area), so the nav and contents stay put. */
 .docs-scroll {
 	flex: 1;
 	min-height: 0;
@@ -28,8 +28,8 @@ body {
 	scrollbar-gutter: stable;
 }
 .docs-top {
-	position: sticky;
-	top: 0;
+	flex: none;
+	position: relative;
 	z-index: 10;
 	border-bottom: 1px solid var(--border);
 	background: var(--background);
@@ -51,8 +51,8 @@ body {
 }
 .docs-side {
 	position: sticky;
-	top: var(--parasol-space-12);
-	height: calc(100dvh - var(--parasol-space-12));
+	top: 0;
+	height: calc(100dvh - var(--parasol-site-header-h, 3.5rem) - 1px);
 	box-sizing: border-box;
 	overflow-y: auto;
 	padding: var(--parasol-space-5) var(--parasol-space-4) var(--parasol-space-12);
@@ -165,9 +165,9 @@ body {
 }
 .docs-toc {
 	position: sticky;
-	top: var(--parasol-space-12);
+	top: 0;
 	box-sizing: border-box;
-	height: calc(100dvh - var(--parasol-space-12));
+	height: calc(100dvh - var(--parasol-site-header-h, 3.5rem) - 1px);
 	overflow-y: auto;
 	overscroll-behavior-y: none;
 	padding: var(--parasol-space-8) var(--parasol-space-5) var(--parasol-space-8) 0;
@@ -244,7 +244,7 @@ body {
    you're on, Copy page and On this page on the right. It stays as the page scrolls. */
 .docs-bar {
 	position: sticky;
-	top: var(--parasol-space-12);
+	top: 0;
 	z-index: 9;
 	display: flex;
 	align-items: center;
@@ -383,7 +383,7 @@ body {
 	color: var(--foreground-strong);
 	font-weight: var(--parasol-font-weight-semibold);
 	line-height: var(--parasol-leading-page-heading);
-	scroll-margin-top: calc(var(--parasol-space-12) + var(--parasol-space-6));
+	scroll-margin-top: var(--parasol-space-6);
 }
 .docs-body h2 {
 	font-size: var(--parasol-type-page-h2);
@@ -752,8 +752,8 @@ body {
 }
 
 /* Edit mode (dev server only): the page as it reads, typed in place. The bar is the page's head
-   row (the breadcrumbs, then whether it's saved and the buttons), kept in view under the site's
-   header while the page scrolls; the text keeps the read page's sizes and spacing, so going into
+   row (the breadcrumbs, then whether it's saved and the buttons), kept in view at the top
+   while the page scrolls; the text keeps the read page's sizes and spacing, so going into
    Edit doesn't move it. */
 .docs-edit {
 	display: flex;
@@ -761,7 +761,7 @@ body {
 }
 .docs-edit-bar {
 	position: sticky;
-	top: var(--docs-top-h, 0px);
+	top: 0;
 	z-index: 5;
 	margin-bottom: var(--parasol-space-4);
 	background: var(--background);

@@ -414,10 +414,11 @@
 		font-size: var(--parasol-type-body);
 		line-height: 1.45;
 	}
-	/* A phone's sides are 16px at every density, as its apps' are: a wider density's 24 and 40 are a
-	   desktop's, and take a fifth of a phone's width. */
+	/* A phone's sides are 16px at every density, as its apps' are: a wider density's 40 is a
+	   desktop's, and takes a fifth of a phone's width. */
 	.parasol-desktop-shell[data-phone] {
 		--parasol-gutter: var(--parasol-space-4);
+		--parasol-gutter-end: max(var(--parasol-gutter), calc(var(--parasol-scrollbar-gutter) + var(--parasol-space-2-5)));
 		--parasol-page-pad: var(--parasol-space-4);
 	}
 	/* Inside a larger page, a swipe that reaches the end of a list carries on scrolling that page
@@ -444,6 +445,7 @@
 		/* The bars at the top of a page (a Notice bar, PageHeader, PageTabs, a data view's toolbar) pad
 		   by this and line up on it, first glyph and last control alike (barEdges). */
 		--parasol-bar-gutter: var(--parasol-gutter);
+		--parasol-bar-gutter-end: var(--parasol-gutter-end);
 	}
 	/* The whole window on a phone or tablet that draws under its notch, status bar and home indicator
 	   (the app's viewport-fit=cover): each region keeps its content inside the safe area, and its own
