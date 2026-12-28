@@ -156,7 +156,7 @@ test.describe('the bench’s first load', () => {
 		if (LIVE) return
 		test.setTimeout(5 * 60_000)
 		dist = await buildApp(join(REPO, 'apps/bench'))
-		server = await serve(dist, DATA)
+		server = await serve(dist, DATA, { smallest: true })
 		url = server.url
 	})
 	test.afterAll(async () => {

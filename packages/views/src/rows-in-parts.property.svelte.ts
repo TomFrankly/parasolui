@@ -7,6 +7,7 @@
 // shown, its group and a grouped table's items is what a look through them would say. The values are made to trip the
 // incremental paths: names that tie under the collator (case, accents), empty values, text where a
 // number or a date goes, rows in two groups.
+// The tests themselves are in rows-in-parts-1 to -4.property.svelte.test.ts.
 import { afterEach, describe, expect, it } from 'vitest'
 import { MemorySource, type MemoryRow } from './sources/memory.svelte'
 import { ViewModel } from './view-model.svelte'
@@ -263,14 +264,29 @@ function run(seed: number, make: () => ViewConfig) {
 	check(`seed ${seed}: the last part in`)
 }
 
-describe('rows in parts, at random', () => {
-	// A task between tests: what `grown` notes it holds weakly (a WeakRef), and the engine keeps a
-	// WeakRef's target until the task that made it ends, so the runs' every part would add up.
-	afterEach(() => new Promise((done) => setTimeout(done)))
-	// 40 runs a view, five to a test.
-	for (const [what, make] of VIEWS)
-		for (let from = 1; from <= 40; from += 5)
-			it(`answers as the same rows loaded at once would: ${what}, runs ${from} to ${from + 4}`, () => {
-				for (let seed = from; seed < from + 5; seed++) run(seed, make)
+/**
+ * The property's tests for every `of`th view, starting at view `part` (1 to `of`). The views are
+ * split over `of` test files so vitest spreads them over its workers and CI's shards: in one file,
+ * the slowest in the repo, they ran one after another.
+ */
+export function rowsInParts(part: number, of: number) {
+	describe('rows in parts, at random', () => {
+		// A task between tests: what `grown` notes it holds weakly (a WeakRef), and the engine keeps a
+		// WeakRef's target until the task that made it ends, so the runs' every part would add up.
+		afterEach(() => new Promise((done) => setTimeout(done)))
+		// Every view runs: one test file a part.
+		if (part === 1)
+			it('has a test file for each part', () => {
+				expect(Object.keys(import.meta.glob('./rows-in-parts-*.property.svelte.test.ts')).length).toBe(of)
 			})
-})
+		// 40 runs a view, five to a test.
+		for (const [what, make] of VIEWS.filter((_, i) => i % of === part - 1))
+			for (let from = 1; from <= 40; from += 5)
+				it(`answers as the same rows loaded at once would: ${what}, runs ${from} to ${from + 4}`, () => {
+					for (let seed = from; seed < from + 5; seed++) run(seed, make)
+				})
+	})
+}
+
+/** Every view's runs, split over this many test files (`rows-in-parts-<n>.property.svelte.test.ts`). */
+export const PARTS = 4

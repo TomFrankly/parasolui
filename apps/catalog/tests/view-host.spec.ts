@@ -15,7 +15,8 @@ async function openView(page: Page, name: string) {
 }
 
 /** In the row's own padding, over its title: lower down, a value may sit there, and a click on one opens its editor. */
-const openNth = async (page: Page, n: number) => page.getByTestId('list-item').nth(n).dblclick({ position: { x: 300, y: 5 } })
+// One click: it opens the row, so a second would land on the page that takes the list's place on a phone.
+const openNth = async (page: Page, n: number) => page.getByTestId('list-item').nth(n).click({ position: { x: 300, y: 5 } })
 
 test('the open row is in the address, and Back and Forward close and reopen it', async ({ page }) => {
 	await openView(page, 'Feature list')

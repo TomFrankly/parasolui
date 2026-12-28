@@ -87,7 +87,7 @@ test.describe('the landing page’s first load', () => {
 	test.beforeAll(async () => {
 		test.setTimeout(5 * 60_000)
 		dist = await buildApp(join(REPO, 'apps/site'))
-		server = await serve(dist)
+		server = await serve(dist, undefined, { smallest: true })
 		ownFiles = new Set([...readFileSync(join(dist, 'index.html'), 'utf8').matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map((m) => m[1]))
 	})
 	test.afterAll(async () => {

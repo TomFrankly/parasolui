@@ -34,7 +34,7 @@ type Case = { entry: string; html: string; shows: string; then: (page: Page) => 
 /** Builds the case's app, opens it in a new page, does `then` and returns the JS fetched by the time `shows` first showed, and by the time the page settled. */
 async function measure(browser: Browser, { html, shows, then }: Case) {
 	const dist = await buildApp(APPS, html)
-	const server = await serve(dist)
+	const server = await serve(dist, undefined, { smallest: true })
 	const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 	try {
 		await page.addInitScript(probe, shows)

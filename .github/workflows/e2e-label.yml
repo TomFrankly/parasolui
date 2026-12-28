@@ -1,6 +1,6 @@
-# Labeling a pull request `full-e2e` runs the full suite on it right away. Later pushes to that
-# pull request run it from e2e.yml while the label stays on. On a draft it waits: e2e.yml runs it
-# when the pull request is marked ready.
+# Labeling a pull request `full-e2e` runs the rest of the suite on it right away (a11y and smoke ran
+# on its last push). Later pushes to that pull request run it from e2e.yml while the label stays on.
+# On a draft it waits: e2e.yml runs it when the pull request is marked ready.
 name: E2E (full-e2e label)
 on:
   pull_request:
@@ -11,14 +11,15 @@ concurrency:
   group: e2e-label-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  full:
+  # Only rest: the pull request's last push already ran a11y and smoke on this commit (e2e.yml).
+  rest:
     if: ${{ github.event.label.name == 'full-e2e' && !github.event.pull_request.draft }}
     uses: ./.github/workflows/playwright.yml
     with:
-      tier: full
-      projects: a11y smoke rest
-      shards: 10
-      shard-list: '[1,2,3,4,5,6,7,8,9,10]'
+      tier: rest
+      projects: rest
+      shards: 5
+      shard-list: '[1,2,3,4,5]'
   load:
     if: ${{ github.event.label.name == 'full-e2e' && !github.event.pull_request.draft }}
     uses: ./.github/workflows/playwright.yml
