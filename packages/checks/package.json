@@ -1,6 +1,7 @@
 {
 	"name": "@parasolui/checks",
 	"version": "0.1.1",
+	"private": true,
 	"description": "parasol-check: the design rules a script can check, run against any repo's source (Svelte, CSS, TS). No install in the repo being checked, no dependencies.",
 	"type": "module",
 	"bin": {
@@ -26,9 +27,5 @@
 		"directory": "packages/checks"
 	},
 	"homepage": "https://github.com/TomFrankly/parasolui/tree/main/packages/checks#readme",
-	"bugs": "https://github.com/TomFrankly/parasolui/issues",
-	"publishConfig": {
-		"access": "public",
-		"provenance": true
-	}
+	"bugs": "https://github.com/TomFrankly/parasolui/issues"
 }
