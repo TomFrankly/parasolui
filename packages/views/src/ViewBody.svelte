@@ -30,7 +30,8 @@
 		toolbar = 'full',
 		tabs,
 		sidebarToggle = true,
-		rule = true,
+		rule,
+		heading,
 		busy = false,
 		settingsDocked = true,
 		children,
@@ -51,12 +52,14 @@
 		searchPlaceholder?: string
 		/** The toolbar's form: `full`, or `compact` (lead, search and Settings only). */
 		toolbar?: 'full' | 'compact'
-		/** The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher. */
-		tabs?: boolean | 'none'
+		/** The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher; `'settings'` to list them in the settings panel. */
+		tabs?: boolean | 'none' | 'settings'
 		/** The toolbar's button that shows a hidden sidebar; false when the app has its own. */
 		sidebarToggle?: boolean
-		/** The line under the toolbar. */
+		/** The line under the toolbar. Default: on, unless the view has a heading. */
 		rule?: boolean
+		/** The view's heading: drawn here over every layout but a list, which has it at the top of its rows. The toolbar has no line under it then. */
+		heading?: Snippet
 		/** The rows are on their way (aria-busy on the layout). */
 		busy?: boolean
 		/** The settings panel docks beside the layout while it's open (`vm.settings`); false when the host shows it elsewhere (a page tab's popover). */
@@ -68,15 +71,16 @@
 	const Layout = $derived(layoutOf(vm.layout).component)
 </script>
 
-<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} {rule} />
+<Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} tabs={tabs === 'settings' ? 'none' : tabs} {sidebarToggle} rule={rule ?? !heading} />
 <div class="dv-body">
 	<div class="dv-main">
+		{#if heading && vm.layout !== 'list'}<div class="dv-heading-bar">{@render heading()}</div>{/if}
 		<div class="dv-layout" aria-busy={busy || undefined}>
 			{#if children}{@render children()}{:else}{#key vm}<Layout {vm} />{/key}{/if}
 		</div>
 		<StatusBar {vm} />
 	</div>
-	{#if vm.settings && settingsDocked && vm.viewSettings}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} />{:else}<SettingsWait />{/if}{/if}
+	{#if vm.settings && settingsDocked && vm.viewSettings}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} listsViews={tabs === 'settings'} />{:else}<SettingsWait />{/if}{/if}
 </div>
 
 <style>
@@ -103,6 +107,11 @@
 		/* The list's edges: a row's text on the page's gutter, its highlight 8px outside it, so the panel lines up with the rows it covers. */
 		--dv-settings-gutter: calc(var(--parasol-gutter) - var(--parasol-space-2));
 		--dv-settings-pad: var(--parasol-space-2);
+	}
+	/* The space a list's heading has round it (List.svelte .dv-heading). */
+	.dv-heading-bar {
+		flex: none;
+		padding: var(--parasol-space-5) var(--parasol-gutter-end) var(--parasol-space-4) var(--parasol-gutter);
 	}
 	.dv-layout {
 		position: relative;

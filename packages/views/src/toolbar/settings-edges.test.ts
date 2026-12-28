@@ -16,7 +16,7 @@ describe('the settings panel’s edges', () => {
 	})
 	it('place the title, rows and name field on them', () => {
 		expect(panel).toMatch(/--dv-settings-inset: calc\(var\(--g\) \+ var\(--p\)\);/)
-		expect(panel).toMatch(/padding: 0 calc\(var\(--dv-settings-end\) - var\(--parasol-bar-hang-end, 0px\)\) 0 calc\(var\(--dv-settings-inset\) - var\(--parasol-bar-hang-start, 0px\)\);/)
+		expect(panel).toMatch(/padding: 0 calc\(var\(--dv-settings-inset\) - var\(--parasol-bar-hang-end, 0px\)\) 0 calc\(var\(--dv-settings-inset\) - var\(--parasol-bar-hang-start, 0px\)\);/)
 		expect(panel).toMatch(/\.dv-settings-rows \{[^}]*padding: 0 var\(--g\) var\(--parasol-space-2\);/)
 		expect(panel).toMatch(/\.dv-settings-row \{[^}]*padding: 0 var\(--p\);/)
 		expect(panel).toMatch(/\.dv-settings-name \{[^}]*padding: var\(--parasol-space-1\) var\(--dv-settings-inset\) var\(--parasol-space-2\);/)

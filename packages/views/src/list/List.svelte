@@ -125,8 +125,14 @@
 	const titleMax = $derived(rows.lines || rows.inline ? titleLines : vm.view.list?.titleLines)
 	/** Layout settings' Empty properties (ListRows.empty, .placeholders): an empty property's placeholder, a click on which sets it. Only where rows can be edited. */
 	const placeholder = $derived(vm.source.can.edit && !card && (vm.view.list?.empty || vm.view.list?.placeholders) ? (f: Field) => listPlaceholder(vm.view, f) : undefined)
-	/** The view nests sub-items: each row starts with its indent and toggle. */
-	const nests = $derived(!!vm.view.subitems && !!vm.result.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
+	/** Some row here has sub-items to show. */
+	const hasParents = $derived.by(() => {
+		const counts = vm.result.subitems
+		for (const id in counts) if (counts[id].shown) return true
+		return false
+	})
+	/** The view nests sub-items: each row starts with its indent and toggle. With none to nest there's no column for them, so the rows start under the heading as any list's do. */
+	const nests = $derived(hasParents && !!vm.view.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested')
 	/** On a phone the toggle goes to the row's end (Todoist's app), away from the checkbox a thumb reaches for. */
 	const toggleAtEnd = $derived(nests && viewport.phone)
 	/**
@@ -549,17 +555,20 @@
 		/* The scrollbar's room is kept while it's away, so the pictures at the rows' end don't move
 		   sideways when it comes and goes. */
 		scrollbar-gutter: stable;
-		/* What a row shows starts on the page's gutter, as the toolbar's title and icons do, at both
-		   ends and at every width; its fill hangs out past it by the row's own padding. */
+		/* What a row shows starts and ends on the page's gutters, as the toolbar's title and icons do,
+		   at every width; its fill hangs out past them by the row's own padding. */
 		--dv-row-inset: var(--parasol-space-2);
 		--dv-side-min: calc(var(--parasol-gutter) - var(--dv-row-inset));
+		--dv-side-end-min: calc(var(--parasol-gutter-end) - var(--dv-row-inset));
 		--dv-side: var(--dv-side-min);
+		--dv-side-end: var(--dv-side-end-min);
 		padding-block: var(--parasol-space-2) var(--parasol-space-6);
-		padding-inline: var(--dv-side) calc(var(--dv-side) - var(--dv-gutter, 0px));
+		padding-inline: var(--dv-side) calc(var(--dv-side-end) - var(--dv-gutter, 0px));
 	}
 	/* ListRows.column: as wide as the column at most, the room left over split between the sides. */
 	.dv-list.column {
 		--dv-side: max(var(--dv-side-min), (100% - var(--parasol-list-column, 44rem)) / 2);
+		--dv-side-end: max(var(--dv-side-end-min), (100% - var(--parasol-list-column, 44rem)) / 2);
 	}
 	/* An age ("10m", "3d") needs little of the room a date keeps, so the title gets it. */
 	.dv-list.ages {
@@ -570,7 +579,7 @@
 		padding: var(--parasol-space-3) var(--dv-row-inset) var(--parasol-space-5);
 	}
 	/* Where the kit draws the scrollbar, its kept gutter is part of the end's inset (as the
-	   calendar's is): a row ends as far from the list's side as it starts. */
+	   calendar's is): the end's room is no wider for it. */
 	@supports selector(::-webkit-scrollbar) {
 		.dv-list {
 			--dv-gutter: var(--parasol-scrollbar-gutter);

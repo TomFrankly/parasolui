@@ -112,7 +112,7 @@
 		/* The bar gutter, less what its first and last controls' padding hangs out (barEdges), so its
 		   glyphs line up with the bars above and below it. */
 		padding-block: calc(var(--parasol-inset) / 2);
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-gutter)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-gutter))) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 		container: parasol-page-header / inline-size;
 	}

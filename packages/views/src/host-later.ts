@@ -13,8 +13,8 @@ export const trashDialog = lazy(() => import('./TrashDialog.svelte'), 'Trash', {
 /** The CSV import's file checks (@parasolui/uploads' take, with DOMPurify), with the first file picked. */
 export const uploadChecks = lazy(() => import('@parasolui/uploads/take'), 'The file checks')
 
-/** The parts ViewHost can fetch while idle (its `preload` prop): menus and dialogs, toolbar panels, a row's page, the page's editor. */
-export const PRELOAD_PARTS = ['menus', 'panels', 'pages', 'editor'] as const
+/** The parts ViewHost can fetch while idle (its `preload` prop): the layouts of the source's other views, menus and dialogs, toolbar panels, a row's page, the page's editor. */
+export const PRELOAD_PARTS = ['layouts', 'menus', 'panels', 'pages', 'editor'] as const
 export type PreloadPart = (typeof PRELOAD_PARTS)[number]
 /** ViewHost's `preload`: `'idle'` every part, `'use'` none (each on first use), or the parts to fetch idle. */
 export type Preload = 'idle' | 'use' | readonly PreloadPart[]

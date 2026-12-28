@@ -103,8 +103,8 @@ test('the board puts groups in columns; dropping a card in another column sets i
 
 // A board shares its edges: a column's name starts where its cards start and its New ends where they
 // end, and values that wrap onto more lines of a card start every line at the same x. A list's rows
-// sit as far from its end as from its start (a kept scrollbar gutter counts in the end's inset).
-test('a board column and its cards share their side edges; a list row is inset the same on both sides', async ({ page }) => {
+// start 8px in and end 16px in, where the scrollbar's kept room is (design rule 37).
+test('a board column and its cards share their side edges; a list row is inset 8px, and more only at the end, for the scrollbar', async ({ page }) => {
 	await openView(page, 'By status')
 	const column = page.getByTestId('board-column').first()
 	await expect(column.getByTestId('card').first()).toBeVisible()
@@ -135,7 +135,8 @@ test('a board column and its cards share their side edges; a list row is inset t
 		const row = list.querySelector('[data-row-id]')!.getBoundingClientRect()
 		return { start: row.left - l.left, end: l.right - row.right }
 	})
-	expect(Math.abs(inset.start - inset.end)).toBeLessThanOrEqual(0.5)
+	expect(Math.abs(inset.start - 8)).toBeLessThanOrEqual(0.5)
+	expect(Math.abs(inset.end - 16)).toBeLessThanOrEqual(0.5)
 })
 
 // A click on a value edits it there, as a table's cell does; the title still opens the row.

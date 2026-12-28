@@ -85,7 +85,7 @@
 	   under a PageHeader in a DesktopShell page, it pads by the bar gutter, less what its first
 	   tab's padding hangs out (barEdges), so its first icon lines up with the header's glyphs. */
 	.dv-page-tabs {
-		padding-inline: calc(var(--parasol-bar-gutter, 0px) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, 0px) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, 0px) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, 0px)) - var(--parasol-bar-hang-end, 0px));
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-0-5);

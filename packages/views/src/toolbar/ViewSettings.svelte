@@ -11,7 +11,7 @@
   `embedded` draws it inside something else (a page tab's popover in Customize layout, Notion's
   View settings under a tab): no border of its own, as tall as its page. `name` takes the place of
   the view's name field (the tab's icon and name), and `extra` adds rows after the settings (the
-  tab's own actions). ViewHost's `settingsDocked={false}` keeps it from docking beside the view too.
+  tab's own actions). `listsViews` puts the source's views first (ViewHost's `tabs="settings"`). ViewHost's `settingsDocked={false}` keeps it from docking beside the view too.
 -->
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte'
@@ -43,6 +43,7 @@
 		embedded = false,
 		name,
 		extra,
+		listsViews = false,
 	}: {
 		vm: ViewModel
 		views?: SavedViews
@@ -52,6 +53,8 @@
 		name?: Snippet
 		/** More rows after the settings on the first page. */
 		extra?: Snippet
+		/** The source's views come first on the first page, the current one checked: the page has no tabs for them. */
+		listsViews?: boolean
 	} = $props()
 
 	const page = $derived(vm.settings ?? 'root')
@@ -120,6 +123,18 @@
 	</header>
 	<div class="dv-settings-body parasol-scroll-inset" class:fill={page === 'fields'} {@attach settingRows()} {@attach listFade()}>
 		{#if page === 'root'}
+			{#if listsViews && views && views.all.length > 1}
+				<nav class="dv-settings-rows dv-settings-views" aria-label="Views">
+					{#each views.all as v (v.id)}
+						{@const l = layoutOf(v.kind)}
+						<button type="button" class="dv-settings-row" aria-current={v.id === vm.view.id ? 'true' : undefined} onclick={() => v.id !== vm.view.id && views.select(v.id)} onpointerenter={l.preload} onfocus={l.preload} data-testid="settings-view-{v.id}">
+							<ParasolIcon name={v.icon || l.icon} class="size-4 shrink-0 text-muted-foreground" />
+							<span class="dv-settings-label truncate">{v.name || l.label}</span>
+							{#if v.id === vm.view.id}<ParasolIcon name="lucide:check" class="size-4 shrink-0" />{/if}
+						</button>
+					{/each}
+				</nav>
+			{/if}
 			<div class="dv-settings-name">
 				{#if name}{@render name()}{:else}
 					<!-- The view's icon beside its name (Notion's): unset, its layout's; Remove goes back to that. -->
@@ -176,16 +191,12 @@
 		--p: var(--dv-settings-pad, var(--parasol-space-1-5));
 		/* Where every page's text starts and ends: the first page's rows' icons and chevrons. */
 		--dv-settings-inset: calc(var(--g) + var(--p));
-		/* Where the head's Close ends: on the toolbar's end (the bar gutter, or a toolbar's own 12px). */
-		--dv-settings-end: var(--parasol-bar-gutter, var(--parasol-space-3));
 	}
 	/* In a host's popover: its own edge is the popover's; the drill-in pages that fill (Properties)
 	   get a height to fill. */
 	.dv-settings.embedded {
 		/* In a popover, its own padding is the gutter. */
 		--g: var(--dv-settings-gutter, var(--parasol-space-1-5));
-		/* No toolbar beside it: Close ends with the pages. */
-		--dv-settings-end: var(--dv-settings-inset);
 		width: 100%;
 		border-inline-start: none;
 		background: transparent;
@@ -200,9 +211,9 @@
 		gap: var(--parasol-space-1);
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		/* A bar (barEdges): Back's and Close's icons, not their buttons, sit on its edges, so the title
-		   or Back starts where the page's text does and Close ends where the toolbar's last icon does. */
-		--parasol-bar-gutter: var(--dv-settings-end);
-		padding: 0 calc(var(--dv-settings-end) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--dv-settings-inset) - var(--parasol-bar-hang-start, 0px));
+		   or Back starts where the page's text does and Close ends where the rows' chevrons do. */
+		--parasol-bar-gutter: var(--dv-settings-inset);
+		padding: 0 calc(var(--dv-settings-inset) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--dv-settings-inset) - var(--parasol-bar-hang-start, 0px));
 		flex: none;
 	}
 	.dv-settings-title {
@@ -294,6 +305,10 @@
 		display: flex;
 		flex-direction: column;
 		padding: 0 var(--g) var(--parasol-space-2);
+	}
+	/* The views, set off from the settings of the one you're in. */
+	.dv-settings-views {
+		padding-block: var(--parasol-space-1) var(--parasol-space-4);
 	}
 	.dv-settings-row {
 		display: flex;

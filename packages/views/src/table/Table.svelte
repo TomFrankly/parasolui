@@ -1341,9 +1341,9 @@
 	}
 	.dv-all {
 		display: grid;
-		place-items: center;
-		/* The grip's width and inset in the rows below (RowGutter), so this box sits over theirs. */
-		padding-inline-start: calc(var(--parasol-space-4) + var(--parasol-space-0-5));
+		place-items: center start;
+		/* The grip's width in the rows below (RowGutter), so this box sits over theirs. */
+		padding-inline-start: var(--parasol-space-4);
 	}
 	/* Ticked when every row is selected, a dash when some are (aria mixed), as the rows' own boxes. */
 	.dv-allbox {
@@ -1730,10 +1730,10 @@
 	.dv-moreline > .dv-newcell {
 		height: var(--moreh);
 	}
-	/* The + is centred where the rows' boxes are (RowGutter: the grip's 18px, then the box centred
-	   in the rest of the 50px gutter, so at 34px): 34 − 7 (half the icon) − 6 (the button's padding). */
+	/* The + is centred where the rows' boxes are (RowGutter: the grip's 16px, then the 16px box,
+	   so at 24px): 24 − 7 (half the icon) − 6 (the button's padding). */
 	.dv-newstick {
-		padding-inline-start: 21px;
+		padding-inline-start: 11px;
 		background: transparent;
 	}
 

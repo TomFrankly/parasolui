@@ -109,7 +109,7 @@
 {:else if field.type === 'choice' || field.type === 'multi'}
 	<TagList class="dv-tags" items={tags} {wrap} />
 {:else if field.type === 'ref'}
-	<span class="dv-tags" class:wrap>
+	<span class="dv-tags refs" class:wrap>
 		{#each refIds as id (id)}
 			{@const info = refInfo(id)}
 			{#snippet chip()}
@@ -184,6 +184,10 @@
 	}
 	.dv-tags.wrap {
 		flex-wrap: wrap;
+	}
+	/* Links with no box of their own need more room between them than tags do. */
+	.dv-tags.refs {
+		column-gap: var(--parasol-space-2-5);
 	}
 	/* "Show N more" after a long ref value's first chips: quiet, the size of a chip's label. */
 	.dv-ref-more {

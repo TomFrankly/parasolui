@@ -70,7 +70,7 @@
 </script>
 
 {#key id}
-	<ChatPane bind:this={pane} class="hd-assist" scrollbarGutter="both" {asked} isEmpty={!turns.length} label="Assistant chat about this ticket">
+	<ChatPane bind:this={pane} class="hd-assist" edges="list" {asked} isEmpty={!turns.length} label="Assistant chat about this ticket">
 		{#snippet empty()}
 			<EmptyState icon="lucide:sparkles" title="Ask about this ticket" description="{modelOf(assistant.model).name} reads what the Context menu lets it: {customer}’s thread, purchases, past tickets and the help docs. Replies here are scripted." align="start" />
 			<ChatStarters items={STARTERS} onpick={send} />

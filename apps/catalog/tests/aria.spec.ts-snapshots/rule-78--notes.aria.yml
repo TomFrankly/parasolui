@@ -5,7 +5,7 @@
   - menuitem "Group by this"
   - separator
   - menuitem "Freeze up to here"
-  - menuitemcheckbox "Wrap text" [checked]
+  - menuitemcheckbox "Wrap text"
   - menuitem "Hide in this view"
   - separator
   - menuitem "Fill from a formula…"

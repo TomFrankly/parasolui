@@ -1130,10 +1130,12 @@ above it looks unfinished. This is rule 35's sidebar edge, for the list beside i
 **Do instead:**
 
 - Use the kit list pane (ListPane, ListSearch, ListHeader from `@parasolui/ui/desktop`). The edge is `--parasol-list-edge`
-  from the pane's start and `--parasol-list-edge-end` from its end: one value, so both sides look the
-  same, with the scrollbar's gutter counted in the end.
+  from the pane's start (8px at the desktop density) and `--parasol-list-edge-end` from its end, which
+  is wider only where the scrollbar takes room (16px). Never widen the start to match it: that's room
+  no one uses. *(2026-12-27, measured in 27 apps: rows start 8 to 13px in and their text 16 to 20,
+  and the apps that keep room for a scrollbar keep it at the end alone.)*
 - The bar over it (ListHeader, a view's toolbar, PageHeader, DetailPanel's bar) starts its title and
-  ends its last icon on the content edge, `--parasol-gutter`; a button's own padding hangs out past
+  ends its last icon on the content edges, `--parasol-gutter` and `--parasol-gutter-end`; a button's own padding hangs out past
   it (`barEdges`), as a row's highlight does. Two bars side by side use the same edges.
 - ListSearch carries both edges and its own air above and below; put it straight between ListHeader and ListPane, with no wrapper.
 - Filter menus above the rows go in ListToolbar, which carries the two edges; anything else above

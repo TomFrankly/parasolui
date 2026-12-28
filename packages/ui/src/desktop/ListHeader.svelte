@@ -59,7 +59,8 @@
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		/* The rows' text edge below it: the list's edge plus a row's own padding (ListPane). */
 		--parasol-bar-gutter: calc(var(--parasol-list-edge, var(--parasol-inset)) + 0.5rem);
-		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px));
+		--parasol-bar-gutter-end: calc(var(--parasol-list-edge-end, var(--parasol-inset)) + 0.5rem);
+		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	/* A leading button's box starts on the box edge, like the search field's. */

@@ -48,13 +48,13 @@ for (const [name, url] of PAGES) {
 }
 
 /**
- * Design rule 37: every pane's top bar starts its first glyph and ends its last one the same distance
- * from the pane's edge, the gutter the rows and text under it sit on. The buttons' own padding hangs
+ * Design rule 37: every pane's top bar starts its first glyph and ends its last one on the gutters the
+ * rows and text under it sit on, the end's wider by what a scrollbar needs. The buttons' own padding hangs
  * out past that (barEdges). The sidebar has edges of its own.
  */
 async function barEnds(page: Page) {
 	return page.evaluate(() => {
-		const out: { what: string; start: number; end: number; gutter: number }[] = []
+		const out: { what: string; start: number; end: number; gutter: number; gutterEnd: number }[] = []
 		for (const bar of document.querySelectorAll<HTMLElement>('.parasol-list-header, .parasol-detail-bar, .parasol-page-header, .dv-toolbar, .dv-bar')) {
 			if (bar.closest('[inert], [aria-hidden="true"]') || bar.offsetWidth < 120 || bar.getBoundingClientRect().top > 80) continue
 			let left = Infinity
@@ -78,8 +78,10 @@ async function barEnds(page: Page) {
 			const probe = bar.appendChild(document.createElement('i'))
 			probe.style.cssText = 'position:absolute;width:var(--parasol-gutter)'
 			const gutter = probe.getBoundingClientRect().width
+			probe.style.width = 'var(--parasol-gutter-end)'
+			const gutterEnd = probe.getBoundingClientRect().width
 			probe.remove()
-			out.push({ what: bar.className.split(' ')[0], start: left - box.left, end: box.right - right, gutter })
+			out.push({ what: bar.className.split(' ')[0], start: left - box.left, end: box.right - right, gutter, gutterEnd })
 		}
 		return out
 	})
@@ -102,7 +104,7 @@ for (const [name, url, open] of [
 			for (const b of found) {
 				expect(Math.abs(b.start - b.gutter), JSON.stringify(b)).toBeLessThan(1)
 				// A bar with nothing at its end (a title alone) has no end edge to share.
-				if (b.end < 60) expect(Math.abs(b.end - b.gutter), JSON.stringify(b)).toBeLessThan(1)
+				if (b.end < 60) expect(Math.abs(b.end - b.gutterEnd), JSON.stringify(b)).toBeLessThan(1)
 			}
 		}).toPass({ timeout: 10_000 })
 	})

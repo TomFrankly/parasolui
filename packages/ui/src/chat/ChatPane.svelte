@@ -14,10 +14,9 @@
   log's foot on the same centre line, a little wider than the turns (`overhang` each side), and the
   log fades out behind it instead of stopping at a hard line.
 
-  `scrollbarGutter="both"` keeps the scrollbar's room on both sides of the log (CSS
-  `scrollbar-gutter: stable both-edges`), so turns that fill the log's width (a support thread's
-  hover boxes) have the same room on the left as on the right; the composer then lines up with
-  the turns' edges.
+  `edges="list"` gives the turns a list pane's edges (rule 37), for turns that fill the log's width
+  (a support thread's hover boxes): each turn's fill starts and ends where a list's rows do beside
+  it, and the composer lines up with them.
 
   Opened on a chat, its end shows. Each turn is a ChatTurn (or any element with `data-chat-turn`);
   `empty` draws instead of the turns when there are none (`isEmpty`).
@@ -42,8 +41,8 @@
 		jumpLabel = 'Jump to the end',
 		label = 'Chat',
 		measure = '48rem',
-		overhang = 'calc(var(--parasol-space-3) + 1px)',
-		scrollbarGutter = 'end',
+		overhang = 'var(--parasol-space-4)',
+		edges = 'page',
 		class: cls = '',
 		children,
 		empty,
@@ -61,10 +60,10 @@
 		label?: string
 		/** The widest the turns and the composer get (a CSS length); `none` for the pane's full width. */
 		measure?: string
-		/** How far the composer reaches past the turns on each side (a CSS length): unless given, its field's own padding and border, so what you type lines up with the turns' text. */
+		/** How far the composer reaches past the turns on each side (a CSS length). The box is a little wider than the text above it, as in Claude. */
 		overhang?: string
-		/** Where the log keeps room for its scrollbar: at its end only, or on both sides so the turns sit evenly. */
-		scrollbarGutter?: 'end' | 'both'
+		/** The turns' room at the pane's sides: a page's, or a list pane's, whose rows' fills reach nearer the sides (a support thread). */
+		edges?: 'page' | 'list'
 		/** Classes added to the pane. */
 		class?: string
 		/** The turns (ChatTurn, or any element with `data-chat-turn`). */
@@ -210,7 +209,7 @@
 	style:--chat-measure={measure}
 	style:--chat-overhang={overhang}
 	data-follow={follow}
-	data-gutter={scrollbarGutter}
+	data-edges={edges}
 	data-chat-pane="">
 	<div
 		class="chat-log"
@@ -346,27 +345,23 @@
 			var(--background) calc(var(--chat-fade) + var(--parasol-gap))
 		);
 	}
-	/* Room on both sides: the gutter measured is both sides' together. The composer spans the pane
-	   and keeps half of it each side, so its edges meet the turns' edges. */
-	.chat-pane[data-gutter='both'] .chat-log {
-		scrollbar-gutter: stable both-edges;
-	}
-	/* A turn that fills the log hangs its highlight 8px past the gutter, so its picture and text sit
-	   on the pane header's edges; the scrollbar's room is part of that. */
-	.chat-pane[data-gutter='both'] {
-		--chat-pad: max(0px, calc(var(--parasol-gutter) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter)));
+	/* A turn that fills the log hangs its highlight 8px past the gutters, so its picture and text sit
+	   on the pane header's edges; the scrollbar's room is part of the end's. */
+	.chat-pane[data-edges='list'] {
+		--chat-pad: calc(var(--parasol-gutter) - var(--parasol-space-2));
+		--chat-pad-end: max(0px, calc(var(--parasol-gutter-end) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter)));
 	}
 	/* The first turn's highlight starts 8px under the header, as a list's first row does. */
-	.chat-pane[data-gutter='both'] .chat-log {
+	.chat-pane[data-edges='list'] .chat-log {
 		padding-top: var(--parasol-space-2);
+		padding-inline-end: var(--chat-pad-end);
 	}
-	.chat-pane[data-gutter='both'] .chat-log > :global(:first-child:is(.chat-msg)),
-	.chat-pane[data-gutter='both'] .chat-log > :global(:first-child > .chat-msg:first-child) {
+	.chat-pane[data-edges='list'] .chat-log > :global(:first-child:is(.chat-msg)),
+	.chat-pane[data-edges='list'] .chat-log > :global(:first-child > .chat-msg:first-child) {
 		margin-top: 0;
 	}
-	.chat-pane[data-gutter='both'] .chat-composer-row {
-		inset-inline-end: 0;
-		padding-inline: max(var(--parasol-gap), calc(var(--chat-gutter) / 2 + var(--chat-pad)));
+	.chat-pane[data-edges='list'] .chat-composer-row {
+		padding-inline: var(--chat-pad) var(--chat-pad-end);
 	}
 	.chat-composer-fit {
 		position: relative;

@@ -6,8 +6,8 @@ import type { Field } from '../core/model'
 import { canWrap, widthOf, type ViewConfig } from '../core/view'
 import { BREAKPOINTS } from '@parasolui/tokens/viewport'
 
-/** The row gutter: the grip's 18px, then the box or number centered in the rest, at 34px: its box starts on the x a data view's first tab icon does. */
-export const GUTTER = 50
+/** The row gutter: the grip's 16px, then the box or number, which starts on the x a data view's first tab icon does, with room for four digits. */
+export const GUTTER = 44
 /** The gutter with nothing in it (no row numbers, no checkboxes: a read-only table's): a margin before the first column. */
 export const BARE_GUTTER = 8
 export const ADD_COLUMN = 44

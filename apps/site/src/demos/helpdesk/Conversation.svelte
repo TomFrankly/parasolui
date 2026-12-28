@@ -216,7 +216,7 @@
 			{/snippet}
 		</PageHeader>
 		<div class="hd-thread">
-			<ChatPane follow="end" asked={sent} scrollbarGutter="both" label="Messages" measure="44rem">
+			<ChatPane follow="end" asked={sent} edges="list" overhang="0px" label="Messages" measure="44rem">
 				{#each thread as m (m.id)}
 					<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
 						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} avatar={avatarOf(m.author)} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
@@ -340,7 +340,7 @@
 		gap: var(--parasol-space-2);
 		flex: none;
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding: 0 calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px));
+		padding: 0 calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter)) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	.hd-details :global(.hd-customer) {
@@ -350,7 +350,7 @@
 		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		/* The header's edges; the scrollbar's room comes out of the end side. */
-		padding: var(--parasol-inset) max(0px, calc(var(--parasol-gutter) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-gutter);
+		padding: var(--parasol-inset) max(0px, calc(var(--parasol-gutter-end) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-gutter);
 	}
 	.hd-details :global(.hd-assistant) {
 		position: relative;

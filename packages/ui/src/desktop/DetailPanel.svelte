@@ -170,9 +170,11 @@
 		/* A pane: it shows the surface it sits on (look.css sets the fill on see-through ones). */
 		background: var(--parasol-pane-fill, var(--background));
 		--parasol-detail-pad: var(--parasol-gutter);
+		--parasol-detail-pad-end: var(--parasol-gutter-end);
 	}
 	.parasol-detail.compact {
 		--parasol-detail-pad: var(--parasol-inset);
+		--parasol-detail-pad-end: var(--parasol-inset);
 	}
 	.parasol-detail-bar {
 		display: flex;
@@ -182,7 +184,7 @@
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		/* Its first and last glyphs sit on the content's edges below, their buttons' padding hung out (barEdges). */
 		--parasol-bar-gutter: var(--parasol-detail-pad);
-		padding: 0 calc(var(--parasol-detail-pad) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-detail-pad) - var(--parasol-bar-hang-start, 0px));
+		padding: 0 calc(var(--parasol-detail-pad-end) - var(--parasol-bar-hang-end, 0px)) 0 calc(var(--parasol-detail-pad) - var(--parasol-bar-hang-start, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	.parasol-detail-bar-end {
@@ -230,7 +232,7 @@
 		overscroll-behavior-y: none;
 		scrollbar-gutter: stable;
 		/* The scrollbar's room comes out of the end side, so both sides look the same. */
-		padding: var(--parasol-inset) max(0px, calc(var(--parasol-detail-pad) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-detail-pad);
+		padding: var(--parasol-inset) max(0px, calc(var(--parasol-detail-pad-end) - var(--parasol-scrollbar-gutter))) var(--parasol-section-gap) var(--parasol-detail-pad);
 	}
 	.parasol-detail-hero {
 		margin-bottom: var(--parasol-inset);

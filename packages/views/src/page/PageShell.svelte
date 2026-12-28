@@ -594,7 +594,7 @@
 		height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
 		flex-shrink: 0;
 		/* On the bar gutter, as the view's toolbar beside it. */
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-4))) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	/* Under a finger, the bar's buttons (Back or Close, previous and next, More) are 44px targets, as
@@ -615,6 +615,7 @@
 	   not the window's bar gutter. */
 	.dv-scroll {
 		--parasol-bar-gutter: initial;
+		--parasol-bar-gutter-end: initial;
 		flex: 1;
 		min-height: 0;
 		display: flex;

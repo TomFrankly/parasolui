@@ -68,7 +68,7 @@
 		margin: 0;
 		border-radius: 0;
 		padding-inline-start: var(--parasol-notice-inset, calc(var(--parasol-bar-gutter, var(--parasol-page-pad)) - var(--parasol-bar-hang-start, 0px)));
-		padding-inline-end: calc(var(--parasol-bar-gutter, 0.375rem) - var(--parasol-bar-hang-end, 0px));
+		padding-inline-end: calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, 0.375rem)) - var(--parasol-bar-hang-end, 0px));
 		border-block-end: 1px solid color-mix(in oklab, var(--tone) 20%, var(--background));
 	}
 	.parasol-notice[data-tone='neutral'] {

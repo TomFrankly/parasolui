@@ -446,8 +446,8 @@
 		view: ViewConfig
 		/** The source's saved views: the toolbar's tabs list them, the same list the app's sidebar shows (design rule 100). Without it, the one view's tab. */
 		views?: SavedViews
-		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. */
-		tabs?: boolean | 'none'
+		/** The views as the toolbar's tabs (on by default in the full toolbar). False for an app whose sidebar lists the views (rule 100): the toolbar names the view you're in, and its name opens the view's menu. True with `toolbar="compact"` puts the tabs in the compact bar too: they stay tabs while they fit, then fold into "N more" and last into one menu. `'none'` for an app that draws its own switcher for the views (a narrow pane): neither the tabs nor the view's name, in either bar. `'settings'` lists the views at the top of the settings panel instead, for a page that opens with its own `heading` and no tabs. */
+		tabs?: boolean | 'none' | 'settings'
 		/** The toolbar's button that shows a hidden sidebar (in a DesktopShell), drawn while the sidebar is hidden. False for an app that has its own way back to the sidebar. */
 		sidebarToggle?: boolean
 		/** With `page` and `address`: a row the address names is drawn at once, before the source has it. */
@@ -521,7 +521,8 @@
 		/**
 		 * What the view fetches ahead of use, so it's in before it's asked for: `'idle'` (the default)
 		 * all of it; `'use'` none, each part loading only when first asked for (a placeholder shows
-		 * meanwhile); or a list of the parts to fetch: `'menus'` (right-click menu, field dialogs,
+		 * meanwhile); or a list of the parts to fetch: `'layouts'` (the code of the layouts the source's
+		 * other saved views have, so a switch draws the view at once), `'menus'` (right-click menu, field dialogs,
 		 * center peek, modal), `'panels'` (Filter, Sort, Settings), `'pages'` (a row's page, and the
 		 * list a table set to Show as list shows beside its side peek) and `'editor'` (the page's text; never idle on a phone,
 		 * where it loads as a page opens). They load once the rows have drawn and the browser is idle,
@@ -544,7 +545,7 @@
 		end?: Snippet
 		/** Drawn above the toolbar, in the view's column (a summary of what the view lists: totals, the last run). An open row's side pane sits beside it. */
 		header?: Snippet
-		/** A List layout's heading, at the top of what scrolls, on the rows' edge (a task list's large title and count). The toolbar has no line under it then. */
+		/** The view's heading (a project's large title and count). A List layout has it at the top of what scrolls, on the rows' edge; every other layout under the toolbar, on the page's gutter. The toolbar has no line under it then. */
 		heading?: Snippet
 		/** The toolbar's New button, last in it as Notion's is: the app's own way to add a row (a dialog that asks for what a new one needs). Without it there's no button. */
 		onnew?: () => void
@@ -977,7 +978,16 @@
 	const pageKey = $props.id()
 	/** Whether a row opening (or closing) `as` this is drawn as a full page, as `asPage` decides. */
 	const drawnFull = (as: OpenAs) => rowIn !== 'app' && (as === 'page' || (stacked && as !== 'center'))
-	// What the view opens later (its menus and dialogs, a row's page and its editor) loads once the
+	type Later = Pick<Lazy<unknown>, 'name' | 'load'>
+	/** The code of the source's other saved views that isn't in yet: their layouts, and the page preview when one's cards show a page. */
+	const otherLayouts = $derived.by((): Later[] => {
+		const all = views?.all ?? []
+		const kinds = new Set(all.map((v) => layoutOf(v.kind)))
+		const later: Later[] = [...kinds].filter((l) => !l.loaded()).map((l) => ({ name: `The ${l.label} layout`, load: l.load }))
+		if (!pagePreview.current && all.some(drawsPagePreview)) later.push(pagePreview)
+		return later
+	})
+	// What the view opens later (its other views' layouts, its menus and dialogs, a row's page and its editor) loads once the
 	// view has drawn and the browser is idle, so it's in before it's asked for without slowing the rows.
 	$effect(() => {
 		// Not while the skeleton is held (a quick load keeps it a moment): the rows haven't shown yet.
@@ -987,9 +997,9 @@
 		// Only a view that draws its own pages (not the app's `page`, not rowIn 'app') wants their code; the editor only where pages open (a modal has none).
 		// Not on a phone: the editor is most of what a page costs, and there it loads when a page opens (ItemPage), not on every visit.
 		const ownPages = !page && rowIn !== 'app' && vm.canOpen
-		const parts: Record<PreloadPart, Lazy<unknown> | null> = { menus: hostDialogs, panels: toolbarPanels, pages: ownPages ? rowPages : null, editor: ownPages && rowIn === 'pane' && !viewport.phone ? pageEditor : null }
+		const parts: Record<PreloadPart, Later[]> = { layouts: otherLayouts, menus: [hostDialogs], panels: [toolbarPanels], pages: ownPages ? [rowPages] : [], editor: ownPages && rowIn === 'pane' && !viewport.phone ? [pageEditor] : [] }
 		const wanted: readonly PreloadPart[] = preload === 'idle' ? PRELOAD_PARTS : preload === 'use' ? [] : preload
-		const later = wanted.map((p) => parts[p]).filter((c) => c !== null)
+		const later = wanted.flatMap((p) => parts[p])
 		return later.length ? untrack(() => whenIdle(...later)) : undefined
 	})
 	// Asked for before the idle load got to it: fetched now, and drawn as it arrives. If it doesn't
@@ -1379,7 +1389,7 @@
 		<!-- A page in place of the view hides the view rather than closing it, so it comes back as it was. -->
 		<div class="dv-view" class:away={covered} inert={covered} {@attach searchMarks(() => vm.view.search)}>
 			{#if header}<div class="dv-header" data-testid="view-header">{@render header()}</div>{/if}
-			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} rule={!heading} {busy} {settingsDocked}>
+			<ViewBody {vm} {views} lead={(onmenu && viewport.phone) || lead ? start : undefined} {end} onnew={newHandler} {newLabel} {searchPlaceholder} {toolbar} {tabs} {sidebarToggle} {heading} {busy} {settingsDocked}>
 				{#if failed && !vm.source.rows.length}<div class="dv-empty-state" data-testid="view-error" {@attach markScrolls()}>
 						<EmptyState icon="lucide:cloud-off" title="Couldn't load these {vm.words.rows}" description={failed}>
 							{#snippet actions()}{#if retry}<Button variant="outline" size="sm" onclick={retry} data-testid="view-retry">Retry</Button>{/if}{/snippet}

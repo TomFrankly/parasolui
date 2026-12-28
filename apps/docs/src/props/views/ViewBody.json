@@ -67,9 +67,9 @@
 		{
 			"name": "tabs",
 			"kind": "prop",
-			"type": "boolean | 'none'",
+			"type": "boolean | 'none' | 'settings'",
 			"required": false,
-			"description": "The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher."
+			"description": "The views as the toolbar's tabs (on by default in the full toolbar, off in the compact one); false when the app's sidebar lists them; `'none'` when the app draws its own switcher; `'settings'` to list them in the settings panel."
 		},
 		{
 			"name": "sidebarToggle",
@@ -84,8 +84,14 @@
 			"kind": "prop",
 			"type": "boolean",
 			"required": false,
-			"default": "true",
-			"description": "The line under the toolbar."
+			"description": "The line under the toolbar. Default: on, unless the view has a heading."
+		},
+		{
+			"name": "heading",
+			"kind": "snippet",
+			"type": "Snippet",
+			"required": false,
+			"description": "The view's heading: drawn here over every layout but a list, which has it at the top of its rows. The toolbar has no line under it then."
 		},
 		{
 			"name": "busy",

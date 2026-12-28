@@ -25,7 +25,6 @@ fails('#39', 'a11y.spec.ts', [
 	"part:grouprule passes axe, closed and open",
 	"part:shortcutsettings passes axe, closed and open",
 	"part:tableofcontents passes axe, closed and open",
-	"part:viewhost passes axe, closed and open",
 	"part:writingmenu passes axe, closed and open",
 ])
 fails('#39', 'a11y.spec.ts', [

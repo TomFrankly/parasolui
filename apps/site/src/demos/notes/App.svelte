@@ -1,6 +1,6 @@
 <!--
-  Notes: a plain note-taking app built on the kit. The sidebar lists the folders (with Search,
-  Settings and Theme at its foot), then the notes in the picked folder (newest first), the open
+  Notes: a plain note-taking app built on the kit. The sidebar lists the folders (with Search
+  over them, and Settings and Theme at its foot), then the notes in the picked folder (newest first), the open
   note's page, and its headings. Side by side when there's room. When the demo's own box is
   phone-narrow the shell is a stack: home is the folders, with a tab bar of Home, Search and New,
   and a folder's notes, a note and its headings are pushed over it, one at a time, each with Back. Every command is an action in
@@ -59,6 +59,7 @@
 	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import { lookRoot } from '../shared/appearance.svelte'
@@ -738,7 +739,7 @@
 		(): void => {
 			commands.run(id)
 		}
-	/** The sidebar header's button (Search is at its foot, as in every demo); a phone has both in its tab bar. */
+	/** The sidebar header's button (Search is its first row, as in every demo); a phone has both in its tab bar. */
 	const sideButtons: SidebarButton[] = $derived([
 		{ icon: 'lucide:square-pen', label: 'New Note', keys: commands.get('note.new')?.keys?.[0], disabled: !store.folder, onclick: run('note.new'), testid: 'notes-sidebar-new' },
 	])
@@ -888,6 +889,9 @@
 
 <!-- The sidebar's rows: the folders, as a tree, with New Folder at the end of their heading while it's pointed at. The same on a phone, where they are the stack's home. -->
 {#snippet nav()}
+	{#if !phone}
+		<SidebarSection><SidebarSearch onsearch={run('app.palette')} text="Search commands and notes" testid="notes" /></SidebarSection>
+	{/if}
 	<ContextMenu.Root bind:value={folderMenuFor}>
 		{@const target = store.folders.find((f) => f.id === folderMenuFor)}
 		<SidebarSection label="Folders" bind:open={() => sections.open('folders'), (v) => sections.set('folders', v)}>
@@ -950,9 +954,9 @@
 	</Popover.Root>
 {/snippet}
 
-<!-- The sidebar's foot: the command palette, Settings and the theme, as every demo's. -->
+<!-- The sidebar's foot: Settings and the theme, as every demo's. -->
 {#snippet sidebarFoot()}
-	<SidebarFoot {chrome} {phone} onsearch={run('app.palette')} searchText="Search commands and notes" testid="notes" workspace={PERSONAL} />
+	<SidebarFoot {chrome} {phone} testid="notes" workspace={PERSONAL} />
 {/snippet}
 
 <!-- A note's rows, in its right-click menu and the page's ⋯ menu (a ContextMenu's rows are the DropdownMenu's). -->
@@ -1181,7 +1185,7 @@
 		align-items: center;
 		gap: var(--parasol-space-2);
 		min-height: calc(var(--parasol-control-h-md) + var(--parasol-inset));
-		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter)) - var(--parasol-bar-hang-end, 0px));
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 	}
 	.notes-tabs {
@@ -1207,11 +1211,15 @@
 		background: var(--notes-tile);
 		color: var(--notes-tile-ink);
 	}
-	/* In the sidebar the icon keeps its full size and its place, on the column the footer's icons
-	   share, and the tile sits around it: every row is one height and every name starts at one x. */
+	/* In the sidebar the icon keeps its place, on the column the footer's icons share, and a 20px tile
+	   sits around it. Every name starts at one x, a little further from the icons than the kit's own
+	   gap, so it stands 8px clear of a tile and 10 of a plain icon (as Todoist's and ClickUp's do). */
 	:global([data-notes-demo] .notes-folder-row > .parasol-sidebar-icon[data-icon-type='icon']) {
 		border-radius: var(--parasol-radius-2);
-		box-shadow: 0 0 0 var(--parasol-space-1) var(--notes-tile);
+		box-shadow: 0 0 0 var(--parasol-space-0-5) var(--notes-tile);
+	}
+	:global([data-notes-demo] .parasol-sidebar[data-mode='open'] .parasol-sidebar-item) {
+		gap: var(--parasol-space-2-5);
 	}
 	/* The header's icon at its full 1rem, the tile 0.25rem round it: the palette tile's size and corner. */
 	.notes-header-icon :global(.parasol-icon-value[data-icon-type='icon']) {
@@ -1279,7 +1287,7 @@
 		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		/* On the bar's edges; the scrollbar's room comes out of the end side. */
-		padding: var(--parasol-inset) max(0px, calc(var(--parasol-gutter) - var(--parasol-scrollbar-gutter))) var(--parasol-inset) var(--parasol-gutter);
+		padding: var(--parasol-inset) max(0px, calc(var(--parasol-gutter-end) - var(--parasol-scrollbar-gutter))) var(--parasol-inset) var(--parasol-gutter);
 	}
 	.notes-row :global(.notes-outline) {
 		flex: 1;
@@ -1288,7 +1296,7 @@
 		overscroll-behavior-y: var(--parasol-overscroll, none);
 		scrollbar-gutter: stable;
 		/* As the properties', each row's fill reaching 8px past its text. */
-		padding: var(--parasol-space-2) max(0px, calc(var(--parasol-gutter) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter))) var(--parasol-space-2) calc(var(--parasol-gutter) - var(--parasol-space-2));
+		padding: var(--parasol-space-2) max(0px, calc(var(--parasol-gutter-end) - var(--parasol-space-2) - var(--parasol-scrollbar-gutter))) var(--parasol-space-2) calc(var(--parasol-gutter) - var(--parasol-space-2));
 	}
 	.notes-loading {
 		display: flex;

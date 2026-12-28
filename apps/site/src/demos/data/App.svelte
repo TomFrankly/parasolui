@@ -11,8 +11,8 @@
   artworks that name them (worked out from the artworks, so a changed Artist shows on both sides).
   Each row is a page that opens in a side peek; a reference opens its row. Department, Type and
   Century are colored choices.
-  The sidebar lists the two databases (the toolbar's tabs are a database's views), and at its foot
-  Search, Settings and Theme, as every demo's. Its commands (commands.ts) are in an action registry with the
+  The sidebar lists the two databases (the toolbar's tabs are a database's views), with Search
+  over them and Settings and Theme at its foot, as every demo's. Its commands (commands.ts) are in an action registry with the
   view's own, run from the command palette (⌘K) and by their keys while focus is in the demo.
   On a phone the shell is a stack: home is the sidebar under a search field, and a view is pushed
   over it with Back in its toolbar.
@@ -38,6 +38,7 @@
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
+	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { PERSONAL } from '../shared/workspace'
 	import { dataUrl } from '../../../../bench/src/lib/bench-files'
 
@@ -411,6 +412,9 @@
 
 <!-- The sidebar: the databases. A database's views are the toolbar's tabs. On a phone it is the stack's home. -->
 {#snippet nav()}
+	{#if !phone}
+		<SidebarSection><SidebarSearch onsearch={search} text="Search commands, artworks and artists" testid="data" /></SidebarSection>
+	{/if}
 	<SidebarSection label="Databases" bind:open={() => sections.open('databases'), (v) => sections.set('databases', v)}>
 		{#each DATASETS as d (d.id)}
 			<SidebarItem icon={{ type: 'icon', name: d.icon, color: d.hue }} label={d.name} count={d.source.rows.length} active={dataset === d.id} onclick={() => go(d.id)} data-testid="data-dataset-{d.id}" />
@@ -419,7 +423,7 @@
 {/snippet}
 
 {#snippet foot()}
-	<SidebarFoot {chrome} {phone} onsearch={search} searchText="Search commands, artworks and artists" testid="data" workspace={PERSONAL} />
+	<SidebarFoot {chrome} {phone} testid="data" workspace={PERSONAL} />
 {/snippet}
 
 <!-- A shell with a sidebar (on a phone, the stack's home): the desktop density, a tooltip host and popups kept inside the frame. -->

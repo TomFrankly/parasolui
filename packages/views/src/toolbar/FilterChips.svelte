@@ -167,8 +167,9 @@
 		min-width: 0;
 		/* The toolbar's side room: the bar gutter where one is set (a DesktopShell page), so the chips line up with the bar above. */
 		--dv-chips-gutter: var(--parasol-bar-gutter, var(--parasol-space-3));
+		--dv-chips-gutter-end: var(--parasol-bar-gutter-end, var(--dv-chips-gutter));
 		/* What Reset and Save take at the end: two icon buttons, their gap and the bar's inset. */
-		--dv-chips-end: calc(2 * var(--parasol-space-7) + var(--parasol-space-0-5) + var(--dv-chips-gutter));
+		--dv-chips-end: calc(2 * var(--parasol-space-7) + var(--parasol-space-0-5) + var(--dv-chips-gutter-end));
 		--dv-chips-fade: var(--parasol-space-6);
 	}
 	/* One line that scrolls sideways (no bar drawn: a trackpad, the wheel or Tab moves it). */
@@ -180,7 +181,7 @@
 		/* As the toolbar's: the gutter, less what the first and last controls' padding hangs out
 		   (barEdges), so a chip's box, or a ghost button's glyph, sits on the toolbar's edges. */
 		padding-block: var(--parasol-space-1-5);
-		padding-inline: calc(var(--dv-chips-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--dv-chips-gutter) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--dv-chips-gutter) - var(--parasol-bar-hang-start, 0px)) calc(var(--dv-chips-gutter-end) - var(--parasol-bar-hang-end, 0px));
 		overflow-x: auto;
 		overscroll-behavior-x: none;
 		overflow-y: hidden;
@@ -204,7 +205,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--parasol-space-0-5);
-		padding-inline: var(--dv-chips-fade) calc(var(--dv-chips-gutter) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: var(--dv-chips-fade) calc(var(--dv-chips-gutter-end) - var(--parasol-bar-hang-end, 0px));
 		background: linear-gradient(to right, transparent, var(--background) var(--dv-chips-fade));
 		pointer-events: none;
 		& > :global(*) {

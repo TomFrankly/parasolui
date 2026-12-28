@@ -486,7 +486,7 @@
 		/* The bar gutter where one is set (a DesktopShell page), less what its first and last controls'
 		   padding hangs out (barEdges), so its glyphs line up with the page's other bars. */
 		padding-block: 0;
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-3)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-3))) - var(--parasol-bar-hang-end, 0px));
 		/* A shadow, so the line takes no height and the controls sit on whole pixels. */
 		box-shadow: inset 0 -1px 0 var(--border-subtle);
 		min-width: 0;
@@ -567,7 +567,7 @@
 		align-items: center;
 		gap: var(--parasol-space-1);
 		--parasol-bar-control-h: var(--parasol-finger, var(--parasol-space-7));
-		padding: var(--parasol-space-1-5) var(--parasol-bar-gutter, var(--parasol-space-3));
+		padding: var(--parasol-space-1-5) var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-3))) var(--parasol-space-1-5) var(--parasol-bar-gutter, var(--parasol-space-3));
 		border-bottom: 1px solid var(--border-subtle);
 		min-width: 0;
 		& > :global(.parasol-search) {

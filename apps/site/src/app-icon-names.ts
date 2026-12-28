@@ -16,6 +16,7 @@ export const EXTRA = [
 	'calendar-days',
 	'flag',
 	'folders',
+	'gallery-vertical',
 	'hourglass',
 	'images',
 	'inbox',

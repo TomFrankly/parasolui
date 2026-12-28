@@ -742,11 +742,11 @@
 		gap: var(--parasol-space-1);
 		/* Its first and last glyphs line up with the toolbar's (barEdges). */
 		padding-block: var(--parasol-space-2);
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-4)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-4))) - var(--parasol-bar-hang-end, 0px));
 	}
 	/* Its last form, where no bar gutter is set: a smaller inset at the sides. */
 	.dv-cal-bar.tight {
-		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-2)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter, var(--parasol-space-2)) - var(--parasol-bar-hang-end, 0px));
+		padding-inline: calc(var(--parasol-bar-gutter, var(--parasol-space-2)) - var(--parasol-bar-hang-start, 0px)) calc(var(--parasol-bar-gutter-end, var(--parasol-bar-gutter, var(--parasol-space-2))) - var(--parasol-bar-hang-end, 0px));
 	}
 	/* fitBar measures what each form needs, so nothing in the bar shrinks. */
 	.dv-cal-bar > :global(*) {

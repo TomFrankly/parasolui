@@ -77,7 +77,6 @@
 		grid-template-rows: var(--rowh) 1fr;
 		align-items: center;
 		height: 100%;
-		padding-inline-start: var(--parasol-space-0-5);
 	}
 	.dv-gutter :global(.dv-grip) {
 		grid-area: 1 / 1;
@@ -103,11 +102,14 @@
 		display: grid;
 		grid-template-rows: var(--rowh);
 		align-content: start;
-		place-items: center;
+		place-items: center start;
 		cursor: default;
 	}
 	.dv-n {
 		grid-area: 1 / 1;
+		/* One or two digits sit centered over the box; more run on past it. */
+		min-width: var(--parasol-space-4);
+		text-align: center;
 		color: var(--muted-foreground);
 		font-size: var(--parasol-type-caption);
 		font-variant-numeric: tabular-nums;
@@ -152,12 +154,9 @@
 		.dv-gutter :global(.dv-grip) {
 			display: none;
 		}
-		.dv-gutter {
-			padding-inline-start: 0;
-		}
 		.dv-pick {
 			grid-column: 1 / -1;
-			padding-inline-start: calc(var(--parasol-space-4) + var(--parasol-space-0-5));
+			padding-inline-start: var(--parasol-space-4);
 		}
 	}
 	/* No checkboxes (ViewHost's `checkboxes` off): the number stays, and no box comes up. */
