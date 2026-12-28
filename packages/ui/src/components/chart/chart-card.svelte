@@ -175,7 +175,11 @@
 		flex-shrink: 0;
 		margin-inline-start: auto;
 	}
+	/* As tall as the tools beside it and centered in that, so it lines up with them and with the title of the card next to it. */
 	.parasol-chart-card-title {
+		display: flex;
+		align-items: center;
+		min-height: var(--parasol-button-h-sm);
 		margin: 0;
 		font-size: var(--parasol-type-body, 0.8125rem);
 		font-weight: 500;
@@ -184,7 +188,7 @@
 	/* One line, whatever it holds (a date range, a focused mark's long name), so hovering never resizes the card. */
 	.parasol-chart-card-sub {
 		height: 1lh;
-		margin: 0.0625rem 0 0;
+		margin: calc(-1 * var(--parasol-space-1)) 0 0;
 		overflow: hidden;
 		font-size: var(--parasol-type-label, 0.75rem);
 		color: var(--muted-foreground);

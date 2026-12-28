@@ -11,7 +11,11 @@
   line, for a view placed in a page. That view has its own tab icon (`icon`), and `filterBar={false}`
   leaves out the filter chips under its toolbar: the Filter button still counts its one rule.
 
-  Title lines, last: with Lines on Auto a row's properties wrap as they need, and
+  Hide empty lines, last: `list: { lines: 3, preview: 'note', titleLines: 2, hideEmptyLines: true }`
+  is a task list as Todoist draws it. A row has the title, its note and its values, three lines at
+  most, and one with no note or no value is a line shorter.
+
+  Title lines, before it: with Lines on Auto a row's properties wrap as they need, and
   `list: { titleLines: 2 }` (Layout settings' Title lines) cuts a long title after two lines.
 -->
 <script lang="ts">
@@ -95,6 +99,31 @@
 		ARTICLES.map(([title, site, minutes], i) => ({ id: `a${i + 1}`, values: { title, site, minutes } })),
 	)
 	const readingView = $state(makeView(READING, { name: 'Reading list', kind: 'list', list: { titleLines: 2 } }))
+
+	// Three lines at most, and only the ones a row has something for.
+	const ERRANDS: Field[] = [
+		{ id: 'title', name: 'Title', type: 'text', primary: true },
+		{ id: 'when', name: 'When', type: 'date' },
+		{ id: 'note', name: 'Note', type: 'text' },
+	]
+	const TODOS: [string, string, string][] = [
+		['Return the library books', '2026-11-24', 'The one about bridges can be renewed once more.'],
+		['Buy stamps', '', ''],
+		['Call the plumber', '2026-11-26', ''],
+		['Plan the garden', '', 'Tomatoes by the fence, herbs near the door.'],
+	]
+	const errands = new MemorySource(
+		ERRANDS,
+		TODOS.map(([title, when, note], i) => ({ id: `e${i + 1}`, values: { title, ...(when && { when }), ...(note && { note }) } })),
+	)
+	const errandView = $state(
+		makeView(ERRANDS, {
+			name: 'Errands',
+			kind: 'list',
+			list: { lines: 3, preview: 'note', titleLines: 2, hideEmptyLines: true },
+			fields: ERRANDS.map((f) => ({ id: f.id, hidden: f.id === 'note' })),
+		}),
+	)
 </script>
 
 <div class="h-[30rem] overflow-hidden rounded-lg border">
@@ -109,4 +138,9 @@
 <h3 class="text-title mt-4 mb-2 font-medium">Title lines</h3>
 <div class="h-[15rem] w-[22rem] max-w-full overflow-hidden rounded-lg border" data-testid="example-list-title-lines">
 	<ViewHost source={reading} view={readingView} paneId="catalog-listrows-title-lines" />
+</div>
+
+<h3 class="text-title mt-4 mb-2 font-medium">Hide empty lines</h3>
+<div class="h-[22rem] w-[26rem] max-w-full overflow-hidden rounded-lg border" data-testid="example-list-hide-empty">
+	<ViewHost source={errands} view={errandView} paneId="catalog-listrows-hide-empty" />
 </div>

@@ -4,7 +4,7 @@
   Picture, Picture side, Initials (with the picture at the start: the property whose first letter a
   row with no picture shows), Fit, Beside title (a property at the end of the title line, e.g. a date)
   and its Position (Beside title, Above title), Lines (Auto, 1, 2, 3), Preview (the third line: page
-  content or a text property) and Preview lines (1–3), Wrap titles (two lines), Unread (a
+  content or a text property) and Preview lines (1–3), Wrap titles (two lines), Hide empty lines (each row as tall as what it shows), Unread (a
   checkbox property that marks a row unread), Empty properties (Hide, or a placeholder a click on
   sets the property: its Icon, Name, or Icon and name; ListRows.empty; off for a card), Property
   names, and Click to rename (a click on a title types in it; Open shows beside the title on hover). A gallery and a board: Card preview (None, Page content, First image in page,
@@ -245,6 +245,11 @@
 				{#if rows.lines === 2 || rows.lines === 3}
 					<SettingRow size="sm" label="Wrap titles">
 						<Switch checked={rows.titleLines > 1} onCheckedChange={(v) => setRows({ titleLines: v ? 2 : undefined })} aria-label="Wrap titles" data-testid="list-title-lines" />
+					</SettingRow>
+				{/if}
+				{#if rows.lines !== 1 && !rows.inline && !rows.headline}
+					<SettingRow size="sm" label="Hide empty lines">
+						<Switch checked={!!rows.hideEmptyLines} onCheckedChange={(v) => setRows({ hideEmptyLines: v || undefined })} aria-label="Hide empty lines" data-testid="list-hide-empty-lines" />
 					</SettingRow>
 				{/if}
 				{#if unreads.length > 1}

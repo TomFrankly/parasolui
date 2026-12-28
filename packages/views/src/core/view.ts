@@ -319,6 +319,9 @@ export function graphOf(view: ViewConfig, fields: Field[]): { field: Field | nul
  *   as Unchecked and one that counts as Checked (ChoiceGroup.counts, `canCheck`). A click ticks it
  *   or unticks it; on an in-between box (a dash), Option/Alt-click or a long press it opens the choices. Checked rows are struck through, and the
  *   property isn't shown again among the row's values.
+ * - `hideEmptyLines`: a row is as tall as what it has to show, as Todoist's are: a line with nothing on
+ *   it (no property set, no preview) takes no room. Unset, every row keeps its lines, so all are one
+ *   height, as Mail's are.
  * - `column`: the rows in a centered column of a readable width (`--parasol-list-column`), as
  *   Todoist's list, instead of the width of the view.
  */
@@ -338,6 +341,7 @@ export type ListRows = {
 	empty?: PlaceholderShow | null
 	placeholders?: Record<string, Placeholder>
 	check?: string | null
+	hideEmptyLines?: boolean
 	column?: boolean
 }
 /**
@@ -378,6 +382,7 @@ export const listRows = (view: ViewConfig) => ({
 	...(view.list?.check ? { check: view.list.check } : {}),
 	...(view.list?.asideDate ? { asideDate: view.list.asideDate } : {}),
 	...(view.list?.headline ? { headline: view.list.headline } : {}),
+	...(view.list?.hideEmptyLines ? { hideEmptyLines: true as const } : {}),
 	...(view.list?.column ? { column: true as const } : {}),
 })
 /**
