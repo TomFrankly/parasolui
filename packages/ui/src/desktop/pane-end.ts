@@ -34,7 +34,7 @@ export function paneOf(el: HTMLElement): HTMLElement {
 	return pane
 }
 
-function mark(pane: HTMLElement) {
+function mark(pane: HTMLElement): void {
 	const all = panes.get(pane)
 	if (!all?.size) return void pane.removeAttribute('data-pane-end')
 	const end: End = [...all.values()].some(Boolean) ? 'bar' : 'even'
