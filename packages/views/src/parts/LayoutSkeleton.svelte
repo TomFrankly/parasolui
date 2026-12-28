@@ -20,9 +20,8 @@
 	import { listRows, rowHeightOf } from '../core/view'
 	import { viewHeading } from './view-heading'
 
-	let { vm, shown = true }: { vm: ViewModel; shown?: boolean } = $props()
-	/** Shown from its first frame (a switch of views): no fade, which would start on an empty page. */
-	const atOnce = untrack(() => shown)
+	/** `atOnce`: no fade, which would start on an empty page (a switch of views). Default: when it's shown from its first frame. */
+	let { vm, shown = true, atOnce = untrack(() => shown) }: { vm: ViewModel; shown?: boolean; atOnce?: boolean } = $props()
 
 	const kind = $derived(vm.view.kind)
 	/** A width that varies from bar to bar but is the same each time it's drawn. */

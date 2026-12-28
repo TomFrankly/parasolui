@@ -37,6 +37,7 @@
 		if (Drawn) drew = drawnOnce = true
 	})
 	const switched = drawnOnce
+	// The skeleton is built only once it shows: a hidden one made the first rows half as slow again.
 	// Its code in, the layout draws at once: nothing holds the skeleton (minVisible 0).
 	const wait = useDelayedBusy(() => !Drawn, { minVisible: 0 })
 	// Until it draws, the view's rows (the app's first content) are still on their way: what loads after them waits.
@@ -45,4 +46,4 @@
 	})
 </script>
 
-{#if Drawn}<Drawn {vm} />{:else}<LayoutSkeleton {vm} shown={switched || wait.current} />{/if}
+{#if Drawn}<Drawn {vm} />{:else if switched || wait.current}<LayoutSkeleton {vm} atOnce={switched} />{/if}

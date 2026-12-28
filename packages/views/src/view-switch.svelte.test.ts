@@ -30,6 +30,15 @@ function show(kinds: ViewKind[], props: Record<string, unknown> = {}) {
 }
 
 // In order: a layout's code is one module for the whole file, so what needs it not loaded comes first.
+describe('the first view', () => {
+	it('builds no skeleton for a quick load: a hidden one slows the first rows', async () => {
+		expect(layoutOf('table').loaded()).toBeUndefined()
+		show(['table'])
+		expect(screen.queryByTestId('view-skeleton')).toBeNull()
+		await screen.findByText('Row A', undefined, { timeout: 5000 })
+	})
+})
+
 describe('switching views', () => {
 	it('draws the skeleton at once while the layout’s code is on its way, then the layout', async () => {
 		await layoutOf('table').load()
