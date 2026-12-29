@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte'
 import { createRawSnippet, flushSync, tick, type Snippet } from 'svelte'
 import ViewHost, { type OpenedRow } from '../ViewHost.svelte'
+import type { ViewNouns } from '../index'
 import { MemorySource } from '../sources/memory.svelte'
 import { makeView, type ViewKind } from '../core/view'
 import type { Field } from '../core/model'
@@ -19,7 +20,7 @@ const FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
 	{ id: 'kind', name: 'Kind', type: 'text' },
 ]
-function host(kind: ViewKind, props: { page?: Snippet<[OpenedRow]> } = {}) {
+function host(kind: ViewKind, props: { page?: Snippet<[OpenedRow]>; selectionBar?: 'foot'; selectionActions?: Snippet<[string[]]>; nouns?: ViewNouns } = {}) {
 	const source = new MemorySource(
 		structuredClone(FIELDS),
 		['a', 'b', 'c'].map((id) => ({ id, values: { name: id.toUpperCase(), kind: 'x' } })),
@@ -86,6 +87,83 @@ describe.each([
 	})
 })
 
+describe.each([
+	['list', 'list-item'],
+	['gallery', 'card'],
+	['board', 'card'],
+] as const)("selectionBar=\"foot\" in %s: the bar is at the view's foot", (kind, item) => {
+	it('comes with the second selected item, under the layout and outside the toolbar, and clears', async () => {
+		document.elementFromPoint ??= () => null
+		const selectionActions = createRawSnippet((rows: () => string[]) => ({ render: () => `<button data-testid="own">Close ${rows().length}</button>` }))
+		host(kind, { selectionBar: 'foot', selectionActions, nouns: { row: ['ticket', 'tickets'], property: ['detail', 'details'] } })
+		press(screen.getAllByTestId(item)[0], { metaKey: true })
+		await settle()
+		expect(screen.queryByTestId('bulk-bar')).toBeNull()
+		press(screen.getAllByTestId(item)[1], { metaKey: true })
+		await settle()
+		const bar = screen.getByTestId('bulk-bar')
+		expect(bar.getAttribute('aria-label')).toBe('Selected tickets')
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+		expect(screen.getByTestId('own').textContent).toBe('Close 2')
+		expect(screen.getByTestId('bulk-field-kind')).toBeTruthy()
+		expect(screen.getByTestId('bulk-delete').getAttribute('aria-label')).toBe('Delete 2 tickets')
+		expect(screen.getByTestId('toolbar').hasAttribute('data-bulk')).toBe(false)
+		expect(screen.getByTestId('toolbar').contains(bar)).toBe(false)
+		await fireEvent.click(screen.getByTestId('bulk-all'))
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('3 selected')
+		await fireEvent.click(screen.getByTestId('bulk-clear'))
+		await settle()
+		expect(screen.queryByTestId('bulk-bar')).toBeNull()
+	})
+})
+
+describe.each([
+	['list', 'list-item'],
+	['gallery', 'card'],
+	['board', 'card'],
+] as const)('the open item counts as selected in %s', (kind, item) => {
+	const items = () => screen.getAllByTestId(item)
+	const on = () => items().map((e) => (e.getAttribute('aria-selected') === 'true' ? '1' : '0')).join('')
+	const page = createRawSnippet(() => ({ render: () => '<div data-testid="custom-page"></div>' }))
+	async function open() {
+		document.elementFromPoint ??= () => null
+		host(kind, { page, selectionBar: 'foot' })
+		press(items()[0])
+		window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }))
+		await settle()
+		expect(screen.getByTestId('custom-page')).toBeTruthy()
+		expect(screen.queryByTestId('bulk-bar')).toBeNull()
+	}
+
+	it('⌘-clicking another selects both, and again once they are cleared', async () => {
+		await open()
+		press(items()[1], { metaKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+		expect(on()).toBe('110')
+		await fireEvent.click(screen.getByTestId('bulk-clear'))
+		await settle()
+		press(items()[2], { ctrlKey: true })
+		await settle()
+		expect(on()).toBe('101')
+	})
+
+	it('⇧-click goes from the open one after a clear, and it can be taken off', async () => {
+		await open()
+		press(items()[1], { metaKey: true })
+		await settle()
+		await fireEvent.click(screen.getByTestId('bulk-clear'))
+		await settle()
+		press(items()[2], { shiftKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('3 selected')
+		press(items()[0], { metaKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+	})
+})
+
 describe('the selection bar in a table', () => {
 	it('one ticked row shows no bar; a second tick brings it', async () => {
 		document.elementFromPoint ??= () => null
@@ -98,5 +176,18 @@ describe('the selection bar in a table', () => {
 		press(picks()[2])
 		await settle()
 		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+	})
+	it('selectionBar="foot" puts it at the foot there too, and leaves the toolbar as it is', async () => {
+		document.elementFromPoint ??= () => null
+		host('table', { selectionBar: 'foot' })
+		const picks = () => [...document.querySelectorAll<HTMLElement>('[data-testid="row-pick"]')]
+		press(picks()[0])
+		await settle()
+		press(picks()[2])
+		await settle()
+		expect(screen.getAllByTestId('bulk-bar')).toHaveLength(1)
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+		expect(screen.getByTestId('toolbar').contains(screen.getByTestId('bulk-bar'))).toBe(false)
+		expect(screen.getByTestId('toolbar').hasAttribute('data-bulk')).toBe(false)
 	})
 })

@@ -38,6 +38,23 @@
 			"description": "The selected row's key, or null. Bindable."
 		},
 		{
+			"name": "multiple",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "Several rows can be selected: ⇧-click, ⌘-click, ⇧↑ ⇧↓ and ⌘A. Off by default."
+		},
+		{
+			"name": "picked",
+			"kind": "prop",
+			"type": "string[]",
+			"required": false,
+			"default": "[]",
+			"bindable": true,
+			"description": "With `multiple`: the keys of the selected rows, in the list's order, when there are two or more; else empty. Bindable."
+		},
+		{
 			"name": "rowHeight",
 			"kind": "prop",
 			"type": "string",

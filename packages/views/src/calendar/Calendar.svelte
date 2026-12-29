@@ -44,7 +44,7 @@
 	import ItemFields from '../parts/ItemFields.svelte'
 	import ItemTitle from '../parts/ItemTitle.svelte'
 	import RowIcon from '../parts/RowIcon.svelte'
-	import { holdMenu, itemCopy, itemKey, menuItem, tapOrHold } from '../parts/items'
+	import { holdMenu, itemCopy, itemKey, menuItem, pickItem, tapOrHold } from '../parts/items'
 	import { liftGhost } from '../parts/ghost'
 	import { atMinutes, momentLike, atRow, MAX_TITLE_LINES, calendarArrow, columnReader, DateReads, eventsByDay, eventsByWeek, eventsIn, eventsNear, fitLanes, isWeekend, LANE_GAP, lanesThatCould, laneTops, layWeek, nextDay, shiftDate, shiftMinutes, stepAnchor, weeksFor, type Bar, type CalEvent, type CalSpan } from './place'
 	import { keepBars, keepEvents, keepSame, perPlace, sameList } from './keep'
@@ -298,8 +298,8 @@
 		if ((e.target as HTMLElement).closest('button, a, input')) return
 		e.preventDefault()
 		root.focus({ preventScroll: true })
-		if (e.shiftKey) return vm.sel.pickRow(id, 'extend')
-		if (e.metaKey || e.ctrlKey) return vm.sel.pickRow(id, 'toggle')
+		if (e.shiftKey) return pickItem(vm, id, 'extend')
+		if (e.metaKey || e.ctrlKey) return pickItem(vm, id, 'toggle')
 		const click = () => {
 			vm.sel.clear()
 			vm.sel.rowAnchor = id
@@ -365,8 +365,8 @@
 	/** A press on a block in the hours: ⌘ or Shift selects (true), else it's the block's own. */
 	function pickTimed(e: PointerEvent, id: string) {
 		root?.focus({ preventScroll: true })
-		if (e.shiftKey) vm.sel.pickRow(id, 'extend')
-		else if (e.metaKey || e.ctrlKey) vm.sel.pickRow(id, 'toggle')
+		if (e.shiftKey) pickItem(vm, id, 'extend')
+		else if (e.metaKey || e.ctrlKey) pickItem(vm, id, 'toggle')
 		else return false
 		return true
 	}

@@ -1,0 +1,18 @@
+- main:
+  - heading "Notes" [level=1]
+  - text: "8"
+  - listbox "Notes":
+    - option /Trip to the coast Dec \d+ The first line of the note/
+    - option /Reading list Dec \d+ The first line of the note/ [selected]
+    - option /Garden plan Dec \d+ The first line of the note/ [selected]
+    - option /Meeting notes Dec \d+ The first line of the note/
+    - option /Birthday ideas Dec \d+ The first line of the note/ [selected]
+    - option /Bread recipe Dec \d+ The first line of the note/
+    - option /Paint colors Dec \d+ The first line of the note/
+    - option /Bike repairs Dec \d+ The first line of the note/
+  - toolbar "Selected notes":
+    - text: 3 selected
+    - button "Clear selection"
+    - button "Select all 8"
+    - button "Pin"
+    - button "Delete 3 notes"

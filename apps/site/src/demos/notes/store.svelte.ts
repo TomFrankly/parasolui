@@ -356,6 +356,48 @@ class NotesStore {
 		if (this.note === id && !this.tag) this.note = this.notesIn(this.folder)[0]?.id ?? null
 	}
 
+	/** Moves several notes to a folder; returns what Undo needs. */
+	moveNotes(ids: string[], folder: string) {
+		const were = new Map(this.notes.filter((n) => ids.includes(n.id) && n.folder !== folder).map((n) => [n.id, n.folder]))
+		const at = { folder: this.folder, note: this.note }
+		const shown = this.shown()
+		this.notes = this.notes.map((n) => (were.has(n.id) ? { ...n, folder } : n))
+		if (this.note && were.has(this.note) && !this.tag) this.note = this.#after(shown, new Set(were.keys()))
+		return {
+			count: were.size,
+			undo: () => {
+				this.notes = this.notes.map((n) => (were.has(n.id) ? { ...n, folder: were.get(n.id)! } : n))
+				if (!this.tag) this.folder = at.folder
+				this.note = at.note
+			},
+		}
+	}
+
+	/** Deletes several notes; returns what Undo needs. */
+	deleteNotes(ids: string[]) {
+		const going = new Set(ids)
+		const gone = this.notes.filter((n) => going.has(n.id))
+		const at = { folder: this.folder, note: this.note }
+		const shown = this.shown()
+		this.notes = this.notes.filter((n) => !going.has(n.id))
+		if (this.note && going.has(this.note)) this.note = this.#after(shown, going)
+		return {
+			count: gone.length,
+			undo: () => {
+				this.notes = [...this.notes, ...gone]
+				if (!this.tag) this.folder = at.folder
+				this.note = at.note
+			},
+		}
+	}
+
+	/** The note to open once some leave the list: the first left below the open one, else the last above it. */
+	#after(shown: Note[], going: Set<string>): string | null {
+		const at = shown.findIndex((n) => n.id === this.note)
+		const left = (list: Note[]) => list.filter((n) => !going.has(n.id))
+		return (left(shown.slice(at + 1))[0] ?? left(shown.slice(0, at)).at(-1))?.id ?? null
+	}
+
 	/** Deletes a note; returns what Undo needs. */
 	deleteNote(id: string) {
 		const shown = this.shown()

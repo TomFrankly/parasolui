@@ -1,7 +1,7 @@
 ---
 title: Lay out the app
 summary: The layouts the kit builds, each with a picture, its code and a sentence for your prompt, and what each does on a phone.
-parts: [DesktopShell, Sidebar, SidebarDrawer, PageHeader, MasterDetail, SidePane, ViewHost]
+parts: [DesktopShell, Sidebar, SidebarDrawer, PageHeader, MasterDetail, SidePane, ViewHost, ListPane, BulkActionBar]
 status: ready
 ---
 
@@ -150,6 +150,30 @@ The details pane works here too, and the row's properties can be edited in it:
 `PageProperties` draws them from the views' own model, `host.model()`:
 
 ::file[apps/docs/src/layouts/ViewsBeside.svelte#properties]
+
+## Actions on several rows
+
+In a list, gallery, board or calendar view, a person selects several rows with ⌘-click, Shift-click or a box dragged from empty space, then right-clicks one to act on all of them: edit a property, duplicate, delete. A row that's open beside the view counts as selected already, so ⌘-clicking another selects both. A table also shows a bar over its toolbar with the same actions.
+
+The other layouts show no bar, because one floating over them would cover their rows. If people work through your list in bulk, as in an inbox, turn on a bar at the view's foot. It takes its room from the rows, so it never covers one:
+
+```svelte
+<ViewHost {source} {view} selectionBar="foot">
+	{#snippet selectionActions(rows)}
+		<BarButton icon="lucide:circle-check" label="Close conversations" short="Close" onclick={() => close(rows)} />
+	{/snippet}
+</ViewHost>
+```
+
+- `selectionBar="foot"` shows the bar in every layout once two rows are selected. It has the count, **Clear selection**, **Select all**, a button for each property the view shows, **Delete** and a ⋯ menu with the rest.
+- `selectionActions` adds your app's own buttons before those. It gets the selected rows' ids.
+- `menu` adds your items to the right-click menu, and to the bar's ⋯ menu.
+
+In a narrow pane, the bar's labels change to icons with tooltips.
+
+A `ListPane` selects one row unless you pass `multiple`. Then `picked` holds the selected rows' keys, and you draw a `BulkActionBar` under the list:
+
+::file[apps/catalog/src/examples/part/bulkactionbar.svelte#pane]
 
 ## The sidebar
 

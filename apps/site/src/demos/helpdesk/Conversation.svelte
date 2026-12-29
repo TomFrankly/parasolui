@@ -22,12 +22,14 @@
 	import { SegmentedControl } from '@parasolui/ui/desktop'
 	import { formatOf } from '@parasolui/ui/text'
 	import { barEdges } from '@parasolui/ui/toolbar'
+	import { webHref } from '@parasolui/ui/value'
 	import type { ToasterStore } from '@parasolui/ui/toast'
 	import { ME, post, source, stamp, threads, FIELDS } from './desk.svelte'
 	import { opened, snoozeTimes, type ConversationCommands } from './commands.svelte'
 	import { PURCHASE_STATUS, formatDay, formatMoney, purchasesOf } from './purchases'
 	import { assistant } from './assist.svelte'
 	import { avatarOf } from '../shared/people'
+	import { linked } from './links'
 	import Assistant from './Assistant.svelte'
 
 	let { p, model, toaster, actions }: { p: OpenedRow; model: () => ViewModel | undefined; toaster: ToasterStore; actions: ActionRegistry } = $props()
@@ -220,7 +222,7 @@
 				{#each thread as m (m.id)}
 					<div class={['hd-message', m.kind === 'note' && 'hd-note']} data-kind={m.kind}>
 						<ChatMessage density="roomy" padding="tight" class="rounded-lg" author={m.author} avatar={avatarOf(m.author)} at={m.at} datetime={m.at} mine={m.kind !== 'customer'}>
-							<p class="hd-text">{m.text}</p>
+							<p class="hd-text">{#each linked(m.text) as part, i (i)}{#if part.href}<a href={webHref(part.href)} target="_blank" rel="noopener noreferrer">{part.text}</a>{:else}{part.text}{/if}{/each}</p>
 							{#if m.kind === 'note'}<p class="hd-private"><ParasolIcon name="lucide:lock" class="size-3" />Internal note · {customer} can’t see it</p>{/if}
 						</ChatMessage>
 					</div>
@@ -414,6 +416,17 @@
 	.hd-text {
 		margin: 0;
 		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		a {
+			text-decoration: underline;
+			text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+			text-underline-offset: 0.18em;
+		}
+		@media (hover: hover) {
+			a:hover {
+				text-decoration-color: currentColor;
+			}
+		}
 	}
 	/* An internal note: a quiet amber tint, as help desks set notes apart from what the customer sees. */
 	.hd-note :global(.chat-msg) {

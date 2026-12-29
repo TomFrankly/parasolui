@@ -11,7 +11,7 @@
   BarButton and SegmentedControl going to their `short` labels, then icons only (labels move to
   tooltips), then the switcher becomes a menu and a `primary` BarButton goes icon-only too. Only
   at the last step does the title give up its room (down to 8rem, or 5rem in a header under 22rem
-  wide), and then it ellipsizes. The description line never makes the actions step, and beside
+  wide), and then it ellipsizes, the whole of it in a tooltip. The description line never makes the actions step, and beside
   actions on a phone it is left out. Nothing to wire up:
 
     <PageHeader title="Billing">
@@ -31,6 +31,7 @@
 	import MenuButton from './MenuButton.svelte'
 	import SidebarToggle from './SidebarToggle.svelte'
 	import { fitBar, refitBar } from '../fit-bar'
+	import { shellTooltip } from './shellTooltip.svelte'
 	import { barEdges } from '../bar-edges'
 	import { rovingToolbar } from '../roving-toolbar'
 	import { BAR_STEPS, provideBarStep } from './barStep'
@@ -92,10 +93,11 @@
 	{#if leading}<div class="parasol-page-header-lead">{@render leading()}</div>{/if}
 	<div class="parasol-page-header-text">
 		<div class="parasol-page-header-row">
-			<svelte:element this={`h${level}`} class="parasol-page-header-title">{#if heading}{@render heading()}{:else}{title}{/if}</svelte:element>
+			<!-- Cut off, the whole title shows in the tooltip (a `heading` of the caller's is a control of its own). -->
+			<svelte:element this={`h${level}`} class="parasol-page-header-title" {@attach heading ? undefined : shellTooltip({ text: title, truncated: true })}>{#if heading}{@render heading()}{:else}{title}{/if}</svelte:element>
 			{#if meta}{@render meta()}{/if}
 		</div>
-		{#if description}<p class="parasol-page-header-desc">{description}</p>{/if}
+		{#if description}<p class="parasol-page-header-desc" {@attach shellTooltip({ text: description, truncated: true })}>{description}</p>{/if}
 	</div>
 	{#if actions}
 		<div class="parasol-page-header-actions" role="toolbar" aria-label="{title} actions" data-step={step} bind:this={bar} {@attach rovingToolbar()} {@attach fitBar({ steps, step: () => step, set: (n) => (step = n), within: () => header })}>{@render actions(step)}</div>

@@ -38,6 +38,26 @@ for (const k of kitBars) {
 	})
 }
 
+// A selection bar sits at a narrow pane's foot: its labels go, then icons, and it stays one line with nothing cut off.
+test('part:bulkactionbar: the bar fits its pane at every width, and no row is under it', async ({ page }) => {
+	await page.goto('/#/solo/part:bulkactionbar')
+	const host = page.getByTestId('bulkactionbar-host')
+	const bar = page.getByTestId('selection-bar')
+	await expect(bar).toBeVisible()
+	const { bad, seen } = await sweepBar(page, { bar, host, from: 480, to: 230, by: 10 })
+	expect(bad, seen.join(' ')).toEqual([])
+	expect([...new Set(seen.map((s) => s.split('/')[1]?.replace(/!.*/, '')))].sort(), seen.join(' ')).toEqual(['0', '1'])
+	const [list, foot] = await Promise.all([page.getByRole('listbox').boundingBox(), bar.boundingBox()])
+	expect(list!.y + list!.height).toBeLessThanOrEqual(foot!.y + 0.5)
+	// ⌘A, Esc from the keys: the bar goes and the list takes its room back.
+	await page.getByRole('option').first().click()
+	await expect(bar).toHaveCount(0)
+	await page.keyboard.press('ControlOrMeta+a')
+	await expect(page.getByTestId('selection-count')).toHaveText('8 selected')
+	await page.keyboard.press('Escape')
+	await expect(bar).toHaveCount(0)
+})
+
 // In a DesktopShell page, stacked bars share both edges with no page CSS, at every width.
 for (const size of [
 	{ name: 'desktop', width: 1280, height: 900 },

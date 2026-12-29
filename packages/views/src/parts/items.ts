@@ -20,6 +20,18 @@ import { dragFrom, swallowClick } from '@parasolui/ui/drag'
 import { passedByEditor } from './edit-keys'
 export { lineStep } from './line-step'
 
+/**
+ * ⌘-click (`toggle`) and Shift (`extend`) on an item. The item open beside the view counts as
+ * selected already, as in Mail: with nothing else selected, ⌘-clicking another selects both, and
+ * Shift goes from the open one.
+ */
+export function pickItem(vm: ViewModel, id: string, mode: 'toggle' | 'extend') {
+	const open = vm.opened
+	const none = !vm.sel.all && !vm.sel.rows.length
+	if (none && open !== null && open !== id && !(mode === 'extend' && vm.sel.rowAnchor) && vm.position(open) >= 0) vm.sel.pickRow(open, 'only')
+	vm.sel.pickRow(id, mode)
+}
+
 export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTMLElement | undefined, flow: Flow) {
 	if (e.button !== 0 || !root) return
 	// A press on a control inside the item (a checkbox, a link) is the control's.
@@ -38,8 +50,8 @@ export function pressItem(e: PointerEvent, vm: ViewModel, id: string, root: HTML
 		vm.renaming = id
 	}
 	if (renames && !touch) return rename()
-	if (e.shiftKey) return vm.sel.pickRow(id, 'extend')
-	if (e.metaKey || e.ctrlKey) return vm.sel.pickRow(id, 'toggle')
+	if (e.shiftKey) return pickItem(vm, id, 'extend')
+	if (e.metaKey || e.ctrlKey) return pickItem(vm, id, 'toggle')
 	// A click opens the item, as a page or an email opens: it isn't a selection. Selecting is ⌘ or
 	// Shift, a box dragged from empty space, or the arrows. Pressing one of several selected items
 	// drags them all; a click on it opens it and lets go of the rest.
@@ -180,7 +192,8 @@ export function stepItem(vm: ViewModel, step: 1 | -1, extend = false, key?: Arro
 	const at = from ? placeOf(rows)(from) : -1
 	const laid = from && at >= 0 && key ? vm.arrow?.(from, key) : undefined
 	const next = laid ?? rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + step))]
-	vm.sel.pickRow(next, extend ? 'extend' : 'only')
+	if (extend) pickItem(vm, next, 'extend')
+	else vm.sel.pickRow(next, 'only')
 	// An open page follows the selection as it moves: the peek shows the row the keys are on.
 	if (vm.opened && !extend && next !== vm.opened) vm.open(next)
 	if (vm.reveal) vm.reveal(next)
