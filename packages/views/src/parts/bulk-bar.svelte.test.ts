@@ -118,6 +118,52 @@ describe.each([
 	})
 })
 
+describe.each([
+	['list', 'list-item'],
+	['gallery', 'card'],
+	['board', 'card'],
+] as const)('the open item counts as selected in %s', (kind, item) => {
+	const items = () => screen.getAllByTestId(item)
+	const on = () => items().map((e) => (e.getAttribute('aria-selected') === 'true' ? '1' : '0')).join('')
+	const page = createRawSnippet(() => ({ render: () => '<div data-testid="custom-page"></div>' }))
+	async function open() {
+		document.elementFromPoint ??= () => null
+		host(kind, { page, selectionBar: 'foot' })
+		press(items()[0])
+		window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }))
+		await settle()
+		expect(screen.getByTestId('custom-page')).toBeTruthy()
+		expect(screen.queryByTestId('bulk-bar')).toBeNull()
+	}
+
+	it('⌘-clicking another selects both, and again once they are cleared', async () => {
+		await open()
+		press(items()[1], { metaKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+		expect(on()).toBe('110')
+		await fireEvent.click(screen.getByTestId('bulk-clear'))
+		await settle()
+		press(items()[2], { ctrlKey: true })
+		await settle()
+		expect(on()).toBe('101')
+	})
+
+	it('⇧-click goes from the open one after a clear, and it can be taken off', async () => {
+		await open()
+		press(items()[1], { metaKey: true })
+		await settle()
+		await fireEvent.click(screen.getByTestId('bulk-clear'))
+		await settle()
+		press(items()[2], { shiftKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('3 selected')
+		press(items()[0], { metaKey: true })
+		await settle()
+		expect(screen.getByTestId('bulk-count').textContent).toBe('2 selected')
+	})
+})
+
 describe('the selection bar in a table', () => {
 	it('one ticked row shows no bar; a second tick brings it', async () => {
 		document.elementFromPoint ??= () => null
