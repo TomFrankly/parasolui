@@ -249,7 +249,7 @@
 {#snippet newCard(group: string)}
 	{#if vm.source.addRow}
 		<div class="dv-gallery-new" role="row">
-			<div role="gridcell"><Button variant="ghost" size="sm" class="justify-start gap-1.5 font-normal text-muted-foreground" onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="gallery-new-card"><ParasolIcon name="lucide:plus" class="size-3.5" />New</Button></div>
+			<div role="gridcell"><Button variant="ghost" size="sm" class="justify-start gap-1.5 font-normal text-muted-foreground" onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="gallery-new-card"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.words.add}</Button></div>
 		</div>
 	{/if}
 {/snippet}

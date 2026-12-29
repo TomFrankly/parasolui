@@ -218,7 +218,7 @@
 						<Button type="submit" size="sm" disabled={!keyText.trim() || keyTesting}>{keyTesting ? 'Checking…' : 'Save'}</Button>
 					</div>
 					{#if keyError}<p class="text-destructive-text" role="alert">{keyError}</p>{/if}
-					<p class="parasol-picture-about">The key is kept on this device only, and sent only to {src.name}.</p>
+					<p class="parasol-picture-about">Saved on this device. Used to search {src.name}.</p>
 				</form>
 			{:else}
 				<span class="text-destructive-text" role="alert">{error.message}</span>

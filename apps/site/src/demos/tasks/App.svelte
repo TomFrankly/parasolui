@@ -12,7 +12,7 @@
 	import { onDestroy, tick } from 'svelte'
 	import { ViewHost, layoutOf, type SavedViews } from '@parasolui/views'
 	import { whenFirstContent } from '@parasolui/ui/host'
-	import { refResolver, setRefResolver, type ViewConfig } from '@parasolui/views/core'
+	import { refResolver, setRefResolver, setRowIcon, type ViewConfig } from '@parasolui/views/core'
 	import { CommandPalette, DesktopShell, SettingRow, Sidebar, SidebarItem, SidebarSection, shellTooltip, type SidebarButton } from '@parasolui/ui/desktop'
 	import { Button } from '@parasolui/ui/button'
 	import { InlineEdit } from '@parasolui/ui/inline-edit'
@@ -20,8 +20,11 @@
 	import { ActionRegistry, formatKey, hostPlatform, type Action } from '@parasolui/ui/actions'
 	import { Toaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
-	import type { Hue } from '@parasolui/tokens/hues'
-	import { ACTIVE, PROJECT_VIEWS, SMART, addProject, countOf, hueOfProject, inDays, linkResolver, projectViews, projects, resetData, tasks, toaster, watchDone } from './store.svelte'
+	import * as ContextMenu from '@parasolui/ui/context-menu'
+	import { EditableIcon, IconPicker } from '@parasolui/ui/icon-picker'
+	import type { IconValue } from '@parasolui/ui/icon-value'
+	import * as Popover from '@parasolui/ui/popover'
+	import { ACTIVE, PROJECT_VIEWS, SMART, addProject, countOf, iconOf, inDays, linkResolver, projectViews, projects, resetData, sidebarCount, tasks, toaster, watchDone } from './store.svelte'
 	import { tasksCommands } from './commands'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -29,6 +32,7 @@
 	import { DemoChrome, SIDEBAR } from '../shared/chrome.svelte'
 	import DemoSettings from '../shared/DemoSettings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
+	import { setDemoIcons } from '../shared/icon-sources'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { PERSONAL } from '../shared/workspace'
@@ -63,7 +67,7 @@
 
 	/** The active projects, as the sidebar lists them. */
 	const active = $derived(projects.rows.filter((p) => ACTIVE.includes(String(projects.cell(p, 'status').value))))
-	const counts = $derived(Object.fromEntries([...SMART.map((s) => [s.id, countOf(tasks, s.view)]), ...active.map((p) => [`project:${p}`, countOf(tasks, viewsOf(`project:${p}`)[0])])]))
+	const counts = $derived(Object.fromEntries([...SMART.map((s) => [s.id, sidebarCount(s.view)]), ...active.map((p) => [`project:${p}`, sidebarCount(viewsOf(`project:${p}`)[0])])]))
 
 	const countText = (n: number) => `${n} ${isProjects ? 'project' : 'task'}${n === 1 ? '' : 's'}`
 
@@ -103,9 +107,18 @@
 	// Put back what was there, unless a demo mounted since has set its own.
 	onDestroy(() => refResolver() === links && setRefResolver(before))
 
-	// A repeating task checked Done comes back on its next date: say so.
 	const fmt = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-	onDestroy(watchDone((name, due) => toaster.show({ title: `“${name}” repeats: next due ${fmt(due)}` })))
+	// A task checked Done leaves the list, and a repeating one comes back on its next date: say so, with Undo.
+	// Said by the view, so it takes the place of the view's own note ("Set 3 values") and goes at the next change.
+	onDestroy(
+		watchDone((count, repeats) => {
+			const next = repeats.map((r) => `“${r.name}” repeats: next due ${fmt(r.due)}`)
+			const title = count ? (count === 1 ? 'Task completed' : `${count} tasks completed`) : next.shift()!
+			const description = next.length ? next.join('. ') : undefined
+			if (host && !isProjects) host.model().tell(title, 'undo', description)
+			else toaster.success(title, { description })
+		}),
+	)
 
 	let palette = $state(false)
 	let paletteAt = $state<string | null>(null)
@@ -151,8 +164,11 @@
 	const sections = new FoldedSections('tasks')
 	/** The project whose name is being typed in the sidebar. */
 	let naming = $state<string | null>(null)
+	/** The one being named is new: its page opens once it has a name. */
+	let fresh = false
 	/** Adds a project and names it in its sidebar row; Esc keeps it as New project. */
 	function newProject() {
+		fresh = true
 		const id = addProject('New project')
 		made[`project:${id}`] = projectViews(id)
 		sections.set('projects', true)
@@ -164,7 +180,32 @@
 		if (naming !== id) return
 		naming = null
 		if (text) projects.write([{ row: id, field: 'name', value: text }], 'Rename project')
-		void go(`project:${id}`)
+		if (fresh) void go(`project:${id}`)
+		else void tick().then(() => projectRow(id)?.focus())
+		fresh = false
+	}
+
+	// A project's icon: a click on it at the top of its page, or Change icon in its sidebar menu.
+	setDemoIcons()
+	const projectRow = (id: string | null) => (id ? root?.querySelector<HTMLElement>(`[data-project="${CSS.escape(id)}"]`) : null)
+	/** The project the sidebar's menu is open for. */
+	let menuFor = $state('')
+	/** The project whose icon is being picked beside its row. */
+	let pickingFor = $state<string | null>(null)
+	let headerIconOpen = $state(false)
+	function changeIcon(id: string) {
+		if (place === `project:${id}` && !narrow) headerIconOpen = true
+		// After the menu has closed and put focus back on its row, so the picker's search keeps it.
+		else requestAnimationFrame(() => requestAnimationFrame(() => (pickingFor = id)))
+	}
+	function pickedIcon(icon: IconValue | null) {
+		if (pickingFor) setRowIcon(projects, pickingFor, icon)
+		pickingFor = null
+	}
+	/** The picker's search takes focus, not its first button. */
+	function pickerFocus(e: Event) {
+		e.preventDefault()
+		requestAnimationFrame(() => root?.ownerDocument.querySelector<HTMLInputElement>('[data-testid="tasks-icon-picker"] input')?.focus())
 	}
 	const sideButtons: SidebarButton[] = [{ icon: 'lucide:square-pen', label: 'New task', onclick: () => void newTask(), testid: 'tasks-new' }]
 </script>
@@ -183,16 +224,33 @@
 			</Button>
 		{/snippet}
 		<SidebarItem icon="lucide:folders" label="All projects" active={isProjects} onclick={() => go('projects')} />
+		<ContextMenu.Root bind:value={menuFor}>
 		{#each active as p (p)}
 			{#if naming === p}
 				<li>
 					<InlineEdit editing value={String(projects.cell(p, 'name').value ?? '')} label="Project name" placeholder="New project" fieldClass="m-0 h-7 w-full px-2 py-0" oncommit={(text) => named(p, text)} oncancel={() => named(p, null)} data-testid="tasks-project-name" />
 				</li>
 			{:else}
-				<SidebarItem hue={hueOfProject(p) as Hue} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} />
+				<ContextMenu.Trigger value={p}>
+					{#snippet child({ props })}
+						<SidebarItem {...props} icon={iconOf(p)} label={String(projects.cell(p, 'name').value ?? '')} count={counts[`project:${p}`] || undefined} active={place === `project:${p}`} onclick={() => go(`project:${p}`)} menu={narrow ? undefined : grip} data-project={p} data-testid="tasks-project" />
+						<!-- On a phone it would take the count's place; a long press opens the same menu. -->
+						{#snippet grip()}<ContextMenu.Grip label="Project menu" icon="lucide:ellipsis" value={p} />{/snippet}
+					{/snippet}
+				</ContextMenu.Trigger>
 			{/if}
 		{/each}
+		<ContextMenu.Content class="min-w-48" data-testid="tasks-project-menu">
+			<ContextMenu.Item disabled={!menuFor} onSelect={() => (naming = menuFor)}><ParasolIcon name="lucide:pencil" />Rename</ContextMenu.Item>
+			<ContextMenu.Item disabled={!menuFor} onSelect={() => changeIcon(menuFor)} data-testid="tasks-change-icon"><ParasolIcon name="lucide:smile" />Change icon</ContextMenu.Item>
+		</ContextMenu.Content>
+		</ContextMenu.Root>
 	</SidebarSection>
+	<Popover.Root bind:open={() => !!pickingFor, (v) => !v && (pickingFor = null)}>
+		<Popover.Content customAnchor={projectRow(pickingFor)} side="right" align="start" class="h-[min(26rem,70vh)] w-[min(24rem,calc(100vw-1rem))] p-0" trapFocus={false} onOpenAutoFocus={pickerFocus} aria-label="Change the project icon" data-testid="tasks-icon-picker">
+			{#if pickingFor}<IconPicker value={iconOf(pickingFor)} label="Project icon" onpick={(icon) => pickedIcon(icon)} onremove={() => pickedIcon(null)} />{/if}
+		</Popover.Content>
+	</Popover.Root>
 {/snippet}
 
 <!-- The sidebar's foot: Settings and Theme, as every demo's. -->
@@ -202,7 +260,13 @@
 
 <!-- The page's title and how many tasks (or projects) it lists. -->
 {#snippet heading()}
-	<h2 class="tk-title text-foreground-strong">{title}</h2>
+	{@const project = projectOf(place)}
+	<div class="tk-head">
+		{#if project}
+			<EditableIcon value={iconOf(project)} bind:open={headerIconOpen} size="1.375rem" label="Project icon" tip="Change icon" onchange={(icon) => setRowIcon(projects, project, icon)} data-testid="tasks-header-icon" />
+		{/if}
+		<h2 class="tk-title text-foreground-strong">{title}</h2>
+	</div>
 	<p class="tk-count text-muted-foreground">{countText(countOf(isProjects ? projects : tasks, view))}</p>
 {/snippet}
 
@@ -225,7 +289,7 @@
 		{/snippet}
 		{#if width && view}
 			{#if isProjects}
-				<ViewHost bind:this={host} source={projects} {view} {views} rowIn="app" onopen={(id) => go(`project:${id}`)} {heading} tabs="settings" toolbar="compact" history="none" paneId="" strayKeys={false} {toaster} />
+				<ViewHost bind:this={host} source={projects} {view} {views} rowIn="app" onopen={(id) => go(`project:${id}`)} {heading} nouns={{ row: ['project', 'projects'] }} tabs="settings" toolbar="compact" history="none" paneId="" strayKeys={false} {toaster} />
 			{:else}
 				{#key place}
 					<ViewHost
@@ -235,6 +299,7 @@
 						{views}
 						bind:opened
 						{heading}
+						nouns={{ row: ['task', 'tasks'] }}
 						container={root ?? 'parent'}
 						tabs="settings"
 						toolbar="compact"
@@ -253,6 +318,11 @@
 </div>
 
 <style>
+	.tk-head {
+		display: flex;
+		align-items: center;
+		gap: var(--parasol-space-2);
+	}
 	.tk-title {
 		margin: 0;
 		font-size: var(--parasol-type-page-h2);

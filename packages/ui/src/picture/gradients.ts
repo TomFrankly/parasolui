@@ -80,7 +80,7 @@ export function gradientSource(list: NamedGradient[] = GRADIENTS) {
 		name: 'Gradients',
 		icon: 'lucide:palette',
 		group: 'Images',
-		desc: 'Linear, radial, conic, mesh and liquid gradients, made on this device.',
+		desc: 'Linear, radial, conic, mesh and liquid gradients.',
 		gives: ['pictures'],
 		hosts: [],
 		noun: 'gradient',

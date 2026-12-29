@@ -97,7 +97,7 @@ test("A note in a menu wraps to the rows' width; it never widens the menu", asyn
 	const before = (await menu.boundingBox())!.width
 	await menu.evaluate((m) => {
 		const p = document.createElement('p')
-		p.textContent = 'Puts every property back in one list and leaves only Content. Nothing changes for anyone until you apply.'
+		p.textContent = 'Moves all properties back to one list and removes the other tabs. Takes effect when you apply it.'
 		m.append(p)
 	})
 	const after = (await menu.boundingBox())!

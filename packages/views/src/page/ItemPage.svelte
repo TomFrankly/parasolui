@@ -480,7 +480,7 @@
 				{#if slot(p.field)}
 					<ImageSlot value={srcOf(p.data.value)} label={p.field.name} metadata={vm.source.pictureMetadata} testid="page-image-{p.field.id}" onput={(file) => vm.source.putImage?.(id, p.field.id, file)} />
 				{:else}
-					<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} wrap lightbox muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!writable(vm.source, p.field.id) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />
+					<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} overdue={vm.overdue(id, p.field, p.data.value)} wrap lightbox muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!writable(vm.source, p.field.id) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />
 				{/if}
 			{/snippet}
 			{#snippet editor(p)}
@@ -494,7 +494,7 @@
 					<div id={calcId}>
 						<DetailFields fields={shownCalc} label={plainLabel}>
 							{#snippet value(p)}
-								<span class="dv-calc-value" {@attach shellTooltip({ text: p.field.computed ?? '' })}>{#if p.none}Empty{:else}<CellValue field={p.field} value={p.data.value} kinds={vm.kinds} row={id} wrap muted lightbox />{/if}</span>
+								<span class="dv-calc-value" {@attach shellTooltip({ text: p.field.computed ?? '' })}>{#if p.none}Empty{:else}<CellValue field={p.field} value={p.data.value} kinds={vm.kinds} row={id} overdue={vm.overdue(id, p.field, p.data.value)} wrap muted lightbox />{/if}</span>
 							{/snippet}
 						</DetailFields>
 					</div>

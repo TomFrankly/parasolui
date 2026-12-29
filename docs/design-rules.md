@@ -2663,7 +2663,9 @@ name is only for something they don't have. *(2026-11-22, from the views' group 
 
 UI text is plain. Write "is", not "serves as". Leave out the words chatbots lean on (seamless,
 leverage, empower, delve, "unlock your…"). A label says what the thing is; a message says what
-happened and what to do about it.
+happened and what to do about it. Leave out slogans and reassurances nobody asked for ("Every row
+shows", "Nothing you type leaves this page", "One list, every view"): an empty filter panel says "No
+filters". *(2026-12-29.)*
 
 **Why:** a familiar name costs the reader nothing. A made-up one makes them stop and work out
 which ordinary word it stands for, and wording that sounds generated makes the app feel generated.
@@ -2676,7 +2678,7 @@ writing" lists the patterns to avoid: inflated importance, "not just X but Y", l
 added for rhythm, vague praise.
 
 **Enforced by:** parasol-check's `label-standard`, which warns (never failing a run) on a name from
-names.mjs and a short list of chatbot words in any string or text in markup (comments are skipped).
+names.mjs, a slogan and a short list of chatbot words in any string or text in markup (comments are skipped).
 A real exception takes a `name-ok: <reason>` comment.
 
 ## 112. UI text and docs are US English

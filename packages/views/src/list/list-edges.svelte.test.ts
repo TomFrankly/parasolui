@@ -32,9 +32,25 @@ describe('a list’s edges', () => {
 		expect(css).not.toMatch(/\[data-phone\]\) \.dv-list \{[^}]*--dv-side-min/)
 	})
 	it('start New where the rows do, its label at the titles when there are checkboxes', () => {
-		expect(css).toMatch(/\.dv-new\.dv-new\) \{[^}]*padding-inline: calc\(var\(--dv-row-inset\) \+ var\(--dv-new-in, 0px\) - 1px\)/)
+		expect(css).toMatch(/\.dv-new\.dv-new\) \{[^}]*padding-inline: calc\(var\(--dv-row-start\) \+ var\(--dv-new-in, 0px\) - 1px\)/)
 		expect(show({ check: 'done' } as ViewConfig['list'])).toHaveClass('ticked')
 		cleanup()
 		expect(show({})).not.toHaveClass('ticked')
+	})
+
+	it('hang a column’s sub-item toggles in the margin, so the boxes and titles stay under the heading', () => {
+		const rows = [{ id: 'a', values: { name: 'Alpha' } }, { id: 'b', values: { name: 'Beta', up: 'row:a' } }]
+		const fields: Field[] = [...FIELDS, { id: 'up', name: 'Parent', type: 'ref' }]
+		const list = (column: boolean, only = rows) => {
+			cleanup()
+			const view = $state(makeView(fields, { kind: 'list', list: { column }, subitems: { field: 'up' } }))
+			render(ViewHost, { source: new MemorySource(structuredClone(fields), structuredClone(only)), view })
+			return document.querySelector('.dv-list')!
+		}
+		expect(list(true)).toHaveClass('hangs', 'nests')
+		// The margin is kept with no sub-items, so nothing shifts when a row gets one.
+		expect(list(true, rows.slice(0, 1))).toHaveClass('hangs')
+		expect(document.querySelector('.dv-list')).not.toHaveClass('nests')
+		expect(list(false)).not.toHaveClass('hangs')
 	})
 })

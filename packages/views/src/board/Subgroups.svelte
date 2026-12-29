@@ -115,7 +115,7 @@
 									{#if vm.source.addRow}
 										<div class="dv-new-row" role="row" aria-rowindex={first + g.rows.length + (g.more ? 1 : 0)}>
 											<div class="dv-sub-new" role="gridcell">
-												<Button variant="ghost" size="sm" class="justify-start gap-1.5 font-normal text-muted-foreground" aria-label="New in {g.label}, {s.label}" onclick={() => vm.addRowIn(g.key, s.key)} data-parasol-row-button data-testid="board-new"><ParasolIcon name="lucide:plus" class="size-3.5" />New</Button>
+												<Button variant="ghost" size="sm" class="justify-start gap-1.5 font-normal text-muted-foreground" aria-label="{vm.words.add} in {g.label}, {s.label}" onclick={() => vm.addRowIn(g.key, s.key)} data-parasol-row-button data-testid="board-new"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.words.add}</Button>
 											</div>
 										</div>
 									{/if}

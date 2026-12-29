@@ -1,14 +1,17 @@
 # Tasks demo
 
 A task manager on the kit's data views: smart lists, projects, repeating tasks and project
-progress, with every task and project made up (`seed.ts`). Everything is in memory; a reload
-starts over.
+progress, with every task and project made up (`seed.ts`). It's kept in this browser, and
+Reset data in Settings puts back the samples.
 
 - **Sidebar:** Search, then Inbox (tasks with no project, list or date), Today (due today or before, or ticked
   My Day), Upcoming (due after today), then Projects: All projects and each active project.
-  The Projects heading folds its rows away, and its + adds a project, named in its row.
-- **A project:** its title and count, then its tasks in one of five views, picked at the top of its settings: To do (a list with sub-tasks nested), Cards (three lines at most: title, notes, then date and labels; a task with less takes a shorter row), Board (by Status), Calendar (by Due) and All tasks (a table). The lists
+  The Projects heading folds its rows away, and its + adds a project, named in its
+  row. A project's menu (right-click, or ⋯) renames it and changes its icon.
+- **A project:** its icon (a click changes it), title and count, then its tasks in one of five views, picked at the top of its settings: To do (a list with sub-tasks nested), Cards (three lines at most: title, notes, then date and labels; a task with less takes a shorter row), Board (by Status), Calendar (by Due) and All tasks (a table). The lists
   are centered columns, as the smart lists are, and a task opens in a center peek.
+- **Counts** leave out sub-tasks, which are part of their parent; Cards and Board show a project's top-level tasks.
+- **Checking a task Done** says so in a toast with Undo, and Due is red once its day has passed (the property's Highlight overdue).
 - **All projects:** a table of the projects with Progress and Summary worked out from their tasks.
   Opening a project goes to its tasks.
 - **Repeating tasks:** a task with Repeat every and Repeat unit moves on to its next due date and

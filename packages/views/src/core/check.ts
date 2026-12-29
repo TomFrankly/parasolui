@@ -4,7 +4,7 @@
  * (ChoiceGroup.counts), as Notion's Status is To-do, In progress and Complete. Plain functions, so a
  * store or a test can tell a row's state and what a click sets without the views.
  */
-import type { CheckState, ChoiceGroup, Field, Value } from './model'
+import type { CheckState, ChoiceGroup, DataSource, Field, Value } from './model'
 
 /** A choice field's groups that count as unchecked and as checked, or null while it lacks either (so it can't be a checkbox yet). */
 export function checkGroups(f: Field): { unchecked: ChoiceGroup; checked: ChoiceGroup } | null {
@@ -40,4 +40,20 @@ export function toggledCheck(f: Field, v: Value | undefined): Value | undefined 
 	if (checkStateOf(f, v) !== 'checked') return first(g.checked.id)
 	const def = f.defaultOption && f.options?.find((o) => o.id === f.defaultOption && o.group === g.unchecked.id)
 	return def ? def.id : first(g.unchecked.id)
+}
+
+/** Whether a date has passed: a day once it's over, a moment once it's gone by. */
+export function isPast(v: Value | undefined, now = Date.now()): boolean {
+	if (typeof v !== 'string' || !v) return false
+	const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v)
+	const over = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]) + 1).getTime() : Date.parse(v)
+	return over <= now
+}
+
+/** Whether a row's date shows as overdue (Field.highlightOverdue): it has passed and the row isn't done. */
+export function isOverdue(source: Pick<DataSource, 'fields' | 'cell'>, row: string, f: Field, v: Value | undefined, now = Date.now()): boolean {
+	const on = f.highlightOverdue
+	if (!on || f.type !== 'date' || !isPast(v, now)) return false
+	const done = on === true ? source.fields.find((x) => checkGroups(x)) : source.fields.find((x) => x.id === on.done)
+	return !done || checkStateOf(done, source.cell(row, done.id).value) !== 'checked'
 }

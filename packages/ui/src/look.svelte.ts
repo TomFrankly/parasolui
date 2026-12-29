@@ -194,7 +194,7 @@ export const lookColours = (theme?: Theme) => !theme || (themeInfo[theme] as { c
 // A sidebar with its own fill only goes with Flush (and Islands, where it is a card itself): beside a floating or inset card it reads as a
 // second slab with a seam at the card's corner. Card layouts use Sidebar: Window.
 export const LOOK_PRESETS: { id: string; name: string; note: string; look: Partial<Look> }[] = [
-	{ id: 'today', name: 'Today', note: 'Solid panes that meet at a line: the theme as it comes.', look: {} },
+	{ id: 'today', name: 'Today', note: 'Solid panes with a line between them.', look: {} },
 	{ id: 'floating-glass', name: 'Floating glass', note: 'The main area floats on a mesh of the theme’s hues, the sidebar on the window beside it; glass menus, a lit top edge.', look: { layout: 'float', sidebarTone: 'window', backdrop: 'mesh', strength: 'medium', panels: 'glass', edges: 'lit', grain: true } },
 	{ id: 'sidebar-vibrancy', name: 'Sidebar vibrancy', note: 'Only the sidebar is glass, over a mesh, like a macOS sidebar.', look: { backdrop: 'mesh', strength: 'medium', panels: 'glass', panelsOn: 'sidebar' } },
 	{ id: 'gradient-edges', name: 'Gradient edges', note: 'The sidebar sits on the window; the gradient shows round the card and in its rim.', look: { layout: 'float', sidebarTone: 'window', backdrop: 'soft', strength: 'bold', edges: 'rim' } },

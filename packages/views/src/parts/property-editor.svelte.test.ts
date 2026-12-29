@@ -75,6 +75,16 @@ describe('Edit property on a MemorySource', () => {
 		expect(screen.getByTestId('prop-option-sort')).toBeInTheDocument()
 	})
 
+	it('turns Highlight overdue on and off for a date', async () => {
+		const { s, vm } = model()
+		render(PropertyEditor, { vm, field: 'due' })
+		await fireEvent.click(screen.getByRole('switch', { name: 'Highlight overdue' }))
+		expect(field(s, 'due')?.highlightOverdue).toBe(true)
+		expect(vm.overdue('a', field(s, 'due')!, '2020-01-01')).toBe(true)
+		await fireEvent.click(screen.getByRole('switch', { name: 'Highlight overdue' }))
+		expect(field(s, 'due')?.highlightOverdue).toBeFalsy()
+	})
+
 	it("adds, renames and removes a choice's options", async () => {
 		const { s, vm } = model()
 		render(PropertyEditor, { vm, field: 'state' })

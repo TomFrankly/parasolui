@@ -105,6 +105,16 @@ The menus say "row" and "property", which reads oddly in an app about notes or r
 
 The view then says "Add note", "Hide 2 notes" and "Edit detail". Leave out either one to keep the kit's word for it.
 
+## Show overdue dates in red
+
+Turn on **Highlight overdue** in a date property's settings, or set `highlightOverdue` on its field:
+
+```ts
+{ id: 'due', name: 'Due', type: 'date', highlightOverdue: true }
+```
+
+A date turns red once its day has passed, or its time when it has one. An item that's done never shows as overdue: the view reads the first select property with a group that counts as checked. To use another property, name it, such as `highlightOverdue: { done: 'paid' }`.
+
 ## An empty view
 
 Draw your own message for a source with no rows in `ViewHost`'s `empty` snippet. It shows above **Add row**, so don't draw another over the view:

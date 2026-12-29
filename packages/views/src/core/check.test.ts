@@ -1,7 +1,7 @@
 // A property drawn as a list row's checkbox (ListRows.check): which choice fields can be one, what
 // a value shows as, and what a click sets.
 import { describe, expect, it } from 'vitest'
-import { canCheck, checkGroups, checkStateOf, toggledCheck, type Field } from '.'
+import { canCheck, checkGroups, checkStateOf, isOverdue, isPast, toggledCheck, type Field } from '.'
 
 const status = (counts = true): Field => ({
 	id: 'status',
@@ -50,5 +50,31 @@ describe('checkbox from a property', () => {
 		// A default outside the unchecked group: that group's first option.
 		expect(toggledCheck({ ...f, defaultOption: 'doing' }, 'done')).toBe('backlog')
 		expect(toggledCheck({ id: 'd', name: 'Done', type: 'checkbox' }, true)).toBe(false)
+	})
+})
+
+describe('overdue dates (Field.highlightOverdue)', () => {
+	const now = new Date(2026, 2, 10, 9, 30).getTime()
+
+	it('a day has passed once it is over, a moment once it is gone by', () => {
+		expect(isPast('2026-03-09', now)).toBe(true)
+		expect(isPast('2026-03-10', now)).toBe(false)
+		expect(isPast('2026-03-10T09:29', now)).toBe(true)
+		expect(isPast('2026-03-10T09:31', now)).toBe(false)
+		for (const v of [null, '', 'soon', 5]) expect(isPast(v, now)).toBe(false)
+	})
+
+	it('a row that is done is never overdue: by its status, or the property the field names', () => {
+		const due: Field = { id: 'due', name: 'Due', type: 'date', highlightOverdue: true }
+		const on = (values: Record<string, string | boolean>, f = due, fields: Field[] = [status(), { id: 'shipped', name: 'Shipped', type: 'checkbox' }]) =>
+			isOverdue({ fields: [f, ...fields], cell: (_, id) => ({ value: values[id] ?? null, origin: 'typed' }) }, 'r', f, '2026-03-01', now)
+		expect(on({ status: 'todo' })).toBe(true)
+		expect(on({ status: 'doing' })).toBe(true)
+		expect(on({ status: 'done' })).toBe(false)
+		// A checkbox says so only when it's named.
+		expect(on({ status: 'todo', shipped: true })).toBe(true)
+		expect(on({ status: 'todo', shipped: true }, { ...due, highlightOverdue: { done: 'shipped' } })).toBe(false)
+		expect(on({}, due, [])).toBe(true)
+		expect(on({ status: 'todo' }, { ...due, highlightOverdue: undefined })).toBe(false)
 	})
 })

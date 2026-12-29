@@ -38,6 +38,7 @@
 		grid = false,
 		plain = false,
 		error,
+		overdue = false,
 	}: {
 		/** The property the value belongs to: its type, options and format. */
 		field: Field
@@ -61,6 +62,8 @@
 		plain?: boolean
 		/** Why a formula has no value here (CellData.error): shown in place of the value, the whole sentence on hover when it's cut off. */
 		error?: string
+		/** A date that has passed (ViewModel.overdue): in red. */
+		overdue?: boolean
 	} = $props()
 
 	// The field's kind may draw its own cell; it can render `builtin` to fall back on this drawing.
@@ -96,7 +99,7 @@
 </script>
 
 <!-- What a kind's cell renders to fall back on: this drawing, without the kind's cell. -->
-{#snippet builtin()}<CellValue {field} {value} {wrap} {muted} {ontoggle} {lightbox} {kinds} {row} {grid} plain />{/snippet}
+{#snippet builtin()}<CellValue {field} {value} {wrap} {muted} {ontoggle} {lightbox} {kinds} {row} {grid} {overdue} plain />{/snippet}
 
 {#if error}<span class="dv-text dv-formula-error" class:wrap role="note" data-testid="formula-error" {@attach shellTooltip({ text: error, truncated: true })}>{error}</span>
 {:else if Cell}<Cell {field} {value} {row} {wrap} {muted} {grid} {builtin} />
@@ -161,7 +164,9 @@
 	{#if tel}<LinkValue class="dv-link" href={tel} label={value} {wrap} />{:else}<span class="dv-text" class:wrap>{value}</span>{/if}
 {:else if field.type === 'date' && field.dateFormat === 'relative' && typeof value === 'string' && value}
 	<!-- Notion's Relative date format: from now, kept current, the exact date on hover. -->
-	<span class="dv-text" class:muted><RelativeTime {value} /></span>
+	<span class="dv-text" class:muted class:overdue><RelativeTime {value} /></span>
+{:else if overdue && field.type === 'date'}
+	<span class="dv-text overdue" class:wrap>{formatValue(value, field, kinds)}</span>
 {:else if isRich(value)}
 	<!-- Rich text (core/rich): its marks, its links through the guard. -->
 	<RichText class="dv-text" value={value.rich} {wrap} {muted} />
@@ -228,6 +233,9 @@
 	}
 	.dv-text.muted {
 		color: var(--muted-foreground);
+	}
+	.dv-text.overdue {
+		color: var(--destructive-text);
 	}
 	.dv-text.num {
 		text-align: end;

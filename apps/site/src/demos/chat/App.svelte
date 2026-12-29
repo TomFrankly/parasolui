@@ -455,7 +455,7 @@
 					{#key store.open}
 						<ChatPane bind:this={pane} {asked} isEmpty={!chat?.turns.length} label={chat ? chat.title : 'New chat'}>
 							{#snippet empty()}
-								<EmptyState icon="lucide:sparkles" title="What can I help with?" description="Replies here are scripted and play back in your browser. Nothing you type is sent anywhere." align="start" />
+								<EmptyState icon="lucide:sparkles" title="What can I help with?" description="Replies in this demo are scripted." align="start" />
 								<ChatStarters items={STARTERS} onpick={send} />
 							{/snippet}
 							{#each chat?.turns ?? [] as turn, i (turn.id)}

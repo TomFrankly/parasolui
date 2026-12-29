@@ -138,6 +138,12 @@
 	/** On a phone the toggle goes to the row's end (Todoist's app), away from the checkbox a thumb reaches for. */
 	const toggleAtEnd = $derived(nests && viewport.phone)
 	/**
+	 * In a column, or under a heading, the toggles hang in the margin (Todoist, Notion), so a top row's
+	 * checkbox or title keeps the heading's edge. A full-width list has no margin: its toggles start at its
+	 * edge. The margin is kept while no row has sub-items, so the rows don't shift when one gets some.
+	 */
+	const hangs = $derived(!viewport.phone && !!vm.view.subitems && subitemDisplay(vm.view.subitems, vm.layout) === 'nested' && (!!rows.column || !!heading?.()))
+	/**
 	 * Layout settings' Checkbox (ListRows.check): the property drawn as a box at the row's start, after
 	 * a nested row's toggle (as Notion and Todoist put it). Only one that can be a checkbox now: a
 	 * choice property that lost its Unchecked or Checked group draws no box.
@@ -469,14 +475,14 @@
 		{#if adds}
 			<!-- In a row and cell of its own, so the grid always owns a row (axe aria-required-children). -->
 			<div class="dv-new-row" role="row"><div role="gridcell">
-				<Button variant="ghost" size="sm" class={['dv-new w-full justify-start gap-1.5 font-normal text-muted-foreground', vm.empty && 'dv-mock']} onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="list-new"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty ? `Add ${vm.words.row}` : 'New'}</Button>
+				<Button variant="ghost" size="sm" class={['dv-new w-full justify-start gap-1.5 font-normal text-muted-foreground', vm.empty && 'dv-mock']} onclick={() => (group ? vm.addRowIn(group) : vm.addRow())} data-parasol-row-button data-testid="list-new"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty ? `Add ${vm.words.row}` : vm.words.add}</Button>
 			</div></div>
 		{/if}
 	</div>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} class:ticked={!!checkField} style:--dv-new-in={nests && !toggleAtEnd ? 'var(--parasol-space-6)' : undefined} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach paneEnd()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
+<div bind:this={root} class="dv-list parasol-scroll-inset" class:column={rows.column} class:ages={rows.asideDate === 'age'} class:ticked={!!checkField} class:hangs class:nests style:--dv-new-in={nests && !toggleAtEnd && !hangs ? 'var(--parasol-space-6)' : undefined} role="grid" aria-label="List" aria-multiselectable="true" aria-activedescendant={active} tabindex="0" data-focus-park onkeydown={(e) => (triageKey(e, vm) || itemKey(e, vm)) && e.preventDefault()} oncopy={(e) => itemCopy(e, vm)} data-testid="list" {@attach markScrolls()} {@attach paneEnd()} {@attach marquee(vm)} {@attach holdsTouch} {@attach win.scroller} {@attach place} {@attach searchScrollsToTop(vm.view.search)} {@attach keepInPlace(hold)} {@attach listFade(edgeFadeOptions(vm.edgeFade))}>
 	{#if heading?.()}
 		<div role="row"><div class="dv-heading" role="gridcell">{@render heading()?.()}</div></div>
 	{/if}
@@ -560,6 +566,8 @@
 		/* What a row shows starts and ends on the page's gutters, as the toolbar's title and icons do,
 		   at every width; its fill hangs out past them by the row's own padding. */
 		--dv-row-inset: var(--parasol-space-2);
+		/* From a row's fill to where its text starts. */
+		--dv-row-start: var(--dv-row-inset);
 		--dv-side-min: calc(var(--parasol-gutter) - var(--dv-row-inset));
 		--dv-side-end-min: calc(var(--parasol-gutter-end) - var(--dv-row-inset));
 		--dv-side: var(--dv-side-min);
@@ -572,13 +580,31 @@
 		--dv-side: max(var(--dv-side-min), (100% - var(--parasol-list-column, 44rem)) / 2);
 		--dv-side-end: max(var(--dv-side-end-min), (100% - var(--parasol-list-column, 44rem)) / 2);
 	}
+	/* Toggles in the margin (`hangs`): a row's fill reaches back over its toggle (its 20px and the
+	   4px after it), and what's after the toggle stays on the edge it had. A level steps in by a
+	   checkbox's column, so a sub-item's toggle sits under its parent's box. */
+	.dv-list.hangs {
+		--dv-row-start: var(--parasol-space-6);
+		--dv-sub-step: var(--parasol-space-6);
+		--dv-side: var(--parasol-space-1);
+	}
+	.dv-list.hangs.column {
+		--dv-side: max(var(--parasol-space-1), (100% - var(--parasol-list-column, 44rem)) / 2 + var(--dv-row-inset) - var(--dv-row-start));
+	}
+	.dv-list.hangs .dv-item {
+		padding-inline-start: var(--dv-row-start);
+	}
+	/* The toggle's own room, before the box or title. */
+	.dv-list.hangs.nests .dv-item {
+		padding-inline-start: 0;
+	}
 	/* An age ("10m", "3d") needs little of the room a date keeps, so the title gets it. */
 	.dv-list.ages {
 		--parasol-list-meta-width: 2em;
 	}
 	/* The app's heading over the rows (ViewHost `heading`), on the rows' own text edge. */
 	.dv-heading {
-		padding: var(--parasol-space-3) var(--dv-row-inset) var(--parasol-space-5);
+		padding: var(--parasol-space-3) var(--dv-row-inset) var(--parasol-space-5) var(--dv-row-start);
 	}
 	/* Where the kit draws the scrollbar, its kept gutter is part of the end's inset (as the
 	   calendar's is): the end's room is no wider for it. */
@@ -616,7 +642,7 @@
 		/* Sticky: its padded background hides rows scrolling under it. Its chevron starts where the
 		   rows' text does: the fold button's own padding and border are counted in. */
 		padding-block: var(--parasol-space-1-5);
-		padding-inline: calc(var(--dv-row-inset) - var(--parasol-space-1) - 1px) var(--dv-row-inset);
+		padding-inline: calc(var(--dv-row-start) - var(--parasol-space-1) - 1px) var(--dv-row-inset);
 		margin-block-start: calc(-1 * var(--parasol-space-1-5));
 		background: var(--background);
 	}
@@ -806,7 +832,7 @@
 	.dv-list :global(.dv-new.dv-new) {
 		/* Under a finger, its target (DesktopShell). */
 		min-height: var(--parasol-finger, 0px);
-		padding-inline: calc(var(--dv-row-inset) + var(--dv-new-in, 0px) - 1px) var(--dv-row-inset);
+		padding-inline: calc(var(--dv-row-start) + var(--dv-new-in, 0px) - 1px) var(--dv-row-inset);
 	}
 	.dv-list.ticked :global(.dv-new > svg) {
 		margin-inline: 1px calc(var(--parasol-space-1) + 1px);

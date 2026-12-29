@@ -101,7 +101,7 @@ describe("an app's own nouns", () => {
 	it('replace row and property in the menus, buttons and messages', async () => {
 		const v = stated('table')
 		const { component } = render(ViewHost, { source: memory(), view: v, nouns })
-		expect(screen.getByTestId('new-row')).toHaveTextContent('New note')
+		expect(screen.getByTestId('new-row')).toHaveTextContent('Add note')
 		const vm = component.model()
 		vm.sel.pickRow('r0', 'only')
 		vm.sel.pickRow('r1', 'toggle')

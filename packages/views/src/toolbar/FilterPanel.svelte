@@ -102,7 +102,7 @@
 		{#each vm.view.filters as x (x.id)}
 			{@render item(x, 1)}
 		{:else}
-			<p class="dvp-panel-empty">No filters. Every {vm.words.row} shows.</p>
+			<p class="dvp-panel-empty">No filters</p>
 		{/each}
 		{/if}
 	</div>

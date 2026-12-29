@@ -141,7 +141,7 @@
 				{#snippet preview(l: Layout)}<span class="dv-kind" data-kind={l.id}><ParasolIcon name={l.icon} class="size-6" /></span>{/snippet}
 			</TilePicker>
 		</SettingRow>
-		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph need every row. This list loads its rows as you scroll.</p>{/if}
+		{#if vm.paged && !vm.canGroup}<p class="dv-kinds-note" data-testid="layout-paged-note">Board, gallery, calendar and graph aren’t available for a list that loads as you scroll.</p>{/if}
 		{#if kind === 'table'}
 			<SettingRow size="sm" label="Row height">
 				<PanelPick items={ROW_HEIGHTS} key={(o: Height) => o.value} label={(o: Height) => o.label} selected={(o: Height) => o.value === vm.view.density} onSelect={(o: Height) => (vm.view.density = o.value)} search={false} listLabel="Row height" align="end" name="Row height" value={ROW_HEIGHTS.find((o) => o.value === vm.view.density)?.label ?? 'Compact'} testid="layout-density" itemTestid={(o: Height) => `layout-density-${o.value}`} />

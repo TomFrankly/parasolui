@@ -85,7 +85,7 @@ const ROWS: Row[] = [
 	['Resize columns', 'columns', 'done', 'p2', 2, 1, ['kit'], 'Double-click the edge to reset.'],
 	['Drag columns to reorder them', 'columns', 'done', 'p2', 2, 2, ['kit'], ''],
 	['Freeze columns for sideways scrolling', 'columns', 'done', 'p1', 2, 2, ['sheets', 'kit'], 'Freeze up to any column from its menu.'],
-	['Show and hide properties', 'columns', 'done', 'p1', 2, 1, ['sheets', 'kit', 'sources'], 'One list for every view, dragged to order.'],
+	['Show and hide properties', 'columns', 'done', 'p1', 2, 1, ['sheets', 'kit', 'sources'], 'Drag properties to reorder them.'],
 	['Wrap long text per column', 'columns', 'done', 'p3', 2, 1, ['kit'], ''],
 	['Summary row under each column', 'columns', 'done', 'p2', 3, 2, ['kit'], 'Count, filled, sum, average, earliest…'],
 	['Sort the view', 'rows', 'done', 'p1', 3, 2, ['sheets', 'kit', 'sources'], 'Several sorts, in order.'],

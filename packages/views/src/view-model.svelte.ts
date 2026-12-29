@@ -24,6 +24,8 @@ import { parentId, subitemDisplay } from './core/subitems'
 import { Selection } from './selection.svelte'
 import { boundOn, tracked } from './tracked.svelte'
 import { warnDropped } from './dropped-settings'
+import { isOverdue } from './core/check'
+import { relativeClock } from '@parasolui/ui/value'
 import {
 	newId,
 	hideRows,
@@ -1231,6 +1233,8 @@ export class ViewModel {
 	/** `n` rows in this layout's word: "a card", "3 items". */
 	said = (n: number) => rowsSaid(this.view.kind, n, this.nouns)
 	cell = (row: string, field: string) => this.source.cell(row, field)
+	/** Whether a row's date shows as overdue (Field.highlightOverdue), kept current as the day turns. */
+	overdue = (row: string, f: Field, v: Value): boolean => !!f.highlightOverdue && v != null && isOverdue(this.source, row, f, v, relativeClock.now)
 
 	#saying = false
 	#noteToast: string | null = null

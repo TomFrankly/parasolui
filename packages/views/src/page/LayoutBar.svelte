@@ -81,7 +81,7 @@
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-72">
 			<DropdownMenu.Item onSelect={onreset} data-testid="layout-reset"><ParasolIcon name="lucide:rotate-ccw" />Reset to original layout</DropdownMenu.Item>
-			<p class="dv-lbar-menu-note">Puts every property back in one list and leaves only Content. Nothing changes for anyone until you apply.</p>
+			<p class="dv-lbar-menu-note">Moves all properties back to one list and removes the other tabs. Takes effect when you apply it.</p>
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	<Button variant="outline" size="sm" onclick={oncancel} data-testid="layout-cancel" {@attach shellTooltip({ text: 'Cancel', keys: 'Esc' })}>Cancel</Button>

@@ -167,12 +167,12 @@
 		</Dialog.Header>
 		<Dialog.Body class="dv-quick-props">
 			<DetailFields fields={rowProps} {editing} onedit={(p) => fieldEdit.start(p.field)}>
-				{#snippet value(p)}<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} wrap muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!vm.writes(p.field) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />{/snippet}
+				{#snippet value(p)}<CellValue field={p.field} value={p.data.value} error={p.data.error} kinds={vm.kinds} row={id} overdue={vm.overdue(id, p.field, p.data.value)} wrap muted={p.data.origin === 'formula' && p.field.type === 'text'} ontoggle={!vm.writes(p.field) ? undefined : () => vm.setAll([{ row: id, field: p.field.id }], p.data.value === true ? 'no' : 'yes')} />{/snippet}
 				{#snippet editor(p)}<CellEditor field={p.field} value={p.data.value} kinds={vm.kinds} rows={[id]} wrap create={vm.canAddOption(p.field)} oncommit={(t) => fieldEdit.commit(t)} oncancel={() => fieldEdit.cancel()} onlive={(t) => fieldEdit.live(t)} />{/snippet}
 			</DetailFields>
 			{#if calcProps.length}
 				<DetailFields fields={calcProps} title="Calculated">
-					{#snippet value(p)}<span class="dv-quick-calc" {@attach shellTooltip({ text: p.field.computed ?? '' })}><CellValue field={p.field} value={p.data.value} kinds={vm.kinds} row={id} wrap muted /></span>{/snippet}
+					{#snippet value(p)}<span class="dv-quick-calc" {@attach shellTooltip({ text: p.field.computed ?? '' })}><CellValue field={p.field} value={p.data.value} kinds={vm.kinds} row={id} overdue={vm.overdue(id, p.field, p.data.value)} wrap muted /></span>{/snippet}
 				</DetailFields>
 			{/if}
 			{#if dataProps.length}

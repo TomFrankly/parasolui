@@ -1010,7 +1010,7 @@
 				data-origin={d.origin}
 				data-testid="cell"
 				>{#if look & EDITING}<CellEditor field={c.field} value={d.value} seed={vm.sel.seed} wrap={c.wrap} title={c.field.id === vm.primary?.id} count={vm.editTargets?.length ?? 1} kinds={vm.kinds} rows={vm.editTargets ? [...new Set(vm.editTargets.map((t) => t.row))] : [id]} align={c.end ? 'end' : 'start'} onoptions={vm.canEditOptions(c.field) ? () => vm.editOptions(c.field.id) : undefined} create={vm.canAddOption(c.field)} oncommit={(t, m) => vm.commitEdit(t, m, { row: id, field: c.field.id })} oncancel={(typed) => vm.cancelEdit(typed)} />{/if}<div class="dv-val"
-					>{#if c.field.primary}<RowIcon vm={m} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} {kinds} row={id} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
+					>{#if c.field.primary}<RowIcon vm={m} {id} place="table" />{/if}<CellValue field={c.field} value={d.value} error={d.error} {kinds} row={id} overdue={m.overdue(id, c.field, d.value)} grid wrap={c.wrap} muted={d.origin === 'formula' && c.field.type === 'text' && !c.field.primary} ontoggle={!writable(source, c.field.id) ? undefined : () => vm.setAll([{ row: id, field: c.field.id }], d.value === true ? 'no' : 'yes')} /></div
 				>{#if (c.field.primary && m.canOpen) || (!(look & EDITING) && ((look & FOCUS && copyOn) || over === c.field.id)) || isOverride(d) || source.sync?.cellState(id, c.field.id) || look & FILL}
 					{#if c.field.primary && !(look & EDITING) && vm.canOpen && vm.opens !== 'row'}
 						<Button variant="outline" size="xs" class={['dv-open h-6 gap-1.5 bg-background text-label font-medium text-muted-foreground', openIconOnly ? 'w-6 px-0' : 'px-2']} aria-label={openIconOnly ? 'Open' : undefined} onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()} onclick={() => vm.open(id)} data-testid="open-row" data-search-skip {@attach shellTooltip({ text: openTip(vm.view), keys: '⌘↵' })}><ParasolIcon name="lucide:panel-right-open" class="size-3.5" />{#if !openIconOnly}Open{/if}</Button>
@@ -1168,7 +1168,7 @@
 			{#if vm.source.addRow && !searchMissed(vm)}
 				<!-- A row of the grid of its own, so the button sits in a cell (a grid holds only rows). -->
 				<!-- A button of its own size (its fill on hover, not the row's), its + under the rows' boxes. -->
-				<div class="dv-newline" role="row"><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><Button variant="ghost" size="sm" class="dv-newrow gap-1.5 px-1.5 font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="new-row"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty ? 'Add' : 'New'} {vm.words.row}</Button></span></div></div>
+				<div class="dv-newline" role="row"><div role="gridcell" class="dv-newcell"><span class="dv-sticky dv-newstick" style:left="0px"><Button variant="ghost" size="sm" class="dv-newrow gap-1.5 px-1.5 font-normal text-muted-foreground" onclick={() => vm.addRow()} data-testid="new-row"><ParasolIcon name="lucide:plus" class="size-3.5" />{vm.empty || vm.nouns?.row ? 'Add' : 'New'} {vm.words.row}</Button></span></div></div>
 			{/if}
 
 			<!-- The calculations row is a row of the grid, so its buttons sit in cells a screen reader can reach.

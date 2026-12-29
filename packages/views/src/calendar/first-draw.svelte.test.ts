@@ -95,3 +95,26 @@ for (const titleLines of [2, 'auto'] as const)
 		expect(shown).toBeGreaterThan(5)
 		expect([...slots].filter((el) => !el.querySelector('.dv-cal-measure-text'))).toHaveLength(shown)
 	})
+
+it('leaves out a week’s line of properties when that lets it show more of its events', async () => {
+	vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+		// Room for two events with their properties (42px each), or four without (22px).
+		if (this.classList.contains('dv-cal-week')) return 28 + 4 + 4 * 24
+		return this.classList.contains('dv-cal-probe') ? 42 : 0
+	})
+	const today = todayKey()
+	const fields: Field[] = [...FIELDS, { id: 'note', name: 'Note', type: 'text' }]
+	const source = new MemorySource(fields, [0, 0, 0, 0, 7].map((by, i) => ({ id: `r${i}`, values: { name: `row ${i}`, when: addDays(today, by), note: 'Kept' } })))
+	const view = $state(makeView(source.fields, { kind: 'calendar' }))
+	view.fields = fields.map((f) => ({ id: f.id, hidden: false }))
+	view.calendar = { field: 'when', span: 'month' }
+	render(ViewHost, { source, view })
+	flushSync()
+	await tick()
+	const bars = (day: string) => [...document.querySelectorAll<HTMLElement>(`[data-day="${day}"] .dv-cal-slot`)]
+	expect(bars(today)).toHaveLength(4)
+	expect(document.querySelector('[data-testid="calendar-more"]')).toBeNull()
+	expect(bars(today)[0].querySelector('.dv-cal-props')).toBeNull()
+	// The next week has room for its one, properties and all.
+	expect(bars(addDays(today, 7))[0].querySelector('.dv-cal-props')).not.toBeNull()
+})
