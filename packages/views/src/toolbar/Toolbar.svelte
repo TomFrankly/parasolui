@@ -150,7 +150,7 @@
 	 * a single ticked checkbox) shows no bar: its actions are in its right-click menu and its keys,
 	 * and the bar coming up on every click was noise.
 	 */
-	const bulk = $derived(!!bar && BULK.has(vm.view.kind) && vm.sel.rows.length > 1 && !vm.sel.size)
+	const bulk = $derived(!!bar && vm.selectionBar === 'toolbar' && BULK.has(vm.view.kind) && vm.sel.rows.length > 1 && !vm.sel.size)
 	const panels = $derived(toolbarPanels.current)
 	/** Settles once the settings panel's code is in and it has drawn. */
 	const settingsDrawn = () => toolbarPanels.load().then(() => tick(), () => tick())
@@ -460,7 +460,7 @@
 {/if}
 <!-- The view's sorts and filters as chips, in a row of their own under the bar (it never wraps). -->
 {#if barShows}<FilterChips {vm} {views} {unsaved} />{/if}
-<!-- Only in a table (every other layout acts on selected items from their right-click menu). Outside the toolbar, so the toolbar's own fitting never measures it. -->
+<!-- Only in a table (every other layout acts on selected items from their right-click menu, or from the bar at the view's foot: ViewBody). Outside the toolbar, so the toolbar's own fitting never measures it. -->
 {#if bulk && bar}<BulkBar {vm} toolbar={bar} />{/if}
 
 <style>

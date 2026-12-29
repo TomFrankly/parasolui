@@ -12,6 +12,7 @@
 	import { onMount, tick, untrack, type Component } from 'svelte'
 	import type { PageEditorHandle, SectionStep } from '@parasolui/editor'
 	import {
+		BarButton,
 		CommandPalette,
 		DesktopShell,
 		DockPane,
@@ -19,6 +20,7 @@
 		ListHeader,
 		ListPane,
 		ListRow,
+		BulkActionBar,
 		Sidebar,
 		SidebarItem,
 		SidebarSection,
@@ -505,6 +507,9 @@
 		} else if (e.key === 'ArrowLeft' && !phone && sidebarMode !== 'hidden') {
 			e.preventDefault()
 			folderRow(store.tag ?? store.folder)?.focus()
+		} else if ((e.key === 'Backspace' || e.key === 'Delete') && picked.length) {
+			e.preventDefault()
+			deleteNotes(picked)
 		} else if ((e.key === 'Backspace' || e.key === 'Delete') && note) {
 			e.preventDefault()
 			deleteNote(note.id)
@@ -523,6 +528,18 @@
 		if (!done) return
 		if (phone && screen === 'page') screen = 'notes'
 		toaster.success(`Deleted ${done.note.title || 'Untitled'}`, { action: { label: 'Undo', undo: true, onClick: done.undo } })
+	}
+	/** The notes selected together in the list: ⇧-click, ⌥-click (⌘-click opens a tab), ⇧↓ or ⌘A. */
+	let picked = $state<string[]>([])
+	function deleteNotes(ids: string[]) {
+		const done = store.deleteNotes(ids)
+		toaster.success(`Deleted ${done.count} notes`, { action: { label: 'Undo', undo: true, onClick: done.undo } })
+		void tick().then(() => noteList?.focus())
+	}
+	function moveNotes(ids: string[], to: Folder) {
+		const done = store.moveNotes(ids, to.id)
+		toaster.success(`Moved ${done.count === 1 ? '1 note' : `${done.count} notes`} to ${nameOf(to)}`, { action: { label: 'Undo', undo: true, onClick: done.undo } })
+		void tick().then(() => noteList?.focus())
 	}
 	function moveNote(id: string, to: Folder) {
 		store.moveNote(id, to.id)
@@ -980,6 +997,13 @@
 	<DropdownMenu.Item onSelect={() => deleteNote(n.id)}><ParasolIcon name="lucide:trash-2" />Delete</DropdownMenu.Item>
 {/snippet}
 
+<!-- The folders several notes can move to: all of them, less the one they're all in. -->
+{#snippet moveManyItems(ids: string[])}
+	{#each allFolders.filter((f) => !ids.every((id) => store.notes.find((n) => n.id === id)?.folder === f.id)) as f (f.id)}
+		<DropdownMenu.Item onSelect={() => moveNotes(ids, f)}><Icon value={tiledIcon(f)} /><DropdownMenu.ItemText text={nameOf(f)} /></DropdownMenu.Item>
+	{/each}
+{/snippet}
+
 {#snippet notesPane()}
 	<section class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Notes">
 		<ListHeader title={tag ? tag.label : folder?.name || 'Notes'} count={tag || folder ? String(notes.length) : undefined} sidebarToggle={phone}>
@@ -1007,7 +1031,7 @@
 			{@const target = store.notes.find((n) => n.id === noteMenuFor)}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div class="flex min-h-0 flex-1 flex-col" onkeydowncapture={enterKey} onkeydown={noteKeys}>
-					<ListPane bind:this={noteList} items={notes} key={(n) => n.id} bind:selected={() => store.note, (id) => (store.note = id)} label="Notes" rowHeight="5rem" autoSelect={!phone && tabs.tabs.length > 0} onopen={() => openNote()}>
+					<ListPane bind:this={noteList} items={notes} key={(n) => n.id} bind:selected={() => store.note, (id) => (store.note = id)} multiple={!phone} bind:picked label="Notes" rowHeight="5rem" autoSelect={!phone && tabs.tabs.length > 0} onopen={() => openNote()}>
 						{#snippet row(n)}
 							<ContextMenu.Trigger value={n.id}>
 								{#snippet child({ props })}
@@ -1040,9 +1064,29 @@
 					</ListPane>
 				</div>
 				<ContextMenu.Content class="min-w-40">
-					{#if target}{@render noteMenuItems(target)}{/if}
+					{#if target && picked.includes(target.id)}
+						{@const ids = picked}
+						<DropdownMenu.Sub>
+							<DropdownMenu.SubTrigger disabled={store.folders.length < 2}><ParasolIcon name="lucide:folder-input" />Move to</DropdownMenu.SubTrigger>
+							<DropdownMenu.SubContent class="min-w-40">{@render moveManyItems(ids)}</DropdownMenu.SubContent>
+						</DropdownMenu.Sub>
+						<DropdownMenu.Item onSelect={() => deleteNotes(ids)} data-testid="notes-menu-delete-many"><ParasolIcon name="lucide:trash-2" />Delete {ids.length} notes</DropdownMenu.Item>
+					{:else if target}{@render noteMenuItems(target)}{/if}
 				</ContextMenu.Content>
 		</ContextMenu.Root>
+		{#if picked.length > 1}
+			<BulkActionBar count={picked.length} all={notes.length} label="Selected notes" selectAllTip="Select every note in this list" onclear={() => ((picked = []), noteList?.focus())} onselectall={() => (noteList?.selectAll(), noteList?.focus())} testid="notes-selection">
+				{#snippet actions()}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}<BarButton {...props} icon="lucide:folder-input" label="Move to" disabled={store.folders.length < 2} data-testid="notes-selection-move" />{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="min-w-40">{@render moveManyItems(picked)}</DropdownMenu.Content>
+					</DropdownMenu.Root>
+					<BarButton icon="lucide:trash-2" label="Delete {picked.length} notes" short="Delete" keys="⌫" onclick={() => deleteNotes(picked)} data-testid="notes-selection-delete" />
+				{/snippet}
+			</BulkActionBar>
+		{/if}
 		<!-- A row's Tags placeholder opens the views' chip picker under it. -->
 		<Popover.Root bind:open={() => !!tagsFor, (v) => !v && (tagsFor = null)}>
 			<Popover.Content customAnchor={tagsAt} side="bottom" align="start" class="w-64 p-0" aria-label="Tags" data-testid="notes-tags-picker">

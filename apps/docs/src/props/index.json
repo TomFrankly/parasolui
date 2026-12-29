@@ -181,6 +181,7 @@
 	"@parasolui/ui/desktop": {
 		"BarButton": "ui/desktop/BarButton.json",
 		"Breadcrumbs": "ui/desktop/Breadcrumbs.json",
+		"BulkActionBar": "ui/desktop/BulkActionBar.json",
 		"CommandPalette": "ui/desktop/CommandPalette.json",
 		"DataTable": "ui/desktop/DataTable.json",
 		"DesktopShell": "ui/desktop/DesktopShell.json",

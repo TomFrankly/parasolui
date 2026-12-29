@@ -1,0 +1,87 @@
+{
+	"file": "packages/ui/src/desktop/BulkActionBar.svelte",
+	"names": [
+		{
+			"entry": "@parasolui/ui/desktop",
+			"name": "BulkActionBar"
+		}
+	],
+	"props": [
+		{
+			"name": "count",
+			"kind": "prop",
+			"type": "number",
+			"required": true,
+			"description": "How many are selected."
+		},
+		{
+			"name": "all",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"description": "How many there are to select. Select all shows while `count` is less."
+		},
+		{
+			"name": "label",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Selected items'",
+			"description": "Names the bar for a screen reader (\"Selected notes\")."
+		},
+		{
+			"name": "selectAllTip",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'Select all'",
+			"description": "Select all's tooltip (\"Select every note in this folder\")."
+		},
+		{
+			"name": "selectAllKeys",
+			"kind": "prop",
+			"type": "string | null",
+			"required": false,
+			"default": "formatKey('Mod+A', isMacOs(kitHost().os?.()))",
+			"description": "Select all's shortcut, in its tooltip. Default: ⌘A; null where the list doesn't have it."
+		},
+		{
+			"name": "onclear",
+			"kind": "event",
+			"type": "() => void",
+			"required": true,
+			"description": "Clear selection was pressed."
+		},
+		{
+			"name": "onselectall",
+			"kind": "event",
+			"type": "() => void",
+			"required": false,
+			"description": "Select all was pressed. Without it there's no such button."
+		},
+		{
+			"name": "actions",
+			"kind": "snippet",
+			"type": "Snippet<[number]>",
+			"required": false,
+			"description": "What can be done to the selected rows, at the bar's end; gets the bar's step (0 with labels, 1 icons only, then your own `steps`)."
+		},
+		{
+			"name": "steps",
+			"kind": "prop",
+			"type": "number",
+			"required": false,
+			"default": "1",
+			"description": "The bar's last step: 1 (icons only), or more for smaller forms of your own (buttons left out)."
+		},
+		{
+			"name": "testid",
+			"kind": "prop",
+			"type": "string",
+			"required": false,
+			"default": "'selection'",
+			"description": "The test id the bar's parts start with. Default: 'selection' (`selection-bar`, `selection-count`, `selection-clear`, `selection-all`)."
+		}
+	],
+	"extends": []
+}

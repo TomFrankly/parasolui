@@ -1262,6 +1262,7 @@ Anything else in the package is private and can move.
 - `BAR_STEPS`
 - `BarButton`
 - `Breadcrumbs`
+- `BulkActionBar`
 - `CommandPalette`
 - `type Crumb`
 - `DataTable`

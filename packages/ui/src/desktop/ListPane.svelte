@@ -21,6 +21,13 @@
   leaves the list (an archive action with the key E, say) the row after it is selected, not the
   first, so the next one is ready.
 
+  `multiple` (off by default) lets several rows be selected, for actions on all of them (delete, move):
+  ⇧-click takes in every row up to the one clicked, ⌘-click (Ctrl on Windows, or ⌥) adds or takes off
+  one, ⇧↑ ⇧↓ grow the selection, ⌘A takes every row and Esc lets go. Their keys are `picked`, empty
+  while there's only the one `selected` row, which stays as it was (the open item). While rows are
+  picked, `actions` and ↵ don't run from the keys: an app's own Delete reads `picked`. Draw a
+  BulkActionBar under the list for them.
+
   `heading` splits the list into sections, as Mail's and Notes' lists do (Pinned, Today, Attachments):
   give it an item's heading text, and that item is drawn as a heading row, `headingHeight` tall, in
   place of a row. A heading is not an option: the keys and `autoSelect` skip it, a click does
@@ -59,6 +66,8 @@
 		key,
 		row,
 		selected = $bindable(null),
+		multiple = false,
+		picked = $bindable([]),
 		rowHeight = '3.5rem',
 		label,
 		listId = `parasol-list-${Math.random().toString(36).slice(2, 8)}`,
@@ -83,6 +92,10 @@
 		row: Snippet<[T, { selected: boolean; index: number }]>
 		/** The selected row's key, or null. Bindable. */
 		selected?: string | null
+		/** Several rows can be selected: ⇧-click, ⌘-click, ⇧↑ ⇧↓ and ⌘A. Off by default. */
+		multiple?: boolean
+		/** With `multiple`: the keys of the selected rows, in the list's order, when there are two or more; else empty. Bindable. */
+		picked?: string[]
 		/** Every row's height, a CSS length (default 3.5rem: a thumbnail and two lines). */
 		rowHeight?: string
 		/** The listbox's accessible name. */
@@ -194,6 +207,86 @@
 		if (top !== null) scroller.scrollTop = scrollTop = top
 	}
 
+	/** The rows picked together (`multiple`), and the one the keys are on among them. */
+	const picks = $derived(new Set(multiple ? picked : []))
+	let lead = $state<string | null>(null)
+	/** Where ⇧ picks from: the row last clicked or ⌘-clicked. */
+	let from: string | null = null
+	const indexOf = (k: string | null) => (k === null ? -1 : items.findIndex((item) => key(item) === k))
+	const cursor = $derived(picks.size ? indexOf(lead) : index)
+
+	/** Picks these rows. One row, or none, is no group: it's the selected row again. */
+	function setPicked(keys: Set<string>, at: string | null) {
+		if (keys.size > 1) {
+			picked = items.flatMap((item, i) => (placeOf(i) >= 0 && keys.has(key(item)) ? [key(item)] : []))
+			lead = at !== null && keys.has(at) ? at : picked[picked.length - 1]
+			return
+		}
+		unpick()
+		const [one] = keys
+		if (one !== undefined && one !== selected) selected = clicked = one
+	}
+	function unpick() {
+		if (picked.length) picked = []
+		lead = from = null
+	}
+	/** ⌘-click: adds a row, or takes it off. The first one joins the selected row. */
+	function toggle(k: string) {
+		const keys = new Set(picks.size ? picks : index >= 0 ? [selected!] : [])
+		if (!keys.delete(k)) keys.add(k)
+		from = k
+		setPicked(keys, k)
+	}
+	/** ⇧-click and ⇧↓: every row from where the picking started to this one. */
+	function extend(k: string) {
+		const start = indexOf(from) >= 0 ? from : index >= 0 ? selected : k
+		const [a, b] = [indexOf(start), indexOf(k)].sort((x, y) => x - y)
+		setPicked(new Set(items.slice(a, b + 1).flatMap((item, i) => (placeOf(a + i) >= 0 ? [key(item)] : []))), k)
+		from = start
+	}
+	/** Selects every row (`multiple`): for a BulkActionBar's Select all. */
+	export function selectAll() {
+		if (!multiple) return
+		setPicked(new Set(items.flatMap((item, i) => (placeOf(i) >= 0 ? [key(item)] : []))), lead ?? selected)
+	}
+	/** The keys that pick several rows; true when it took one. In a search field they stay the text's. */
+	function pickKeys(event: KeyboardEvent): boolean {
+		if (!multiple || event.altKey || inField(event.target)) return false
+		if (event.key === 'Escape' && picks.size) unpick()
+		else if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'a') selectAll()
+		else if (event.shiftKey && !event.metaKey && !event.ctrlKey) {
+			const move = listKeyMove(event, { homeEnd: true })
+			if (move === null) return false
+			const to = optionAt(moveIndex(placeOf(cursor), move, optionCount, { loop: false, pageSize: pageRows(viewport, probe) }))
+			extend(key(items[to]))
+			scrollTo(to)
+		} else return false
+		event.preventDefault()
+		event.stopPropagation()
+		return true
+	}
+	// Another item opened from elsewhere (a tab, a link), or picked rows gone from the list: they're let go.
+	let wasSelected = untrack(() => selected)
+	$effect(() => {
+		if (selected === wasSelected) return
+		wasSelected = selected
+		untrack(unpick)
+	})
+	$effect(() => {
+		if (!picks.size) return
+		const here = new Set(items.map(key))
+		if (picked.some((k) => !here.has(k))) untrack(() => setPicked(new Set(picked.filter((k) => here.has(k))), lead))
+	})
+	// A BulkActionBar coming up under the list takes room from it: the row just picked stays in view.
+	let wasViewport = 0
+	$effect(() => {
+		const before = wasViewport
+		wasViewport = viewport
+		if (!picks.size || cursor < 0 || viewport >= before) return
+		const bottom = edge + (tops ? tops[cursor + 1] : (cursor + 1) * probe) - untrack(() => scrollTop)
+		if (bottom <= before && bottom > viewport) scrollTo(cursor)
+	})
+
 	/** Selects the row at `i`, if there is one: rows can be taken out in place with nothing to say so, which leaves the counts here behind. */
 	function choose(i: number): boolean {
 		if (!(i >= 0 && i < items.length)) return false
@@ -211,7 +304,8 @@
 	 */
 	export function keydown(event: KeyboardEvent, { homeEnd = false }: { homeEnd?: boolean } = {}): boolean {
 		if (loading || !optionCount) return false
-		const row: T | undefined = items[index]
+		if (pickKeys(event)) return true
+		const row: T | undefined = picks.size ? undefined : items[index]
 		const action = actions && row !== undefined ? rowActionForKey(actions(row), event) : undefined
 		if (action) {
 			event.preventDefault()
@@ -226,7 +320,9 @@
 		const move = listKeyMove(event, { homeEnd }) ?? (triage ? triageMove(event) : null)
 		if (move === null) return false
 		event.preventDefault()
-		pick(optionAt(moveIndex(placeOf(index), move, optionCount, { loop: false, pageSize: pageRows(viewport, probe) })))
+		const at = placeOf(cursor)
+		unpick()
+		pick(optionAt(moveIndex(at, move, optionCount, { loop: false, pageSize: pageRows(viewport, probe) })))
 		return true
 	}
 
@@ -275,6 +371,7 @@
 	})
 
 	function click(k: string, item: T) {
+		unpick()
 		clicked = k
 		selected = k
 		onopen?.(item, 'click')
@@ -283,7 +380,11 @@
 	function press(e: MouseEvent, k: string, item: T, rowActions: RowAction[]) {
 		const id = (e.target as Element | null)?.closest<HTMLElement>('.parasol-list-row-action')?.dataset.action
 		const a = id ? rowActions.find((x) => x.id === id) : undefined
-		if (!a) return click(k, item)
+		if (!a) {
+			if (multiple && e.shiftKey) return extend(k)
+			if (multiple && (e.metaKey || e.ctrlKey || e.altKey)) return toggle(k)
+			return click(k, item)
+		}
 		e.stopPropagation()
 		a.run()
 	}
@@ -318,7 +419,9 @@
 		id={listId}
 		aria-label={label}
 		tabindex="0"
-		aria-activedescendant={index >= 0 ? `${listId}-option-${index}` : undefined}
+		aria-multiselectable={multiple || undefined}
+		aria-activedescendant={cursor >= 0 ? `${listId}-option-${cursor}` : undefined}
+		class:multiple
 		bind:this={scroller}
 		bind:clientHeight={viewport}
 		onscroll={() => (scrollTop = scroller!.scrollTop)}
@@ -338,6 +441,7 @@
 					{@const i = win.start + j}
 					{@const k = shownKeys[j]}
 					{@const head = heads ? heads[i] : null}
+					{@const on = picks.size ? picks.has(k) : k === selected}
 					{@const rowActions = head === null ? (actions?.(item) ?? []) : []}
 					{@const keyed = rowActions.filter((a) => a.keys)}
 					<!-- One element per item, a heading or a row, so a window swapped in after a jump inserts one node an item. -->
@@ -347,9 +451,10 @@
 					<div
 						class={head === null ? 'parasol-list-row' : 'parasol-list-heading'}
 						style:height="{head === null ? probe : headProbe}px"
-						{...head === null ? optionProps(listId, i, { selected: k === selected, setsize: optionCount, posinset: placeOf(i) + 1 }) : { 'aria-hidden': 'true', 'data-testid': 'list-heading' }}
+						{...head === null ? optionProps(listId, i, { selected: on, setsize: optionCount, posinset: placeOf(i) + 1 }) : { 'aria-hidden': 'true', 'data-testid': 'list-heading' }}
 						data-highlight={undefined}
-						data-selected={(head === null && k === selected) || undefined}
+						data-selected={(head === null && on) || undefined}
+						data-cursor={(picks.size && k === lead) || undefined}
 						aria-keyshortcuts={keyed.length ? keyed.map((a) => a.keys).join(' ') : undefined}
 						aria-describedby={head === null ? [under && under[i] >= 0 ? `${listId}-heading-${under[i]}` : '', keyed.length ? `${listId}-actions-${i}` : ''].filter(Boolean).join(' ') || undefined : undefined}
 						onclick={head === null ? (e) => press(e, k, item, rowActions) : undefined}
@@ -357,7 +462,7 @@
 						{#if head !== null}
 							<span class="parasol-list-heading-text">{head}</span>
 						{:else}
-							{@render row(item, { selected: k === selected, index: i })}
+							{@render row(item, { selected: on, index: i })}
 							{#if keyed.length}<span id="{listId}-actions-{i}" hidden>{rowActionsDescription(rowActions, keyText)}</span>{/if}
 							{#if rowActions.length}
 								<!-- For the pointer only: the keys run them, and the row describes them (row-actions.ts). A click on one is the row's (press). -->
@@ -427,6 +532,11 @@
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 		outline-offset: var(--parasol-focus-ring-offset-inset);
 	}
+	/* ⇧-click picks rows: the browser would select the text between them. */
+	.parasol-list.multiple {
+		-webkit-user-select: none;
+		user-select: none;
+	}
 	.parasol-list-track {
 		position: relative;
 	}
@@ -449,6 +559,15 @@
 			background: var(--parasol-tint-active);
 			color: var(--foreground-strong);
 		}
+	}
+	/* Rows picked one after another are one block, with no notches between them. */
+	.parasol-list-row[data-selected] + .parasol-list-row[data-selected] {
+		border-start-start-radius: 0;
+		border-start-end-radius: 0;
+	}
+	.parasol-list-row[data-selected]:has(+ .parasol-list-row[data-selected]) {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
 	}
 	/* A section's heading: the sidebar label's look, its text on the rows' inset, sitting on the rows below it. */
 	.parasol-list-heading {
@@ -492,7 +611,9 @@
 			color: var(--foreground-strong);
 		}
 	}
-	.parasol-list:focus-visible .parasol-list-row[data-selected] {
+	/* On the one row the keys are on, when several are picked. */
+	.parasol-list:focus-visible:not(:has([data-cursor])) .parasol-list-row[data-selected],
+	.parasol-list:focus-visible .parasol-list-row[data-cursor] {
 		outline: var(--parasol-focus-ring-width) solid var(--parasol-focus-ring-color);
 		outline-offset: var(--parasol-focus-ring-offset-inset);
 	}

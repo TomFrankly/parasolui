@@ -75,6 +75,9 @@
     in the view and in the open row's page alike; then it moves or leaves as the view says.
   - `viewSettings` (on by default): the toolbar's Settings, Filter and Sort. Off for an app that
     bakes the view's layout, properties, filters and sorts in (view.list, view.fields, …).
+  - `selectionBar="foot"`: two or more selected rows bring up a bar at the view's foot, under the
+    rows, in every layout (the default is a table's bar over its toolbar, and none elsewhere).
+    `selectionActions` puts the app's own buttons in it (Close, Assign to me).
   - Its methods (bind:this): `focus()` to put focus in the view, `focusSearch()` for an app's `/`,
     `step(±1)` and `canStep(±1)` for the page's previous and next, `close()`, and `selection()`.
   - The app's actions on what's selected: `selection()` gives the selected rows in the view's order
@@ -392,6 +395,8 @@
 		triage = false,
 		holdRows = false,
 		viewSettings = true,
+		selectionBar = 'toolbar',
+		selectionActions,
 		filterBar = true,
 		settingsDocked = true,
 		scopeChip,
@@ -502,6 +507,10 @@
 		holdRows?: boolean
 		/** The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay. */
 		viewSettings?: boolean
+		/** Where the bar for two or more selected rows shows ("3 selected", Clear selection, Select all, a button per property, Delete, ⋯). `'toolbar'` (the default): over a table's toolbar, and no bar in the other layouts, whose right-click menu has the same actions. `'foot'`: at the view's foot in every layout, under the rows and never over them (an inbox, a list pane). The right-click menu works the same either way. */
+		selectionBar?: 'toolbar' | 'foot'
+		/** The app's own buttons in `selectionBar="foot"`'s bar, before the properties': a BarButton each (its label shows while the bar has room, then its icon), for the selected rows it gets. In a narrow pane the property buttons go first to make room. */
+		selectionActions?: Snippet<[string[]]>
 		/** Shows the filter bar under the toolbar while the view has rules (on by default). Off for a view embedded in a page (Notion's linked views): the Filter button's count and panel show them. */
 		filterBar?: boolean
 		/** The view's settings panel docks beside the layout while it's open (on by default). Off when the host shows `vm.settings` elsewhere (a page tab's popover in Customize layout). */
@@ -746,6 +755,8 @@
 	})
 	$effect(() => {
 		vm.viewSettings = viewSettings
+		vm.selectionBar = selectionBar
+		vm.selectionActions = selectionActions ?? null
 	})
 	$effect(() => {
 		vm.filterBar = filterBar

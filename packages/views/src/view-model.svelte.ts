@@ -703,6 +703,10 @@ export class ViewModel {
 	 * code and doesn't let people change it; the view's search, ⋯ and New stay.
 	 */
 	viewSettings = $state(true)
+	/** ViewHost's `selectionBar`: where the bar for two or more selected rows shows. 'toolbar': over a table's toolbar, and none in other layouts. 'foot': under the rows, in every layout. */
+	selectionBar = $state<'toolbar' | 'foot'>('toolbar')
+	/** ViewHost's `selectionActions`: the app's own buttons in the bar at the view's foot, for the rows it gets. */
+	selectionActions = $state.raw<Snippet<[string[]]> | null>(null)
 	/** Focus is in a field of the open row's page (its title, a property's editor, its text), or a menu opened from one: set by watchPageEdits. */
 	pageEditing = $state(false)
 	/**

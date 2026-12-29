@@ -3,23 +3,26 @@
   shown property that can be set (as many as fit), then Delete and ⋯ (the rows' own menu, Edit
   property first). A property's button opens its editor (BulkEditor, which the layout draws) and
   what's picked goes into every selected row. "Select all N" takes in every row the view shows,
-  as Gmail and Notion offer once some are picked. Only in a table: the toolbar
-  draws it (beside itself, placed over it), so every host that places a toolbar has it. Every other
-  layout (list, gallery, board, calendar, graph) shows no bar: the selected items' right-click menu
+  as Gmail and Notion offer once some are picked. The toolbar draws it for a table (beside itself,
+  placed over it), so every host that places a toolbar has it. Every other layout (list, gallery,
+  board, calendar, graph) shows no bar unless the app asks: the selected items' right-click menu
   (RowActions) has the same actions, Edit property for the property buttons and Select all N.
+
+  `foot` is the bar an app asks for (ViewHost's `selectionBar="foot"`): the kit's BulkActionBar at the
+  view's foot, in every layout, taking its room from the rows instead of floating over them.
 -->
 <script lang="ts">
 	import * as DropdownMenu from '@parasolui/ui/dropdown-menu'
 	import { ParasolIcon } from '@parasolui/ui/icon'
 	import { Button } from '@parasolui/ui/button'
-	import { shellTooltip } from '@parasolui/ui/desktop'
+	import { BulkActionBar, shellTooltip } from '@parasolui/ui/desktop'
 	import { fitBar } from '@parasolui/ui/toolbar'
 	import type { ViewModel } from '../view-model.svelte'
 	import RowActions from './RowActions.svelte'
 	import { quiet, quietIcon } from './button-looks'
 	import { pickedInOrder } from './items'
 
-	let { vm, toolbar }: { vm: ViewModel; toolbar?: HTMLElement } = $props()
+	let { vm, toolbar, foot = false }: { vm: ViewModel; toolbar?: HTMLElement; foot?: boolean } = $props()
 
 	const rows = $derived(pickedInOrder(vm))
 	/** The bar's own buttons: the shown properties, leaving out the name (one name for many rows is rarely meant; Edit property has it). */
@@ -115,6 +118,37 @@
 	}
 </script>
 
+<!-- Delete, then ⋯ with the rows' own menu: the same in both places. -->
+{#snippet rowActions()}
+	{#if vm.canRemove}
+		<Button variant="ghost" size="icon-sm" class={foot ? undefined : quietIcon} aria-label={vm.deleteWords?.label ?? `Delete ${rows.length === 1 ? noun : `${rows.length} ${vm.words.items}`}`} disabledReason={partialReason} onclick={() => vm.removeRows(rows)} data-testid="bulk-delete" {@attach shellTooltip({ text: vm.deleteWords?.label ?? (rows.length === 1 ? `Delete ${noun}` : `Delete ${rows.length} ${vm.words.items}`), keys: '⌫' })}><ParasolIcon name="lucide:trash-2" class="size-4" /></Button>
+	{/if}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} variant="ghost" size="icon-sm" class={foot ? undefined : quietIcon} aria-label="More actions" data-testid="bulk-more" {@attach shellTooltip({ text: 'More actions', keys: '⌘/' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="start" class="min-w-56" data-testid="bulk-menu">
+			{#if rows[0]}<RowActions {vm} row={rows[0]} />{/if}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
+{#if foot}
+	<!-- At the view's foot: labels, then icons alone, then fewer property buttons (⋯ › Edit property has them all). -->
+	<BulkActionBar {count} {all} label="Selected {vm.words.items}" selectAllTip="Select every {noun} in this view" selectAllKeys={vm.layout === 'table' ? null : undefined} onclear={() => (vm.sel.clear(), vm.refocus())} onselectall={() => (vm.sel.selectAllRows(), vm.refocus())} steps={1 + buttons.length} testid="bulk">
+		{#snippet actions(at)}
+			{#if vm.selectionActions && !partial}{@render vm.selectionActions(rows)}{/if}
+			{#each buttons.slice(0, buttons.length - Math.max(0, at - 1)) as f (f.id)}
+				<Button variant="ghost" size={at ? 'icon-sm' : 'sm'} class="gap-1.5 px-2 font-normal" aria-label={at ? `Set ${f.name}` : undefined} aria-haspopup="dialog" aria-expanded={vm.setting?.field === f.id} disabledReason={partialReason} onclick={(e) => vm.setProperty(f.id, rows, (e.currentTarget as HTMLElement).getBoundingClientRect())} data-testid="bulk-field-{f.id}" {@attach shellTooltip({ text: `Set ${f.name} in ${where}` })}>
+					<ParasolIcon name={vm.icon(f)} class="size-4" />{#if !at}<span class="dv-bulk-name">{f.name}</span>{/if}
+				</Button>
+			{/each}
+			{@render rowActions()}
+		{/snippet}
+	</BulkActionBar>
+{:else}
 <!-- The room spans the toolbar after its layout switch; the pill inside is the bar's natural width, which fitBar measures against it. -->
 <div class="dv-bulk-room" data-step={step} {@attach place} {@attach fitBar({ steps: buttons.length, step: () => step, set: (n) => (step = n) })}>
 	<div class="dv-bulk" role="toolbar" aria-label="Selected {vm.words.items}" data-testid="bulk-bar">
@@ -130,21 +164,10 @@
 			</Button>
 		{/each}
 		<span class="dv-bulk-rule" aria-hidden="true"></span>
-		{#if vm.canRemove}
-			<Button variant="ghost" size="icon-sm" class={quietIcon} aria-label={vm.deleteWords?.label ?? `Delete ${rows.length === 1 ? noun : `${rows.length} ${vm.words.items}`}`} disabledReason={partialReason} onclick={() => vm.removeRows(rows)} data-testid="bulk-delete" {@attach shellTooltip({ text: vm.deleteWords?.label ?? (rows.length === 1 ? `Delete ${noun}` : `Delete ${rows.length} ${vm.words.items}`), keys: '⌫' })}><ParasolIcon name="lucide:trash-2" class="size-4" /></Button>
-		{/if}
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="ghost" size="icon-sm" class={quietIcon} aria-label="More actions" data-testid="bulk-more" {@attach shellTooltip({ text: 'More actions', keys: '⌘/' })}><ParasolIcon name="lucide:ellipsis" class="size-4" /></Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="min-w-56" data-testid="bulk-menu">
-				{#if rows[0]}<RowActions {vm} row={rows[0]} />{/if}
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
+		{@render rowActions()}
 	</div>
 </div>
+{/if}
 
 <style>
 	/*

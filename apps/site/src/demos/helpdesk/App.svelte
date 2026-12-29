@@ -11,13 +11,14 @@
 <script lang="ts">
 	import { tick } from 'svelte'
 	import { ViewHost, type SavedViews } from '@parasolui/views'
-	import { CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
+	import { orderAt } from '@parasolui/views/core'
+	import { BarButton, CommandPalette, DesktopShell, Sidebar, SidebarItem, SidebarSection } from '@parasolui/ui/desktop'
 	import { ActionRegistry, formatKey, hostPlatform } from '@parasolui/ui/actions'
 	import { Toaster, createToaster } from '@parasolui/ui/toast'
 	import { BREAKPOINTS } from '@parasolui/ui/viewport'
 	import type { IconName } from '@parasolui/ui/icon'
 	import Conversation from './Conversation.svelte'
-	import { VIEWS, countOf, firstOf, source } from './desk.svelte'
+	import { ME, VIEWS, countOf, firstOf, source } from './desk.svelte'
 	import { helpDeskCommands } from './commands.svelte'
 	import { demoKeys } from '../shared/demo-keys'
 	import { paletteHue } from '../shared/palette-hues'
@@ -60,6 +61,28 @@
 		if (narrow) pushed = true
 		await tick()
 		host?.focus()
+	}
+
+	/** Sets one property of every selected conversation, as one step to undo. When that takes the open one out of the view, the next still in it opens. */
+	async function setAll(rows: string[], field: string, value: string, label: string, done: string, after = '') {
+		const vm = host?.model()
+		const before = rows.map((row) => ({ row, field, value: source.cell(row, field).value }))
+		const at = vm && opened ? vm.position(opened) : -1
+		const was = opened
+		source.write(rows.map((row) => ({ row, field, value })), label)
+		vm?.sel.clear()
+		await tick()
+		if (vm && was && at >= 0 && vm.position(was) < 0) {
+			const next = orderAt(vm.order, Math.min(at, vm.order.length - 1))
+			if (next && !narrow) vm.open(next, 'side')
+			else vm.close()
+		}
+		host?.focus()
+		toaster.show({
+			status: 'success',
+			title: `${done} ${rows.length} conversations${after}`,
+			action: { label: 'Undo', undo: true, onClick: () => source.write(before, `Undo ${label}`) },
+		})
 	}
 
 	let palette = $state(false)
@@ -143,6 +166,8 @@
 			tabs={false}
 			searchPlaceholder="Find tickets"
 			toolbar="compact"
+			selectionBar="foot"
+			nouns={{ row: ['conversation', 'conversations'], property: ['property', 'properties'] }}
 			history="none"
 			paneId=""
 			strayKeys={false}
@@ -150,6 +175,14 @@
 			viewMin={280}
 			pageWidth={{ default: Math.max(360, width - SIDEBAR - LIST), min: 360, max: 4000 }}
 			{toaster}>
+			{#snippet selectionActions(rows)}
+				{#if rows.some((id) => source.cell(id, 'status').value !== 'closed')}
+					<BarButton icon="lucide:circle-check" label="Close conversations" short="Close" onclick={() => setAll(rows, 'status', 'closed', 'Close conversations', 'Closed')} data-testid="hd-close-many" />
+				{:else}
+					<BarButton icon="lucide:rotate-ccw" label="Reopen conversations" short="Reopen" onclick={() => setAll(rows, 'status', 'open', 'Reopen conversations', 'Reopened')} data-testid="hd-reopen-many" />
+				{/if}
+				<BarButton icon="lucide:circle-user" label="Assign to me" short="Assign" onclick={() => setAll(rows, 'assignee', ME, 'Assign to me', 'Assigned', ' to you')} data-testid="hd-assign-many" />
+			{/snippet}
 			{#snippet lead()}
 				<h2 class="hd-title text-foreground-strong truncate font-semibold">{view.name}</h2>
 			{/snippet}

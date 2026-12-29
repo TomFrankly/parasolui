@@ -17,6 +17,9 @@ opens a command bar with every command, every folder and every note. Its content
 - **Tabs.** A click on a note opens it in the open tab; Open in New Tab (the note's right-click
   menu, ⌘K), ⌘-click or a middle-click opens another. The tab bar shows from two tabs on. Closing
   the last tab leaves no note open.
+- **Several notes at once.** ⇧-click takes in the notes between, ⌥-click adds or takes off one (⌘-click
+  opens a tab), ⇧↑ ⇧↓ and ⌘A work from the keys. A bar at the foot of the notes column then moves or
+  deletes them all, as does the right-click menu; Undo puts them back.
 - **The left panes**, in three layouts (Ulysses'): the sidebar open, the notes list and the note;
   the sidebar as a rail of folder icons (each named in its tooltip, a folder with subfolders opening
   a menu of them); or the note alone. The sidebar's own button switches it between open and the

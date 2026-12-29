@@ -191,6 +191,21 @@
 			"description": "The toolbar offers the view's settings: Settings (Layout, Properties, Group), Filter and Sort (on by default). Off for an app that sets the view up in code and doesn't let people change it; search, ⋯ and New stay."
 		},
 		{
+			"name": "selectionBar",
+			"kind": "prop",
+			"type": "'toolbar' | 'foot'",
+			"required": false,
+			"default": "'toolbar'",
+			"description": "Where the bar for two or more selected rows shows (\"3 selected\", Clear selection, Select all, a button per property, Delete, ⋯). `'toolbar'` (the default): over a table's toolbar, and no bar in the other layouts, whose right-click menu has the same actions. `'foot'`: at the view's foot in every layout, under the rows and never over them (an inbox, a list pane). The right-click menu works the same either way."
+		},
+		{
+			"name": "selectionActions",
+			"kind": "snippet",
+			"type": "Snippet<[string[]]>",
+			"required": false,
+			"description": "The app's own buttons in `selectionBar=\"foot\"`'s bar, before the properties': a BarButton each (its label shows while the bar has room, then its icon), for the selected rows it gets. In a narrow pane the property buttons go first to make room."
+		},
+		{
 			"name": "filterBar",
 			"kind": "prop",
 			"type": "boolean",

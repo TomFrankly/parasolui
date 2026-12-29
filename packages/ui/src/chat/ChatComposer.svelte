@@ -672,7 +672,8 @@
 		flex: 1;
 		min-width: 0;
 		/* One line stands in the middle of the buttons beside it: 28px, or a finger's 44. */
-		padding: max(4px, calc((var(--parasol-finger, 0px) - 1.45em) / 2)) 0;
+		--chat-field-pad: max(4px, calc((var(--parasol-finger, 0px) - 1.45em) / 2));
+		padding: var(--chat-field-pad) 0;
 		border: 0;
 		background: transparent;
 		resize: none;
@@ -688,6 +689,8 @@
 	.chat-field-text[data-full] {
 		overflow-y: auto;
 		overscroll-behavior-y: none;
+		/* The padding scrolls with the text: the line past either end showed a sliver of itself in it. */
+		clip-path: inset(var(--chat-field-pad) 0);
 	}
 	/* On its way: quieter, and not to be edited until it's accepted. */
 	.chat-field-text[aria-busy='true'] {

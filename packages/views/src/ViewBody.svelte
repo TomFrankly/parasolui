@@ -10,12 +10,13 @@
   toolbar's start, `end` at its end, and `onnew` adds its New button.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte'
+	import { untrack, type Snippet } from 'svelte'
 	import type { ViewModel } from './view-model.svelte'
 	import type { SavedViews } from './saved-views'
 	import { layoutOf } from './layouts'
 	import Toolbar from './toolbar/Toolbar.svelte'
 	import StatusBar from './StatusBar.svelte'
+	import BulkBar from './parts/BulkBar.svelte'
 	import SettingsWait from './toolbar/SettingsWait.svelte'
 	import { toolbarPanels } from './host-later'
 
@@ -69,6 +70,20 @@
 	} = $props()
 
 	const Layout = $derived(layoutOf(vm.layout).component)
+
+	/** Two or more rows are selected in a view whose app put the selection bar at its foot (as over a table's toolbar: one row shows none). */
+	const footBar = $derived(vm.selectionBar === 'foot' && vm.sel.rows.length > 1 && !vm.sel.size)
+	/** The bar takes its room from the rows: a selected row that stood where it comes up is brought back into view above it. */
+	function clearRows(bar: HTMLElement) {
+		const top = bar.getBoundingClientRect().top
+		const bottom = bar.getBoundingClientRect().bottom
+		const under = [...(vm.root?.querySelectorAll<HTMLElement>('[data-row-id][aria-selected="true"]') ?? [])].findLast((el) => {
+			const at = el.getBoundingClientRect().bottom
+			return at > top && at <= bottom + 1
+		})
+		const id = under?.dataset.rowId
+		if (id) untrack((): void => void vm.reveal?.(id))
+	}
 </script>
 
 <Toolbar {vm} {views} {lead} {end} {onnew} {newLabel} {searchPlaceholder} {toolbar} tabs={tabs === 'settings' ? 'none' : tabs} {sidebarToggle} rule={rule ?? !heading} />
@@ -79,6 +94,7 @@
 			{#if children}{@render children()}{:else}{#key vm}<Layout {vm} />{/key}{/if}
 		</div>
 		<StatusBar {vm} />
+		{#if footBar}<div class="dv-foot-bar" {@attach clearRows}><BulkBar {vm} foot /></div>{/if}
 	</div>
 	{#if vm.settings && settingsDocked && vm.viewSettings}{#if toolbarPanels.current}<toolbarPanels.current.ViewSettings {vm} {views} listsViews={tabs === 'settings'} />{:else}<SettingsWait />{/if}{/if}
 </div>
@@ -107,6 +123,9 @@
 		/* The list's edges: a row's text on the page's gutter, its highlight 8px outside it, so the panel lines up with the rows it covers. */
 		--dv-settings-gutter: calc(var(--parasol-gutter) - var(--parasol-space-2));
 		--dv-settings-pad: var(--parasol-space-2);
+	}
+	.dv-foot-bar {
+		flex: none;
 	}
 	/* The space a list's heading has round it (List.svelte .dv-heading). */
 	.dv-heading-bar {
