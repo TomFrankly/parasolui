@@ -19,6 +19,9 @@ export default defineConfig({
 	globalSetup: './tests/warm-up.ts',
 	// CI runners are two to three times slower than a dev laptop.
 	timeout: ci ? 45_000 : 20_000,
+	// The dev server sends the catalog as about a thousand files a load, 7 to 8 seconds on a CI runner:
+	// a check right after a reload waits that long. Under the test's own time, so a miss still says what it missed.
+	expect: { timeout: ci ? 15_000 : 5_000 },
 	forbidOnly: ci,
 	retries: ci ? 1 : 0,
 	reporter: ci ? [['github'], ['line'], ['html', { open: 'never' }], ['./tests/known-reporter.ts']] : [['list'], ['./tests/known-reporter.ts']],
