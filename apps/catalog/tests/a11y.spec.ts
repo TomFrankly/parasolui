@@ -38,8 +38,16 @@ async function axe(page: Page, state: string) {
 	return violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, text: `${state}: ${v.id} (${v.impact}) ${n.target.join(' ')}: ${v.help}` })))
 }
 
-for (const id of exampleIds) {
-	test(`${id} passes axe, closed and open`, async ({ page }) => {
+/** Two days before a month's end: a month grid then shows days of the next month that can be picked, which on most dates are past or out of range, and axe skips a disabled day. */
+const MONTH_END = new Date('2026-12-29T12:00:00')
+const runs = [
+	...exampleIds.map((id) => ({ id, at: null as Date | null, when: '' })),
+	...['part:calendar', 'part:datepicker'].map((id) => ({ id, at: MONTH_END, when: " at a month's end" })),
+]
+
+for (const { id, at, when } of runs) {
+	test(`${id} passes axe, closed and open${when}`, async ({ page }) => {
+		if (at) await page.clock.setFixedTime(at)
 		await page.goto(`/#/solo/${id}`)
 		await expect(page.getByTestId('solo')).toHaveAttribute('data-entry', id)
 		const found = await axe(page, 'as loaded')
