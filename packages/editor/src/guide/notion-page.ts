@@ -30,16 +30,21 @@ export async function openNotionPage(ask: Ask, id: string, onconflict: (theirs: 
 	}
 
 	/** Sends what changed. Gives Notion's page when it has blocks this one doesn't. */
-	async function send(page: NotionBlock): Promise<NotionBlock | null> {
-		const before = pieces.map((p) => p.text);
-		const now = writeNotion(page, pieces);
+	async function send(page: NotionBlock, was = pieces): Promise<NotionBlock | null> {
+		const before = was.map((p) => p.text);
+		const now = writeNotion(page, was);
 		// Notion refuses a change that leaves out a subpage or a database, so one that was deleted here goes to the end.
 		const text = now.map((p) => p.text).join('\n\n');
 		for (const { url, text: words } of holds(before.join('\n\n'))) {
 			if (!text.includes(`"${url}"`)) now.push({ text: words, keys: [] });
 		}
 		const change = changeFor(before, now.map((p) => p.text));
-		if (!change) return null;
+		if (!change) {
+			pieces = was;
+			return null;
+		}
+		// Notion refuses a change to words that aren't there, but this one replaces whatever is: look first.
+		if (change.type === 'replace_content' && (await load()).markdown.trim() !== before.join('\n\n').trim()) throw new Error('The page changed in Notion');
 		const { markdown } = await ask('PATCH', path, { markdown_version: 'v2', ...change });
 		pieces = answered(now, markdown);
 		return pieces.length === now.length ? null : readNotion(markdown).doc;
@@ -53,13 +58,12 @@ export async function openNotionPage(ask: Ask, id: string, onconflict: (theirs: 
 			base = page;
 			return null;
 		} catch {
-			// The text to replace has changed in Notion: read the page again, join both and send that.
+			// The text to replace has changed in Notion, or the save failed: read the page again, join both and send that.
 			const { markdown, truncated } = await load();
 			if (truncated) throw new Error('The page is too long to save');
 			const theirs = readNotion(markdown);
 			const both = merge(base, page, theirs.doc);
-			pieces = theirs.pieces;
-			return show(page, (await send(both)) ?? both);
+			return show(page, (await send(both, theirs.pieces)) ?? both);
 		}
 	}
 
