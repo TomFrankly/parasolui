@@ -25,21 +25,25 @@ const FIELDS: Field[] = [
 ]
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)))
 
+function stubObserver() {
+	// As the browser's: told of what it watches once that's laid out.
+	vi.stubGlobal('ResizeObserver', class {
+		watching = true
+		constructor(private told: (seen: []) => void) {}
+		observe() {
+			queueMicrotask(() => this.watching && this.told([]))
+		}
+		unobserve() {}
+		disconnect() {
+			this.watching = false
+		}
+	})
+}
+
 describe('the selection bar over the toolbar', () => {
 	it('starts after the view tabs, follows the toolbar, and keeps its room', async () => {
 		document.elementFromPoint ??= () => null
-		// As the browser's: told of what it watches once that's laid out.
-		vi.stubGlobal('ResizeObserver', class {
-			watching = true
-			constructor(private told: (seen: []) => void) {}
-			observe() {
-				queueMicrotask(() => this.watching && this.told([]))
-			}
-			unobserve() {}
-			disconnect() {
-				this.watching = false
-			}
-		})
+		stubObserver()
 		let shift = 0
 		let button = 40
 		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -84,5 +88,24 @@ describe('the selection bar over the toolbar', () => {
 		await frame()
 		await frame()
 		expect(kept()).toBeGreaterThan(was)
+	})
+
+	it('starts where the toolbar does when it has no tabs, not after the buttons at its end', async () => {
+		document.elementFromPoint ??= () => null
+		stubObserver()
+		vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+			const el = this as HTMLElement
+			if (el.dataset?.testid === 'toolbar') return new DOMRect(0, 0, 800, 40)
+			if (el.classList?.contains('dv-end')) return new DOMRect(700, 6, 92, 28)
+			if (el.classList?.contains('dv-bulk-room')) return new DOMRect(parseFloat(el.style.left) || 0, 0, 0, 36)
+			return new DOMRect(0, 0, 40, 28)
+		})
+		const source = new MemorySource(structuredClone(FIELDS), ['a', 'b'].map((id) => ({ id, values: { name: id, kind: 'x' } })))
+		render(ViewHost, { source, view: makeView(source.fields, { kind: 'table' }), tabs: 'settings', toolbar: 'compact' })
+		for (const el of document.querySelectorAll('[data-testid="row-pick"]')) el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+		flushSync()
+		await tick()
+		await frame()
+		expect(screen.getByTestId('bulk-bar').parentElement!.style.left).toBe('8px')
 	})
 })

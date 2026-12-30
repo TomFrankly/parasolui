@@ -28,11 +28,11 @@
     - heading "View" [level=2]
     - group "Show toolbar":
       - text: ""
-      - paragraph: Hidden, it comes back while the pointer is at the top of the page.
+      - paragraph: When hidden, it shows while the pointer is at the top of the page.
       - switch "Show toolbar" [checked]
     - group "Show status bar":
       - text: ""
-      - paragraph: Hidden, it comes back while the pointer is at the bottom of the window.
+      - paragraph: When hidden, it shows while the pointer is at the bottom of the window.
       - switch "Show status bar" [checked]
     - group "Indent guides":
       - text: ""
@@ -60,15 +60,15 @@
     - heading "Hemingway Mode" [level=2]
     - group "Allow navigation":
       - text: ""
-      - paragraph: "Off, the cursor stays at the end: no arrow keys, clicks or scrolling back."
+      - paragraph: "When off, the cursor stays at the end of the text."
       - switch "Allow navigation" [checked]
     - group "Allow backspace":
       - text: ""
-      - paragraph: Off, Backspace and Delete do nothing. Write now, edit later.
+      - paragraph: When off, Backspace and Delete do nothing.
       - switch "Allow backspace" [checked]
     - group "Dim other paragraphs":
       - text: ""
-      - paragraph: Every paragraph but the one you’re in fades.
+      - paragraph: Fades all paragraphs except the current one.
       - switch "Dim other paragraphs" [checked]
     - group "Typewriter scrolling":
       - text: ""
@@ -79,14 +79,14 @@
     - text: ""
     - group "Default Paper Background":
       - text: ""
-      - paragraph: Behind the page in Paper Mode, for every note that hasn’t picked its own.
+      - paragraph: Used in Paper Mode for pages without a background of their own.
       - 'button "Default Paper Background: Warm gray"'
     - group "Paper Color":
       - text: ""
       - combobox "Paper Color": White
     - group "Paper Mode on new pages":
       - text: ""
-      - paragraph: Pages you haven’t turned it on or off for open in Paper Mode.
+      - paragraph: Opens pages in Paper Mode unless you turned it off for them.
       - switch "Paper Mode on new pages"
     - group "Motion":
       - text: ""
@@ -172,7 +172,7 @@
       - combobox "Reading line position": A third down
     - group "Dim other blocks":
       - text: ""
-      - paragraph: In Manual, everything but the part you’re on fades.
+      - paragraph: In Manual, fades everything except the current part.
       - switch "Dim other blocks" [checked]
     - group "Mirror":
       - text: ""

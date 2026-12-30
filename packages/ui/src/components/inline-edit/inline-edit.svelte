@@ -94,9 +94,13 @@
 	let input = $state<HTMLInputElement>()
 	/** Removing the focused field fires a blur: one finish per edit. */
 	let done = false
+	/** The field already focused and selected: this runs again when the owner's state is written, and selecting again mid-typing had the next key replace what was typed. */
+	let opened: HTMLInputElement | null = null
 
 	$effect(() => {
-		if (!editing || !input) return
+		if (!editing || !input) return void (opened = null)
+		if (opened === input) return
+		opened = input
 		done = false
 		input.focus()
 		const landed = at

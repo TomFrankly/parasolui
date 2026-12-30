@@ -266,6 +266,9 @@
 			<SettingRow size="sm" label="Time format">
 				<PanelPick items={TIME_FORMATS} key={(o: Pick<'' | TimeFormat>) => o.id} label={(o: Pick<'' | TimeFormat>) => o.label} selected={(o: Pick<'' | TimeFormat>) => o.id === (f.timeFormat ?? '')} onSelect={(o: Pick<'' | TimeFormat>) => s.updateField?.(f.id, { timeFormat: o.id || undefined })} search={false} listLabel="Time format" align="end" name="Time format" value={TIME_FORMATS.find((o) => o.id === (f.timeFormat ?? ''))!.label} testid="prop-time-format" itemTestid={(o: Pick<'' | TimeFormat>) => `prop-time-format-${o.id || 'default'}`} />
 			</SettingRow>
+			<SettingRow size="sm" label="Highlight overdue">
+				<Switch checked={!!f.highlightOverdue} onCheckedChange={(on) => s.updateField?.(f.id, { highlightOverdue: on || undefined })} aria-label="Highlight overdue" data-testid="prop-overdue" />
+			</SettingRow>
 		{/if}
 
 		{#if can && isRelation}

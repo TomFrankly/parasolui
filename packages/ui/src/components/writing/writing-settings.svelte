@@ -175,10 +175,10 @@
 	{#if has('view')}
 	<section class="parasol-writing-section" aria-labelledby={single ? undefined : 'parasol-writing-view'} aria-label={single ? 'View' : undefined}>
 		{#if !single}<h2 class="parasol-writing-heading" id="parasol-writing-view">View</h2>{/if}
-		<SettingRow label="Show toolbar" description="Hidden, it comes back while the pointer is at the top of the page.">
+		<SettingRow label="Show toolbar" description="When hidden, it shows while the pointer is at the top of the page.">
 			<Switch bind:checked={v.toolbar} aria-label="Show toolbar" data-testid="writing-view-toolbar" />
 		</SettingRow>
-		<SettingRow label="Show status bar" description="Hidden, it comes back while the pointer is at the bottom of the window.">
+		<SettingRow label="Show status bar" description="When hidden, it shows while the pointer is at the bottom of the window.">
 			<Switch bind:checked={v.statusBar} aria-label="Show status bar" data-testid="writing-view-status" />
 		</SettingRow>
 		<SettingRow label="Indent guides" description="A faint line down the left of nested blocks, one for each level.">
@@ -213,13 +213,13 @@
 	{#if has('hemingway')}
 	<section class="parasol-writing-section" aria-labelledby={single ? undefined : 'parasol-writing-hemingway'} aria-label={single ? 'Hemingway Mode' : undefined}>
 		{#if !single}<h2 class="parasol-writing-heading" id="parasol-writing-hemingway">Hemingway Mode</h2>{/if}
-		<SettingRow label="Allow navigation" description="Off, the cursor stays at the end: no arrow keys, clicks or scrolling back.">
+		<SettingRow label="Allow navigation" description="When off, the cursor stays at the end of the text.">
 			<Switch bind:checked={h.navigation} aria-label="Allow navigation" data-testid="writing-hemingway-navigation" />
 		</SettingRow>
-		<SettingRow label="Allow backspace" description="Off, Backspace and Delete do nothing. Write now, edit later.">
+		<SettingRow label="Allow backspace" description="When off, Backspace and Delete do nothing.">
 			<Switch bind:checked={h.backspace} aria-label="Allow backspace" data-testid="writing-hemingway-backspace" />
 		</SettingRow>
-		<SettingRow label="Dim other paragraphs" description="Every paragraph but the one you’re in fades.">
+		<SettingRow label="Dim other paragraphs" description="Fades all paragraphs except the current one.">
 			<Switch bind:checked={h.dim} aria-label="Dim other paragraphs" data-testid="writing-hemingway-dim" />
 		</SettingRow>
 		<SettingRow label="Typewriter scrolling" description="The line you’re typing stays at one height on the screen.">
@@ -240,7 +240,7 @@
 				<span class="parasol-writing-preview-line" data-short></span>
 			</div>
 		</div>
-		<SettingRow label="Default Paper Background" description="Behind the page in Paper Mode, for every note that hasn’t picked its own.">
+		<SettingRow label="Default Paper Background" description="Used in Paper Mode for pages without a background of their own.">
 			<PaperBackgroundField label="Default Paper Background" desk={{ color: p.color, image: p.image }} onpick={(d) => ((p.color = d.color), (p.image = d.image))} data-testid="writing-paper-desk" />
 		</SettingRow>
 		<SettingRow label="Paper Color">
@@ -368,7 +368,7 @@
 				</Select.Content>
 			</Select.Root>
 		</SettingRow>
-		<SettingRow label={dimLabel(tp.split)} description="In Manual, everything but the part you’re on fades.">
+		<SettingRow label={dimLabel(tp.split)} description="In Manual, fades everything except the current part.">
 			<Switch checked={tp.dim} onCheckedChange={(on) => (t.dim = on)} aria-label={dimLabel(tp.split)} data-testid="writing-prompter-dim" />
 		</SettingRow>
 		<SettingRow label="Mirror" description="Flips the text left to right, for a teleprompter’s glass.">
@@ -379,7 +379,7 @@
 </div>
 
 {#snippet newPages()}
-	<SettingRow label="Paper Mode on new pages" description="Pages you haven’t turned it on or off for open in Paper Mode.">
+	<SettingRow label="Paper Mode on new pages" description="Opens pages in Paper Mode unless you turned it off for them.">
 		<Switch bind:checked={p.newDocs} aria-label="Paper Mode on new pages" data-testid="writing-paper-new" />
 	</SettingRow>
 {/snippet}

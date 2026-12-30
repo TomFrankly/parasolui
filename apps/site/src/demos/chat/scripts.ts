@@ -176,14 +176,14 @@ const DEMO: Script = {
 	starter: { text: 'How does this demo reply?', icon: 'lucide:bot' },
 	match: [/\b(demo|scripted|fake|model|llm|ai|gpt|claude|provider|api key|how do you work|are you real|reply|replies)\b/],
 	answers: [
-		`There's no model behind this chat. Every reply was written ahead of time, and a small script in your browser plays it back.
+		`This chat isn't connected to a model. The replies were written ahead of time, and a script in your browser plays them back.
 
 ## What happens when you send
 1. The script reads your message. A suggested prompt has its own answer; anything else is matched by keywords.
 2. It waits a moment, as if thinking, and shows any tool steps.
 3. It streams the answer a few words at a time, with a little jitter, so it reads like a real stream.
 
-Nothing you type leaves this page. Your chats are kept in this browser's local storage, and **Reset to sample chats** in Settings puts the samples back.
+Your chats are saved in this browser's local storage. **Reset to sample chats** in Settings puts the samples back.
 
 ## Where a real model would go
 The app talks to one small interface:

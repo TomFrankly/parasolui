@@ -51,7 +51,6 @@
 	import { persisted } from '@parasolui/ui/persisted'
 	import { FocusExitButton, focusWindow, writingModes } from '@parasolui/ui/writing'
 	import { EditableIcon, Icon, IconPicker } from '@parasolui/ui/icon-picker'
-	import { emoji, lucideIcons, recentIcons, setIconSources } from '@parasolui/ui/icon-value'
 	import type { IconValue } from '@parasolui/ui/icon-value'
 	import * as Popover from '@parasolui/ui/popover'
 	import type { Hue } from '@parasolui/tokens/hues'
@@ -61,6 +60,7 @@
 	import { paperMode, pickDesk } from './paper'
 	import Settings, { SETTINGS_PAGES } from './Settings.svelte'
 	import { FoldedSections } from '../shared/folded.svelte'
+	import { setDemoIcons } from '../shared/icon-sources'
 	import SidebarFoot from '../shared/SidebarFoot.svelte'
 	import SidebarSearch from '../shared/SidebarSearch.svelte'
 	import { PERSONAL } from '../shared/workspace'
@@ -799,16 +799,7 @@
 		}
 	})
 
-	// The picker's icons come from the site's own copy of Lucide (its own chunk, loaded when the
-	// picker first shows), so searching doesn't depend on a third-party API.
-	setIconSources([
-		recentIcons,
-		lucideIcons(
-			() => import('@iconify-json/lucide/icons.json'),
-			() => import('@iconify-json/lucide/info.json'),
-		),
-		emoji(),
-	])
+	setDemoIcons()
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

@@ -186,6 +186,13 @@ export type Field = {
 	 */
 	dateFormat?: DateFormat
 	/**
+	 * Shows a date in red once it has passed (a due date), in every layout. A row that's done keeps
+	 * its plain date: one whose choice property has a group that counts as Checked (Notion's Status,
+	 * ChoiceGroup.counts) and is in it, or with `{ done: 'shipped' }`, whose property `shipped` (a
+	 * checkbox or such a choice) is checked. Edit property has it as Highlight overdue.
+	 */
+	highlightOverdue?: boolean | { done: string }
+	/**
 	 * What a value left empty shows as in every view, in place of nothing: "–" in a column of
 	 * numbers, so a missing value reads as missing rather than a gap. Muted, and never a value
 	 * (sorting, filtering, copying and Export see an empty value). For every type that shows text,

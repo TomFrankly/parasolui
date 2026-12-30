@@ -237,7 +237,7 @@ describe('a scoped view on the page', () => {
 		const panel = await screen.findByTestId('filter-panel')
 		expect(within(panel).queryByTestId('filter-rule')).toBeNull()
 		expect(within(panel).queryByTestId('filter-group')).toBeNull()
-		expect(panel).toHaveTextContent('No filters.')
+		expect(panel).toHaveTextContent('No filters')
 	})
 
 	it('with nothing in scope offers the first row in place, and that row lands in scope', async () => {

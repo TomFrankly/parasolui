@@ -766,6 +766,13 @@ describe('label-standard', async () => {
 		expect(hits(`toast.show({ title: 'Seamlessly synced your notes' })`, 'src/sync.ts')[0].what).toContain('chatbot word')
 		expect(hits('<p>Leverage views to organize rows.</p>')).toHaveLength(1)
 	})
+	it('flags a slogan in UI text, a value in the middle of it included', () => {
+		expect(hits('<p>No filters. Every {vm.words.row} shows.</p>')[0].what).toContain('slogan')
+		expect(hits(`const d = 'Replies are scripted. Nothing you type is sent anywhere.'`, 'src/d.ts')).toHaveLength(1)
+		expect(hits(`const d = 'One list, every view.'`, 'src/d.ts')).toHaveLength(1)
+		expect(hits('<p>The key is kept on this device only.</p>')).toHaveLength(1)
+		expect(hits(`const d = ['No filters', 'Shows every row in the table', 'One view for each project', 'Nothing to undo']`, 'src/d.ts')).toEqual([])
+	})
 	it('passes the standard names, comments, tests and name-ok', () => {
 		expect(hits(`const dirs = ['Low → High', 'High → Low', 'A → Z', 'Manual']`, 'src/d.ts')).toEqual([])
 		expect(hits(`// Not "Hand-placed": rule 111\nconst by = 'manual'`, 'src/d.ts')).toEqual([])

@@ -27,6 +27,7 @@ const SENT_BY: Partial<Record<keyof Field, string>> = {
 	unitAt: 'Edit property › Unit',
 	dateFormat: 'Edit property › Date format',
 	timeFormat: 'Edit property › Time format',
+	highlightOverdue: 'Edit property › Highlight overdue',
 	refKinds: 'Edit property › Related to',
 	many: 'Edit property › Limit',
 }

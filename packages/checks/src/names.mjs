@@ -25,6 +25,20 @@ export const NAMES = [
 ]
 
 /**
+ * Sentences that read as slogans (Wikipedia: Signs of AI writing): a reassurance nobody asked for, or
+ * a rhythm ("one X, every Y"). A panel with no filters says "No filters", not "Every row shows".
+ */
+export const SLOGANS = [
+	/\bevery \S+(?: \S+)? shows\b/i,
+	/\bnothing (?:(?:you|you\u2019ve|here)(?: \S+){0,2} )?(?:leaves|is sent|gets sent|changes for)\b/i,
+	/\bnever leaves? (?:your|this|the) \S+/i,
+	/\b(?:on|in) this (?:device|browser|computer) only\b/i,
+	/\bone \S+(?: \S+)?, (?:every|any|all) \S+/i,
+	/\bone \S+ for every \S+,/i,
+	/\bno \S+(?: \S+)?[.,] no \S+(?: \S+)?[.,]? (?:just|only)\b/i,
+]
+
+/**
  * Words chatbots overuse that have no place in a label, a tooltip or a message in the app
  * (Wikipedia: Signs of AI writing). The plain word is almost always shorter.
  */

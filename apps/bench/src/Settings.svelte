@@ -23,7 +23,7 @@
 				<SettingRow label="Paper Mode" description="Open pages show as a sheet of paper on a desk.">
 					<Switch bind:checked={modes.current.paper} aria-label="Paper Mode" data-testid="settings-paper" />
 				</SettingRow>
-				<SettingRow label="Hemingway Mode" description="On open pages, every paragraph but the one you’re in fades, and the line you’re typing stays at one height.">
+				<SettingRow label="Hemingway Mode" description="On open pages, fades all paragraphs except the current one and keeps the line you’re typing at one height.">
 					<Switch bind:checked={modes.current.hemingway} aria-label="Hemingway Mode" data-testid="settings-hemingway" />
 				</SettingRow>
 				<SettingRow label="Focus Mode" description="An open page takes the whole main area and its properties step away. Exit Focus Mode is in its bar.">

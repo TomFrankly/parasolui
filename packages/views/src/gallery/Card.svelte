@@ -128,7 +128,7 @@
 				     pressItem ticks or clears on a click (data-set-field); one that only shows is its own read-only
 				     checkbox (aria-disabled). Numbers sit at the start like every other value. -->
 				{#if f.type === 'checkbox' && !vm.kind(f)?.cell && vm.canSet(f)}<span class="dv-checkset" data-set-field={f.id} role="checkbox" aria-checked={d.value === true} aria-label={f.name} tabindex="-1"><CheckMark class="dv-check" checked={d.value === true} label={f.name} aria-hidden="true" /></span>
-				{:else if f.type === 'checkbox' && !vm.kind(f)?.cell}<CheckMark class="dv-check" checked={d.value === true} label={f.name} />{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} wrap={false} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
+				{:else if f.type === 'checkbox' && !vm.kind(f)?.cell}<CheckMark class="dv-check" checked={d.value === true} label={f.name} />{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} overdue={vm.overdue(id, f, d.value)} wrap={false} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
 				{#if isOverride(d)}<span class="dv-typed" aria-label="Typed over the formula"></span>{/if}
 				<SyncMark source={vm.source} row={id} field={f.id} />
 			</div>

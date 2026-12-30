@@ -177,6 +177,8 @@
 		{ id: 'items', name: 'Items', type: 'number', emptyText: '–' },
 		// A read-only checkbox still draws as a checkbox, ticked or not.
 		{ id: 'paid', name: 'Paid', type: 'checkbox' },
+		// `highlightOverdue`: red once the day has passed, unless the order is paid.
+		{ id: 'due', name: 'Payment due', type: 'date', dateFormat: 'hide-year', highlightOverdue: { done: 'paid' } },
 	]
 	const thisYear = new Date().getFullYear()
 	const orders = new MemorySource(ORDER, [
@@ -184,7 +186,7 @@
 		['SO-1041', 'Ben Ortiz', 'shipped', `${thisYear}-02-18`, 1, true],
 		['SO-1040', 'Chloe Hart', 'open', `${thisYear}-01-09`, null, false],
 		['SO-1039', 'Dev Rao', 'shipped', `${thisYear - 1}-11-12`, 5, true],
-	].map(([order, customer, status, placed, items, paid], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items, paid } })))
+	].map(([order, customer, status, placed, items, paid], i) => ({ id: `o${i + 1}`, values: { order, customer, status, placed, items, paid, due: `${thisYear - 1}-12-15` } })))
 	const orderViews = $state([
 		makeView(ORDER, { id: 'all', name: 'All orders' }),
 		makeView(ORDER, { id: 'open', name: 'Open', filters: [{ id: 'open-only', field: 'status', op: 'is', value: 'open' }] }),

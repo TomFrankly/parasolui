@@ -78,7 +78,7 @@ type Page = { rows: PageRow[] }
  * Why a control is off over a server-paged source, for its tooltip: grouping, calculations and the
  * card layouts each need every row, and the view holds only those near the screen.
  */
-export const PAGED_OFF = 'Needs every row. This list loads its rows as you scroll.'
+export const PAGED_OFF = 'Not available for a list that loads as you scroll.'
 
 /** Whether a source is server-paged: the views ask it for its rows rather than querying them. */
 export const isPaged = (s: DataSource | null | undefined): s is PagedSource => !!s && (s as Partial<PagedSource>).paged === true

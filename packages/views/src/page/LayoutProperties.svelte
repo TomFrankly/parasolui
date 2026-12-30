@@ -168,7 +168,7 @@
 						<span class="dv-lprop-name" {@attach shellTooltip({ text: f.name, truncated: true })}>{f.name}</span>
 					</span>
 					{#if form !== 'hidden'}
-						<span class="dv-lprop-value">{#if v.value == null || v.value === '' || (Array.isArray(v.value) && !v.value.length)}<span class="dv-lprop-empty">Empty</span>{:else}<CellValue field={f} value={v.value} error={v.error} kinds={vm.kinds} row={id} wrap={form === 'section'} />{/if}</span>
+						<span class="dv-lprop-value">{#if v.value == null || v.value === '' || (Array.isArray(v.value) && !v.value.length)}<span class="dv-lprop-empty">Empty</span>{:else}<CellValue field={f} value={v.value} error={v.error} kinds={vm.kinds} row={id} overdue={vm.overdue(id, f, v.value)} wrap={form === 'section'} />{/if}</span>
 					{/if}
 				</button>
 			{/snippet}
@@ -258,7 +258,7 @@
 					{#each listed as f (f.id)}
 						<li class="dv-lrow">{@render prop(f, 'list')}{@render eye(f, false)}</li>
 					{:else}
-						<li class="dv-lhint">Every property is in a group, a section or hidden.</li>
+						<li class="dv-lhint">No properties in this list</li>
 					{/each}
 				</ul>
 			{/if}

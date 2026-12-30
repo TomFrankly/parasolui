@@ -87,7 +87,7 @@
 {#snippet value(f: Field, d: CellData, short: string | undefined, set = false)}
 	{#if names}<span class="dv-name">{f.name}</span>{:else if f.type !== 'checkbox'}<span class="sr-only">{f.name}: </span>{/if}
 	<!-- A tick box: a settable one's value is named by the span around it (role checkbox), so the box itself is hidden from screen readers; one that only shows is its own read-only checkbox (aria-disabled). -->
-	{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<CheckMark class="dv-check" checked={d.value === true} label={f.name} aria-hidden={set ? 'true' : undefined} />{:else if short}<span class="dv-text">{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
+	{#if f.type === 'checkbox' && !vm.kind(f)?.cell}<CheckMark class="dv-check" checked={d.value === true} label={f.name} aria-hidden={set ? 'true' : undefined} />{:else if short}<span class="dv-text" class:overdue={vm.overdue(id, f, d.value)}>{short}</span>{:else}<CellValue field={f} value={d.value} error={d.error} kinds={vm.kinds} row={id} overdue={vm.overdue(id, f, d.value)} muted={d.origin === 'formula' && f.type === 'text'} />{/if}
 	<SyncMark source={vm.source} row={id} field={f.id} />
 {/snippet}
 

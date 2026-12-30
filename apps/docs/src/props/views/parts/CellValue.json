@@ -88,6 +88,14 @@
 			"type": "string",
 			"required": false,
 			"description": "Why a formula has no value here (CellData.error): shown in place of the value, the whole sentence on hover when it's cut off."
+		},
+		{
+			"name": "overdue",
+			"kind": "prop",
+			"type": "boolean",
+			"required": false,
+			"default": "false",
+			"description": "A date that has passed (ViewModel.overdue): in red."
 		}
 	],
 	"extends": []

@@ -10,7 +10,8 @@
  *
  *   label-standard (rule 111)  a name that has a standard form people know ("Hand-placed" for
  *                         Manual, "Fewest first" for Low → High; the list is names.mjs), or a word
- *                         chatbots overuse ("Seamlessly", "Leverage"). Read in every string and
+ *                         chatbots overuse ("Seamlessly", "Leverage"), or a slogan ("Every row
+ *                         shows", "Nothing you type leaves this page"). Read in every string and
  *                         every run of markup text, since a name can come from anywhere (a
  *                         function's return, a menu's items), but not in comments.
  *
@@ -18,7 +19,7 @@
  * on the line or the three lines above.
  */
 
-import { CHATBOT, NAMES } from './names.mjs'
+import { CHATBOT, NAMES, SLOGANS } from './names.mjs'
 
 const EXEMPT = [/\.(?:test|spec|stories)\.(?:svelte|ts|js)$/, /(?:^|\/)(?:__tests__|fixtures?|tests|e2e)\//]
 const lineAt = (text, offset) => text.slice(0, offset).split('\n').length
@@ -120,19 +121,21 @@ export function labelStandard(rel, text) {
 		const bare = value.trim().replace(/^['"`]|['"`]$/g, '').trim()
 		const name = NAMES.find((n) => n.bad.test(n.whole ? bare : value))
 		const word = name ? null : CHATBOT.exec(value)?.[0]
-		if (!name && !word) return
+		const slogan = !name && !word && SLOGANS.some((s) => s.test(value))
+		if (!name && !word && !slogan) return
 		const line = lineAt(text, at)
 		if (seen.has(line) || [0, 1, 2, 3].some((back) => NAME_OK.test(lines[line - 1 - back] ?? ''))) return
 		seen.add(line)
 		const said = value.trim().replace(/^['"`]|['"`]$/g, '').slice(0, 60)
-		found.push({ line, what: name ? `"${said}": say "${name.use}"` : `"${said}": "${word}" is a chatbot word; say it plainly` })
+		found.push({ line, what: slogan ? `"${said}" reads as a slogan; say what happens, or leave it out` : name ? `"${said}": say "${name.use}"` : `"${said}": "${word}" is a chatbot word; say it plainly` })
 	}
 	// Comments and <style> blocks blanked (offsets kept), so only what a person can read is checked.
 	const blank = (s) => s.replace(/[^\n]/g, ' ')
 	let body = /\.(?:svelte|html)$/.test(rel) ? text.replace(/<!--[\s\S]*?-->/g, blank).replace(/<style[^>]*>[\s\S]*?<\/style>/g, blank) : text
 	for (const m of body.matchAll(CODE)) if (m[0][0] !== '/') check(m.index, m[0])
 	if (/\.(?:svelte|html)$/.test(rel)) {
-		const markup = body.replace(/<script[^>]*>[\s\S]*?<\/script>/g, blank)
+		// A value in the text (`Every {row} shows`) reads as one word, so a sentence isn't cut at it.
+		const markup = body.replace(/<script[^>]*>[\s\S]*?<\/script>/g, blank).replace(/(?<=[\w ])\{[\w.$]+\}/g, (s) => 'x'.repeat(s.length))
 		for (const m of markup.matchAll(MARKUP_TEXT)) if (m[1].trim()) check(m.index + 1 + m[1].search(/\S/), m[1])
 	}
 	return found

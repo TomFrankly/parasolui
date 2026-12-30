@@ -30,6 +30,15 @@ describe('InlineEdit', () => {
 		expect([field.selectionStart, field.selectionEnd]).toEqual([0, 7])
 	})
 
+	it('selects the text once: its owner changing something while you type leaves the caret alone', async () => {
+		const { rerender } = render(InlineEdit, { value: '', editing: true, select: 'end', label: 'Title', oncommit: () => {} })
+		const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' })
+		await fireEvent.input(field, { target: { value: 'A bra' } })
+		field.setSelectionRange(5, 5)
+		await rerender({ select: 'all' })
+		expect([field.selectionStart, field.selectionEnd]).toEqual([5, 5])
+	})
+
 	it('puts the caret at the end with select="end"', () => {
 		const { field } = open({ select: 'end' })
 		expect([field.selectionStart, field.selectionEnd]).toEqual([7, 7])

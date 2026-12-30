@@ -1065,7 +1065,9 @@ export function viewWords(kind: ViewKind, nouns?: ViewNouns | null) {
 	const [row, rows] = nouns?.row ?? ['row', 'rows']
 	const [item, items] = nouns?.row ?? [rowNoun(kind), `${rowNoun(kind)}s`]
 	const [property, properties] = nouns?.property ?? ['property', 'properties']
-	return { row, rows, Row: capital(row), Rows: capital(rows), aRow: withArticle(row), item, items, property, properties, Property: capital(property), Properties: capital(properties), aProperty: withArticle(property) }
+	// A button that adds one: the app's word for a row ("Add task"), else Notion's "New".
+	const add = nouns?.row ? `Add ${row}` : 'New'
+	return { add, row, rows, Row: capital(row), Rows: capital(rows), aRow: withArticle(row), item, items, property, properties, Property: capital(property), Properties: capital(properties), aProperty: withArticle(property) }
 }
 
 /** What one row is called in a layout, as Notion, Trello and Linear say it: a card on a board, a row in a table, an item in a list, gallery or calendar. */

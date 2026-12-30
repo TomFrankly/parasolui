@@ -13,11 +13,12 @@
  * (they become rollups set up from the + column menu).
  */
 import type { Hue } from '@parasolui/tokens/hues'
-import { MemorySource, persistSource, type MemoryRow } from '@parasolui/views'
+import type { IconValue } from '@parasolui/ui/icon-value'
+import { MemorySource, persistSource, type MemoryRow, type SavedSource } from '@parasolui/views'
 import { groupBy, makeView, refKind, runQuery, setWidth, type CellData, type Field, type FilterItem, type RefResolver, type Value, type ViewConfig } from '@parasolui/views/core'
 import { createToaster } from '@parasolui/ui/toast'
 import { sayUnsaved } from '../shared/save-error'
-import { ME, PEOPLE, PROJECTS, TASKS, type Unit } from './seed'
+import { ME, PEOPLE, PROJECTS, TASKS, type SeedProject, type Unit } from './seed'
 
 export { ME, PEOPLE }
 
@@ -93,7 +94,7 @@ export const TASK_FIELDS: Field[] = [
 			{ id: 'finished', label: 'Complete', hue: 'green', counts: 'checked' },
 		],
 	},
-	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative', icon: 'lucide:calendar' },
+	{ id: 'due', name: 'Due', type: 'date', dateFormat: 'relative', highlightOverdue: true, icon: 'lucide:calendar' },
 	{
 		id: 'priority',
 		name: 'Priority',
@@ -167,10 +168,24 @@ const taskRows: MemoryRow[] = TASKS.map((t, i) => ({
 export const tasks = new MemorySource(TASK_FIELDS, taskRows)
 /** Where the demo's rows are kept in this browser. */
 const DATA_KEY = 'parasolui-site:tasks-data'
-/** Data saved before version 2 has Alex Rivera as the person using the demo. */
+/**
+ * Data saved before version 2 has Alex Rivera as the person using the demo; before version 3, Due
+ * doesn't mark overdue tasks and the projects have no icons.
+ */
 const KEPT = {
-	version: 2,
-	migrate: (saved: unknown) => JSON.parse(JSON.stringify(saved).replaceAll('"alex"', '"thomas"').replaceAll('"Alex Rivera"', '"Thomas Frank"')),
+	version: 3,
+	migrate: (saved: unknown, from: number) => {
+		const text = JSON.stringify(saved)
+		const kept = JSON.parse(from < 2 ? text.replaceAll('"alex"', JSON.stringify(ME)).replaceAll('"Alex Rivera"', JSON.stringify(PEOPLE[0].name)) : text) as SavedSource
+		const due = kept.fields?.find((f) => f.id === 'due')
+		if (due) due.highlightOverdue = true
+		// (Tasks have none of these ids.)
+		for (const r of kept.rows ?? []) {
+			const p = PROJECTS.find((x) => x.id === r.id)
+			if (p) r.values.icon ??= seedIcon(p)
+		}
+		return kept
+	},
 }
 /** The demo's toasts; App.svelte draws them. */
 export const toaster = createToaster()
@@ -193,6 +208,7 @@ export const ACTIVE = ['doing', 'ongoing']
 export const PROJECT_FIELDS: Field[] = [
 	{ id: 'name', name: 'Name', type: 'text', primary: true },
 	{ id: 'status', name: 'Status', type: 'choice', defaultOption: 'planned', options: PROJECT_STATUS.map((s) => ({ ...s })) },
+	{ id: 'icon', name: 'Icon', type: 'text', pageIcon: true },
 	{ id: 'deadline', name: 'Target deadline', type: 'date' },
 	{ id: 'owner', name: 'Owner', type: 'choice', options: people },
 	// Stand-ins: these three become rollups over the Tasks relation.
@@ -202,18 +218,27 @@ export const PROJECT_FIELDS: Field[] = [
 ]
 const CALCULATED = new Set(['tasks', 'progress', 'summary'])
 
-/** What a project's calculated properties are, from its tasks as they are now. */
+const seedIcon = (p: SeedProject): IconValue => ({ type: 'icon', name: p.icon, color: p.hue })
+/** The icon of a project that has none: a folder, its color picked from the project's id so it stays the same. */
+const NEW_HUES: Hue[] = ['pink', 'teal', 'amber', 'sky', 'violet', 'rose']
+const defaultIcon = (id: string): IconValue => ({ type: 'icon', name: 'lucide:folder', color: NEW_HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % NEW_HUES.length] })
+
+/**
+ * What a project's calculated properties are, from its tasks as they are now. A sub-task is part of
+ * its parent, so Progress and Summary leave it out, as the counts in the sidebar do.
+ */
 function calculate(project: string): Record<string, Value> {
 	const link = `project:${project}`
 	const mine = tasks.rows.filter((t) => tasks.cell(t, 'project').value === link)
-	const done = mine.filter((t) => tasks.cell(t, 'status').value === 'done').length
+	const top = mine.filter((t) => !tasks.cell(t, 'parent').value)
+	const done = top.filter((t) => tasks.cell(t, 'status').value === 'done').length
 	const now = today()
-	const open = mine.length - done
-	const overdue = mine.filter((t) => tasks.cell(t, 'status').value !== 'done' && String(tasks.cell(t, 'due').value ?? '9') < now).length
+	const open = top.length - done
+	const overdue = top.filter((t) => tasks.cell(t, 'status').value !== 'done' && String(tasks.cell(t, 'due').value ?? '9') < now).length
 	return {
 		tasks: mine.map((t) => `task:${t}`),
-		progress: mine.length ? Math.round((done / mine.length) * 100) : null,
-		summary: !mine.length ? 'No tasks yet' : !open ? 'All tasks done' : `${open} to do${overdue ? `, ${overdue} overdue` : ''}`,
+		progress: top.length ? Math.round((done / top.length) * 100) : null,
+		summary: !top.length ? 'No tasks yet' : !open ? 'All tasks done' : `${open} to do${overdue ? `, ${overdue} overdue` : ''}`,
 	}
 }
 
@@ -225,6 +250,10 @@ function calculate(project: string): Record<string, Value> {
 class ProjectSource extends MemorySource {
 	#cache = $derived.by(() => new Map(this.rows.map((r) => [r, calculate(r)])))
 	override cell(row: string, field: string): CellData {
+		if (field === 'icon') {
+			const own = super.cell(row, field)
+			return own.value ? own : { ...own, value: defaultIcon(row) }
+		}
 		if (!CALCULATED.has(field)) return super.cell(row, field)
 		return { value: this.#cache.get(row)?.[field] ?? null, origin: 'typed' }
 	}
@@ -236,7 +265,7 @@ class ProjectSource extends MemorySource {
 
 export const projects = new ProjectSource(
 	PROJECT_FIELDS,
-	PROJECTS.map((p) => ({ id: p.id, values: { name: p.name, status: p.status, deadline: p.deadline == null ? null : inDays(p.deadline), owner: p.owner } })),
+	PROJECTS.map((p) => ({ id: p.id, values: { name: p.name, icon: seedIcon(p), status: p.status, deadline: p.deadline == null ? null : inDays(p.deadline), owner: p.owner } })),
 )
 // #region persist
 const projectSeed = shipped(projects)
@@ -254,9 +283,8 @@ export function resetData() {
 	}
 }
 // #endregion
-/** A project's sidebar dot: its own, or for one made here, one picked from its id so it stays the same. */
-const NEW_HUES = ['pink', 'teal', 'amber', 'sky', 'violet', 'rose']
-export const hueOfProject = (id: string) => PROJECTS.find((p) => p.id === id)?.hue ?? NEW_HUES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % NEW_HUES.length]
+/** A project's icon, as the sidebar and its page show it: its own, or a folder. */
+export const iconOf = (id: string) => projects.cell(id, 'icon').value as IconValue
 /** Adds a project, under way so the sidebar lists it, and returns its id. */
 export function addProject(name: string): string {
 	let id = ''
@@ -271,29 +299,42 @@ export function addProject(name: string): string {
 // #region done
 /**
  * When a task is checked Done: a repeating one moves on to its next due date and goes back to To
- * Do; any other gets its Completed date. `onRepeat` says so (a toast). This is the app deciding
- * when the next occurrence is made, which the kit leaves to it; here it's the moment of Done.
+ * Do, and the others get their Completed date. `onDone` then says how many were completed, and which
+ * repeat and when. This is the app deciding when the next occurrence is made, which the kit leaves to
+ * it; here it's the moment of Done.
  */
-export function watchDone(onRepeat: (name: string, due: string) => void): () => void {
+export function watchDone(onDone?: (completed: number, repeats: { name: string; due: string }[]) => void): () => void {
+	/** The step below is this function's own, part of the one it follows. */
+	let own = false
 	return tasks.subscribe((change) => {
-		if (change.step) return
+		if (own || change.step) return
 		const done = (change.changes ?? []).filter((c) => c.kind === 'update' && c.fields.includes('status')).map((c) => c.row)
 		if (!done.length) return
 		// Right after the step that checked it, and part of it (followUp): one Undo takes back the Done and the date together.
-		queueMicrotask(() => tasks.followUp(() => {
-			for (const row of done) {
-				const v = (f: string) => tasks.cell(row, f).value
-				if (v('status') === 'done') {
-					const every = Number(v('repeatEvery'))
-					const due = v('due')
-					if (every > 0 && typeof due === 'string') {
-						const next = nextDue(due.slice(0, 10), every, (v('repeatUnit') as Unit) ?? 'day')
-						tasks.write([{ row, field: 'due', value: next }, { row, field: 'status', value: 'todo' }, { row, field: 'myDay', value: false }], 'Repeat task')
-						onRepeat(String(v('name') ?? ''), next)
-					} else if (!v('completed')) tasks.write([{ row, field: 'completed', value: today() }], 'Complete task')
-				} else if (v('completed')) tasks.write([{ row, field: 'completed', value: null }], 'Reopen task')
-			}
-		}))
+		queueMicrotask(() => {
+			let completed = 0
+			const repeats: { name: string; due: string }[] = []
+			own = true
+			tasks.followUp(() => {
+				for (const row of done) {
+					const v = (f: string) => tasks.cell(row, f).value
+					if (v('status') === 'done') {
+						const every = Number(v('repeatEvery'))
+						const due = v('due')
+						if (every > 0 && typeof due === 'string') {
+							const next = nextDue(due.slice(0, 10), every, (v('repeatUnit') as Unit) ?? 'day')
+							tasks.write([{ row, field: 'due', value: next }, { row, field: 'status', value: 'todo' }, { row, field: 'myDay', value: false }], 'Repeat task')
+							repeats.push({ name: String(v('name') ?? ''), due: next })
+						} else {
+							completed++
+							if (!v('completed')) tasks.write([{ row, field: 'completed', value: today() }], 'Complete task')
+						}
+					} else if (v('completed')) tasks.write([{ row, field: 'completed', value: null }], 'Reopen task')
+				}
+			})
+			own = false
+			if (completed || repeats.length) onDone?.(completed, repeats)
+		})
 	})
 }
 // #endregion
@@ -315,6 +356,8 @@ function grouped(fields: Field[], by: string, show: string[], patch: Partial<Vie
 }
 const byDue = [{ field: 'due', dir: 'asc' as const }]
 const subtasks = { field: 'parent' }
+/** Cards and Board show a project's own tasks; their sub-tasks are on each task's page. */
+const parentsOnly = { field: 'parent', display: 'hidden' as const, onCards: 'hidden' as const }
 /**
  * A task's empty Due, Priority, Project and Labels show as a faint placeholder in its row, a click on
  * which sets it; its Status is the box at the row's start (Option-click or a long press for Doing).
@@ -384,11 +427,12 @@ export function projectViews(project: string): ViewConfig[] {
 		list: { lines: 3, preview: 'notes', titleLines: 2, hideEmptyLines: true, check: 'status', column: true },
 		scope: [...scope, notDone],
 		sorts: byDue,
+		subitems: parentsOnly,
 	})
-	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue })
+	const board = grouped(TASK_FIELDS, 'status', ['name', 'due', 'priority', 'assignee'], { id: `${project}-board`, name: 'Board', kind: 'board', scope, sorts: byDue, subitems: parentsOnly })
 	const list = view(TASK_FIELDS, ['name', 'due', 'priority', 'labels', 'status'], { id: `${project}-list`, name: 'To do', icon: 'lucide:list-checks', kind: 'list', list: column, scope: [...scope, notDone], sorts: byDue, subitems: subtasks })
 	const calendar = view(TASK_FIELDS, ['name', 'priority'], { id: `${project}-calendar`, name: 'Calendar', kind: 'calendar', scope, calendar: { field: 'due' } })
-	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks })
+	const table = view(TASK_FIELDS, ['name', 'status', 'due', 'priority', 'assignee', 'labels', 'repeatEvery', 'repeatUnit', 'completed'], { id: `${project}-table`, name: 'All tasks', kind: 'table', scope, sorts: byDue, subitems: subtasks, summaries: {} })
 	return [list, cards, board, calendar, table]
 }
 
@@ -409,8 +453,10 @@ export const PROJECT_VIEWS: ViewConfig[] = $state([
 	projectTable(['name', 'status', 'progress', 'summary', 'deadline', 'owner', 'tasks'], { id: 'projects-all', name: 'All projects' }),
 ])
 
-/** How many rows a view lists. */
+/** How many rows a view lists. Nested sub-tasks count as part of their parent; elsewhere each is a row of its own. */
 export const countOf = (source: MemorySource, v: ViewConfig) => runQuery(source, v).rows.length
+/** How many a list in the sidebar has: what its view lists, whatever is typed in its search. */
+export const sidebarCount = (v: ViewConfig) => countOf(tasks, { ...v, search: '' })
 // #endregion
 
 // #region links

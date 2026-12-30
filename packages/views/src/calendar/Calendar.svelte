@@ -135,6 +135,8 @@
 	// width (the measure layer); "+N more" takes a line of its own (MORE).
 	const HEAD = 28
 	const MORE = 24
+	/** An event's line of properties, in the CSS's --dv-cal-bar too. */
+	const PROPS = 20
 	const auto = $derived(cal.titleLines === 'auto')
 	let barH = $state(0)
 	let probe = $state.raw<HTMLElement>()
@@ -210,6 +212,11 @@
 		const [heights, plain] = [auto ? barHs : null, BAR]
 		return weeks.map((_, i) => laneTops(full[i].bars, (b) => heights?.get(barKey(i, b.ev.id)) || plain))
 	})
+	/** The same with no line of properties: a week that can't show all its events with it goes without, so more of them fit. */
+	const bareTops = (i: number) => {
+		const heights = auto ? barHs : null
+		return laneTops(full[i].bars, (b) => (heights?.get(barKey(i, b.ev.id)) || BAR) - PROPS)
+	}
 	// On Auto: how many of each week's lanes are drawn unseen to be measured. Before a week is measured
 	// its room is its share of the window; a lane once measured stays so while the week shows. A week the
 	// month before or after shows too has every bar measured as it comes, since it's kept on the way there.
@@ -219,20 +226,24 @@
 		if (!auto) return []
 		const now = weeks.map((w, i) => {
 			const room = (weekHs[i] || window.innerHeight / weeks.length) - HEAD - 4
-			return [w[0], shared.has(w[0]) ? Infinity : Math.max(lanesThatCould(topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
+			return [w[0], shared.has(w[0]) ? Infinity : Math.max(lanesThatCould(hasProps ? bareTops(i) : topsOf[i], room), lanesWas.get(w[0]) ?? 0)] as const
 		})
 		lanesWas.clear()
 		for (const [day, n] of now) lanesWas.set(day, n)
 		return now.map(([, n]) => n)
 	})
-	type Laid = ReturnType<typeof layWeek> & { days: string[]; tops: number[]; need: number }
+	type Laid = ReturnType<typeof layWeek> & { days: string[]; tops: number[]; need: number; bare: boolean }
 	const laidWas = perPlace<Laid>()
 	const laid = $derived(
 		weeks.map((w, i) => {
-			const tops = topsOf[i]
-			const { lanes, keep } = fitLanes(tops, (weekHs[i] ?? 0) - HEAD - 4, MORE)
+			const room = (weekHs[i] ?? 0) - HEAD - 4
+			const all = topsOf[i]
+			let [tops, fit] = [all, fitLanes(all, room, MORE)]
+			const bare = hasProps && room > 0 && fit.lanes < all.length - 1
+			if (bare) fit = fitLanes((tops = bareTops(i)), room, MORE)
+			const { lanes, keep } = fit
 			// The room a week needs: its day's number and two lanes, however tall they are.
-			return laidWas(i, [w, byWeek[i], lanes, keep, ...tops], (was) => keepBars(was, { days: w, tops, need: tops[Math.min(2, tops.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }))
+			return laidWas(i, [w, byWeek[i], lanes, keep, bare, ...tops], (was) => keepBars(was, { days: w, tops, bare, need: all[Math.min(2, all.length - 1)], ...layWeek(w, byWeek[i], lanes, keep) }))
 		}),
 	)
 
@@ -493,13 +504,13 @@
 	const daysEvents = (day: string) => events.filter((e) => e.start <= day && e.end >= day)
 </script>
 
-{#snippet bar(e: CalEvent, inList = false)}
+{#snippet bar(e: CalEvent, inList = false, bare = false)}
 	<!-- A day's "+N more" list is in a popover, outside the calendar: a box of this component's own
 	     round each of its events carries the event's look there. -->
-	{#if inList}<div class="dv-cal-pop">{@render event(e, true)}</div>{:else}{@render event(e, false)}{/if}
+	{#if inList}<div class="dv-cal-pop">{@render event(e, true)}</div>{:else}{@render event(e, false, false, bare)}{/if}
 {/snippet}
 
-{#snippet event(e: CalEvent, inList: boolean, listed = inList)}
+{#snippet event(e: CalEvent, inList: boolean, listed = inList, bare = false)}
 	{@const on = vm.sel.isRow(e.id)}
 	{@const t = timeOf(e)}
 	<!-- Drawn as selected unless it's the open event selected on its own (vm.showsSelected): that one keeps the open look. -->
@@ -510,7 +521,7 @@
 		class:hidden-row={hidden.has(e.id)}
 		class:in-list={listed}
 		class:draggable={editable}
-		class:rows={hasProps || cal.titleLines !== 1}
+		class:rows={(hasProps && !bare) || cal.titleLines !== 1}
 		data-row-id={inList ? undefined : e.id}
 		data-testid={inList ? 'calendar-more-item' : 'calendar-item'}
 		style={tone(e.id)}
@@ -529,7 +540,7 @@
 			{#if t}<span class="dv-cal-time">{t}</span>{/if}
 		</span>
 		<!-- A press here is the event's (it opens or drags it), so the values aren't buttons of their own. -->
-		{#if hasProps}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
+		{#if hasProps && !bare}<span class="dv-cal-props"><ItemFields {vm} id={e.id} fields={propFields} line sets={false} /></span>{/if}
 	</div>
 {/snippet}
 
@@ -633,7 +644,7 @@
 					<div class="dv-cal-agenda-head">
 						<h3 class="dv-cal-agenda-day">{LONG_DAY.format(dayDate(picked))}</h3>
 						{#if canAdd}
-							<Button variant="ghost" size="sm" aria-label="New on {LONG.format(dayDate(picked))}" onclick={() => addOn(picked)} data-testid="calendar-add"><ParasolIcon name="lucide:plus" />New</Button>
+							<Button variant="ghost" size="sm" aria-label="{vm.words.add} on {LONG.format(dayDate(picked))}" onclick={() => addOn(picked)} data-testid="calendar-add"><ParasolIcon name="lucide:plus" />{vm.words.add}</Button>
 						{/if}
 					</div>
 					{#if pickedEvents.length}
@@ -670,7 +681,7 @@
 						</div>
 					{/if}
 					{#each laid as wk, wi (wk.days[0])}
-						<div class="dv-cal-week" role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} {@attach measureWeek}>
+						<div class="dv-cal-week" class:bare={wk.bare} role="row" data-testid="calendar-week" style:--dv-cal-week-need={auto ? `${wk.need}px` : undefined} {@attach measureWeek}>
 							{#each wk.days as day, c (day)}
 								<div
 									class="dv-cal-day"
@@ -686,12 +697,12 @@
 									<div class="dv-cal-date">
 										<span class="dv-cal-num">{dayNum(day) === 1 && span === 'month' ? MONTH_DAY.format(dayDate(day)) : dayNum(day)}</span>
 										{#if canAdd}
-											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="New on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: 'New' })}><ParasolIcon name="lucide:plus" /></Button>
+											<Button variant="ghost" size="icon-xs" class="dv-cal-add" aria-label="{vm.words.add} on {LONG.format(dayDate(day))}" onclick={() => addOn(day)} data-testid="calendar-add" {@attach shellTooltip({ text: vm.words.add })}><ParasolIcon name="lucide:plus" /></Button>
 										{/if}
 									</div>
 									{#each wk.bars.filter((b) => b.col === c) as b (b.ev.id)}
 										<div class="dv-cal-slot" class:before={b.before} class:after={b.after} style:top="{HEAD + wk.tops[b.lane]}px" style:--span={b.span}>
-											{@render bar(b.ev)}
+											{@render bar(b.ev, false, wk.bare)}
 										</div>
 									{/each}
 									{#if wk.more[c]}
@@ -728,6 +739,10 @@
 		flex-direction: column;
 		height: 100%;
 		min-height: 0;
+	}
+	/* A week short of room: its events go without their line of properties. The week's own least height stays, so it can't change its mind. */
+	.dv-cal-week.bare .dv-cal-slot {
+		--dv-cal-bar: calc(22px + (var(--dv-cal-lines, 1) - 1) * var(--parasol-leading-label));
 	}
 	.dv-cal-probe {
 		position: absolute;

@@ -14,14 +14,16 @@ export const PEOPLE: Person[] = [
 /** The person using the demo: new tasks, Assign to me and the Assigned to me list. */
 export const ME = 'thomas'
 
-export type SeedProject = { id: string; name: string; status: 'planned' | 'on-hold' | 'doing' | 'ongoing' | 'done'; hue: string; deadline?: number; owner: string }
+import type { Hue } from '@parasolui/tokens/hues'
+
+export type SeedProject = { id: string; name: string; status: 'planned' | 'on-hold' | 'doing' | 'ongoing' | 'done'; icon: string; hue: Hue; deadline?: number; owner: string }
 export const PROJECTS: SeedProject[] = [
-	{ id: 'newsletter', name: 'Launch the newsletter', status: 'doing', hue: 'blue', deadline: 24, owner: 'thomas' },
-	{ id: 'kitchen', name: 'Kitchen renovation', status: 'doing', hue: 'orange', deadline: 52, owner: 'thomas' },
-	{ id: 'spanish', name: 'Spanish B1 exam', status: 'doing', hue: 'green', deadline: 80, owner: 'thomas' },
-	{ id: 'home', name: 'Home and errands', status: 'ongoing', hue: 'slate', owner: 'thomas' },
-	{ id: 'lisbon', name: 'Plan the Lisbon trip', status: 'planned', hue: 'violet', deadline: 120, owner: 'riley' },
-	{ id: 'move', name: 'Move to the new apartment', status: 'done', hue: 'teal', deadline: -40, owner: 'thomas' },
+	{ id: 'newsletter', name: 'Launch the newsletter', status: 'doing', icon: 'lucide:mail', hue: 'blue', deadline: 24, owner: 'thomas' },
+	{ id: 'kitchen', name: 'Kitchen renovation', status: 'doing', icon: 'lucide:hammer', hue: 'orange', deadline: 52, owner: 'thomas' },
+	{ id: 'spanish', name: 'Spanish B1 exam', status: 'doing', icon: 'lucide:languages', hue: 'green', deadline: 80, owner: 'thomas' },
+	{ id: 'home', name: 'Home and errands', status: 'ongoing', icon: 'lucide:house', hue: 'slate', owner: 'thomas' },
+	{ id: 'lisbon', name: 'Plan the Lisbon trip', status: 'planned', icon: 'lucide:plane', hue: 'violet', deadline: 120, owner: 'riley' },
+	{ id: 'move', name: 'Move to the new apartment', status: 'done', icon: 'lucide:truck', hue: 'teal', deadline: -40, owner: 'thomas' },
 ]
 
 export type Unit = 'day' | 'week' | 'month' | 'month-last' | 'year'

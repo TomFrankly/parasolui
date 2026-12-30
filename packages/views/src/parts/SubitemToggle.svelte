@@ -62,13 +62,13 @@
 {/if}
 
 <style>
-	/* The indent: one toggle's width for each level, and the toggle's own place (kept on a row without one, so titles line up). */
+	/* The indent: one toggle's width for each level (or the layout's own step, --dv-sub-step), and the toggle's own place (kept on a row without one, so titles line up). */
 	.dv-sub {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
 		justify-content: flex-end;
-		inline-size: calc((var(--dv-depth) + 1) * var(--parasol-space-5));
+		inline-size: calc(var(--dv-depth) * var(--dv-sub-step, var(--parasol-space-5)) + var(--parasol-space-5));
 		margin-inline-end: var(--parasol-space-1);
 		vertical-align: middle;
 	}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACTIVE, PROJECT_VIEWS, addProject, hueOfProject, nextDue, projects, tasks, today, watchDone } from './store.svelte'
+import { ACTIVE, PROJECT_VIEWS, addProject, iconOf, nextDue, projects, tasks, today, watchDone } from './store.svelte'
 
 describe('nextDue', () => {
 	it('moves a date on by its rule, past today', () => {
@@ -16,7 +16,7 @@ describe('the Tasks demo', () => {
 
 	it('brings a repeating task back on its next date when it is checked Done', async () => {
 		const repeats: string[] = []
-		const stop = watchDone((name) => repeats.push(name))
+		const stop = watchDone((_, r) => repeats.push(...r.map((x) => x.name)))
 		const id = row('Water the plants')
 		tasks.write([{ row: id, field: 'status', value: 'done' }])
 		await Promise.resolve()
@@ -27,14 +27,19 @@ describe('the Tasks demo', () => {
 	})
 
 	it('dates a task that does not repeat when it is done, and works out its project from its tasks', async () => {
-		const stop = watchDone(() => {})
+		let finished = 0
+		const stop = watchDone((n) => (finished += n))
 		const before = projects.cell('kitchen', 'progress').value as number
 		const id = row('Book the electrician')
 		tasks.write([{ row: id, field: 'status', value: 'done' }])
 		await Promise.resolve()
 		expect(tasks.cell(id, 'completed').value).toBe(today())
+		expect(finished).toBe(1)
 		expect(projects.cell('kitchen', 'progress').value).toBeGreaterThan(before)
 		expect(projects.cell('kitchen', 'tasks').value).toContain(`task:${id}`)
+		// One Undo takes back the Done and its date.
+		tasks.undo()
+		expect([tasks.cell(id, 'status').value, tasks.cell(id, 'completed').value]).toEqual(['todo', null])
 		stop()
 	})
 
@@ -43,7 +48,7 @@ describe('the Tasks demo', () => {
 		const id = addProject('Garden plan')
 		expect(projects.cell(id, 'name').value).toBe('Garden plan')
 		expect(ACTIVE).toContain(projects.cell(id, 'status').value)
-		expect(hueOfProject(id)).not.toBe('gray')
+		expect(iconOf(id)).toMatchObject({ type: 'icon', name: 'lucide:folder' })
 		projects.undo()
 		expect(projects.rows).toHaveLength(before)
 	})

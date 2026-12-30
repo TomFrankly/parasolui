@@ -26,6 +26,14 @@ describe('CellValue', () => {
 	const text: Field = { id: 't', name: 'T', type: 'text' }
 	const num: Field = { id: 'n', name: 'N', type: 'number' }
 
+	it('draws an overdue date in red, in either format', () => {
+		for (const dateFormat of [undefined, 'relative'] as const) {
+			const { container, unmount } = render(CellValue, { field: { id: 'd', name: 'D', type: 'date', dateFormat } as Field, value: '2020-03-04', overdue: true })
+			expect(container.querySelector('.dv-text')).toHaveClass('overdue')
+			unmount()
+		}
+	})
+
 	it('draws text, a number and a date as one element, with no blocks for a unit or wrapping they lack', () => {
 		for (const [field, value, shown] of [
 			[text, 'Hello', 'Hello'],

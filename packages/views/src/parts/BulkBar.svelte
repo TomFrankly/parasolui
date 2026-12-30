@@ -63,7 +63,9 @@
 		if (!bar) return
 		const set = () => {
 			const r = bar.getBoundingClientRect()
-			const sw = bar.querySelector(':scope > [data-bulk-after]') ?? bar.firstElementChild
+			// With no tabs the toolbar starts with what's at its end, and the bar covers that: it starts where the toolbar does.
+			const first = bar.firstElementChild
+			const sw = bar.querySelector(':scope > [data-bulk-after]') ?? (first?.matches('.dv-end') ? null : first)
 			const from = sw ? sw.getBoundingClientRect().right + 8 : r.left + 8
 			// A transformed ancestor (a desktop window) is what fixed is relative to: take its offset off.
 			const at = room.getBoundingClientRect()
