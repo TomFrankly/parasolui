@@ -1,0 +1,15 @@
+- main:
+  - textbox "Page":
+    - heading "Trip to Lisbon" [level=1]
+    - paragraph: Three days in May, mostly on foot.
+    - button "Change icon"
+    - paragraph: Pack light
+    - button "Open"
+    - heading "Day one" [level=2]
+    - paragraph: /Tram \d+/
+    - paragraph: Pastéis de Belém
+  - text: json
+  - code: // Nothing to send yet
+  - toolbar "json code":
+    - button "Copy code"
+    - button "Unwrap lines"
