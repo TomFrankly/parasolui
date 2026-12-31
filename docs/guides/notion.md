@@ -1,12 +1,36 @@
 ---
 title: Edit Notion pages
-summary: Load a Notion page's text into the page editor, and send each edit back without changing the rest of the page.
+summary: Load a Notion page's text into the page editor, and send each edit back. For pages that one person edits at a time.
 status: ready
 ---
 
 Notion's API gives a page's text as Markdown with tags of its own, such as `<callout icon="💡">` and `<span color="red">`. `@parasolui/editor/notion` turns that text into a page for `PageEditor`, and turns the edited page back into the smallest change to send.
 
 The kit makes no requests to Notion. Your app loads and saves the page, and holds the token.
+
+## When to use it
+
+Use it for pages that one person is likely to edit at a time, such as your own notes or a draft with one author.
+
+> [!WARNING]
+> Don't use it for pages or databases that several people often edit at once. Someone's changes can be overwritten, and they may not notice.
+
+That advice goes for any app that edits Notion through its API or syncs with it both ways, not only this one. Notion's own editor sends each person's changes to everyone else as they type. An app that uses the API doesn't get that:
+
+- **It works from a copy.** The page was read when it was opened, and `openNotionPage` finds out about changes in Notion only when it saves. The longer a page stays open, the older the copy gets.
+- **It can't lock a page or name a version.** Notion's API has no way to say "save this only if nobody has changed the page since I read it".
+- **The same paragraph can't be shared.** When it changed in both places, your app's version replaces Notion's.
+
+`openNotionPage` lowers the risk but doesn't remove it. It sends only the blocks that changed, and joins both sides when Notion refuses a change. These risks are left:
+
+- **Replaced text is easy to miss.** `onconflict` gets the text a save replaced in Notion, and does nothing unless you pass a function. Pass one that shows the text or stores it.
+- **An empty page has no protection at the moment of saving.** Text added in Notion between the last check and the save is overwritten.
+- **Your own save code can lose more.** If you call `changeFor` without the steps in `openNotionPage`, a save can delete blocks that were added in Notion.
+- **It hasn't been tested with many people on one page.** The kit's tests use a stand-in for Notion's API.
+
+This module edits only a page's text. If your app also writes database properties, the same advice applies: Notion keeps the last value it was sent.
+
+Try your app on a copy of a page before you use it on one that matters. If a save goes wrong, the page's version history in Notion can bring back earlier text, for as long as your Notion plan keeps it.
 
 ## Before you start
 
@@ -41,7 +65,7 @@ Then give the page to the editor:
 <PageEditor {doc} readOnly={page.readOnly} onchange={save} />
 ```
 
-The page can change in Notion while it's open in your app. Then `save` gives the page with both sides' changes, and the editor takes it in around the caret. Where the same text changed in both places, your app's version is kept and `onconflict` gets Notion's, so you can show it.
+The page can change in Notion while it's open in your app (see [When to use it](#when-to-use-it)). Then `save` gives the page with both sides' changes, and the editor takes it in around the caret. Where the same text changed in both places, your app's version is kept and `onconflict` gets Notion's, so you can show it.
 
 When a save fails, `save` rejects. Tell the person, and keep what they typed until a later save works.
 
