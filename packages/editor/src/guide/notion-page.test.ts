@@ -15,7 +15,7 @@ function notion(markdown: string) {
 				if (page.markdown.split(old_str).length !== 2) throw new Error('validation_error');
 				page.markdown = page.markdown.replace(old_str, () => new_str);
 			}
-			if (!page.markdown.includes('<page url')) throw new Error('validation_error');
+			if (markdown.includes('<page url') && !page.markdown.includes('<page url')) throw new Error('validation_error');
 		}
 		return { markdown: page.markdown, truncated: false };
 	};
@@ -88,6 +88,27 @@ describe('openNotionPage, as the guide has it', () => {
 		await saves[1];
 		expect(page.markdown).toBe(`${PAGE.replace('Plan', 'AB')}\n\nTyped in Notion`);
 		expect(replaced).toEqual(['Their plan']);
+	});
+
+	it('keeps what was added in Notion to a page that was empty when it was opened', async () => {
+		const { page, ask } = notion('');
+		const { save } = await openNotionPage(ask, 'x');
+		page.markdown = 'Added in Notion';
+		const mine: NotionBlock = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Mine' }] }] };
+		const shown = await save(mine);
+		expect(page.markdown.split('\n\n').sort()).toEqual(['Added in Notion', 'Mine']);
+		expect(shown!.content).toHaveLength(2);
+	});
+
+	it('keeps a block added in Notion when the joined page couldn’t be sent either', async () => {
+		const { page, ask } = notion(PAGE);
+		let refuse = 0;
+		const { doc, save } = await openNotionPage((method, ...rest) => (method === 'PATCH' && refuse-- > 0 ? Promise.reject(new Error('rate_limited')) : ask(method, ...rest)), 'x');
+		page.markdown += '\n\nTyped in Notion';
+		refuse = 2;
+		await expect(save(titled(doc, 'A'))).rejects.toThrow('rate_limited');
+		await save(titled(doc, 'AB'));
+		expect(page.markdown).toBe(`${PAGE.replace('Plan', 'AB')}\n\nTyped in Notion`);
 	});
 
 	it('goes on saving after one that failed', async () => {

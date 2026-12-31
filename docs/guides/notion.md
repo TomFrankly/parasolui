@@ -60,6 +60,8 @@ If your editor has [extensions](rich-text-page.md) with blocks of their own, use
 
 A save replaces only the blocks that changed. The others stay the same blocks in Notion, so their comments and the links to them stay too. When the changed text appears more than once on the page, the change includes the blocks around it until Notion can tell which one is meant.
 
+For a page with no text yet, `changeFor` gives a `replace_content` change instead. Notion refuses an `update_content` change when the text to replace isn't there, but `replace_content` overwrites whatever is on the page. Before you send one, read the page again and check that it's still empty, as `openNotionPage` does.
+
 ## Blocks the editor doesn't have
 
 Subpages, databases, synced blocks, equations, tabs, files and bookmarks show as unsupported blocks. People can move or delete them, but not edit them, and they're saved exactly as Notion wrote them. In a line of text, the same goes for mentions, dates, inline equations and custom emoji.
